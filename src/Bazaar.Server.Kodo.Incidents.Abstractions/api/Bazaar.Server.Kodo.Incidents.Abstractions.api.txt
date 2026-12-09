@@ -1,0 +1,5 @@
+api-version: 1.0.0
+M:Bazaar.Server.Kodo.Incidents.IKodoFreezeListener.ApplyAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Kodo.Incidents.IKodoFreezeListener.ReleaseAsync(System.String,System.Threading.CancellationToken)
+P:Bazaar.Server.Kodo.Incidents.IKodoFreezeListener.Name
+T:Bazaar.Server.Kodo.Incidents.IKodoFreezeListener

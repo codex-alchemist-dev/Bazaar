@@ -1,0 +1,14 @@
+api-version: 1.0.0
+M:Bazaar.Server.Engines.Abstractions.IProcessRunner.RunAsync(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.TimeSpan,System.Threading.CancellationToken)
+M:Bazaar.Server.Engines.Abstractions.ProcessResult.#ctor(System.Int32,System.String,System.String,System.Boolean)
+M:Bazaar.Server.Engines.Abstractions.ProcessResult.Deconstruct(System.Int32&,System.String&,System.String&,System.Boolean&)
+M:Bazaar.Server.Engines.Abstractions.ProcessResult.Equals(Bazaar.Server.Engines.Abstractions.ProcessResult)
+M:Bazaar.Server.Engines.Abstractions.ProcessResult.Equals(System.Object)
+M:Bazaar.Server.Engines.Abstractions.ProcessResult.GetHashCode()
+M:Bazaar.Server.Engines.Abstractions.ProcessResult.ToString()
+P:Bazaar.Server.Engines.Abstractions.ProcessResult.ExitCode
+P:Bazaar.Server.Engines.Abstractions.ProcessResult.StandardError
+P:Bazaar.Server.Engines.Abstractions.ProcessResult.StandardOutput
+P:Bazaar.Server.Engines.Abstractions.ProcessResult.TimedOut
+T:Bazaar.Server.Engines.Abstractions.IProcessRunner
+T:Bazaar.Server.Engines.Abstractions.ProcessResult

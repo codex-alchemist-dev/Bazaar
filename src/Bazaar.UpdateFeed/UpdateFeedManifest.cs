@@ -12,7 +12,7 @@ public static class UpdateFeedManifest
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:update-feed"],
-        SoftDependsOn: ["identity-signing", "module-rebuild", "rollout"],
+        SoftDependsOn: ["identity-signing", "module-rebuild", "rollout", "release-sbom"],
         EnabledByDefault: false,
         Description: "Serves the signed client update feed and publishes a client build set to it.",
         Tags: ["platform", "optional"]);

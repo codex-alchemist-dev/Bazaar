@@ -95,7 +95,8 @@ public sealed class ServerTuiWiring : ITuiHostWiring
         services.AddBazaarRemoteRevokeOnly();
         services.AddBazaarRemotePostgres();
         services.AddBazaarRemoteAdminPorts();
-        services.AddSingleton<IApprovalStore>(sp => new PostgresApprovalStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The TUI holds no column key: it lists pending approvals only, and a sealed payload or target reads as a marker (doc 63 section 9).
+        services.AddSingleton<IApprovalStore>(sp => new PostgresApprovalStore(sp.GetRequiredService<NpgsqlDataSource>(), sealer: null));
         services.AddBazaarAdminApprovalSource();
         // Module selection and the rebuild queue (doc 37 section 4a): the same Postgres store the server uses; the TUI only reads the catalogue.
         services.AddBazaarModuleSelectionPostgres();

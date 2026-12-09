@@ -1,0 +1,26 @@
+api-version: 1.0.0
+F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.Custom
+F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.Directory
+F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.None
+F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.ResticB2
+F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.ResticS3
+F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.value__
+M:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.#ctor(Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind,System.String,System.String,System.String,System.Boolean,System.String,System.String)
+M:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.Deconstruct(Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind&,System.String&,System.String&,System.String&,System.Boolean&,System.String&,System.String&)
+M:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.Equals(Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings)
+M:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.Equals(System.Object)
+M:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.GetHashCode()
+M:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.ToString()
+M:Bazaar.Server.Components.Backup.Offsite.IBackupOffsiteOptions.GetAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.Components.Backup.Offsite.IOffsiteCredentialSource.ReadAsync(System.String,System.Threading.CancellationToken)
+P:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.BackupTarget
+P:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.CredentialsRef
+P:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.DirectoryRoot
+P:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.IncludeCookieProfiles
+P:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.Repository
+P:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.ResticPath
+P:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.Target
+T:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings
+T:Bazaar.Server.Components.Backup.Offsite.IBackupOffsiteOptions
+T:Bazaar.Server.Components.Backup.Offsite.IOffsiteCredentialSource
+T:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind

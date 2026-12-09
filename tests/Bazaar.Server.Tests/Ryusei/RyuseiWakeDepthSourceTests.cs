@@ -46,8 +46,8 @@ public sealed class RyuseiWakeDepthSourceTests(KanbanDb db) : IClassFixture<Kanb
         var fireId = Guid.CreateVersion7();
         await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
         await using var tx = await conn.BeginTransactionAsync(Ct);
-        var row = await new RyuseiTriggerRepository(db.DataSource).InsertAsync(tx, trigger, Ct);
-        await RyuseiFireRepository.InsertAsync(tx, fireId, row.TriggerId, _instant, "woke", new JsonObject(), _instant, Ct);
+        var row = await new RyuseiTriggerRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared).InsertAsync(tx, trigger, Ct);
+        await RyuseiFireRepository.InsertAsync(tx, Bazaar.Server.Tests.Souls.SoulDb.Shared, fireId, row.TriggerId, _instant, "woke", new JsonObject(), _instant, Ct);
         await tx.CommitAsync(Ct);
         return fireId;
     }
