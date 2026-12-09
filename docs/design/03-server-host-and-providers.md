@@ -140,6 +140,7 @@ Registry rows for this doc (DECISIONS-LOG round 13). Keys are dotted and prefixe
 - Settings: every key has a default and a type check; a value that breaks a floor (Administrator account, non-loopback bind without approval, Postgres removed from readiness) is rejected; each change writes an audit row.
 - Real Postgres: CI service container on Linux (doc 34 L2); local Windows Postgres on the owner's PC, pending doc 34's Windows-job decision.
 - Kill test: Host as a child process, killed mid-turn. On restart the turn resumes once with no duplicate side effect (doc 06 contract).
+- Kill rig [PROPOSED, 2026-12-09, owner pending]: `tests/Bazaar.Server.Recovery.Tests` also kills the host mid-job and with GC sends in flight, and checks the sweep, lease takeover and a gap-free GC sequence after restart. To let it wait for real lease expiry instead of rewriting the expiry in the database, the agent lease and the job lease lengths should be operator settings with safe defaults (configurability rule). Open findings are in that project's `GAPS.md`.
 - Stop test: `sc stop` or SIGTERM during a long fake turn; checkpoint lands within `host.shutdown_timeout_seconds`.
 - Cache test: with no cache provider, presence degrades and GC fan-out still delivers.
 - Architecture test: `Bazaar.Server` has no Windows-only reference or `SupportedOSPlatform` attribute.

@@ -409,6 +409,7 @@
     <ProjectReference Include="..\Bazaar.Lucky.Postgres\Bazaar.Lucky.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Lucky.Kanban\Bazaar.Lucky.Kanban.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage\Bazaar.Server.SealedStorage.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SealedStorage.AuditAnchor\Bazaar.Server.SealedStorage.AuditAnchor.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage.Linux\Bazaar.Server.SealedStorage.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage.Windows\Bazaar.Server.SealedStorage.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedGit\Bazaar.Server.SealedGit.csproj" />
