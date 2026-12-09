@@ -2,8 +2,8 @@ using System.Text.Json.Nodes;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Server.Agents.Postgres;
-using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Postgres;

@@ -1,12 +1,12 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.ColumnSeal;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Postgres;

@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using Bazaar.Contracts.Gateway;
-using Bazaar.Server.Agents.Postgres;
-using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
+using Bazaar.Server.Agents.Postgres;
+using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gateway.Fakes;
