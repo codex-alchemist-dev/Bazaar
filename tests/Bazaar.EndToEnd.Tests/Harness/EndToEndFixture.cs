@@ -23,7 +23,7 @@ public sealed class EndToEndFixture : IAsyncLifetime
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -126,9 +126,10 @@ public sealed class EndToEndFixture : IAsyncLifetime
         foreach (var name in _laneNames)
         {
             var lane = LaneOf(name);
-            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ($1, 'general', $2, $3)")
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ($1, $4, $2, $3)")
             {
-                Parameters = { new() { Value = lane.GcId }, new() { Value = "Smoke test " + name }, new() { Value = OwnerId } },
+                // A lane whose name ends in -dm is a direct message (doc 01 gc_type dm); every other lane is a general chat.
+                Parameters = { new() { Value = lane.GcId }, new() { Value = "Smoke test " + name }, new() { Value = OwnerId }, new() { Value = name.EndsWith("-dm", StringComparison.Ordinal) ? "dm" : "general" } },
             });
             foreach (var member in new[] { OwnerId, lane.AgentId })
             {

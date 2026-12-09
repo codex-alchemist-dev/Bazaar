@@ -144,6 +144,7 @@
     { "type": "Bazaar.Server.Constellation.GraphRetrieval.GraphRetrievalCpuComponent", "assembly": "Bazaar.Server.Constellation.GraphRetrieval.Cpu" },
     { "type": "Bazaar.Server.CodeGraph.CodeGraphComponent", "assembly": "Bazaar.Server.CodeGraph" },
     { "type": "Bazaar.Server.Components.Backup.BackupComponent", "assembly": "Bazaar.Server.Components.Backup" },
+    { "type": "Bazaar.Server.Components.Backup.Postgres.BackupPostgresComponent", "assembly": "Bazaar.Server.Components.Backup.Postgres" },
     { "type": "Bazaar.Search.SearchComponent", "assembly": "Bazaar.Search" },
     { "type": "Bazaar.Search.PgFts.PgFtsSearchComponent", "assembly": "Bazaar.Search.PgFts" },
     // Backup provider modules (doc 33, "Provider modules [PROPOSED]"): offsite targets and the base-backup engine.
