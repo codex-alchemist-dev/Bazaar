@@ -437,6 +437,7 @@
     <Project Path="src/Bazaar.Server.SealedPassport.Linux/Bazaar.Server.SealedPassport.Linux.csproj" />
     <Project Path="src/Bazaar.Server.SealedPassport.Windows/Bazaar.Server.SealedPassport.Windows.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage.Abstractions/Bazaar.Server.SealedStorage.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.SealedStorage.AuditAnchor/Bazaar.Server.SealedStorage.AuditAnchor.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage/Bazaar.Server.SealedStorage.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage.Linux/Bazaar.Server.SealedStorage.Linux.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage.Windows/Bazaar.Server.SealedStorage.Windows.csproj" />
@@ -1202,6 +1203,7 @@
     <Project Path="tests/Bazaar.Server.SealedGit.Tests/Bazaar.Server.SealedGit.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedGit.Linux.Tests/Bazaar.Server.SealedGit.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedStorage.Tests/Bazaar.Server.SealedStorage.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.SealedStorage.AuditAnchor.Tests/Bazaar.Server.SealedStorage.AuditAnchor.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedStorage.Linux.Tests/Bazaar.Server.SealedStorage.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedVault.Tests/Bazaar.Server.SealedVault.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedPassport.Tests/Bazaar.Server.SealedPassport.Tests.csproj" />

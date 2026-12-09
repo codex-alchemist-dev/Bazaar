@@ -162,6 +162,8 @@
     { "type": "Bazaar.Server.SealedStorage.SealedStorageComponent", "assembly": "Bazaar.Server.SealedStorage" },
     { "type": "Bazaar.Server.SealedStorage.Linux.SealedStorageLinuxComponent", "assembly": "Bazaar.Server.SealedStorage.Linux" },
     { "type": "Bazaar.Server.SealedStorage.Windows.SealedStorageWindowsComponent", "assembly": "Bazaar.Server.SealedStorage.Windows" },
+    // The sealed-storage rollback anchor in the audit chain (doc 61 work package 6), layered over the local anchor; the local anchor answers alone when the audit log is off or unreachable.
+    { "type": "Bazaar.Server.SealedStorage.AuditAnchor.SealedStorageAuditAnchorComponent", "assembly": "Bazaar.Server.SealedStorage.AuditAnchor" },
     { "type": "Bazaar.Server.SealedGit.SealedGitComponent", "assembly": "Bazaar.Server.SealedGit" },
     { "type": "Bazaar.Server.SealedGit.Linux.LinuxSealedGitComponent", "assembly": "Bazaar.Server.SealedGit.Linux" },
     { "type": "Bazaar.Server.SealedGit.Windows.WindowsSealedGitComponent", "assembly": "Bazaar.Server.SealedGit.Windows" },
