@@ -21,7 +21,8 @@ public sealed class EgressPolicyService(
     IEgressProxyHost proxies,
     IEgressApprovalGate gate,
     EgressAuditor auditor,
-    VmEgressOptions options) : IEgressPolicy
+    VmEgressOptions options,
+    IEgressApprovalTierSource? approvalTiers = null) : IEgressPolicy
 {
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new(StringComparer.Ordinal);
 
@@ -130,7 +131,8 @@ public sealed class EgressPolicyService(
         var change = seed ? "seed" : additions.Count > 0 ? "grow" : "shrink-or-same";
         if (additions.Count > 0)
         {
-            var state = await gate.RequestGrowthAsync(agentId, additions, options.EffectiveApprovalTier, ct).ConfigureAwait(false);
+            var tier = approvalTiers is null ? options.EffectiveApprovalTier : await approvalTiers.GetApprovalTierAsync(ct).ConfigureAwait(false);
+            var state = await gate.RequestGrowthAsync(agentId, additions, tier, ct).ConfigureAwait(false);
             if (state != EgressApprovalState.Approved)
             {
                 await auditor.RuleChangeAsync(
