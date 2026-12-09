@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using Bazaar.Degradation;
 using Bazaar.Secrets;
 using Bazaar.Server.Identity;
@@ -23,7 +22,7 @@ namespace Bazaar.Server.CredentialBroker;
 /// A cookie lease is a reference the proxy resolves. The cookie value never enters the lease, and a GitHub token is returned only to the
 /// host-side caller as a <see cref="SecretValue"/>.
 /// </summary>
-internal sealed partial class CredentialBroker(
+internal sealed class CredentialBroker(
     CredentialBrokerOptions options,
     ICredentialLeaseStore leases,
     ICredentialDirectory directory,
@@ -34,16 +33,12 @@ internal sealed partial class CredentialBroker(
     IAgentStateReader agents,
     BrokerAuditor audit,
     TimeProvider time,
-    IEnumerable<ILeaseObserver> observers) : ICredentialBroker
+    IEnumerable<ILeaseObserver> observers,
+    IEnumerable<IBrokerLeaseKindHandler>? extraHandlers = null) : ICredentialBroker
 {
-    private const string _gitHubScope = "gh-repo:";
-    private const string _cookieScope = "cookie-ref:";
-
     private readonly ILeaseObserver[] _observers = [.. observers];
+    private readonly BrokerLeaseKindRegistry _kinds = new([new GitHubRepositoryLeaseKindHandler(tokens), new CookieLeaseKindHandler(), new InjectedHeaderLeaseKindHandler(), .. extraHandlers ?? []]);
     private int _clampsAudited;
-
-    [GeneratedRegex(@"^[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant)]
-    private static partial Regex RepositoryName();
 
     /// <inheritdoc />
     public async Task<LeaseOutcome> LeaseAsync(BrokerLeaseRequest request, CancellationToken ct = default)
@@ -83,7 +78,12 @@ internal sealed partial class CredentialBroker(
             return await RefuseAsync(request, BrokerRefusal.OwnerClassCredential, "owner-class credentials are never leased to an agent", ct).ConfigureAwait(false);
         }
 
-        if (request.Kind == BrokerLeaseKind.GitHubRepositoryToken && ValidateRepository(request) is { } wide)
+        if (_kinds.Find(request.Kind) is not { } handler)
+        {
+            return await RefuseAsync(request, BrokerRefusal.Unavailable, "no handler is registered for this lease kind", ct).ConfigureAwait(false);
+        }
+
+        if (handler.ValidateRequest(request) is { } wide)
         {
             return await RefuseAsync(request, wide.Reason, wide.Detail, ct).ConfigureAwait(false);
         }
@@ -99,7 +99,7 @@ internal sealed partial class CredentialBroker(
             return await RefuseAsync(request, BrokerRefusal.OwnerClassCredential, "owner-class credentials are never leased to an agent", ct).ConfigureAwait(false);
         }
 
-        if (ValidateAgainstGrant(request, grant) is { } over)
+        if (await handler.ValidateAgainstGrantAsync(request, grant, ct).ConfigureAwait(false) is { } over)
         {
             return await RefuseAsync(request, over.Reason, over.Detail, ct).ConfigureAwait(false);
         }
@@ -125,40 +125,33 @@ internal sealed partial class CredentialBroker(
         var leaseId = new LeaseId(Guid.CreateVersion7(now));
         var expires = now + ttl;
         SecretValue? token = null;
-        string target;
-        string scope;
-        if (request.Kind == BrokerLeaseKind.GitHubRepositoryToken)
+        BrokerMintResult minted;
+        try
         {
-            var repository = request.Repositories[0];
-            try
+            minted = await handler.MintAsync(new BrokerMintContext(request, grant, leaseId, ttl), ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return await RefuseAsync(request, e is PartUnavailableException ? BrokerRefusal.Unavailable : BrokerRefusal.MintFailed, "the token could not be minted (" + e.GetType().Name + ")", ct).ConfigureAwait(false);
+        }
+
+        token = minted.Secret;
+        if (minted.ExpiresAtCap is { } cap)
+        {
+            if (cap < expires)
             {
-                var minted = await tokens.MintInstallationTokenAsync(request.AgentId, grant.InstallationId, [repository], request.Permissions, ttl, ct).ConfigureAwait(false);
-                token = SecretValue.FromText(minted.Token);
-                if (minted.ExpiresAt < expires)
-                {
-                    expires = minted.ExpiresAt;
-                }
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                token?.Dispose();
-                return await RefuseAsync(request, e is PartUnavailableException ? BrokerRefusal.Unavailable : BrokerRefusal.MintFailed, "the token could not be minted (" + e.GetType().Name + ")", ct).ConfigureAwait(false);
+                expires = cap;
             }
 
             if (expires <= now)
             {
-                token.Dispose();
+                token?.Dispose();
                 return await RefuseAsync(request, BrokerRefusal.MintFailed, "the minted token is already expired", ct).ConfigureAwait(false);
             }
+        }
 
-            target = repository;
-            scope = _gitHubScope + repository;
-        }
-        else
-        {
-            target = request.Service + "/" + leaseId.Value.ToString("N");
-            scope = _cookieScope + target;
-        }
+        var target = minted.Target;
+        var scope = handler.ScopePrefix + target;
 
         try
         {
@@ -242,25 +235,13 @@ internal sealed partial class CredentialBroker(
             return new LeaseCheck(null, BrokerRefusal.NotActive);
         }
 
-        BrokerLeaseKind kind;
-        string target;
-        if (found.Scope.StartsWith(_gitHubScope, StringComparison.Ordinal))
-        {
-            kind = BrokerLeaseKind.GitHubRepositoryToken;
-            target = found.Scope[_gitHubScope.Length..];
-        }
-        else if (found.Scope.StartsWith(_cookieScope, StringComparison.Ordinal))
-        {
-            kind = BrokerLeaseKind.InjectedCookie;
-            target = found.Scope[_cookieScope.Length..];
-        }
-        else
+        if (_kinds.Decode(found.Scope) is not { } decoded)
         {
             // Not a broker lease. The broker does not vouch for it.
             return new LeaseCheck(null, BrokerRefusal.NotActive);
         }
 
-        return new LeaseCheck(new BrokerLease(found.Id, found.AgentId, found.CredentialId, kind, target, found.IssuedAt, found.ExpiresAt), null);
+        return new LeaseCheck(new BrokerLease(found.Id, found.AgentId, found.CredentialId, decoded.Handler.Kind, decoded.Target, found.IssuedAt, found.ExpiresAt), null);
     }
 
     /// <inheritdoc />
@@ -357,74 +338,6 @@ internal sealed partial class CredentialBroker(
 
         return BrokerRefusal.KillSwitch;
     }
-
-    private static (BrokerRefusal Reason, string Detail)? ValidateRepository(BrokerLeaseRequest request)
-    {
-        var repositories = request.Repositories;
-        if (repositories is null || repositories.Count == 0)
-        {
-            return (BrokerRefusal.RepositoryNotSingle, "name exactly one repository");
-        }
-
-        if (repositories.Count > 1)
-        {
-            return (BrokerRefusal.MultipleRepositories, "a lease covers exactly one repository");
-        }
-
-        var name = repositories[0];
-        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || !RepositoryName().IsMatch(name))
-        {
-            return (BrokerRefusal.RepositoryNotSingle, "the repository must be one bare name, with no wildcard or owner");
-        }
-
-        if (request.Permissions is null || request.Permissions.Count == 0)
-        {
-            return (BrokerRefusal.Malformed, "name the permissions; an empty set would mean everything");
-        }
-
-        return null;
-    }
-
-    private static (BrokerRefusal Reason, string Detail)? ValidateAgainstGrant(BrokerLeaseRequest request, AgentGrant grant)
-    {
-        if (request.Kind == BrokerLeaseKind.InjectedCookie)
-        {
-            if (request.Repositories is { Count: > 0 })
-            {
-                return (BrokerRefusal.Malformed, "a cookie lease names no repository");
-            }
-
-            return grant.CredentialKind == CredentialKind.Cookie ? null : (BrokerRefusal.ExceedsGrant, "the grant is not a cookie credential");
-        }
-
-        if (grant.CredentialKind != CredentialKind.AppKey)
-        {
-            return (BrokerRefusal.ExceedsGrant, "the grant is not a GitHub App credential");
-        }
-
-        if (!grant.Repositories.Contains(request.Repositories[0], StringComparer.OrdinalIgnoreCase))
-        {
-            return (BrokerRefusal.ExceedsGrant, "the repository is not in the agent's grant");
-        }
-
-        foreach (var (permission, level) in request.Permissions)
-        {
-            if (!grant.Permissions.TryGetValue(permission, out var allowed) || Rank(level) is not { } asked || Rank(allowed) is not { } ceiling || asked > ceiling)
-            {
-                return (BrokerRefusal.ExceedsGrant, "a permission is beyond the agent's grant");
-            }
-        }
-
-        return null;
-    }
-
-    private static int? Rank(string level) => level.ToLowerInvariant() switch
-    {
-        "read" => 1,
-        "write" => 2,
-        "admin" => 3,
-        _ => null,
-    };
 
     private async Task<LeaseOutcome> RefuseAsync(BrokerLeaseRequest request, BrokerRefusal reason, string detail, CancellationToken ct)
     {

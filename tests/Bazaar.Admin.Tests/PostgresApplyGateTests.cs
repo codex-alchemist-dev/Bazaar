@@ -26,10 +26,13 @@ public sealed class PostgresApplyGateTests
 
     private sealed class AuditOnly(IMigrationSource inner) : IMigrationSource
     {
-        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common];
+        // audit/0003 adds audit_log.on_behalf_of and hash_format, which the audit writer now inserts.
+        private const string AuditNamespace = "audit";
+
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common, AuditNamespace];
 
         public IReadOnlyList<MigrationFile> Load(string ns) =>
-            ns == BazaarMigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version == 4)] : [];
+            ns == AuditNamespace ? [.. inner.Load(ns)] : ns == BazaarMigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version == 4)] : [];
     }
 
     private static Dictionary<string, string?> EnvironmentFor(string? reference, string? connection = null)
@@ -120,7 +123,7 @@ public sealed class PostgresApplyGateTests
 
         // The CLI registers the same steps as the host, so a CLI apply and a host apply do the same thing.
         Assert.Equal(
-            ["company.profile", "owner.create", "constitution.seed", "firstrun.seed", "models.sources", "install.settings"],
+            ["company.profile", "owner.create", "instance.identity", "constitution.seed", "firstrun.seed", "models.sources", "install.settings"],
             provider.GetServices<ISetupStep>().OrderBy(step => step.Order).Select(step => step.Id));
 
         var instanceLock = provider.GetRequiredService<ISetupInstanceLock>();

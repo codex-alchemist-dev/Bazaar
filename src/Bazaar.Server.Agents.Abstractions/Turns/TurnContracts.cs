@@ -58,7 +58,8 @@ public sealed record ToolDispatchRequest(
     string? GcId = null);
 
 /// <summary>The result of one dispatch. <see cref="ResultJson"/> is set only for <see cref="ToolDispatchOutcome.Executed"/>.</summary>
-public sealed record ToolDispatchResult(ToolDispatchOutcome Outcome, string? ResultJson = null, string? Reason = null);
+/// <param name="Denial">Set for <see cref="ToolDispatchOutcome.Denied"/> and <see cref="ToolDispatchOutcome.PendingApproval"/>: the typed form the model reads.</param>
+public sealed record ToolDispatchResult(ToolDispatchOutcome Outcome, string? ResultJson = null, string? Reason = null, ToolDenial? Denial = null);
 
 /// <summary>Runs one tool call with grants, the taint gate and logging (doc 06 WP6, doc 15).</summary>
 public interface IToolDispatcher
@@ -110,6 +111,12 @@ public enum TurnEndReason
     /// keeps its inbox claims and its steps, and is re-entered with <see cref="ITurnResumer"/> when the frame pops. No lease is held.
     /// </summary>
     Suspended,
+
+    /// <summary>
+    /// The model reported a context overflow, the runner compacted the history and retried once, and the model overflowed again
+    /// (doc 17, tool-result pipeline). The turn fails with this typed reason instead of looping.
+    /// </summary>
+    ContextOverflow,
 }
 
 /// <summary>Result of running one turn loop, including subagent children (doc 06 WP5, WP8).</summary>

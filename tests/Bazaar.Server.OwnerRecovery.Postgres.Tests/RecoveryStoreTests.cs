@@ -25,7 +25,7 @@ public sealed class RecoveryStoreTests
         Assert.SkipWhen(RecoveryDb.Unavailable, RecoveryDb.SkipReason);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await RecoveryDb.CreateAsync(ct);
-        var store = new PostgresRecoveryCaseStore(db.DataSource);
+        var store = new PostgresRecoveryCaseStore(db.DataSource, new TestSealer());
         var a = Start("a");
         Assert.True(await store.TryInsertAsync(a.Case, a.Events, _nonce, ct));
         var b = Start("b");
@@ -47,7 +47,7 @@ public sealed class RecoveryStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await RecoveryDb.CreateAsync(ct);
         var t = Start("a");
-        await Assert.ThrowsAsync<ArgumentException>(() => new PostgresRecoveryCaseStore(db.DataSource).TryInsertAsync(t.Case, t.Events, new byte[8], ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => new PostgresRecoveryCaseStore(db.DataSource, new TestSealer()).TryInsertAsync(t.Case, t.Events, new byte[8], ct));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class RecoveryStoreTests
         Assert.SkipWhen(RecoveryDb.Unavailable, RecoveryDb.SkipReason);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await RecoveryDb.CreateAsync(ct);
-        var store = new PostgresRecoveryCaseStore(db.DataSource);
+        var store = new PostgresRecoveryCaseStore(db.DataSource, new TestSealer());
         var a = Start("a");
         await store.TryInsertAsync(a.Case, a.Events, _nonce, ct);
         var lockStarted = a.Case.StartTimeLock(_now.AddMinutes(1));
@@ -74,7 +74,7 @@ public sealed class RecoveryStoreTests
         Assert.SkipWhen(RecoveryDb.Unavailable, RecoveryDb.SkipReason);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await RecoveryDb.CreateAsync(ct);
-        var store = new PostgresRecoveryCaseStore(db.DataSource);
+        var store = new PostgresRecoveryCaseStore(db.DataSource, new TestSealer());
         var a = Start("a");
         await store.TryInsertAsync(a.Case, a.Events, _nonce, ct);
         var next = a.Case.StartTimeLock(_now);
@@ -125,7 +125,7 @@ public sealed class RecoveryStoreTests
         foreach (var c in stateful)
         {
             await using var db = await RecoveryDb.CreateAsync(ct);
-            var store = new PostgresRecoveryCaseStore(db.DataSource);
+            var store = new PostgresRecoveryCaseStore(db.DataSource, new TestSealer());
             Assert.True(await store.TryInsertAsync(c, [], _nonce, ct));
             var back = (await store.GetAsync("x", ct))!.Case;
             Assert.Equal(c.State, back.State);

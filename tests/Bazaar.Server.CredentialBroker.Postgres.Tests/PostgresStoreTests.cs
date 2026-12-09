@@ -21,9 +21,9 @@ public sealed class PostgresStoreTests
         var lease = new LeaseId(Guid.NewGuid());
         var secret = new CredentialId(Guid.NewGuid());
 
-        await new PostgresBrokerRevocationStore(db.DataSource).RevokeLeaseAsync(lease, ct);
-        await new PostgresBrokerRevocationStore(db.DataSource).RevokeLeaseAsync(lease, ct);
-        var store = new PostgresBrokerRevocationStore(db.DataSource);
+        await new PostgresBrokerRevocationStore(db.DataSource, new TestSealer()).RevokeLeaseAsync(lease, ct);
+        await new PostgresBrokerRevocationStore(db.DataSource, new TestSealer()).RevokeLeaseAsync(lease, ct);
+        var store = new PostgresBrokerRevocationStore(db.DataSource, new TestSealer());
 
         Assert.True(await store.IsLeaseRevokedAsync(lease, ct));
         Assert.False(await store.IsLeaseRevokedAsync(new LeaseId(Guid.NewGuid()), ct));
@@ -41,7 +41,7 @@ public sealed class PostgresStoreTests
         Assert.SkipWhen(PgSource.IsUnsupportedHost, _skipReason);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await BrokerDatabase.CreateAsync(ct);
-        await new PostgresBrokerRevocationStore(db.DataSource).RevokeLeaseAsync(new LeaseId(Guid.NewGuid()), ct);
+        await new PostgresBrokerRevocationStore(db.DataSource, new TestSealer()).RevokeLeaseAsync(new LeaseId(Guid.NewGuid()), ct);
 
         await using var update = db.DataSource.CreateCommand("UPDATE broker_revocation SET reason = 'x'");
         await Assert.ThrowsAsync<PostgresException>(() => update.ExecuteNonQueryAsync(ct));
@@ -57,7 +57,7 @@ public sealed class PostgresStoreTests
         await using var db = await BrokerDatabase.CreateAsync(ct);
         await using var broken = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Timeout=1;Command Timeout=1;Pooling=false");
 
-        await Assert.ThrowsAnyAsync<Exception>(() => new PostgresBrokerRevocationStore(broken).IsLeaseRevokedAsync(new LeaseId(Guid.NewGuid()), ct));
+        await Assert.ThrowsAnyAsync<Exception>(() => new PostgresBrokerRevocationStore(broken, new TestSealer()).IsLeaseRevokedAsync(new LeaseId(Guid.NewGuid()), ct));
         await Assert.ThrowsAnyAsync<Exception>(() => new PostgresRotationStateStore(broken).GetLastRotatedAsync("x", ct));
     }
 
@@ -87,7 +87,7 @@ public sealed class PostgresStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await BrokerDatabase.CreateAsync(ct);
         var audit = new RecordingAudit();
-        var store = new PostgresAgentGrantStore(db.DataSource, audit);
+        var store = new PostgresAgentGrantStore(db.DataSource, audit, BrokerSeal.Shared);
         var approval = Guid.NewGuid();
 
         Assert.Null(await store.GetGrantAsync("agent-1", "github", ct));
@@ -119,7 +119,7 @@ public sealed class PostgresStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await BrokerDatabase.CreateAsync(ct);
         var audit = new RecordingAudit();
-        var store = new PostgresAgentGrantStore(db.DataSource, audit);
+        var store = new PostgresAgentGrantStore(db.DataSource, audit, BrokerSeal.Shared);
         await store.GrantAsync("agent-1", "github", Grant(), Guid.NewGuid(), ct);
 
         Assert.True(await store.RevokeGrantAsync("agent-1", "github", Guid.NewGuid(), ct));
@@ -151,7 +151,7 @@ public sealed class PostgresStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await BrokerDatabase.CreateAsync(ct);
         var audit = new RecordingAudit();
-        var store = new PostgresAgentGrantStore(db.DataSource, audit);
+        var store = new PostgresAgentGrantStore(db.DataSource, audit, BrokerSeal.Shared);
 
         await Assert.ThrowsAsync<ArgumentException>(() => store.GrantAsync(
             "agent-1", "github", new AgentGrant(CredentialKind.Owner, 1, ["r"], new Dictionary<string, string>()), Guid.NewGuid(), ct));

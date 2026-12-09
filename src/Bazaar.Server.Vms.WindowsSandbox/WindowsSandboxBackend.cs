@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Modules;
+using Bazaar.Server.Enforcement;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Lifecycle;
@@ -157,6 +158,39 @@ public sealed class WindowsSandboxBackend : IVmBackend, IVmProvider, ICapacityLi
     /// <summary>
     /// Reports the state. A running sandbox that the host no longer reports (closed by a user, or after a host restart) is recorded as stopped.
     /// </summary>
+    /// <summary>
+    /// The enforcement report (doc 50 section 2.1). Nothing here is <see cref="EnforcementLevel.Full"/> yet: the backend writes the
+    /// .wsb settings but has no start-time guest read-back, so each restriction that depends on one is Partial with its gap, and
+    /// restrictions the backend cannot enforce are None. Upgrade a line to Full only with a probe that passes at start.
+    /// </summary>
+    public EnforcementReport GetEnforcementReport(string instanceKind)
+    {
+        const string Kind = "windows_sandbox";
+        return new EnforcementReport(Kind, instanceKind,
+        [
+            RestrictionFinding.Partial(EnforcedRestriction.MemoryCap,
+                "MemoryInMB is written to the .wsb config; no guest read-back confirms it at start."),
+            RestrictionFinding.Partial(EnforcedRestriction.NetworkOffByDefault,
+                "Networking Disable is written to the .wsb config; no read-back confirms it at start."),
+            RestrictionFinding.None(EnforcedRestriction.DefaultDenyEgress,
+                "Networking stays off; no proxy-only path exists yet (doc 50 section 3, spike pending)."),
+            RestrictionFinding.None(EnforcedRestriction.ProxyOnlyPath,
+                "No proxy-only path exists yet (doc 50 section 3, spike pending)."),
+            RestrictionFinding.None(EnforcedRestriction.NoDirectDns,
+                "No DNS control exists while networking is off and no proxy path exists."),
+            RestrictionFinding.Partial(EnforcedRestriction.MountsLimitedToDeclared,
+                "Only the read-only agent delivery folder is mapped; no read-back confirms the mapped set at start."),
+            RestrictionFinding.Partial(EnforcedRestriction.NoHostDeviceAccess,
+                "GPU, clipboard, audio, video input and printers are written off in the .wsb config; no read-back confirms it."),
+            RestrictionFinding.None(EnforcedRestriction.ChildProcessConfinement,
+                "The guest's processes are not confined by the provider."),
+            RestrictionFinding.Partial(EnforcedRestriction.WritableStateDiscarded,
+                "The sandbox is ephemeral by design; the discard is not read back."),
+            RestrictionFinding.None(EnforcedRestriction.DiskCap,
+                "No child disk, so the disk cap cannot be honoured (doc 50 section 2)."),
+        ]);
+    }
+
     public async Task<VmState> GetStateAsync(VmHandle vm, CancellationToken ct)
     {
         var instance = Find(vm);

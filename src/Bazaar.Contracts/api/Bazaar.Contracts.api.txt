@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Contracts.Alerts.AlertRoutes.AcknowledgeTemplate
 F:Bazaar.Contracts.Alerts.AlertRoutes.List
 F:Bazaar.Contracts.Alerts.AlertRoutes.ResolveTemplate
@@ -183,6 +183,9 @@ F:Bazaar.Contracts.Kanban.KanbanBoardCreateStatuses.Invalid
 F:Bazaar.Contracts.Kanban.KanbanCardCreateStatuses.Created
 F:Bazaar.Contracts.Kanban.KanbanCardCreateStatuses.Invalid
 F:Bazaar.Contracts.Kanban.KanbanCardCreateStatuses.Refused
+F:Bazaar.Contracts.Kanban.KanbanCriteriaStatuses.Added
+F:Bazaar.Contracts.Kanban.KanbanCriteriaStatuses.Invalid
+F:Bazaar.Contracts.Kanban.KanbanCriteriaStatuses.Refused
 F:Bazaar.Contracts.Kanban.KanbanEdgeStatuses.Added
 F:Bazaar.Contracts.Kanban.KanbanEdgeStatuses.CrossProject
 F:Bazaar.Contracts.Kanban.KanbanEdgeStatuses.Cycle
@@ -475,6 +478,7 @@ F:Bazaar.Contracts.Wire.WireTypes.AuthRefresh
 F:Bazaar.Contracts.Wire.WireTypes.BoardAssign
 F:Bazaar.Contracts.Wire.WireTypes.BoardCardCreate
 F:Bazaar.Contracts.Wire.WireTypes.BoardCreate
+F:Bazaar.Contracts.Wire.WireTypes.BoardCriteriaAdd
 F:Bazaar.Contracts.Wire.WireTypes.BoardEdge
 F:Bazaar.Contracts.Wire.WireTypes.BoardMove
 F:Bazaar.Contracts.Wire.WireTypes.BoardSnapshot
@@ -1402,6 +1406,24 @@ M:Bazaar.Contracts.Kanban.KanbanCardCreateRequest.Equals(Bazaar.Contracts.Kanban
 M:Bazaar.Contracts.Kanban.KanbanCardCreateRequest.Equals(System.Object)
 M:Bazaar.Contracts.Kanban.KanbanCardCreateRequest.GetHashCode()
 M:Bazaar.Contracts.Kanban.KanbanCardCreateRequest.ToString()
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[System.Guid],System.String)
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[System.Guid]&,System.String&)
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply.Equals(Bazaar.Contracts.Kanban.KanbanCriteriaAddReply)
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply.Equals(System.Object)
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply.GetHashCode()
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply.ToString()
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest.#ctor(System.Guid,System.Guid,System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Kanban.KanbanCriterionInput])
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest.Deconstruct(System.Guid&,System.Guid&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Kanban.KanbanCriterionInput]&)
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest.Equals(Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest)
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest.Equals(System.Object)
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest.GetHashCode()
+M:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest.ToString()
+M:Bazaar.Contracts.Kanban.KanbanCriterionInput.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String)
+M:Bazaar.Contracts.Kanban.KanbanCriterionInput.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&)
+M:Bazaar.Contracts.Kanban.KanbanCriterionInput.Equals(Bazaar.Contracts.Kanban.KanbanCriterionInput)
+M:Bazaar.Contracts.Kanban.KanbanCriterionInput.Equals(System.Object)
+M:Bazaar.Contracts.Kanban.KanbanCriterionInput.GetHashCode()
+M:Bazaar.Contracts.Kanban.KanbanCriterionInput.ToString()
 M:Bazaar.Contracts.Kanban.KanbanEdgeReply.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[System.Guid],System.String)
 M:Bazaar.Contracts.Kanban.KanbanEdgeReply.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[System.Guid]&,System.String&)
 M:Bazaar.Contracts.Kanban.KanbanEdgeReply.Equals(Bazaar.Contracts.Kanban.KanbanEdgeReply)
@@ -3733,6 +3755,15 @@ P:Bazaar.Contracts.Kanban.KanbanCardCreateRequest.GcId
 P:Bazaar.Contracts.Kanban.KanbanCardCreateRequest.MessageId
 P:Bazaar.Contracts.Kanban.KanbanCardCreateRequest.ProjectId
 P:Bazaar.Contracts.Kanban.KanbanCardCreateRequest.Title
+P:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply.CriterionIds
+P:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply.Reason
+P:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply.Status
+P:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest.CardId
+P:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest.Criteria
+P:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest.ProjectId
+P:Bazaar.Contracts.Kanban.KanbanCriterionInput.Steps
+P:Bazaar.Contracts.Kanban.KanbanCriterionInput.Text
+P:Bazaar.Contracts.Kanban.KanbanCriterionInput.VerifiedBy
 P:Bazaar.Contracts.Kanban.KanbanEdgeReply.CyclePath
 P:Bazaar.Contracts.Kanban.KanbanEdgeReply.Reason
 P:Bazaar.Contracts.Kanban.KanbanEdgeReply.Status
@@ -4871,6 +4902,7 @@ P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListGraphLodTile
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListGraphNode
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListGuid
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListKanbanBoardCard
+P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListKanbanCriterionInput
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListMemoryContextHitDto
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListPrChangedFile
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListPrHunk
@@ -4911,6 +4943,9 @@ P:Bazaar.Contracts.Wire.WireJsonContext.KanbanBoardRequest
 P:Bazaar.Contracts.Wire.WireJsonContext.KanbanBoardSnapshot
 P:Bazaar.Contracts.Wire.WireJsonContext.KanbanCardCreateReply
 P:Bazaar.Contracts.Wire.WireJsonContext.KanbanCardCreateRequest
+P:Bazaar.Contracts.Wire.WireJsonContext.KanbanCriteriaAddReply
+P:Bazaar.Contracts.Wire.WireJsonContext.KanbanCriteriaAddRequest
+P:Bazaar.Contracts.Wire.WireJsonContext.KanbanCriterionInput
 P:Bazaar.Contracts.Wire.WireJsonContext.KanbanEdgeReply
 P:Bazaar.Contracts.Wire.WireJsonContext.KanbanEdgeRequest
 P:Bazaar.Contracts.Wire.WireJsonContext.KanbanMoveReply
@@ -5253,6 +5288,10 @@ T:Bazaar.Contracts.Kanban.KanbanBoardSnapshot
 T:Bazaar.Contracts.Kanban.KanbanCardCreateReply
 T:Bazaar.Contracts.Kanban.KanbanCardCreateRequest
 T:Bazaar.Contracts.Kanban.KanbanCardCreateStatuses
+T:Bazaar.Contracts.Kanban.KanbanCriteriaAddReply
+T:Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest
+T:Bazaar.Contracts.Kanban.KanbanCriteriaStatuses
+T:Bazaar.Contracts.Kanban.KanbanCriterionInput
 T:Bazaar.Contracts.Kanban.KanbanEdgeReply
 T:Bazaar.Contracts.Kanban.KanbanEdgeRequest
 T:Bazaar.Contracts.Kanban.KanbanEdgeStatuses

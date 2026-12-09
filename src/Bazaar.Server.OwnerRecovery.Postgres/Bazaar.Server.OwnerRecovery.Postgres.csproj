@@ -11,6 +11,8 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ColumnSeal.Abstractions\Bazaar.Server.ColumnSeal.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ColumnSeal.Postgres\Bazaar.Server.ColumnSeal.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OwnerRecovery.Abstractions\Bazaar.Server.OwnerRecovery.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OwnerRecovery\Bazaar.Server.OwnerRecovery.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup\Bazaar.Server.Components.Backup.csproj" />

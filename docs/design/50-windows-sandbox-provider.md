@@ -35,6 +35,15 @@ Every restart is a clean boot. "Restore" means boot again, not resume, so doc 16
 | Ephemeral | yes | Writable state is discarded on close. |
 | Memory configurable | yes | `MemoryInMB` in the config. |
 
+### 2.1 Enforcement completeness (PROPOSED, 2026-12-09; owner name pending)
+[brief 13 of `docs/research/reports/vendor-releases-2026-12-10.md`, Part 0]. The capability table above says what a provider can do. This section adds, for each promised restriction, whether the provider enforces it fully, partly or not at all.
+- **Levels.** `Full` (enforced by the platform and verified by a read-back or probe at start), `Partial` (enforced with a named gap; the gap text is part of the report), `None` (not enforced). A provider never reports `Full` on trust: a restriction is `Full` only when a start-time probe or read-back has passed.
+- **Restrictions listed.** Default-deny egress; proxy-only path; no direct DNS; mounts limited to declared folders; no host device access; process confinement for child processes; writable-state discard on close; disk cap; memory cap; network off by default.
+- **Report.** `IEnforcementReport` is produced per provider and per instance kind. It is read by the status page and by the lifecycle service. Tests use fakes that return each level.
+- **Start rule.** A VM is not started with a capability the operator's policy marks as required unless that restriction is `Full`. Egress and mounts are always required to be `Full` (security invariant, not a setting). For the rest, the operator chooses `warn` or `refuse` (install scope, tighten-only, shipped default `warn`).
+- **Example.** Windows Sandbox (sections 2 and 3): memory is `Full`; disk cap is `None` (no child disk); egress is `None` until the proxy-only path spike passes, so it stays off, and the report says so.
+- **Not decided here.** Which probes run on which OS is provider work, and the owner's PC measurements in section 6 feed the first real reports.
+
 ## 3. Limits and what they mean
 - **Single instance.** If one running sandbox per host is confirmed, Windows Sandbox cannot give each agent a Windows VM, and doc 16's pair topology (C03, DECIDED) fails on this host. The provider must not be selected for the VM role then. It can still serve a single-agent or a one-off workload if the owner accepts that.
 - **No egress control yet.** Networking is off by default. A later spike must prove a proxy-only path before networking is ever on (doc 16, network and egress).

@@ -15,6 +15,9 @@ public enum TransitionOutcome
 
     /// <summary>The reason holds a NUL character, which a jsonb or text column cannot store.</summary>
     InvalidReason,
+
+    /// <summary>The task carries an acceptance list and a criterion has no pass from the verifier or a named reviewer (doc 12, Acceptance contract, PROPOSED).</summary>
+    CriteriaUnpassed,
 }
 
 /// <summary>Facts the transition rules need. The task service fills these under the task's lock; the rules do no I/O.</summary>
@@ -39,6 +42,14 @@ public sealed record TransitionContext
 
     /// <summary>A PR card is Done only when its PR is merged (doc 12, PR cards).</summary>
     public bool PrMerged { get; init; }
+
+    /// <summary>The task's acceptance criteria, and how many of them show a pass (doc 12, Acceptance contract, PROPOSED).</summary>
+    public int CriteriaTotal { get; init; }
+
+    public int CriteriaPassed { get; init; }
+
+    /// <summary><c>kanban.acceptance_required</c>: a task with no acceptance list cannot reach Done.</summary>
+    public bool AcceptanceRequired { get; init; }
 }
 
 /// <summary>
@@ -125,6 +136,11 @@ public static class TaskTransitionRules
                 if (!(ctx.IsSystem || ctx.IsOwner || ctx.IsReviewer))
                 {
                     return TransitionOutcome.NotAuthorised;
+                }
+
+                if (ctx.CriteriaPassed < ctx.CriteriaTotal || (ctx.AcceptanceRequired && ctx.CriteriaTotal == 0))
+                {
+                    return TransitionOutcome.CriteriaUnpassed;
                 }
 
                 if (ctx.HasPrLink && !ctx.PrMerged)
