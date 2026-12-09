@@ -251,7 +251,9 @@ public class ChannelWorkspaceFileOpsTests
         {
             var list = channel.ListFilesAsync("d", _ct);
             await rig.ReceiveAsync<ListFiles>();
-            await rig.SendAsync(new ListFilesResult("d", [new GuestFileEntry(name!, 1, false)], null));
+            // The codec refuses to write a null name, so the malformed listing goes out as a raw frame.
+            var nameJson = System.Text.Json.JsonSerializer.Serialize(name);
+            await rig.SendRawAsync(ManualRig.RawFrame("listFilesResult", $$"""{"dir":"d","entries":[{"name":{{nameJson}},"size":1,"isDirectory":false}],"error":null}"""));
 
             await Assert.ThrowsAsync<GuestChannelException>(() => list.WithinAsync());
             Assert.Equal(GuestChannelState.Faulted, channel.State);
@@ -267,7 +269,8 @@ public class ChannelWorkspaceFileOpsTests
         {
             var list = channel.ListFilesAsync("d", _ct);
             await rig.ReceiveAsync<ListFiles>();
-            await rig.SendAsync(new ListFilesResult("d", null!, null));
+            // A listing with no entry list cannot be written by the codec, so it goes out as a raw frame.
+            await rig.SendRawAsync(ManualRig.RawFrame("listFilesResult", """{"dir":"d","entries":null,"error":null}"""));
 
             await Assert.ThrowsAsync<GuestChannelException>(() => list.WithinAsync());
             Assert.Equal(GuestChannelState.Faulted, channel.State);

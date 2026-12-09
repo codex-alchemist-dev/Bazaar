@@ -12,7 +12,10 @@ public sealed class PostgresBiometricCredentialStore(NpgsqlDataSource dataSource
     public async Task<BiometricCredential?> GetAsync(byte[] credentialId, CancellationToken ct = default)
     {
         await using var cmd = dataSource.CreateCommand(
-            "SELECT human_id, device_id, public_key, sign_count, attested_factors, revoked_at FROM biometric_credential WHERE credential_id = $1");
+            "SELECT c.human_id, c.device_id, c.public_key, c.sign_count, c.attested_factors, " +
+            // A revoked device revokes its credential at once (doc 32 section 5, Lifecycle), without a write into the remote tables.
+            "(c.revoked_at IS NOT NULL OR NOT EXISTS (SELECT 1 FROM device d WHERE d.id = c.device_id AND d.revoked_at IS NULL)) " +
+            "FROM biometric_credential c WHERE c.credential_id = $1");
         cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = credentialId });
         await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         if (!await r.ReadAsync(ct).ConfigureAwait(false))
@@ -32,13 +35,14 @@ public sealed class PostgresBiometricCredentialStore(NpgsqlDataSource dataSource
             r.GetFieldValue<byte[]>(2),
             checked((uint)r.GetInt64(3)),
             factors,
-            Revoked: !r.IsDBNull(5));
+            Revoked: r.GetBoolean(5));
     }
 
     public async Task<bool> AdvanceSignCountAsync(byte[] credentialId, uint expectedCount, uint newCount, CancellationToken ct = default)
     {
         await using var cmd = dataSource.CreateCommand(
-            "UPDATE biometric_credential SET sign_count = $3 WHERE credential_id = $1 AND sign_count = $2 AND revoked_at IS NULL");
+            "UPDATE biometric_credential SET sign_count = $3 WHERE credential_id = $1 AND sign_count = $2 AND revoked_at IS NULL " +
+            "AND EXISTS (SELECT 1 FROM device d WHERE d.id = device_id AND d.revoked_at IS NULL)");
         cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = credentialId });
         cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = expectedCount });
         cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = newCount });

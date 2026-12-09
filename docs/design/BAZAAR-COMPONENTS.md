@@ -166,6 +166,16 @@ Status: PROPOSED. Nothing here is DECIDED, and no DECIDED text above is changed.
 - **Failure.** A provider that cannot open a source throws the existing start-up refusal types (exit code and one log line as today). No behaviour change otherwise.
 - **Enforced.** `host-npgsql-baseline.txt` goes to zero (doc 04 rule 1, architecture test), and a contract test per provider proves the instance lock is exclusive and released on dispose.
 
+### 3.5 The core project holds no code (PROPOSED, 2026-12-09, weekly audit M5, owner acceptance pending)
+
+Status: PROPOSED. Nothing here is DECIDED, and no DECIDED text above is changed. It closes the last M5 leaks in `Bazaar.Server` (core): doc 85 and DECISIONS-LOG round 39 say the core references only Abstractions, `Bazaar.Contracts` and `Cdax.Core`, and CLAUDE.md says `Bazaar.Server` must not gain feature code.
+
+- **Provider reference.** `Bazaar.Server` drops its reference to `Bazaar.Server.Providers`. It uses no type from it. A project that needs the provider implementations references them itself.
+- **Host options.** `BazaarHostOptions`, its validator, its start log and `AddBazaarHostOptions` are host-bootstrap facts (the database secret reference, the data root, the status listener), not core. They move to a neutral project `Bazaar.Host.Options` that references no feature and no provider. The namespace stays `Bazaar.Server.Hosting` and the public names stay, so the move costs no source changes. `Bazaar.Server` keeps a project reference to it so that consumers which reach it through `Bazaar.Server` keep building.
+- **AssemblyMarker.** The placeholder type in `Bazaar.Server` is deleted; nothing references it.
+- **The umbrella goes (owner go-ahead, 2026-12-09).** After the moves above `Bazaar.Server` is a project with no source file that only forwards references. Each project that reached an Abstractions project through it references that project directly, and `Bazaar.Server` is deleted. A project's references then show what it really uses.
+- **Enforced.** `core-reference-baseline.txt` goes to zero, and an architecture test fails when a `src/Bazaar.Server` project exists or when any project references `Bazaar.Server`.
+
 ## 4. Contracts and dependencies
 
 - A component references another component only through its contract assembly (`<Name>.Abstractions`) or through `Bazaar.Contracts`. A reference to another component's implementation project is a rule violation (section 6).

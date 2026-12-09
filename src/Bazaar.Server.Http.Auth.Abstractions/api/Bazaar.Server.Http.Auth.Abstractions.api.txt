@@ -1,0 +1,14 @@
+api-version: 1.0.0
+F:Bazaar.Server.Http.Auth.HttpCallerItems.DeviceIdKey
+M:Bazaar.Server.Http.Auth.HttpCallerGuard.AuthenticateAsync(Microsoft.AspNetCore.Http.HttpContext)
+M:Bazaar.Server.Http.Auth.HttpCallerGuard.GuardAsync(Microsoft.AspNetCore.Http.HttpContext)
+M:Bazaar.Server.Http.Auth.HttpCallerGuard.Guarded(Microsoft.AspNetCore.Http.HttpContext,System.Func`3[Microsoft.AspNetCore.Http.HttpContext,Bazaar.Server.Wire.Connection.PrincipalRef,System.Threading.Tasks.Task`1[Microsoft.AspNetCore.Http.IResult]])
+M:Bazaar.Server.Http.Auth.HttpCallerGuard.RequireBazaarAuth(Microsoft.AspNetCore.Builder.RouteHandlerBuilder)
+M:Bazaar.Server.Http.Auth.HttpCallerItems.BoundDeviceId(Microsoft.AspNetCore.Http.HttpContext)
+M:Bazaar.Server.Http.Auth.HttpContextAuthenticatedCallerExtensions.GetAuthenticatedCaller(Microsoft.AspNetCore.Http.HttpContext)
+M:Bazaar.Server.Http.Auth.HttpContextAuthenticatedCallerExtensions.SetAuthenticatedCaller(Microsoft.AspNetCore.Http.HttpContext,Cdax.Identity.Http.AuthenticatedCaller)
+M:Bazaar.Server.Http.Auth.IHttpCallerAuthenticator.AuthenticateAsync(Microsoft.AspNetCore.Http.HttpContext)
+T:Bazaar.Server.Http.Auth.HttpCallerGuard
+T:Bazaar.Server.Http.Auth.HttpCallerItems
+T:Bazaar.Server.Http.Auth.HttpContextAuthenticatedCallerExtensions
+T:Bazaar.Server.Http.Auth.IHttpCallerAuthenticator

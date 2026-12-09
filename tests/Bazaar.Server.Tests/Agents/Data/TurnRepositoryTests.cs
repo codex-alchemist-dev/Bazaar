@@ -1,13 +1,13 @@
-using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Tests.Agents.Data;
 
 public sealed class TurnRepositoryTests(AgentDb db) : IClassFixture<AgentDb>
 {
-    private TurnRepository Turns => new(db.DataSource);
+    private TurnRepository Turns => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

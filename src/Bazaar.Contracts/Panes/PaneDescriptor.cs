@@ -95,6 +95,9 @@ public static class PaneKinds
     /// <summary>Alerts: the live alerts by tier, with acknowledge, snooze and resolve (docs/design/96 section 7, WP-A6).</summary>
     public const string Alerts = "bazaar.alerts";
 
+    /// <summary>Observatory: usage today, usage by source and agent, and lane state, read from the server's dashboard card (docs/design/23, Client views).</summary>
+    public const string Observatory = "bazaar.observatory";
+
     /// <summary>Settings: the registry-driven settings pane every head loads (doc 03 settings registry, doc 28).</summary>
     public const string Settings = "bazaar.settings";
 

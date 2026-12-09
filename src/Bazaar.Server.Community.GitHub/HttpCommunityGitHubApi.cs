@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Bazaar.Server.Identity.GitHubApp;
 
 namespace Bazaar.Server.Community.GitHub;
 
@@ -17,7 +18,7 @@ public sealed class HttpCommunityGitHubApi(HttpClient http, ICommunityGitHubToke
     /// <summary>Key in <see cref="Exception.Data"/> holding the suggested wait, in whole seconds, for a rate-limited call.</summary>
     public const string RetryAfterDataKey = "RetryAfterSeconds";
 
-    public static Uri DefaultBaseAddress { get; } = new("https://api.github.com/");
+    public static Uri DefaultBaseAddress => GitHubEndpointSettings.DefaultApiBaseAddress;
 
     private const int _commentPageSize = 100;
     private const int _maxCommentPages = 10;

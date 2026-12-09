@@ -1,0 +1,7 @@
+api-version: 1.0.0
+M:Bazaar.Server.SealedVault.ISealedVault.EnsureMountedAsync(System.Threading.CancellationToken)
+P:Bazaar.Server.SealedVault.ISealedVault.IsFaulted
+P:Bazaar.Server.SealedVault.ISealedVault.IsMounted
+P:Bazaar.Server.SealedVault.ISealedVault.RepoPath
+P:Bazaar.Server.SealedVault.ISealedVault.Scope
+T:Bazaar.Server.SealedVault.ISealedVault

@@ -1,4 +1,6 @@
+using Bazaar.Host.Database;
 using Bazaar.Server.Constellation.Memory;
+using Bazaar.Server.Constellation.MemoryGraph;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +21,9 @@ public sealed class MemoryGraphSubcommandTests(MemoryGraphDb db) : IClassFixture
 {
     private const string _envName = "BAZAAR_MEMORY_GRAPH_TEST_DB";
 
+    private static async Task<int> Run(string[] args, TextWriter output, IConfiguration configuration) =>
+        await HostSubcommands.TryRunAsync(["memory-graph", .. args], output, configuration, Ct) ?? -1;
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static IConfiguration Config() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -37,7 +42,7 @@ public sealed class MemoryGraphSubcommandTests(MemoryGraphDb db) : IClassFixture
     {
         var args = commandLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var output = new StringWriter();
-        Assert.Equal(1, await MemoryGraphSubcommand.RunAsync(args, output, Config(), Ct));
+        Assert.Equal(1, await Run(args, output, Config()));
         Assert.Contains("usage: memory-graph doc-ids", output.ToString(), StringComparison.Ordinal);
     }
 
@@ -45,7 +50,7 @@ public sealed class MemoryGraphSubcommandTests(MemoryGraphDb db) : IClassFixture
     public async Task A_run_without_confirm_is_refused_before_anything_is_read()
     {
         var output = new StringWriter();
-        Assert.Equal(1, await MemoryGraphSubcommand.RunAsync(["doc-ids", "--run"], output, new ConfigurationBuilder().Build(), Ct));
+        Assert.Equal(1, await Run(["doc-ids", "--run"], output, new ConfigurationBuilder().Build()));
         Assert.Contains("--confirm", output.ToString(), StringComparison.Ordinal);
     }
 
@@ -75,14 +80,14 @@ public sealed class MemoryGraphSubcommandTests(MemoryGraphDb db) : IClassFixture
             }
 
             var dry = new StringWriter();
-            Assert.Equal(0, await MemoryGraphSubcommand.RunAsync(["doc-ids"], dry, Config(), Ct));
+            Assert.Equal(0, await Run(["doc-ids"], dry, Config()));
             Assert.Contains("dry run: 1 to map", dry.ToString(), StringComparison.Ordinal);
             Assert.Contains($"map {noteId} -> {docId:D}", dry.ToString(), StringComparison.Ordinal);
             Assert.Null(await DocIdAsync(ds, noteId));
             Assert.Equal(0, await AuditCountAsync(ds));
 
             var run = new StringWriter();
-            Assert.Equal(0, await MemoryGraphSubcommand.RunAsync(["doc-ids", "--run", "--confirm"], run, Config(), Ct));
+            Assert.Equal(0, await Run(["doc-ids", "--run", "--confirm"], run, Config()));
             Assert.Contains("run: 1 to map", run.ToString(), StringComparison.Ordinal);
             Assert.Contains("1 rows updated", run.ToString(), StringComparison.Ordinal);
             Assert.Equal(docId, await DocIdAsync(ds, noteId));

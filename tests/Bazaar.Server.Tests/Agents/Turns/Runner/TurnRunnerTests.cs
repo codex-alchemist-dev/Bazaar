@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using Bazaar.Contracts.Gateway;
-using Bazaar.Server.Agents.Postgres;
-using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
+using Bazaar.Server.Agents.Postgres;
+using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gateway.Fakes;
@@ -28,8 +28,8 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
     private static void SkipWithoutDatabase() =>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
-    private TurnRepository Turns => new(db.DataSource);
-    private TurnStepRepository Steps => new(db.DataSource);
+    private TurnRepository Turns => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
+    private TurnStepRepository Steps => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
     private LeaseRepository Leases => new(db.DataSource);
     private InboxRepository Inbox => new(db.DataSource);
 
@@ -49,11 +49,14 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         /// <summary>The operator's reply cap the runner reads; null composes none, so the shipped default applies.</summary>
         public ITurnPostLimitSource? PostLimit { get; set; }
 
+        /// <summary>The interrupt gate the runner is built with; null composes none.</summary>
+        public ITurnInterruptGate? Interrupts { get; set; }
+
         public TurnRunner Create(AgentDb db, TurnRunnerOptions options) => new(
             new LeaseRepository(db.DataSource),
             new InboxRepository(db.DataSource),
-            new TurnRepository(db.DataSource),
-            new TurnStepRepository(db.DataSource),
+            new TurnRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
+            new TurnStepRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
             new RunnerGateway(Provider, onCall),
             Assembler,
             Tools,
@@ -62,7 +65,8 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
             options,
             Registry,
             killSwitch: KillSwitch,
-            postLimit: PostLimit);
+            postLimit: PostLimit,
+            interrupts: Interrupts);
 
         public InProcessRunningTurnRegistry Registry { get; } = new();
     }
@@ -292,6 +296,29 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
 
         Assert.Equal(Guid.Empty, outcome.TurnId);
         Assert.Null(h.Registry.TryGet(outcome.TurnId));
+    }
+
+    // jsonb cannot hold NUL, so a model response carrying one used to fail at the step write and throw out of the run. It is a bad
+    // upstream response like any other: the turn ends as gateway_failed and the step is abandoned.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_model_response_with_a_nul_character_ends_the_turn_as_gateway_failed(bool inToolArguments)
+    {
+        SkipWithoutDatabase();
+        var h = new Harness();
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        if (inToolArguments)
+            h.Provider.EnqueueCall([.. CallTool("c1", "lookup", "{\"q\":\"a\0b\"}"), Finish(StopReason.ToolUse)]);
+        else
+            h.Provider.EnqueueCall(Text("a\0b"), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options()).RunAsync(Request(agent, [item]), Ct);
+
+        Assert.Equal(TurnEndReason.GatewayFailed, outcome.Reason);
+        Assert.Equal(TurnStepStatus.Abandoned, (await Steps.ListAsync(outcome.TurnId, Ct)).Single().Status);
+        Assert.Empty(h.Posts.Posts);
     }
 
     [Fact]
@@ -595,5 +622,120 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         var payload = new ModelStepPayload("", [call], new GatewayTokenUsage(10, 0, 0, 0, 5, 0), StopReason.ToolUse, "test-model");
         var n = await Steps.BeginAsync(turn, TurnStepKind.Model, TurnStepHash.ModelRequest([], []), false, Ct);
         await Steps.CompleteAsync(turn, n, JsonSerializer.Serialize(payload, TurnRunnerJson.Default.ModelStepPayload), Ct);
+    }
+
+    /// <summary>A gate that reports a frame at the Nth poll, and records what the runner told it.</summary>
+    private sealed class ScriptedGate(int signalAtPoll, bool claim = true) : ITurnInterruptGate
+    {
+        public static readonly Guid Frame = Guid.CreateVersion7();
+        public int Polls { get; private set; }
+        public int Suspends { get; private set; }
+        public List<TurnRunOutcome> Ended { get; } = [];
+
+        public ValueTask<TurnInterruptSignal?> PollAsync(TurnRunRequest request, Guid turnId, CancellationToken ct) =>
+            ValueTask.FromResult(++Polls == signalAtPoll ? new TurnInterruptSignal(Frame) : null);
+
+        public ValueTask<bool> SuspendAsync(TurnRunRequest request, Guid turnId, TurnInterruptSignal signal, CancellationToken ct)
+        {
+            Suspends++;
+            return ValueTask.FromResult(claim);
+        }
+
+        public ValueTask EndedAsync(TurnRunRequest request, TurnRunOutcome outcome, CancellationToken ct)
+        {
+            Ended.Add(outcome);
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task A_pending_interrupt_suspends_the_turn_between_tools_and_the_resume_runs_only_the_rest()
+    {
+        SkipWithoutDatabase();
+        var gate = new ScriptedGate(signalAtPoll: 2);
+        var h = new Harness { Interrupts = gate };
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        var first = CallTool("c1", "lookup", "{}").Concat(CallTool("c2", "lookup", """{"n":2}""")).Append(Finish(StopReason.ToolUse)).ToArray();
+        h.Provider.EnqueueCall(first);
+        var request = Request(agent, [item]);
+
+        var suspended = await h.Create(db, Options()).RunAsync(request, Ct);
+
+        // Poll 1 ran before c1 (no frame), poll 2 before c2 found the frame. c1 ran; c2 and the post did not.
+        Assert.Equal(TurnEndReason.Suspended, suspended.Reason);
+        Assert.Equal(1, gate.Suspends);
+        Assert.Single(h.Tools.Requests);
+        Assert.Empty(h.Posts.Posts);
+        // The turn is still running and keeps its claim; the lease is free for the interrupt turn.
+        Assert.Equal(TurnStatus.Running, (await Turns.GetAsync(suspended.TurnId, Ct))!.Status);
+        Assert.Equal(1, await Inbox.CountAsync(agent, InboxState.Claimed, Ct));
+        Assert.Null(await Leases.GetAsync(agent, Ct));
+
+        h.Provider.EnqueueCall(Text("All done."), Finish(StopReason.EndTurn));
+        var resumed = await h.Create(db, Options()).ResumeAsync(suspended.TurnId, request, Ct);
+
+        Assert.Equal(TurnEndReason.FinalMessage, resumed.Reason);
+        Assert.Equal(suspended.TurnId, resumed.TurnId);
+        // c1 was reused, not run again; only c2 ran after the resume.
+        Assert.Equal(["c1", "c2"], h.Tools.Requests.Select(r => r.Call.Id).ToArray());
+        Assert.Single(h.Provider.Calls, c => c.Messages.Any(m => m.Role == ModelRole.Tool && m.ToolCallId == "c2"));
+        Assert.Equal("All done.", Assert.Single(h.Posts.Posts).Text);
+        Assert.Equal(TurnStatus.Completed, (await Turns.GetAsync(suspended.TurnId, Ct))!.Status);
+        Assert.Equal(1, await Inbox.CountAsync(agent, InboxState.Done, Ct));
+    }
+
+    [Fact]
+    public async Task A_gate_that_refuses_the_claim_lets_the_turn_go_on()
+    {
+        SkipWithoutDatabase();
+        var gate = new ScriptedGate(signalAtPoll: 1, claim: false);
+        var h = new Harness { Interrupts = gate };
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(CallTool("c1", "lookup", "{}").Append(Finish(StopReason.ToolUse)).ToArray());
+        h.Provider.EnqueueCall(Text("Fine."), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options()).RunAsync(Request(agent, [item]), Ct);
+
+        Assert.Equal(TurnEndReason.FinalMessage, outcome.Reason);
+        Assert.Equal(1, gate.Suspends);
+        Assert.Single(h.Tools.Requests);
+    }
+
+    [Fact]
+    public async Task A_subagent_turn_is_never_suspended_and_the_gate_hears_of_a_top_level_end()
+    {
+        SkipWithoutDatabase();
+        var gate = new ScriptedGate(signalAtPoll: 1);
+        var h = new Harness { Interrupts = gate };
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(CallTool("c1", "lookup", "{}").Append(Finish(StopReason.ToolUse)).ToArray());
+        h.Provider.EnqueueCall(Text("Child done."), Finish(StopReason.EndTurn));
+
+        var parent = await StartRunningTurnAsync(agent);
+
+        var child = await h.Create(db, Options()).RunAsync(Request(agent, [item]) with { ParentTurnId = parent, Depth = 1 }, Ct);
+
+        Assert.Equal(TurnEndReason.FinalMessage, child.Reason);
+        Assert.Equal(0, gate.Polls);
+        Assert.Empty(gate.Ended);
+    }
+
+    [Fact]
+    public async Task The_gate_hears_how_a_top_level_turn_ended_after_the_lease_is_free()
+    {
+        SkipWithoutDatabase();
+        var gate = new ScriptedGate(signalAtPoll: int.MaxValue);
+        var h = new Harness { Interrupts = gate };
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(Text("Hi."), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options()).RunAsync(Request(agent, [item]), Ct);
+
+        Assert.Equal(outcome, Assert.Single(gate.Ended));
+        Assert.Null(await Leases.GetAsync(agent, Ct));
     }
 }

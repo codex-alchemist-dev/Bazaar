@@ -9,7 +9,7 @@ namespace Bazaar.Server.OutcomeLedger.Postgres;
 public static class OutcomeLedgerPostgresRegistration
 {
     /// <summary>
-    /// Replaces the ledger store with the Postgres store (tables from common/0013) when the container holds an <c>NpgsqlDataSource</c>;
+    /// Also registers the read-only <see cref="IOutcomeLedgerReader"/> when a data source exists. Replaces the ledger store with the Postgres store (tables from common/0013) when the container holds an <c>NpgsqlDataSource</c>;
     /// with none, the neutral fail-closed Unavailable store (keyed <see cref="OutcomeLedgerStoreKeys.Fallback"/>) is used and health names the gap (owner, 2026-12-06: no in-memory fallback). Call after or before <c>AddBazaarOutcomeLedger</c>; this replaces the store either way.
     /// </summary>
     public static IServiceCollection AddOutcomeLedgerPostgres(this IServiceCollection services)
@@ -19,6 +19,9 @@ public static class OutcomeLedgerPostgresRegistration
             sp.GetService<NpgsqlDataSource>() is { } dataSource
                 ? new PgOutcomeLedgerStore(dataSource)
                 : sp.GetRequiredKeyedService<IOutcomeLedgerStore>(OutcomeLedgerStoreKeys.Fallback)));
+        // The read side (doc 11): resolvable only with a database. With none, GetService returns null and consumers report Unavailable.
+        services.TryAddSingleton<IOutcomeLedgerReader>(sp =>
+            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgOutcomeLedgerReader(dataSource) : null!);
         return services;
     }
 }
