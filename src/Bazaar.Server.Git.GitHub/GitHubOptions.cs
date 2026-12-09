@@ -1,3 +1,5 @@
+using Bazaar.Server.Identity.GitHubApp;
+
 namespace Bazaar.Server.Git.GitHub;
 
 /// <summary>
@@ -9,7 +11,7 @@ public sealed class GitHubOptions
     /// The REST API root, for example <c>https://api.github.com</c> or, on GitHub Enterprise Server, <c>https://ghe.example.com/api/v3</c>.
     /// Must be https, because the token travels in each request.
     /// </summary>
-    public Uri BaseUrl { get; set; } = new("https://api.github.com/");
+    public Uri BaseUrl { get; set; } = GitHubEndpointSettings.DefaultApiBaseAddress;
 
     /// <summary>
     /// Retries after the first attempt. Rate-limit responses (429, or 403 with <c>Retry-After</c> or an exhausted quota) are retried

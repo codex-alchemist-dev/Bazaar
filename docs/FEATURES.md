@@ -121,7 +121,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | What If | `IWhatIfForkSource` | Fail closed. Time Machine has no fork operation bound to What If yet. |
 | What If | `IWhatIfReportSink` | Fail closed. A GC system-entry writer for the report is not wired yet. |
 | Playtest | `IPlaytestRunStore` | Real: Postgres store (`playtest-postgres`). |
-| Playtest | `IEngineHeadlessHost`, `IProjectHasher`, `IPlaytestNoteWriter` | Fail closed. The headless Godot host, project hasher and reader-session note writer are separate work packages. |
+| Playtest | `IEngineHeadlessHost`, `IProjectHasher`, `IPlaytestNoteWriter` | Real (`playtest-host`, PROPOSED in doc 26): guest-backed headless host and hasher, Vault note writer. Needs an `IPlaytestGuestProvider` (sandbox guest, no secrets, egress denied); until one is registered every run ends `ProfileRejected`. The provider adapter onto the VM module is separate work. |
 
 ## 6. Clients
 

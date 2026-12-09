@@ -1,3 +1,4 @@
+using Bazaar.Server.Gateway.Seeding;
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
@@ -176,7 +177,6 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.TryAddSingleton<Bazaar.Server.IssueFiler.Sinks.GitHub.IIssueGitHubTokenSource, IssueFilerGitHubTokenSource>();
-        services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
         services.AddBazaarGateway();
         services.AddBazaarGatewayRetentionPostgres();
@@ -398,7 +398,6 @@ public static class HostApplicationExtensions
             .ValidateOnStart();
         // Pairing and refresh services (doc 32). Their routes are mapped by MapBazaarSignIn in Program.cs.
         services.AddBazaarRemoteAuth(configuration);
-        services.AddBazaarBlobs();
         services.AddBazaarBlobsPostgres();
         services.AddBazaarBlobFileSystem(configuration);
         services.AddBazaarBlobHttp(configuration);
