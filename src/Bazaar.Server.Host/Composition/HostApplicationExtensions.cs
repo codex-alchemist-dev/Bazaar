@@ -34,6 +34,7 @@ using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.Council.Hosting;
 using Bazaar.Server.Council.Postgres;
 using Bazaar.Server.CredentialBroker.Postgres;
+using Bazaar.Server.CredentialBroker.Rotation.Postgres;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
@@ -184,6 +185,12 @@ public static class HostApplicationExtensions
         services.AddBazaarGateway();
         services.AddBazaarGatewayRetentionPostgres();
         services.AddBazaarSecretStore(configuration);
+        // The host seams of the credential broker's rotation classes (doc 48 section 10, PROPOSED). After the secret store, whose re-wrap store they need; each seam is off until its operator setting is present.
+        if (CdaxModuleRegistration.IsEnabled(configuration, CredentialBrokerRotationPostgresComponent.ManifestDefinition.Id))
+        {
+            services.AddBazaarCredentialBrokerRotationPostgres(configuration);
+        }
+
         // The job queue is a Cdax module (Module.Jobs repository); its Bazaar component owns the Postgres store, the poller and the health contract (doc 82, doc 46 section 10).
         new Bazaar.Server.Jobs.JobsComponent().AddServices(services, configuration);
         services.AddBazaarPortabilityPostgres();

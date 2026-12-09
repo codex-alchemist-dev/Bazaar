@@ -27,7 +27,19 @@ public enum RotationOutcome
 
     /// <summary>Rotation needs a store that is not there (no database). Nothing was rotated.</summary>
     Unavailable,
+
+    /// <summary>
+    /// The class needs the owner to upload a new key first (a manual-upload class such as the GitHub App key). Nothing was rotated, the old
+    /// key stays active, and the next run picks up the uploaded key.
+    /// </summary>
+    WaitingForUpload,
 }
+
+/// <summary>
+/// Thrown by a rotation class from <see cref="IRotatableSecretClass.RewrapAsync"/> when it cannot continue until the owner uploads a new key.
+/// The broker reports <see cref="RotationOutcome.WaitingForUpload"/> and the old key stays active. The message is secret-free.
+/// </summary>
+public sealed class RotationWaitingForUploadException(string message) : InvalidOperationException(message);
 
 /// <summary>The result of one rotation attempt. The detail is secret-free.</summary>
 /// <param name="Class">The secret class.</param>
