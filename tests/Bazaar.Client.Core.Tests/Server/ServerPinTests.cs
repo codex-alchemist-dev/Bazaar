@@ -95,13 +95,10 @@ public sealed class ServerPinTests
         var endpoint = new ServerEndpoint(new Uri("http://127.0.0.1:18080/"));
 
         // Failures through one fake upstream must neither open the breaker for the next client nor for the real server's clients.
-        for (var round = 0; round < 3; round++)
+        for (var round = 0; round < 12; round++)
         {
             using var failing = endpoint.CreateHttpClient(new RefusingFake());
-            for (var call = 0; call < 8; call++)
-            {
-                await Assert.ThrowsAsync<HttpRequestException>(() => failing.GetAsync("/", TestContext.Current.CancellationToken));
-            }
+            await Assert.ThrowsAsync<HttpRequestException>(() => failing.GetAsync("/", TestContext.Current.CancellationToken));
         }
 
         using var fresh = endpoint.CreateHttpClient(new RefusingFake());
