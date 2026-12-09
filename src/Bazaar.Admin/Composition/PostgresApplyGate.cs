@@ -8,6 +8,8 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.Settings.Postgres;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Constitution;
+using Bazaar.Server.InstanceIdentity;
+using Bazaar.Server.InstanceIdentity.Postgres;
 using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Host;
@@ -166,6 +168,10 @@ public sealed class PostgresApplyGate : ICliApplyGate, IAsyncDisposable
         services.AddConstitutionSeed(ConstitutionVaultOptions.FromSettings(ReadVaultSetting));
         services.AddFirstRunPostgres();
         services.AddFirstRunSeed();
+
+        // The instance id (doc 48 section 12): created once at setup, and again at startup for installs set up before this step existed.
+        services.AddInstanceIdentityPostgres();
+        services.AddInstanceIdentitySetup();
     }
 
     /// <summary>A configuration key as a variable: <c>Memory:Vault:RepoPath</c> is read from <c>Memory__Vault__RepoPath</c> or its uppercase form.</summary>

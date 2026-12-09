@@ -78,9 +78,24 @@ public sealed class ErasureCoordinator
             return new ErasureReport(personId, PersonKeyOutcome.HeldQueued, null, []) { ProofNotIssuedReason = "held" };
 
         var proof = await PrepareProofAsync(personId, ct).ConfigureAwait(false);
-        var (keyOutcome, keyError) = await DestroyKeyAsync(personId, proof.Hook, ct).ConfigureAwait(false);
+        // A setup failure with the proof required destroys nothing (fail closed); otherwise the key eraser runs, with the proof hook when there is one.
+        async Task<(PersonKeyOutcome Outcome, string? Error)> RunAsync(ProofSetup setup) =>
+            setup.Failure is null ? await DestroyKeyAsync(personId, setup.Hook, ct).ConfigureAwait(false) : (PersonKeyOutcome.Failed, setup.Failure);
+
+        var (keyOutcome, keyError) = await RunAsync(proof).ConfigureAwait(false);
+
+        // A rotation between the key lookup and the signing rolled the destruction back (fail closed). Look the live key up again and
+        // try once more; a second rotation is reported, never retried in a loop.
+        if (proof.Hook?.KeyNotLive == true && keyOutcome == PersonKeyOutcome.Failed)
+        {
+            proof = await PrepareProofAsync(personId, ct).ConfigureAwait(false);
+            (keyOutcome, keyError) = await RunAsync(proof).ConfigureAwait(false);
+        }
+
         var proofReason = proof.Hook is null ? proof.NotIssuedReason
             : proof.Hook.Issued ? null
+            : proof.Hook.KeyNotLive ? "signing-key-rotated"
+            : proof.Hook.SigningFailed ? "signing-failed"
             : keyOutcome == PersonKeyOutcome.Failed ? "key-destruction-failed"
             : keyOutcome == PersonKeyOutcome.Destroyed ? "key-eraser-without-shared-transaction"
             : "no-key-destroyed-by-this-run";
@@ -129,33 +144,54 @@ public sealed class ErasureCoordinator
     }
 
     // Gathers everything the proof needs before any key is destroyed, so a missing piece is known up front and never half-applied.
-    private async Task<(ProofHook? Hook, string? NotIssuedReason)> PrepareProofAsync(Guid personId, CancellationToken ct)
+    // The live signing key is looked up here, before the key eraser opens its transaction, so a slow key service is not waited on with a
+    // transaction open. The key id (version included) goes into the proof's signed bytes and the hook signs pinned to that exact version.
+    // Signing itself must stay in the hook: the proof lists the destroyed key ids, which exist only after the destruction inside the
+    // transaction. That call is one key-service round trip (an in-process signature plus an audit write) and it is bounded by the
+    // caller's cancellation token; if it fails the destruction rolls back. A signer that is composed but refuses here is fail closed:
+    // no key is destroyed and the report says why. Only a missing signer (no key service) lets the erasure run without a proof.
+    private async Task<ProofSetup> PrepareProofAsync(Guid personId, CancellationToken ct)
     {
         if (_signer is null)
-            return (null, "no-signer");
+            return new(null, "no-signer");
         if (_audit is null)
-            return (null, "no-transactional-audit-log");
+            return new(null, "no-transactional-audit-log");
         if (_salt is null)
-            return (null, "no-salt");
+            return new(null, "no-salt");
         if (_backups is null)
-            return (null, "no-backup-expiry");
+            return new(null, "no-backup-expiry");
 
         try
         {
             var salt = await _salt.GetSaltAsync(ct).ConfigureAwait(false);
             if (salt is null || salt.Length < SubjectRefHasher.MinSaltLength)
-                return (null, "no-salt");
+                return new(null, "no-salt");
 
             var erasedAt = _clock.GetUtcNow();
             var expiry = await _backups.GetBackupExpiryAsync(erasedAt, ct).ConfigureAwait(false);
             if (expiry is null || expiry.Value.Offset != TimeSpan.Zero || expiry.Value < erasedAt)
-                return (null, "no-backup-expiry");
+                return new(null, "no-backup-expiry");
 
-            return (new ProofHook(_signer, _audit, SubjectRefHasher.Hash(personId.ToString("D"), salt), expiry.Value, erasedAt), null);
+            string keyId;
+            try
+            {
+                keyId = await _signer.GetLiveKeyIdAsync(ct).ConfigureAwait(false);
+            }
+            catch (ErasureProofSignerUnavailableException)
+            {
+                return new(null, "no-signer");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The signer is composed but cannot name a key: the proof is required, so nothing is destroyed.
+                return new(null, "signing-key-unavailable") { Failure = ex.GetType().Name };
+            }
+
+            return new(new ProofHook(_signer, _audit, SubjectRefHasher.Hash(personId.ToString("D"), salt), expiry.Value, erasedAt, keyId), null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return (null, "proof-setup-failed");
+            return new(null, "proof-setup-failed");
         }
     }
 
@@ -176,12 +212,24 @@ public sealed class ErasureCoordinator
         }
     }
 
+    private sealed record ProofSetup(ProofHook? Hook, string? NotIssuedReason)
+    {
+        /// <summary>Set when the erasure must not run at all (fail closed); holds the exception type name.</summary>
+        public string? Failure { get; init; }
+    }
+
     /// <summary>Builds, signs and appends the proof inside the key eraser's transaction. Carries no person id into the payload.</summary>
     private sealed class ProofHook(
-        IErasureProofSigner signer, ITransactionalAuditLog audit, byte[] subjectRef, DateTimeOffset backupExpiry, DateTimeOffset erasedAt)
+        IErasureProofSigner signer, ITransactionalAuditLog audit, byte[] subjectRef, DateTimeOffset backupExpiry, DateTimeOffset erasedAt, string signingKeyId)
         : IPersonKeyEraseCommitHook
     {
         public bool Issued { get; private set; }
+
+        /// <summary>True when the pinned key version was no longer live at signing time (rotated between lookup and sign).</summary>
+        public bool KeyNotLive { get; private set; }
+
+        /// <summary>True when signing failed for a reason other than rotation.</summary>
+        public bool SigningFailed { get; private set; }
 
         public async Task OnKeysDestroyedAsync(PersonKeyEraseResult result, DbConnection connection, DbTransaction transaction, CancellationToken ct)
         {
@@ -191,8 +239,23 @@ public sealed class ErasureCoordinator
                 result.DestroyedKeys.Select(k => k.Scope).Distinct(StringComparer.Ordinal),
                 backupExpiry,
                 erasedAt,
-                signer.KeyId);
-            var signature = signer.Sign(proof.SignedBytes());
+                signingKeyId);
+            byte[] signature;
+            try
+            {
+                signature = await signer.SignAsync(signingKeyId, proof.SignedBytes(), ct).ConfigureAwait(false);
+            }
+            catch (ErasureProofKeyNotLiveException)
+            {
+                KeyNotLive = true;
+                throw;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                SigningFailed = true;
+                throw;
+            }
+
             var entry = new AuditEntry(erasedAt, "system:erasure", ErasureProofDocument.Kind, ErasureProofDocument.Write(proof, signature));
             await audit.AppendInTransactionAsync(connection, transaction, entry, ct).ConfigureAwait(false);
             Issued = true;

@@ -37,12 +37,13 @@ public sealed class ErasureProofPostgresTests
 
     private sealed class HmacSigner(byte[] key, string keyId = "erasure-1") : IErasureProofSigner
     {
-        public string KeyId => keyId;
+        public ValueTask<string> GetLiveKeyIdAsync(CancellationToken ct = default) => ValueTask.FromResult(keyId);
 
-        public byte[] Sign(ReadOnlyMemory<byte> data) => HMACSHA256.HashData(key, data.Span);
+        public ValueTask<byte[]> SignAsync(string signingKeyId, ReadOnlyMemory<byte> data, CancellationToken ct = default) =>
+            signingKeyId == keyId ? ValueTask.FromResult(HMACSHA256.HashData(key, data.Span)) : throw new ErasureProofKeyNotLiveException(signingKeyId);
 
-        public bool Verify(ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature) =>
-            CryptographicOperations.FixedTimeEquals(Sign(data), signature.Span);
+        public ValueTask<bool> VerifyAsync(string signingKeyId, ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature, CancellationToken ct = default) =>
+            ValueTask.FromResult(signingKeyId == keyId && CryptographicOperations.FixedTimeEquals(HMACSHA256.HashData(key, data.Span), signature.Span));
     }
 
     private sealed class NoHold : ILegalHoldReader
@@ -120,7 +121,7 @@ public sealed class ErasureProofPostgresTests
 
         // A forged row: a valid-looking document whose signature was made by another key, and one that is not a proof at all.
         var forged = ErasureProofDocument.Write(
-            ErasureProof.Create(new byte[32], ["k"], ["s"], t.AddDays(1), t, signer.KeyId), new byte[32]);
+            ErasureProof.Create(new byte[32], ["k"], ["s"], t.AddDays(1), t, "erasure-1"), new byte[32]);
         await audit.AppendAsync(new AuditEntry(t.AddSeconds(1), "system:test", ErasureProofDocument.Kind, forged), ct);
         await audit.AppendAsync(new AuditEntry(t.AddSeconds(2), "system:test", ErasureProofDocument.Kind, """{"junk":true}"""), ct);
 
