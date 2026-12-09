@@ -55,6 +55,18 @@ public static class KvmDomainXml
             xml.WriteString(Int(domain.Vcpu));
             xml.WriteEndElement();
 
+            // The guest learns its VM id from the SMBIOS system serial (the domain name, bazaar-<id>): the guest agent needs --vm-id and the
+            // golden image launcher reads /sys/class/dmi/id/product_serial (doc 16, "Golden image build"). The name is validated, not a secret.
+            xml.WriteStartElement("sysinfo");
+            xml.WriteAttributeString("type", "smbios");
+            xml.WriteStartElement("system");
+            xml.WriteStartElement("entry");
+            xml.WriteAttributeString("name", "serial");
+            xml.WriteString(domain.Name);
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+
             xml.WriteStartElement("os");
             xml.WriteStartElement("type");
             xml.WriteAttributeString("arch", "x86_64");
@@ -62,6 +74,7 @@ public static class KvmDomainXml
             xml.WriteString("hvm");
             xml.WriteEndElement();
             WriteEmpty(xml, "boot", ("dev", "hd"));
+            WriteEmpty(xml, "smbios", ("mode", "sysinfo"));
             xml.WriteEndElement();
 
             xml.WriteStartElement("features");
