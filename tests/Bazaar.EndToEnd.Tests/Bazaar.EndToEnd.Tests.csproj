@@ -26,5 +26,8 @@
     <!-- The server is run as a real process. Its assembly is also referenced for the in-process per-task worktree flow (doc 17), the
          same composition tests/Bazaar.Server.Host.Tests uses, until the host drives that flow from a turn itself. -->
     <ProjectReference Include="..\..\src\Bazaar.Server.Host\Bazaar.Server.Host.csproj" />
+    <!-- The guest agent the process guest runs (doc 16, "Process guest"); only its built output is used, found next to the host's. -->
+    <ProjectReference Include="..\..\src\Bazaar.Guest.Agent\Bazaar.Guest.Agent.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.VmTransport.ProcessGuest\Bazaar.Server.VmTransport.ProcessGuest.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

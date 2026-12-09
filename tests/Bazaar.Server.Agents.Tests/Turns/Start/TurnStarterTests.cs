@@ -56,6 +56,33 @@ public sealed class TurnStarterTests
     }
 
     [Fact]
+    public async Task The_assignment_wake_key_of_the_board_names_the_card_for_the_hook()
+    {
+        // Doc 12, "Assignment wake": the board writes the source key kanban:assign:<task id>:<version>, not the bare id.
+        var taskId = Guid.CreateVersion7();
+        var hook = new RecordingHook("hook", []);
+        var reader = new FakeDueReader([Row("assignment", sourceRef: $"kanban:assign:{taskId:D}:7")]);
+
+        await Starter(reader, new FakeDepths(_ => null), new RecordingRunner([]), [hook]).StartAsync(Request(), Ct);
+
+        Assert.Equal(taskId, Assert.Single(hook.Starts).TaskId);
+    }
+
+    [Theory]
+    [InlineData("kanban:assign:not-a-guid:3")]
+    [InlineData("kanban:assign::3")]
+    [InlineData("kanban:other:0b6ce1d8-4f6e-4d2c-9d49-5f1b3c0a1e11:3")]
+    public async Task A_source_key_that_names_no_card_starts_no_hook(string sourceRef)
+    {
+        var hook = new RecordingHook("hook", []);
+        var reader = new FakeDueReader([Row("assignment", sourceRef: sourceRef)]);
+
+        await Starter(reader, new FakeDepths(_ => null), new RecordingRunner([]), [hook]).StartAsync(Request(), Ct);
+
+        Assert.Empty(hook.Starts);
+    }
+
+    [Fact]
     public async Task A_non_task_wake_calls_no_hook()
     {
         var hook = new RecordingHook("hook", []);

@@ -897,6 +897,7 @@
     <Project Path="src/Bazaar.Server.Vms.WindowsSandbox/Bazaar.Server.Vms.WindowsSandbox.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport/Bazaar.Server.VmTransport.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.Vms/Bazaar.Server.VmTransport.Vms.csproj" />
+    <Project Path="src/Bazaar.Server.VmTransport.ProcessGuest/Bazaar.Server.VmTransport.ProcessGuest.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.Abstractions/Bazaar.Server.VmTransport.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.HyperVSocket/Bazaar.Server.VmTransport.HyperVSocket.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.Vsock/Bazaar.Server.VmTransport.Vsock.csproj" />
@@ -1713,6 +1714,7 @@
     <Project Path="tests/Bazaar.Server.VmGuestLink.Tests/Bazaar.Server.VmGuestLink.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Tests/Bazaar.Server.VmTransport.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Vms.Tests/Bazaar.Server.VmTransport.Vms.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmTransport.ProcessGuest.Tests/Bazaar.Server.VmTransport.ProcessGuest.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Coding.GuestHost.Tests/Bazaar.Server.Coding.GuestHost.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.HyperVSocket.Tests/Bazaar.Server.VmTransport.HyperVSocket.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Vsock.Tests/Bazaar.Server.VmTransport.Vsock.Tests.csproj" />

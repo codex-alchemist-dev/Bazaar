@@ -7,7 +7,7 @@ namespace Bazaar.EndToEnd.Tests.Harness;
 /// One running Bazaar for the whole class: an empty Postgres database migrated by the host's own <c>migrate</c> command, a keyless
 /// stub model, one seeded group chat with the owner and one agent, and the real server process on a loopback port.
 /// </summary>
-public sealed class EndToEndFixture : IAsyncLifetime
+public class EndToEndFixture : IAsyncLifetime
 {
     public const string DevToken = "e2e-dev-token-0123456789abcdef";
     public const string FreeLlmKey = "freellmapi-e2e-0123456789abcdef";
@@ -23,7 +23,7 @@ public sealed class EndToEndFixture : IAsyncLifetime
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "coding"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -42,6 +42,21 @@ public sealed class EndToEndFixture : IAsyncLifetime
     private string _database = "";
     private string _admin = "";
     private string _dataRoot = "";
+
+    /// <summary>The host's data root, once the fixture has started.</summary>
+    protected string DataRoot => _dataRoot;
+
+    /// <summary>Command-line keys a subclass adds to the host's configuration. Called after <see cref="PrepareAsync"/>.</summary>
+    protected virtual IEnumerable<string> ExtraKeys() => [];
+
+    /// <summary>Environment variables a subclass adds to the host process.</summary>
+    protected virtual IEnumerable<KeyValuePair<string, string>> ExtraEnvironment() => [];
+
+    /// <summary>Runs before the keys are built, for a subclass that has to create folders or repositories first.</summary>
+    protected virtual Task PrepareAsync(CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>Runs after the database is migrated and the company rows are seeded, before the host starts.</summary>
+    protected virtual Task SeedExtraAsync(NpgsqlDataSource db, CancellationToken ct) => Task.CompletedTask;
 
     public StubModelServer Model { get; private set; } = null!;
 
@@ -78,6 +93,8 @@ public sealed class EndToEndFixture : IAsyncLifetime
         Directory.CreateDirectory(_dataRoot);
         Model = await StubModelServer.StartAsync();
 
+        using var prepareCts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        await PrepareAsync(prepareCts.Token);
         var port = HostProcess.FreePort();
         var env = new Dictionary<string, string>
         {
@@ -105,13 +122,19 @@ public sealed class EndToEndFixture : IAsyncLifetime
             $"--Bazaar:Intake:ProjectId={IntakeProjectId}",
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
             .. _laneNames.Select((n, i) => $"--Bazaar:DevAgents:Agents:{i}:AgentId={LaneOf(n).AgentId}"),
+            .. ExtraKeys(),
         ];
+        foreach (var (key, value) in ExtraEnvironment())
+        {
+            env[key] = value;
+        }
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         await HostProcess.MigrateAsync(keys, env, cts.Token);
 
         Db = NpgsqlDataSource.Create(connectionString);
         await SeedCompanyAsync(cts.Token);
+        await SeedExtraAsync(Db, cts.Token);
 
         Host = await HostProcess.StartAsync(port, keys, env, TimeSpan.FromSeconds(90), cts.Token);
     }
@@ -162,7 +185,7 @@ public sealed class EndToEndFixture : IAsyncLifetime
         await batch.ExecuteNonQueryAsync(ct);
     }
 
-    public async ValueTask DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
         if (Unsupported) return;
         if (Host is not null) await Host.DisposeAsync();
@@ -182,5 +205,6 @@ public sealed class EndToEndFixture : IAsyncLifetime
         }
 
         try { Directory.Delete(_dataRoot, recursive: true); } catch (IOException) { }
+        GC.SuppressFinalize(this);
     }
 }
