@@ -59,7 +59,9 @@ public sealed record ToolDispatchRequest(
 
 /// <summary>The result of one dispatch. <see cref="ResultJson"/> is set only for <see cref="ToolDispatchOutcome.Executed"/>.</summary>
 /// <param name="Denial">Set for <see cref="ToolDispatchOutcome.Denied"/> and <see cref="ToolDispatchOutcome.PendingApproval"/>: the typed form the model reads.</param>
-public sealed record ToolDispatchResult(ToolDispatchOutcome Outcome, string? ResultJson = null, string? Reason = null, ToolDenial? Denial = null);
+/// <param name="ApprovalArgsHash">For <see cref="ToolDispatchOutcome.PendingApproval"/>: the hex dispatch hash (doc 15) of the call as it would run, so after a hook narrowed the arguments it is the hash of the narrowed arguments.</param>
+/// <param name="ApprovalNote">For a pending approval a hook asked for: the plain-words reason the approval card shows next to the arguments.</param>
+public sealed record ToolDispatchResult(ToolDispatchOutcome Outcome, string? ResultJson = null, string? Reason = null, ToolDenial? Denial = null, string? ApprovalArgsHash = null, string? ApprovalNote = null);
 
 /// <summary>Runs one tool call with grants, the taint gate and logging (doc 06 WP6, doc 15).</summary>
 public interface IToolDispatcher

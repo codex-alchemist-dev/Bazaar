@@ -29,7 +29,23 @@ public sealed class ToolHooksComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-        services.AddModuleHealth(Manifest);
         services.AddBazaarToolHooks();
+
+        // Doc 80 section 6.8 pattern: named probes, no exception text. Faults are recent hook throws or timeouts, which are denials.
+        services.AddModuleHealth(
+            Manifest,
+            ModuleProbe.Resolves<IToolHookChain>("toolhooks.chain"),
+            ModuleProbe.Of("toolhooks.settings_readable", p => p.GetService<IToolHookConfigSource>() switch
+            {
+                SettingStoreToolHookConfigSource { LastReadFailed: true } => ProbeOutcome.Broken,
+                SettingStoreToolHookConfigSource => ProbeOutcome.Ok,
+                _ => ProbeOutcome.NotWired,
+            }),
+            ModuleProbe.Of("toolhooks.hooks_loaded", p => p.GetService<IToolHookChain>() is ToolHookChain chain && chain.HookCountsByTier.Values.Sum() > 0
+                ? ProbeOutcome.Ok
+                : ProbeOutcome.NotWired),
+            ModuleProbe.Of("toolhooks.hook_faults", p => p.GetService<ToolHookMetrics>()?.FaultedWithin(TimeSpan.FromMinutes(5)) == true
+                ? ProbeOutcome.Broken
+                : ProbeOutcome.Ok));
     }
 }

@@ -1,4 +1,5 @@
-api-version: 1.0.0
+api-version: 1.1.0
+F:Bazaar.Server.ToolHooks.HookApprovalNote.MaxLength
 F:Bazaar.Server.ToolHooks.HookTier.Agent
 F:Bazaar.Server.ToolHooks.HookTier.Company
 F:Bazaar.Server.ToolHooks.HookTier.Platform
@@ -10,6 +11,7 @@ F:Bazaar.Server.ToolHooks.HookVerdict.Note
 F:Bazaar.Server.ToolHooks.ToolHookMode.AskAll
 F:Bazaar.Server.ToolHooks.ToolHookMode.Normal
 F:Bazaar.Server.ToolHooks.ToolHookMode.Plan
+M:Bazaar.Server.ToolHooks.HookApprovalNote.For(Bazaar.Server.ToolHooks.HookCallOutcome)
 M:Bazaar.Server.ToolHooks.HookCallContext.#ctor(System.String,System.Guid,System.String,Bazaar.Server.Security.Policy.ToolCapability,Bazaar.Server.Security.Policy.PolicyDecision,System.Text.Json.JsonElement,System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.Collections.Generic.IReadOnlySet`1[System.String]],Bazaar.Server.Security.Taint.SessionTaint)
 M:Bazaar.Server.ToolHooks.HookCallContext.Deconstruct(System.String&,System.Guid&,System.String&,Bazaar.Server.Security.Policy.ToolCapability&,Bazaar.Server.Security.Policy.PolicyDecision&,System.Text.Json.JsonElement&,System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.Collections.Generic.IReadOnlySet`1[System.String]]&,Bazaar.Server.Security.Taint.SessionTaint&)
 M:Bazaar.Server.ToolHooks.HookCallContext.Equals(Bazaar.Server.ToolHooks.HookCallContext)
@@ -33,6 +35,12 @@ M:Bazaar.Server.ToolHooks.HookDecision.Narrow(System.String,System.Text.Json.Jso
 M:Bazaar.Server.ToolHooks.HookDecision.Note(System.String)
 M:Bazaar.Server.ToolHooks.HookDecision.Redact(System.String,System.Text.Json.JsonElement)
 M:Bazaar.Server.ToolHooks.HookDecision.ToString()
+M:Bazaar.Server.ToolHooks.HookRequirement.#ctor(System.String,Bazaar.Server.ToolHooks.HookTier)
+M:Bazaar.Server.ToolHooks.HookRequirement.Deconstruct(System.String&,Bazaar.Server.ToolHooks.HookTier&)
+M:Bazaar.Server.ToolHooks.HookRequirement.Equals(Bazaar.Server.ToolHooks.HookRequirement)
+M:Bazaar.Server.ToolHooks.HookRequirement.Equals(System.Object)
+M:Bazaar.Server.ToolHooks.HookRequirement.GetHashCode()
+M:Bazaar.Server.ToolHooks.HookRequirement.ToString()
 M:Bazaar.Server.ToolHooks.HookResultContext.#ctor(Bazaar.Server.ToolHooks.HookCallContext,System.String)
 M:Bazaar.Server.ToolHooks.HookResultContext.Deconstruct(Bazaar.Server.ToolHooks.HookCallContext&,System.String&)
 M:Bazaar.Server.ToolHooks.HookResultContext.Equals(Bazaar.Server.ToolHooks.HookResultContext)
@@ -69,6 +77,8 @@ P:Bazaar.Server.ToolHooks.HookDecision.ModifiedArguments
 P:Bazaar.Server.ToolHooks.HookDecision.Reason
 P:Bazaar.Server.ToolHooks.HookDecision.RedactedResult
 P:Bazaar.Server.ToolHooks.HookDecision.Verdict
+P:Bazaar.Server.ToolHooks.HookRequirement.HookId
+P:Bazaar.Server.ToolHooks.HookRequirement.Tier
 P:Bazaar.Server.ToolHooks.HookResultContext.Call
 P:Bazaar.Server.ToolHooks.HookResultContext.ResultJson
 P:Bazaar.Server.ToolHooks.HookResultOutcome.HookId
@@ -80,9 +90,11 @@ P:Bazaar.Server.ToolHooks.IPostToolHook.Id
 P:Bazaar.Server.ToolHooks.IPostToolHook.Tier
 P:Bazaar.Server.ToolHooks.IPreToolHook.Id
 P:Bazaar.Server.ToolHooks.IPreToolHook.Tier
+T:Bazaar.Server.ToolHooks.HookApprovalNote
 T:Bazaar.Server.ToolHooks.HookCallContext
 T:Bazaar.Server.ToolHooks.HookCallOutcome
 T:Bazaar.Server.ToolHooks.HookDecision
+T:Bazaar.Server.ToolHooks.HookRequirement
 T:Bazaar.Server.ToolHooks.HookResultContext
 T:Bazaar.Server.ToolHooks.HookResultOutcome
 T:Bazaar.Server.ToolHooks.HookTier

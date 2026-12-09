@@ -408,6 +408,8 @@
     { "type": "Bazaar.Server.VmEgress.Approvals.VmEgressApprovalsComponent", "assembly": "Bazaar.Server.VmEgress.Approvals" },
     { "type": "Bazaar.Server.VmEgress.Approvals.Security.VmEgressApprovalsSecurityComponent", "assembly": "Bazaar.Server.VmEgress.Approvals.Security" },
     { "type": "Bazaar.Server.ToolHooks.ToolHooksComponent", "assembly": "Bazaar.Server.ToolHooks" },
+    { "type": "Bazaar.Server.ValueLabels.ValueLabelsComponent", "assembly": "Bazaar.Server.ValueLabels" },
+    { "type": "Bazaar.Server.OriginSets.OriginSetsComponent", "assembly": "Bazaar.Server.OriginSets" },
     { "type": "Bazaar.Server.VmEgress.CredentialInjection.CredentialInjectionComponent", "assembly": "Bazaar.Server.VmEgress.CredentialInjection" },
     { "type": "Bazaar.Server.VmMounts.Providers.VmMountsProvidersComponent", "assembly": "Bazaar.Server.VmMounts.Providers" },
     { "type": "Bazaar.Server.VmTransport.VmTransportComponent", "assembly": "Bazaar.Server.VmTransport" },

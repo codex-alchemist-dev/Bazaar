@@ -55,6 +55,10 @@ public sealed partial class SettingStoreToolHookConfigSource(ISettingStore store
     private static partial void LogReadFailed(ILogger logger, string exceptionType);
 
     private volatile ToolHookConfig? _lastGood;
+    private volatile bool _lastReadFailed;
+
+    /// <summary>True when the most recent settings read failed (the last good value, or the fail-closed one, applied).</summary>
+    public bool LastReadFailed => _lastReadFailed;
 
     /// <inheritdoc />
     public async ValueTask<ToolHookConfig> GetAsync(CancellationToken cancellationToken)
@@ -67,10 +71,12 @@ public sealed partial class SettingStoreToolHookConfigSource(ISettingStore store
             var timeout = await store.GetAsync(ToolHookSettings.HookTimeoutMs, cancellationToken: cancellationToken).ConfigureAwait(false);
             var config = new ToolHookConfig(mode, rules, TimeSpan.FromMilliseconds(Math.Clamp(timeout, ToolHookSettings.HookTimeoutMinMs, ToolHookSettings.HookTimeoutMaxMs)));
             _lastGood = config;
+            _lastReadFailed = false;
             return config;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _lastReadFailed = true;
             if (logger is not null)
             {
                 LogReadFailed(logger, ex.GetType().Name);

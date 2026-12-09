@@ -360,13 +360,13 @@ public sealed partial class ToolHookChain : IToolHookChain
             var decision = await call(linked.Token).AsTask().WaitAsync(timeout, ct).ConfigureAwait(false);
             if (decision is null)
             {
-                _metrics.Record(hookId, HookVerdict.Deny);
+                _metrics.RecordFault(hookId);
                 return HookDecision.Deny("hook_null");
             }
 
             if (!Enum.IsDefined(decision.Verdict))
             {
-                _metrics.Record(hookId, HookVerdict.Deny);
+                _metrics.RecordFault(hookId);
                 return HookDecision.Deny("hook_bad_verdict");
             }
 
@@ -378,7 +378,7 @@ public sealed partial class ToolHookChain : IToolHookChain
         }
         catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
         {
-            _metrics.Record(hookId, HookVerdict.Deny);
+            _metrics.RecordFault(hookId);
             return HookDecision.Deny("hook_timeout");
         }
         catch (Exception ex)
@@ -388,7 +388,7 @@ public sealed partial class ToolHookChain : IToolHookChain
                 LogFault(_log, hookId, ex.GetType().Name);
             }
 
-            _metrics.Record(hookId, HookVerdict.Deny);
+            _metrics.RecordFault(hookId);
             return HookDecision.Deny("hook_fault:" + ex.GetType().Name);
         }
     }

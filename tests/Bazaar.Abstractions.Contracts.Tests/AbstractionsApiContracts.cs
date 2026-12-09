@@ -1498,6 +1498,15 @@ public sealed class Bazaar_Server_Org_Abstractions_ApiContract : ModuleApiSurfac
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Org.Abstractions");
 }
 
+public sealed class Bazaar_Server_OriginSets_Abstractions_ApiContract : ModuleApiSurfaceContractTests
+{
+    protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.OriginSets.Abstractions");
+
+    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+
+    protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.OriginSets.Abstractions");
+}
+
 public sealed class Bazaar_Server_OutcomeLedger_Abstractions_ApiContract : ModuleApiSurfaceContractTests
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.OutcomeLedger.Abstractions");
@@ -1988,7 +1997,7 @@ public sealed class Bazaar_Server_ToolHooks_Abstractions_ApiContract : ModuleApi
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.ToolHooks.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.ToolHooks.Abstractions");
 }
@@ -2018,6 +2027,15 @@ public sealed class Bazaar_Server_Valkey_Abstractions_ApiContract : ModuleApiSur
     protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Valkey.Abstractions");
+}
+
+public sealed class Bazaar_Server_ValueLabels_Abstractions_ApiContract : ModuleApiSurfaceContractTests
+{
+    protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.ValueLabels.Abstractions");
+
+    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+
+    protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.ValueLabels.Abstractions");
 }
 
 public sealed class Bazaar_Server_Verification_Abstractions_ApiContract : ModuleApiSurfaceContractTests

@@ -214,6 +214,50 @@ public class ToolDispatcherHookTests
     }
 
     [Fact]
+    public async Task A_hook_ask_carries_the_card_note_and_the_hash_of_the_arguments_that_would_run()
+    {
+        var chain = Chain([new Pre("asker", HookTier.Company, _ => HookDecision.Ask("check the recipient"))]);
+        var (d, _, _, _, _) = Build(chain);
+
+        var result = await d.InvokeAsync(Request(), CancellationToken.None);
+
+        Assert.Equal("Tool hook 'asker' (company tier) asks for your approval: check the recipient", result.ApprovalNote);
+        var expected = Convert.ToHexStringLower(DispatchHash.Compute("gc.post", null, JsonElement.Parse("""{"text":"hello world"}"""), []));
+        Assert.Equal(expected, result.ApprovalArgsHash);
+    }
+
+    [Fact]
+    public async Task An_ask_after_a_narrowing_is_bound_to_the_narrowed_arguments_so_an_approval_for_the_original_is_void()
+    {
+        var chain = Chain([
+            new Pre("trim", HookTier.Platform, c => c.Arguments.GetProperty("text").GetString() == "hello world"
+                ? HookDecision.Narrow("trim", JsonElement.Parse("""{"text":"hello"}""")) : HookDecision.Allowed),
+            new Pre("asker", HookTier.Company, _ => HookDecision.Ask("look"))]);
+        var (d, _, tool, policy, _) = Build(chain);
+        policy.ProbeWith = _ => _allow;
+
+        var result = await d.InvokeAsync(Request(), CancellationToken.None);
+
+        var narrowed = Convert.ToHexStringLower(DispatchHash.Compute("gc.post", null, JsonElement.Parse("""{"text":"hello"}"""), []));
+        var original = Convert.ToHexStringLower(DispatchHash.Compute("gc.post", null, JsonElement.Parse("""{"text":"hello world"}"""), []));
+        Assert.Equal(ToolDispatchOutcome.PendingApproval, result.Outcome);
+        Assert.Equal(narrowed, result.ApprovalArgsHash);
+        Assert.NotEqual(original, result.ApprovalArgsHash);
+        Assert.Equal(0, tool.RunCount);
+        Assert.Equal("""{"text":"hello"}""", Assert.Single(policy.Probed).Args.GetRawText());
+    }
+
+    [Fact]
+    public async Task A_policy_approval_requirement_also_carries_the_hash()
+    {
+        var needs = new PolicyDecision(PolicyOutcome.RequireApproval, PolicyReason.OwnerApprovalRequired);
+        var (d, _, _, _, _) = Build(Chain(), needs);
+        var result = await d.InvokeAsync(Request(), CancellationToken.None);
+        Assert.NotNull(result.ApprovalArgsHash);
+        Assert.Null(result.ApprovalNote);
+    }
+
+    [Fact]
     public async Task Ten_times_the_parallel_load_keeps_every_decision_independent()
     {
         var chain = Chain([new Pre("odd", HookTier.Platform, c => c.Arguments.GetProperty("n").GetInt32() % 2 == 1 ? HookDecision.Deny("odd") : HookDecision.Allowed)]);
