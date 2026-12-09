@@ -310,7 +310,11 @@
       "table": "broker_agent_grant",
       "column": "repositories",
       "class": "C",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "repositories_ct",
+        "repositories_nonce"
+      ]
     },
     {
       "table": "broker_revocation",
@@ -326,7 +330,11 @@
       "table": "broker_rotation_candidate",
       "column": "detail",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "detail_ct",
+        "detail_nonce"
+      ]
     },
     {
       "table": "owner_recovery_event",

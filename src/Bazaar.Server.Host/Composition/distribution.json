@@ -62,6 +62,7 @@
     { "type": "Bazaar.Server.Gc.Postgres.GcColumnBackfill", "assembly": "Bazaar.Server.Gc.Postgres", "role": "column-backfill" },
     { "type": "Bazaar.Server.OwnerRecovery.Postgres.OwnerRecoveryColumnBackfill", "assembly": "Bazaar.Server.OwnerRecovery.Postgres", "role": "column-backfill" },
     { "type": "Bazaar.Server.CredentialBroker.Postgres.CredentialBrokerColumnBackfill", "assembly": "Bazaar.Server.CredentialBroker.Postgres", "role": "column-backfill" },
+    { "type": "Bazaar.Server.CredentialBroker.Postgres.BrokerGrantColumnBackfill", "assembly": "Bazaar.Server.CredentialBroker.Postgres", "role": "column-backfill" },
     { "type": "Bazaar.Server.Gc.GcComponent", "assembly": "Bazaar.Server.Gc" },
     { "type": "Bazaar.Server.GcMetadata.GcMetadataComponent", "assembly": "Bazaar.Server.GcMetadata" },
     { "type": "Bazaar.Server.ThinkingGc.ThinkingGcComponent", "assembly": "Bazaar.Server.ThinkingGc" },

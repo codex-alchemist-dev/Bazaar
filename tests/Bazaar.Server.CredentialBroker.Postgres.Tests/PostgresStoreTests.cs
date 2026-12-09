@@ -87,7 +87,7 @@ public sealed class PostgresStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await BrokerDatabase.CreateAsync(ct);
         var audit = new RecordingAudit();
-        var store = new PostgresAgentGrantStore(db.DataSource, audit);
+        var store = new PostgresAgentGrantStore(db.DataSource, audit, BrokerSeal.Shared);
         var approval = Guid.NewGuid();
 
         Assert.Null(await store.GetGrantAsync("agent-1", "github", ct));
@@ -119,7 +119,7 @@ public sealed class PostgresStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await BrokerDatabase.CreateAsync(ct);
         var audit = new RecordingAudit();
-        var store = new PostgresAgentGrantStore(db.DataSource, audit);
+        var store = new PostgresAgentGrantStore(db.DataSource, audit, BrokerSeal.Shared);
         await store.GrantAsync("agent-1", "github", Grant(), Guid.NewGuid(), ct);
 
         Assert.True(await store.RevokeGrantAsync("agent-1", "github", Guid.NewGuid(), ct));
@@ -151,7 +151,7 @@ public sealed class PostgresStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await BrokerDatabase.CreateAsync(ct);
         var audit = new RecordingAudit();
-        var store = new PostgresAgentGrantStore(db.DataSource, audit);
+        var store = new PostgresAgentGrantStore(db.DataSource, audit, BrokerSeal.Shared);
 
         await Assert.ThrowsAsync<ArgumentException>(() => store.GrantAsync(
             "agent-1", "github", new AgentGrant(CredentialKind.Owner, 1, ["r"], new Dictionary<string, string>()), Guid.NewGuid(), ct));
