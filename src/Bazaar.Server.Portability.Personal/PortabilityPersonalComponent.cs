@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -37,6 +38,8 @@ public sealed class PortabilityPersonalComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton<ISettingContribution, PersonalExportSettingContribution>();
+        // Visible so the owner can see it is off; not client-writable (turning plaintext export on needs owner approval).
+        services.AddClientVisibleSettings("portability.export.allow_plaintext_personal");
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IPersonalExportSettings, SettingStorePersonalExportSettings>();
         services.TryAddSingleton<IPersonalExportAuditSink, PersonalExportAuditSink>();

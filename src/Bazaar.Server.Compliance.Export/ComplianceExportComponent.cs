@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -36,6 +37,8 @@ public sealed class ComplianceExportComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton<ISettingContribution, ComplianceExportSettingContribution>();
+        services.AddClientVisibleSettings("compliance.export.output_dir", "compliance.export.instance_id");
+        services.AddClientWritableSettings("compliance.export.output_dir", "compliance.export.instance_id");
         services.TryAddSingleton<IPersonalExportOutput, DirectoryPersonalExportOutput>();
 
         var existing = services.FirstOrDefault(d => d.ServiceType == typeof(IDataSubjectExporter));
