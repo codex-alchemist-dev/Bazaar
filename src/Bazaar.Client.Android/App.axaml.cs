@@ -59,9 +59,11 @@ using Bazaar.Localisation;
 
 namespace Bazaar.Client.Android;
 
-public sealed class App : Avalonia.Application
+public sealed class App : Avalonia.Application, IDisposable
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    public void Dispose() => _dictation?.Dispose();
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -154,7 +156,7 @@ public sealed class App : Avalonia.Application
 
     // The GC the phone shows. How the phone learns which GC to open is not specified (doc 29 names no GC listing), so it is a
     // setting a build or the activity writes, like KanbanProjectId. With none the chat pane says so and sends nothing.
-    private IChatViewModel? StartChat(ServerEndpoint endpoint)
+    private ChatViewModel? StartChat(ServerEndpoint endpoint)
     {
         var prefs = MainActivity.Current?.GetSharedPreferences("bazaar", global::Android.Content.FileCreationMode.Private);
         if (endpoint.Credential is not { } token || !Guid.TryParse(prefs?.GetString("chat_gc_id", null), out var gc))
