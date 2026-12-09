@@ -24,11 +24,13 @@ public sealed class WhatIfPlaytestCompositionTests
         var ids = HostComponents.All.Select(c => c.Manifest.Id).ToList();
         Assert.Single(ids, id => id == "what-if");
         Assert.Single(ids, id => id == "what-if-postgres");
+        Assert.Single(ids, id => id == "what-if-host");
         Assert.Single(ids, id => id == "playtest");
         Assert.Single(ids, id => id == "playtest-postgres");
 
         var order = ComponentGraph.Order(HostComponents.All.Select(c => c.Manifest)).Select(m => m.Id).ToList();
         Assert.True(order.IndexOf("what-if") < order.IndexOf("what-if-postgres"));
+        Assert.True(order.IndexOf("what-if") < order.IndexOf("what-if-host"));
         Assert.True(order.IndexOf("playtest") < order.IndexOf("playtest-postgres"));
     }
 
@@ -64,6 +66,10 @@ public sealed class WhatIfPlaytestCompositionTests
             // The stores are bound by the Postgres components; no connection is opened until a store is used.
             Assert.IsType<PostgresWhatIfRunStore>(host.Services.GetRequiredService<IWhatIfRunStore>());
             Assert.IsType<PostgresPlaytestRunStore>(host.Services.GetRequiredService<IPlaytestRunStore>());
+
+            // The fork source and the report sink are bound by the What If host component (Time Machine and the GC log).
+            Assert.IsType<Bazaar.Server.WhatIf.Host.TimeMachineForkSource>(host.Services.GetRequiredService<IWhatIfForkSource>());
+            Assert.IsType<Bazaar.Server.WhatIf.Host.GcWhatIfReportSink>(host.Services.GetRequiredService<IWhatIfReportSink>());
 
             // The engine and the runner are built only once their unbound ports are bound by a host; until then they refuse by name.
             var engine = Assert.Throws<PartUnavailableException>(() => host.Services.GetRequiredService<WhatIfEngine>());
