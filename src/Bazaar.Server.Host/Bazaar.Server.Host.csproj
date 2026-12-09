@@ -22,6 +22,10 @@
     <ProjectReference Include="..\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Status.Abstractions\Bazaar.Server.Status.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Status.Http\Bazaar.Server.Status.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditAnomaly\Bazaar.Server.AuditAnomaly.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditAnomaly.Postgres\Bazaar.Server.AuditAnomaly.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditAnomaly.Biometric\Bazaar.Server.AuditAnomaly.Biometric.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditAnomaly.Http\Bazaar.Server.AuditAnomaly.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.StatusIncidents.Abstractions\Bazaar.Server.StatusIncidents.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.StatusIncidents\Bazaar.Server.StatusIncidents.csproj" />
     <ProjectReference Include="..\Bazaar.Server.StatusIncidents.Sink.FileSystem\Bazaar.Server.StatusIncidents.Sink.FileSystem.csproj" />
