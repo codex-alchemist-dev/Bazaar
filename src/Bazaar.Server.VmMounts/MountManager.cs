@@ -167,7 +167,7 @@ public sealed class MountManager : IMountManager
     {
         var first = await _store.GetAsync(mountId, ct).ConfigureAwait(false)
             ?? throw new MountRefusedException(MountRefusalReason.NotAttached, "No such mount.");
-        var containment = reason != DetachReason.Clean;
+        var containment = reason is DetachReason.HardTaint or DetachReason.KillSwitch;
         if (containment)
             Contain(first);
 
@@ -236,7 +236,7 @@ public sealed class MountManager : IMountManager
         // Invariant: no cookie copy exists in the guest outside an attached Soul mount. Attempted after every Soul detach, last, so a
         // slow guest never delays the host side letting go; on containment the scrubber is the main defence and this still runs.
         using var cleanupLimit = new CancellationTokenSource(_options.ContainmentTimeout);
-        if (row.Kind == MountKind.Soul)
+        if (row.Kind == MountKind.Soul && reason != DetachReason.VmGone)
         {
             try
             {
@@ -289,7 +289,7 @@ public sealed class MountManager : IMountManager
     public async Task<IReadOnlyList<DetachResult>> DetachAllForAgentAsync(Guid agentId, DetachReason reason, CancellationToken ct)
     {
         var rows = await _store.ListAttachedForAgentAsync(agentId, ct).ConfigureAwait(false);
-        if (reason != DetachReason.Clean)
+        if (reason is DetachReason.HardTaint or DetachReason.KillSwitch)
         {
             // Claim every mount and cancel its VM's guest I/O before the first detach starts, so none of them queues behind another.
             foreach (var row in rows)

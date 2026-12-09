@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Bazaar.Contracts.Soul;
 using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.Souls;
 using Npgsql;
 
@@ -138,6 +139,15 @@ public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource, I
     }
 
     /// <summary>The column seal context of a version's preferences: bound to the table, column, row and the Soul's scope, so a value cannot be moved.</summary>
+    /// <summary>
+    /// How the privileged backfill seals preferences written before migration souls/0003 (doc 63 section 9). It uses the same
+    /// context the runtime does, so a backfilled row opens exactly like a new one.
+    /// </summary>
+    public static CompositeColumnBackfillSpec BackfillSpec { get; } = new(
+        "soul_versions", ["soul_id", "version"], "preferences", "preferences_ct", "preferences_nonce", "preferences_key_id",
+        [],
+        (keys, _) => ContextFor(Guid.Parse(keys[0]), int.Parse(keys[1], System.Globalization.CultureInfo.InvariantCulture)));
+
     private static ColumnSealContext ContextFor(Guid soulId, int version) =>
         new("soul_versions", "preferences", $"{soulId:D}:{version}", $"soul:{soulId:D}");
 
