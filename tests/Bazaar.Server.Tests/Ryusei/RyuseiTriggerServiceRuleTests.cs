@@ -302,6 +302,13 @@ public sealed class RyuseiTriggerServiceRuleTests
         Assert.Equal(RyuseiRefusal.InvalidPurpose, Check(Request(Agent(_self), [Target(_self, _project)], purpose: purpose)));
     }
 
+    // NUL cannot be stored in the purpose column (Postgres text): a refusal, not a failed insert.
+    [Fact]
+    public void A_purpose_with_a_nul_character_is_refused()
+    {
+        Assert.Equal(RyuseiRefusal.InvalidPurpose, Check(Request(Agent(_self), [Target(_self, _project)], purpose: "check\0the build")));
+    }
+
     // Active-trigger cap arithmetic.
 
     [Fact]

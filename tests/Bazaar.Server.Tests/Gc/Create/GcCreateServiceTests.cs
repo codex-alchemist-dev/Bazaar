@@ -17,6 +17,15 @@ public sealed class GcCreateServiceTests
 
     private static NpgsqlDataSource Unused() => NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=unused");
 
+    // NUL cannot be stored in a Postgres text column, so a title with one is a refused request, not a database error.
+    [Fact]
+    public async Task A_title_with_a_nul_character_is_refused()
+    {
+        var service = new GcCreateService(Unused());
+        await Assert.ThrowsAsync<GcCreateRefusedException>(() =>
+            service.EnsureAsync(new GcCreateRequest(_gc, "bad\0title", _creator, [_memberA]), TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public void A_deterministic_id_is_stable_for_a_seed_and_differs_between_seeds()
     {
