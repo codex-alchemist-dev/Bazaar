@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.Hive.Approvals;
 
 /// <summary>
-/// The adapter between the Hive grant approvals port and the owner approvals service. Declares identity and edges only; its services are registered by host composition, so this adds no registration.
+/// The adapter between the Hive grant approvals port and the owner approvals service. Registers the owner-queue approvals and the sweeper itself, so switching the component off removes both (BAZAAR-COMPONENTS section 3).
 /// </summary>
 public sealed class HiveApprovalsComponent : ICdaxModule
 {
@@ -26,7 +26,8 @@ public sealed class HiveApprovalsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarHiveGrantApprovals();
     }
 }

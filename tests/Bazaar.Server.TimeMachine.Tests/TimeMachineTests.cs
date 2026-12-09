@@ -16,13 +16,16 @@ internal sealed class FakeLog : IGcLogReader, IGcReadAccess
 
     public int Appends { get; private set; }
 
+    /// <summary>When set, the head the log reports, so a test can make the log look truncated.</summary>
+    public long? HeadOverride { get; set; }
+
     /// <summary>The <c>afterSeq</c> of every read, in order.</summary>
     public List<long> ReadStarts { get; } = [];
 
     public ValueTask<GcReadGrant> GetGrantAsync(Guid gcId, GcPrincipal viewer, CancellationToken ct) =>
         ValueTask.FromResult(gcId == GcId && Grants.TryGetValue(viewer.Id, out var g) ? g : GcReadGrant.Denied);
 
-    public Task<long> GetHeadSeqAsync(Guid gcId, CancellationToken ct) => Task.FromResult(Events.Count == 0 ? 0L : Events[^1].Seq);
+    public Task<long> GetHeadSeqAsync(Guid gcId, CancellationToken ct) => Task.FromResult(HeadOverride ?? (Events.Count == 0 ? 0L : Events[^1].Seq));
 
     public async IAsyncEnumerable<GcEvent> ReadAsync(
         Guid gcId, long afterSeq, int limit, GcPrincipal viewer, [EnumeratorCancellation] CancellationToken ct)
@@ -31,7 +34,7 @@ internal sealed class FakeLog : IGcLogReader, IGcReadAccess
         if (!grant.Allowed)
             throw new GcAccessDeniedException(gcId);
         ReadStarts.Add(afterSeq);
-        foreach (var e in Events.Where(e => e.Seq > afterSeq && (grant.ThroughSeq is null || e.Seq <= grant.ThroughSeq)).Take(limit))
+        foreach (var e in Events.Where(e => e.Seq > afterSeq && (grant.FromSeq is null || e.Seq >= grant.FromSeq) && (grant.ThroughSeq is null || e.Seq <= grant.ThroughSeq)).Take(limit))
             yield return e;
     }
 
@@ -96,6 +99,59 @@ public class ReplayProjectorTests
         var expected = log.Events.Where(e => e.MessageId is not null).GroupBy(e => e.MessageId)
             .Select(g => g.MaxBy(e => e.Version)!.PayloadJson).ToHashSet();
         Assert.Equal(expected, full.Messages.Select(m => m.PayloadJson).ToHashSet());
+    }
+
+    [Fact]
+    public async Task A_skipped_seq_in_the_log_fails_loud()
+    {
+        var log = Log();
+        log.Events.RemoveAt(2); // seq 3 is lost
+        var projector = new ReplayProjector(log, log);
+
+        var ex = await Assert.ThrowsAsync<ReplayGapException>(() =>
+            projector.ProjectAsync(new ReplayCursor(log.GcId, 5), _owner, CancellationToken.None));
+
+        Assert.Equal(3, ex.ExpectedSeq);
+        Assert.Equal(4, ex.ActualSeq);
+    }
+
+    [Fact]
+    public async Task A_log_that_ends_before_its_head_fails_loud()
+    {
+        var log = Log();
+        log.HeadOverride = 8; // the head says 8 events, the log holds 5
+        var projector = new ReplayProjector(log, log);
+
+        var ex = await Assert.ThrowsAsync<ReplayGapException>(() =>
+            projector.ProjectAsync(new ReplayCursor(log.GcId, 8), _owner, CancellationToken.None));
+
+        Assert.Equal(6, ex.ExpectedSeq);
+        Assert.Null(ex.ActualSeq);
+    }
+
+    [Fact]
+    public async Task A_gap_before_the_requested_seq_does_not_fail_a_frame_that_stops_earlier()
+    {
+        var log = Log();
+        log.Events.RemoveAt(3); // seq 4 is lost, but a frame at 3 never reads it
+        var projector = new ReplayProjector(log, log);
+
+        var frame = await projector.ProjectAsync(new ReplayCursor(log.GcId, 3), _owner, CancellationToken.None);
+
+        Assert.Equal(3, frame.EffectiveSeq);
+    }
+
+    [Fact]
+    public async Task A_grant_that_starts_late_is_not_a_gap()
+    {
+        var log = Log();
+        var guest = new GcPrincipal(Guid.NewGuid(), PrincipalKind.Human, "Guest");
+        log.Grants[guest.Id] = new GcReadGrant(true, null, 3);
+        var projector = new ReplayProjector(log, log);
+
+        var frame = await projector.ProjectAsync(new ReplayCursor(log.GcId, 2), guest, CancellationToken.None);
+
+        Assert.Empty(frame.Messages);
     }
 
     [Fact]
@@ -302,6 +358,23 @@ public class ForkServiceTests
         Assert.Equal(3, result.Link.SourceSeq);
         Assert.Equal("abc123", result.Link.VaultCommit);
         Assert.Single(await store.ListBySourceAsync(log.GcId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_fork_leaves_the_source_frame_and_log_unchanged()
+    {
+        var (service, log, _, _) = Make();
+        var projector = new ReplayProjector(log, log);
+        var cursor = new ReplayCursor(log.GcId, 5);
+        var before = await projector.ProjectAsync(cursor, _owner, CancellationToken.None);
+        var eventsBefore = log.Events.ToArray();
+
+        await service.ForkAsync(new ForkRequest(Guid.NewGuid(), log.GcId, 3, _owner), CancellationToken.None);
+        var after = await projector.ProjectAsync(cursor, _owner, CancellationToken.None);
+
+        Assert.Equal(eventsBefore, log.Events);
+        Assert.Equal(before.Messages, after.Messages);
+        Assert.Equal(0, log.Appends);
     }
 
     [Fact]
