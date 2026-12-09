@@ -83,17 +83,17 @@ public sealed partial class ToolDispatcher(
 
         if (request.Role == TurnRole.Reader && !_options.ReaderReadOnlyTools.Contains(call.Name))
         {
-            return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, _readerTurnReason, cancellationToken);
+            return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, _readerTurnReason, cancellationToken, ToolDenialMapper.ForDispatcher(_readerTurnReason));
         }
 
         if (!_tools.TryGet(call.Name, out var implementation))
         {
-            return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, _unknownToolReason, cancellationToken);
+            return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, _unknownToolReason, cancellationToken, ToolDenialMapper.ForDispatcher(_unknownToolReason));
         }
 
         if (!TryParseArguments(call.ArgumentsJson, out var args))
         {
-            return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, _malformedArgumentsReason, cancellationToken);
+            return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, _malformedArgumentsReason, cancellationToken, ToolDenialMapper.ForDispatcher(_malformedArgumentsReason));
         }
 
         // A call begun before a crash and never completed may have run. Only an idempotent call is allowed to run again.
@@ -122,14 +122,14 @@ public sealed partial class ToolDispatcher(
                 break;
 
             case PolicyOutcome.RequireApproval:
-                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, decision.Reason.ToString(), cancellationToken);
+                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, decision.Reason.ToString(), cancellationToken, ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason));
 
             case PolicyOutcome.Deny:
-                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, decision.Reason.ToString(), cancellationToken);
+                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, decision.Reason.ToString(), cancellationToken, ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason));
 
             default:
                 // Fail closed on an outcome this dispatcher does not know.
-                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, _unknownPolicyOutcomeReason, cancellationToken);
+                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, _unknownPolicyOutcomeReason, cancellationToken, ToolDenialMapper.ForDispatcher(_unknownPolicyOutcomeReason));
         }
 
         await _inFlight.BeginAsync(callKey, cancellationToken);
@@ -216,10 +216,11 @@ public sealed partial class ToolDispatcher(
         long start,
         ToolDispatchOutcome outcome,
         string reason,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ToolDenial? denial = null)
     {
         await WriteAuditAsync(request, argsHash, start, outcome, reason, cancellationToken);
-        return new ToolDispatchResult(outcome, Reason: reason);
+        return new ToolDispatchResult(outcome, Reason: reason, Denial: denial);
     }
 
     private async Task WriteAuditAsync(

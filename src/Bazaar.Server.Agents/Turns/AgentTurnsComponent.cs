@@ -152,6 +152,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
         services.AddSingleton<IContextSource>(sp => sp.GetOptional<ISoulCharterSource>("agent-turns", "charter-context") is { } charter
             ? new SoulContextSource(charter)
             : new EmptyContextSource());
+        // The permission snapshot (doc 17). Its source is registered by the coding-permissions component; without one, nothing is appended.
+        services.AddSingleton<IContextSource>(sp => new PermissionSnapshotContextSource(sp.GetService<IPermissionSnapshotSource>()));
         services.TryAddSingleton(ContextBudget.Defaults);
         services.TryAddSingleton<ITurnContextAssembler>(sp => new TurnContextAssembler(
             sp.GetServices<IContextSource>(),
