@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Bazaar.Server.Gateway\Bazaar.Server.Gateway.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Observatory\Bazaar.Server.Observatory.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Observatory.Abstractions\Bazaar.Server.Observatory.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.OutcomeLedger.Abstractions\Bazaar.Server.OutcomeLedger.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife\Bazaar.Server.WorkLife.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Abstractions\Bazaar.Server.WorkLife.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Scheduler.Abstractions\Bazaar.Server.WorkLife.Scheduler.Abstractions.csproj" />

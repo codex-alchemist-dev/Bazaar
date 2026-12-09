@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Seeded property tests for the GC sequence and the replay-to-live splice on real PostgreSQL (docs/design/34-testing-strategy.md
+       L7 and test-plan work package 10, docs/design/02-wire-protocol-and-sync.md "Subscriptions"). The in-memory versions live in
+       Bazaar.Server.Tests (Gc/Property); this project runs the same properties through the real log writer, stream source, NOTIFY listener,
+       dispatcher and subscription engine. Seeds come from Cdax.Testing (already referenced through Bazaar.Testing), so no new package is added. -->
+  <PropertyGroup>
+    <RootNamespace>Bazaar.WireProperties</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Database fixture shared with Bazaar.Server.Tests and Bazaar.Load.Tests; linked, not copied. -->
+    <Compile Include="..\Bazaar.Server.Tests\Gc\GcDb.cs" Link="Gc\GcDb.cs" />
+    <Compile Include="..\Bazaar.Server.Tests\Gc\GcTestSupport.cs" Link="Gc\GcTestSupport.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Wire\Bazaar.Server.Wire.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Souls.Postgres\Bazaar.Server.Souls.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
+  </ItemGroup>
+</Project>
