@@ -173,8 +173,8 @@ Status: PROPOSED. Nothing here is DECIDED, and no DECIDED text above is changed.
 - **Provider reference.** `Bazaar.Server` drops its reference to `Bazaar.Server.Providers`. It uses no type from it. A project that needs the provider implementations references them itself.
 - **Host options.** `BazaarHostOptions`, its validator, its start log and `AddBazaarHostOptions` are host-bootstrap facts (the database secret reference, the data root, the status listener), not core. They move to a neutral project `Bazaar.Host.Options` that references no feature and no provider. The namespace stays `Bazaar.Server.Hosting` and the public names stay, so the move costs no source changes. `Bazaar.Server` keeps a project reference to it so that consumers which reach it through `Bazaar.Server` keep building.
 - **AssemblyMarker.** The placeholder type in `Bazaar.Server` is deleted; nothing references it.
-- **What stays.** `Bazaar.Server` stays as an umbrella project: it holds no source file, only references to Abstractions projects that many projects reach through it. Dropping the umbrella (44 project references) is a later mechanical change.
-- **Enforced.** `core-reference-baseline.txt` goes to zero, and a test fails when `Bazaar.Server` contains a source file.
+- **The umbrella goes (owner go-ahead, 2026-12-09).** After the moves above `Bazaar.Server` is a project with no source file that only forwards references. Each project that reached an Abstractions project through it references that project directly, and `Bazaar.Server` is deleted. A project's references then show what it really uses.
+- **Enforced.** `core-reference-baseline.txt` goes to zero, and an architecture test fails when a `src/Bazaar.Server` project exists or when any project references `Bazaar.Server`.
 
 ## 4. Contracts and dependencies
 
