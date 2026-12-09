@@ -13,7 +13,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" />
-    <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Distribution\Bazaar.Distribution.csproj" />
@@ -218,6 +217,11 @@
     <ProjectReference Include="..\Bazaar.Install\Bazaar.Install.csproj" />
     <ProjectReference Include="..\Bazaar.Host.Bootstrap.Abstractions\Bazaar.Host.Bootstrap.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Host.Endpoints.Abstractions\Bazaar.Host.Endpoints.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Host.Subcommands.Abstractions\Bazaar.Host.Subcommands.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Constellation.MemoryGraph.Postgres\Bazaar.Server.Constellation.MemoryGraph.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Rewrap.Postgres\Bazaar.Server.Identity.Kek.Rewrap.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Host.Database.Abstractions\Bazaar.Host.Database.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Host.Database.Postgres\Bazaar.Host.Database.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.InstalledModules.Component\Bazaar.InstalledModules.Component.csproj" />
     <ProjectReference Include="..\Bazaar.UpdateFeed\Bazaar.UpdateFeed.csproj" />
     <ProjectReference Include="..\Bazaar.UpdateFeed.Component\Bazaar.UpdateFeed.Component.csproj" />
@@ -270,6 +274,7 @@
     <ProjectReference Include="..\Bazaar.Server.CredentialBroker\Bazaar.Server.CredentialBroker.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Rotation\Bazaar.Server.CredentialBroker.Rotation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Postgres\Bazaar.Server.CredentialBroker.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Grants\Bazaar.Server.CredentialBroker.Grants.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress\Bazaar.Server.VmEgress.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Enforcers\Bazaar.Server.VmEgress.Enforcers.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.HyperV\Bazaar.Server.VmEgress.HyperV.csproj" />
@@ -465,6 +470,8 @@
     <ProjectReference Include="..\Bazaar.Server.Secrets.Postgres\Bazaar.Server.Secrets.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Observatory\Bazaar.Server.Observatory.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Observatory.Postgres\Bazaar.Server.Observatory.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.PilotMetrics\Bazaar.Server.PilotMetrics.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.PilotMetrics.Postgres\Bazaar.Server.PilotMetrics.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Analytics\Bazaar.Server.Analytics.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Analytics.Postgres\Bazaar.Server.Analytics.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Analytics.Git\Bazaar.Server.Analytics.Git.csproj" />

@@ -1,0 +1,17 @@
+api-version: 1.0.0
+M:Bazaar.Server.GcReactions.Abstractions.IGcReactionStore.MessageExistsAsync(System.Guid,System.Int64,System.Threading.CancellationToken)
+M:Bazaar.Server.GcReactions.Abstractions.IGcReactionStore.ReadAsync(System.Guid,System.Nullable`1[System.Int64],System.Nullable`1[System.Int64],System.Threading.CancellationToken)
+M:Bazaar.Server.GcReactions.Abstractions.IGcReactionStore.ReadPageAsync(System.Guid,System.Nullable`1[System.Int64],System.Int32,System.Threading.CancellationToken)
+M:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.#ctor(System.Int64,System.Guid,System.Int64,System.String,System.Boolean)
+M:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.Deconstruct(System.Int64&,System.Guid&,System.Int64&,System.String&,System.Boolean&)
+M:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.Equals(Bazaar.Server.GcReactions.Abstractions.ReactionEventRow)
+M:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.Equals(System.Object)
+M:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.GetHashCode()
+M:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.ToString()
+P:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.Add
+P:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.AuthorId
+P:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.Emoji
+P:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.Seq
+P:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow.TargetN
+T:Bazaar.Server.GcReactions.Abstractions.IGcReactionStore
+T:Bazaar.Server.GcReactions.Abstractions.ReactionEventRow
