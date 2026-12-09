@@ -25,10 +25,10 @@ public interface IRecoveryCaseStore
     Task<bool> TryInsertAsync(RecoveryCase created, IReadOnlyList<RecoveryAuditEvent> events, byte[] nonce, CancellationToken ct = default);
 
     /// <summary>
-    /// Writes the next state of a case and its events if the stored revision is still <paramref name="expectedRevision"/>. Returns false on
+    /// Writes the updated state of a case and its events if the stored revision is still <paramref name="expectedRevision"/>. Returns false on
     /// a lost race, in which case the caller re-reads and retries.
     /// </summary>
-    Task<bool> TryUpdateAsync(RecoveryCase next, long expectedRevision, IReadOnlyList<RecoveryAuditEvent> events, CancellationToken ct = default);
+    Task<bool> TryUpdateAsync(RecoveryCase updated, long expectedRevision, IReadOnlyList<RecoveryAuditEvent> events, CancellationToken ct = default);
 
     /// <summary>The per-case nonce the hardware-key challenge is built from, or null.</summary>
     Task<byte[]?> GetNonceAsync(string caseId, CancellationToken ct = default);
