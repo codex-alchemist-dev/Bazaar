@@ -10,7 +10,7 @@ namespace Bazaar.Server.Vms.Environments;
 public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnvironmentRepository
 {
     private const string _imageColumns = "id, os, version, sha256, guest_agent_version, state, created_at, backend";
-    private const string _vmColumns = "id, agent_id, os, parent_image_id, backend_ref, state, vcpu, memory_mb, disk_cap_gb, created_at, updated_at, backend";
+    private const string _vmColumns = "id, agent_id, os, parent_image_id, backend_ref, state, vcpu, memory_mb, disk_cap_gb, created_at, updated_at, backend, guest_interface";
     private const string _checkpointColumns = "id, vm_id, backend_ref, label, created_at";
     private const string _mountColumns = "id, agent_id, vm_id, kind, host_path, guest_path, mode, detached_at";
     private const string _execColumns = "id, vm_id, started_at, argv_hash, timeout_s, exit_code, bytes_out";
@@ -147,11 +147,12 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
     }
 
     /// <summary>Records the backend's handle and its backend key for a VM. Returns false when no VM has that id.</summary>
-    public async Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct = default)
+    public async Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, string? guestInterface = null, CancellationToken ct = default)
     {
         await using var cmd = dataSource.CreateCommand("""
-            UPDATE environment_vm SET backend_ref = @backend_ref, backend = @backend, updated_at = @now WHERE id = @vm_id
+            UPDATE environment_vm SET backend_ref = @backend_ref, backend = @backend, guest_interface = @guest_interface, updated_at = @now WHERE id = @vm_id
             """);
+        cmd.Parameters.AddWithValue("guest_interface", (object?)guestInterface ?? DBNull.Value);
         cmd.Parameters.AddWithValue("vm_id", vmId);
         cmd.Parameters.AddWithValue("backend_ref", backendRef);
         cmd.Parameters.AddWithValue("backend", (object?)backend ?? DBNull.Value);
@@ -353,7 +354,8 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
         reader.GetInt32(8),
         reader.GetFieldValue<DateTimeOffset>(9),
         reader.GetFieldValue<DateTimeOffset>(10),
-        reader.IsDBNull(11) ? null : reader.GetString(11));
+        reader.IsDBNull(11) ? null : reader.GetString(11),
+        reader.IsDBNull(12) ? null : reader.GetString(12));
 
     private static async Task<IReadOnlyList<EnvironmentVmRecord>> ReadVmsAsync(NpgsqlCommand cmd, CancellationToken ct)
     {
