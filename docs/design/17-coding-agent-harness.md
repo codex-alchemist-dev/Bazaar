@@ -84,6 +84,7 @@ Added 2026-11-30 on the coordinator's decision, pending the owner's confirmation
 - A hard-tainted session cannot run actions that doc 15 gates at Tier 2 without a per-action approval recorded in doc 15's `approval`. A fresh session with an approved summary is the alternative (C06).
 - Pushes to `agent/*`: no approval while untainted; per-push approval while hard-tainted (Question 1).
 - Approvals are per action or time-boxed with visible scope. No blanket allow (threat model §5).
+- **Unanswered approval fails closed [PROPOSED, 2026-12-09].** An owner approval request that is not answered before its approval row expires (doc 15, `security.approval.expiry_hours`) is a deny. An expired row is never reused, and nothing approves on the owner's behalf while the owner is away.
 
 ### VM execution (guest agent) [PROPOSED]
 - `IWorkspace` is a facade over doc 16's `IGuestChannel`, the only guest wire. `IVmBackend` is doc 16's (C22).
@@ -128,6 +129,7 @@ Registered in doc 03's settings registry (DECISIONS-LOG round 13). Defaults are 
 | `harness.test_count_drop_tolerance` | int | 0, no per-PR override | install | operator | yes, for any value above 0 |
 | `harness.test_file_review_flag` | bool | on (test-file edits need a named reviewer) | install | operator | yes, to turn off |
 | `harness.code_intel.tree_sitter` | bool | off until Luau or GDScript work starts | project | operator | no |
+| `harness.shell_calls_per_hour` [PROPOSED, 2026-12-09] | int, 1 to 600 | 600 per agent per hour (the ceiling; the rule may only be lowered) | install | operator | no; audit-logged |
 
 Roslyn for C# code intelligence is the default and needs no setting.
 
