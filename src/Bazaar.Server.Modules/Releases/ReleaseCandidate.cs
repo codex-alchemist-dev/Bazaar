@@ -2,7 +2,7 @@ namespace Bazaar.Server.Modules.Releases;
 
 /// <summary>
 /// Status of a release candidate. Candidate is proposed but not rolling. Rolling is in some ring. Halted is terminal
-/// (a failed health gate or an owner halt). Complete is past Broad with a passing gate.
+/// (a failed health gate or an owner halt) apart from an approved resume (<see cref="ReleaseCandidateLifecycle.Resume"/>). Complete is past Broad with a passing gate.
 /// </summary>
 public enum ReleaseCandidateStatus
 {

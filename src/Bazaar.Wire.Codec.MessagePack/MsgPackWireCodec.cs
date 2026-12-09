@@ -45,33 +45,41 @@ public sealed class MsgPackWireCodec : IWireCodec
     /// <inheritdoc />
     public void Encode(in Envelope envelope, IBufferWriter<byte> writer)
     {
-        var w = new MessagePackWriter(writer);
-        var entries = 3
-            + (envelope.Id is null ? 0 : 1)
-            + (envelope.Re is null ? 0 : 1)
-            + (envelope.S is null ? 0 : 1)
-            + (envelope.N is null ? 0 : 1)
-            + (envelope.Ts is null ? 0 : 1)
-            + (envelope.P.IsEmpty ? 0 : 1);
-        w.WriteMapHeader(entries);
-        w.WriteString("v"u8);
-        w.Write(envelope.V);
-        w.WriteString("t"u8);
-        w.Write(envelope.T);
-        w.WriteString("k"u8);
-        w.Write(EnvelopeKinds.ToWire(envelope.K));
-        if (envelope.Id is not null) { w.WriteString("id"u8); w.Write(envelope.Id); }
-        if (envelope.Re is not null) { w.WriteString("re"u8); w.Write(envelope.Re); }
-        if (envelope.S is not null) { w.WriteString("s"u8); w.Write(envelope.S); }
-        if (envelope.N is { } n) { w.WriteString("n"u8); w.Write(n); }
-        if (envelope.Ts is { } ts) { w.WriteString("ts"u8); w.Write(ts.UtcDateTime); }
-        if (!envelope.P.IsEmpty)
+        // The 4.0 writer is a pooled single-owner struct: one owner, disposed on every path (analyzer SF002).
+        var w = new MessagePackWriter();
+        try
         {
-            w.WriteString("p"u8);
-            w.WriteRaw(envelope.P.Span);
-        }
+            var entries = 3
+                + (envelope.Id is null ? 0 : 1)
+                + (envelope.Re is null ? 0 : 1)
+                + (envelope.S is null ? 0 : 1)
+                + (envelope.N is null ? 0 : 1)
+                + (envelope.Ts is null ? 0 : 1)
+                + (envelope.P.IsEmpty ? 0 : 1);
+            w.WriteMapHeader(entries);
+            w.WriteString("v"u8);
+            w.WriteInt32(envelope.V);
+            w.WriteString("t"u8);
+            w.WriteString(envelope.T);
+            w.WriteString("k"u8);
+            w.WriteString(EnvelopeKinds.ToWire(envelope.K));
+            if (envelope.Id is not null) { w.WriteString("id"u8); w.WriteString(envelope.Id); }
+            if (envelope.Re is not null) { w.WriteString("re"u8); w.WriteString(envelope.Re); }
+            if (envelope.S is not null) { w.WriteString("s"u8); w.WriteString(envelope.S); }
+            if (envelope.N is { } n) { w.WriteString("n"u8); w.WriteInt64(n); }
+            if (envelope.Ts is { } ts) { w.WriteString("ts"u8); w.WriteTimestamp(ts.UtcDateTime); }
+            if (!envelope.P.IsEmpty)
+            {
+                w.WriteString("p"u8);
+                w.WriteRaw(envelope.P.Span);
+            }
 
-        w.Flush();
+            w.WriteTo(writer);
+        }
+        finally
+        {
+            w.Dispose();
+        }
     }
 
     /// <inheritdoc />
@@ -92,11 +100,16 @@ public sealed class MsgPackWireCodec : IWireCodec
     public ReadOnlyMemory<byte> EncodePayload<T>(T payload)
     {
         if (!WireMsgPackPayloads.IsRegistered<T>()) throw new NotSupportedException($"{typeof(T).Name} is not a registered wire payload.");
-        var buffer = new ArrayBufferWriter<byte>();
-        var w = new MessagePackWriter(buffer);
-        WireMsgPackPayloads.Write(ref w, payload);
-        w.Flush();
-        return buffer.WrittenMemory;
+        var w = new MessagePackWriter();
+        try
+        {
+            WireMsgPackPayloads.Write(ref w, payload);
+            return w.ToArray();
+        }
+        finally
+        {
+            w.Dispose();
+        }
     }
 
     /// <inheritdoc />
@@ -107,9 +120,16 @@ public sealed class MsgPackWireCodec : IWireCodec
         try
         {
             var reader = new MessagePackReader(envelope.P);
-            var payload = WireMsgPackPayloads.Read<T>(ref reader, _limits);
-            if (!reader.End) throw new WireFormatException("Data follows the MessagePack item.");
-            return payload;
+            try
+            {
+                var payload = WireMsgPackPayloads.Read<T>(ref reader, _limits.Begin());
+                if (!reader.End) throw new WireFormatException("Data follows the MessagePack item.");
+                return payload;
+            }
+            finally
+            {
+                reader.Dispose();
+            }
         }
         catch (Exception ex) when (IsDecodeFailure(ex))
         {
@@ -120,58 +140,68 @@ public sealed class MsgPackWireCodec : IWireCodec
     private Envelope DecodeCore(byte[] frame)
     {
         var r = new MessagePackReader(frame);
-        var count = MsgPackWireRuntime.ReadMapStart(ref r, _limits);
-
-        int? v = null;
-        string? t = null;
-        string? k = null;
-        string? id = null, re = null, s = null;
-        long? n = null;
-        DateTimeOffset? ts = null;
-        ReadOnlyMemory<byte> p = default;
-        var seen = 0;
-
-        for (var i = 0; i < count; i++)
+        try
         {
-            var key = MsgPackWireRuntime.ReadKey(ref r, _limits);
-            if (key.SequenceEqual("v"u8)) { Once(ref seen, 1, "v"); v = r.ReadInt32(); }
-            else if (key.SequenceEqual("t"u8)) { Once(ref seen, 2, "t"); t = MsgPackWireRuntime.ReadText(ref r, _limits); }
-            else if (key.SequenceEqual("k"u8)) { Once(ref seen, 4, "k"); k = MsgPackWireRuntime.ReadText(ref r, _limits); }
-            else if (key.SequenceEqual("id"u8)) { Once(ref seen, 8, "id"); id = MsgPackWireRuntime.ReadOptionalText(ref r, _limits); }
-            else if (key.SequenceEqual("re"u8)) { Once(ref seen, 16, "re"); re = MsgPackWireRuntime.ReadOptionalText(ref r, _limits); }
-            else if (key.SequenceEqual("s"u8)) { Once(ref seen, 32, "s"); s = MsgPackWireRuntime.ReadOptionalText(ref r, _limits); }
-            else if (key.SequenceEqual("n"u8))
+            var limits = _limits.Begin();
+            var count = MsgPackWireRuntime.ReadMapStart(ref r, limits);
+            Span<byte> keyScratch = stackalloc byte[16];
+
+            int? v = null;
+            string? t = null;
+            string? k = null;
+            string? id = null, re = null, s = null;
+            long? n = null;
+            DateTimeOffset? ts = null;
+            ReadOnlyMemory<byte> p = default;
+            var seen = 0;
+
+            for (var i = 0; i < count; i++)
             {
-                Once(ref seen, 64, "n");
-                if (!r.TryReadNil()) n = r.ReadInt64();
+                var key = keyScratch[..MsgPackWireRuntime.ReadKey(ref r, limits, keyScratch)];
+                if (key.SequenceEqual("v"u8)) { Once(ref seen, 1, "v"); v = r.ReadInt32(); }
+                else if (key.SequenceEqual("t"u8)) { Once(ref seen, 2, "t"); t = MsgPackWireRuntime.ReadText(ref r, limits); }
+                else if (key.SequenceEqual("k"u8)) { Once(ref seen, 4, "k"); k = MsgPackWireRuntime.ReadText(ref r, limits); }
+                else if (key.SequenceEqual("id"u8)) { Once(ref seen, 8, "id"); id = MsgPackWireRuntime.ReadOptionalText(ref r, limits); }
+                else if (key.SequenceEqual("re"u8)) { Once(ref seen, 16, "re"); re = MsgPackWireRuntime.ReadOptionalText(ref r, limits); }
+                else if (key.SequenceEqual("s"u8)) { Once(ref seen, 32, "s"); s = MsgPackWireRuntime.ReadOptionalText(ref r, limits); }
+                else if (key.SequenceEqual("n"u8))
+                {
+                    Once(ref seen, 64, "n");
+                    if (!r.TryReadNil()) n = r.ReadInt64();
+                }
+                else if (key.SequenceEqual("ts"u8))
+                {
+                    Once(ref seen, 128, "ts");
+                    if (!r.TryReadNil()) ts = new DateTimeOffset(r.ReadTimestamp());
+                }
+                else if (key.SequenceEqual("p"u8))
+                {
+                    Once(ref seen, 256, "p");
+                    // Validate and measure the payload without decoding it, then keep its bytes.
+                    var start = (int)r.BytesConsumed;
+                    MsgPackWireRuntime.SkipValue(ref r, limits);
+                    p = frame.AsMemory(start, (int)r.BytesConsumed - start);
+                }
+                else
+                {
+                    // Unknown envelope field: a later minor version added it. Ignore.
+                    MsgPackWireRuntime.SkipValue(ref r, limits);
+                }
             }
-            else if (key.SequenceEqual("ts"u8))
-            {
-                Once(ref seen, 128, "ts");
-                if (!r.TryReadNil()) ts = new DateTimeOffset(r.ReadDateTime());
-            }
-            else if (key.SequenceEqual("p"u8))
-            {
-                Once(ref seen, 256, "p");
-                // Validate and measure the payload without decoding it, then keep its bytes.
-                var start = (int)r.Consumed;
-                MsgPackWireRuntime.SkipValue(ref r, _limits);
-                p = frame.AsMemory(start, (int)r.Consumed - start);
-            }
-            else
-            {
-                // Unknown envelope field: a later minor version added it. Ignore.
-                MsgPackWireRuntime.SkipValue(ref r, _limits);
-            }
+
+            MsgPackWireRuntime.Leave(limits);
+            if (!r.End) throw new WireFormatException("Data follows the MessagePack item.");
+            if (v is null) throw new WireFormatException("Envelope has no 'v'.");
+            if (string.IsNullOrEmpty(t)) throw new WireFormatException("Envelope has no 't'.");
+            if (!EnvelopeKinds.TryParse(k, out var kind)) throw new WireFormatException("Envelope 'k' is missing or unknown.");
+
+            return new Envelope(v.Value, t, kind, id, re, s, n, ts, p);
+
         }
-
-        MsgPackWireRuntime.Leave(ref r);
-        if (!r.End) throw new WireFormatException("Data follows the MessagePack item.");
-        if (v is null) throw new WireFormatException("Envelope has no 'v'.");
-        if (string.IsNullOrEmpty(t)) throw new WireFormatException("Envelope has no 't'.");
-        if (!EnvelopeKinds.TryParse(k, out var kind)) throw new WireFormatException("Envelope 'k' is missing or unknown.");
-
-        return new Envelope(v.Value, t, kind, id, re, s, n, ts, p);
+        finally
+        {
+            r.Dispose();
+        }
     }
 
     private static void Once(ref int seen, int bit, string key)

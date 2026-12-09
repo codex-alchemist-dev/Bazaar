@@ -101,7 +101,31 @@ Testing:
 
 **Cross-links.** 30 (signing and release pipeline), 33 (rollback), 34 (CI gates), 37 (packaging and signing), 46 (Kodo immutability), 47 (licence checks).
 
-**Build state.** PLANNED. The release pipeline in doc 30 is the starting point.
+**Build state.** PLANNED for provenance, SLSA level 3 and reproducible builds. The SBOM generation and signing, client verification and the promotion gate are built as the optional `Bazaar.Release.Sbom` module (see 3.1). The release pipeline in doc 30 is the starting point.
+
+### 3.1 Implementation notes (PROPOSED, owner approval pending)
+
+These notes record how the DECIDED supply-chain rules are built. Nothing here changes a DECIDED item.
+
+- **Module.** `Bazaar.Release.Sbom` and `Bazaar.Release.Sbom.Abstractions`, manifest id `release-sbom`, off by default. The CI workflow `.github/workflows/sbom.yml` keeps producing `bazaar.cdx.json` for the tag; the module is the runtime path for the company update feed.
+- **Package graph.** Read from restore output (`project.assets.json`), which is the locked graph under central package management. No lock files exist in the repository yet. An empty or missing graph fails the publish.
+- **Signing.** The module holds and creates no key. It signs through the existing `IUpdateFeedSigner` (Identity's `client-update` key). The signed digest is SHA-256 over a fixed text naming the version, the SBOM digest and every archive digest, so the signature covers the artifacts and the SBOM together. The attestation is `sbom/bazaar-<version>.sbom-attestation.json` next to `sbom/bazaar-<version>.cdx.json`, served at `/updates/sbom/{name}`.
+- **Where the SBOM sits in the manifest.** The wire `ReleaseManifest` is not changed. A client fetches the attestation by version. Adding optional `sbom` fields to `ReleaseManifest` is a wire change (doc 02) and is PROPOSED only.
+- **Client check.** `SbomVerifier` recomputes the SBOM digest and the signed digest and checks the signature against a pinned key (`EcdsaP256EnvelopeChecker`). Wiring it into each updater's install and update path is a follow-up.
+- **Promotion gate.** `IReleasePromotionGate` is consulted by the rollout driver before a ring clears, including the owner's advance. A critical advisory (setting may tighten to High, never loosen), a denied licence, a missing SBOM or an unreachable advisory source holds the ring. The live advisory feed is OPEN; a mirrored JSON file source ships, and with no source configured the gate holds.
+- **Key custody** for the first-party release key stays an open owner card.
+
+### 3.2 Live advisory source (PROPOSED, owner approval pending)
+
+The promotion gate in 3.1 reads advisories through `IAdvisorySource`. This note proposes the first live source, as its own optional module `Bazaar.Release.Sbom.Osv`, off by default.
+
+- **Source.** OSV.dev (`POST /v1/querybatch`, then `GET /v1/vulns/{id}` for severity). It needs no API key. The ecosystem is `NuGet`. The base URL is a setting (`Bazaar:Release:Sbom:Osv:BaseUrl`, default `https://api.osv.dev`), so an operator can point it at a mirror. A non-HTTPS URL is refused unless it is a loopback address.
+- **Severity.** The record's `database_specific.severity` when present (GHSA records), otherwise the CVSS v3 base score computed from the vector: 9.0 and above is critical, 7.0 and above is high. A record with no rating is `Unknown` and is reported but does not block.
+- **Cache.** In memory, per package version and per advisory id, with a time to live (setting, default 6 hours). A cached answer is used only inside its time to live; a stale entry is never served when the feed is down.
+- **Bounds.** A per-request timeout (default 10 seconds), a total budget per scan (default 60 seconds), at most 500 packages per batch, at most 8 detail requests at once, and a cap on detail lookups per scan (default 500). A response over 8 MiB is refused.
+- **Fail-hold.** Any timeout, HTTP error, malformed answer, paged answer or exceeded cap throws, and the gate reports `scan_unavailable` and holds the ring. The source never answers "clean" on failure.
+- **Privacy.** Only package ids and versions leave the server, never the company name, project names or the SBOM itself. The operator can switch the module off, or use `AdvisoryFile`.
+- **Precedence.** When this module is on it is the advisory source; `AdvisoryFile` is used only when it is off.
 
 ## 4. Offline editing with merge
 
@@ -211,6 +235,22 @@ Auto-halt:
 
 **Build state.** PLANNED.
 
+### 6.1 Rollout driver choices (PROPOSED)
+
+Docs section this implements: this section 6 (rings, health tie-in, auto-halt) and section 7 (rollout and decisions). Doc 46 section 16.11 holds the pure ring and halt rules; this section is the driver that persists and runs them. Nothing here is DECIDED. Code: `src/Bazaar.Server.Rollout` (driver, offer filter, evaluation job), `.Abstractions` (store, signal, alert and offer seams), `.Postgres` (release records). The pure doc 49 types stay in `src/Bazaar.Server.Modules/Releases`.
+
+- **One record per build per channel.** The release record holds the doc 49 candidate fields (version, channel, ring, status, halt reason, time) plus the per-ring progress of doc 46 section 16.11 and the halt decision as JSON, a halt-alerted flag and a revision. Saves compare the revision, so two writers cannot both move a ring. A release id is the channel word, a colon and the version with `+` written `_`, so it keeps the identifier shape alerts need.
+- **Two membership rules exist.** Doc 49's `RingBucket` hashes the install id alone and nests rings by percent. Doc 46 16.11's assigner hashes the release id with the device id and reshuffles per release. The driver uses `RingBucket` for update offers, because the offer filter works from the install id and the percent settings. Whether the two rules should be one is OPEN for the owner. The owner's canary list and the early opt-in list are offered the build as soon as their ring starts, as section 6 says.
+- **Evaluation job.** One hosted service ticks every 5 minutes (setting, 1 minute to 1 hour). For each rolling build it asks the signal source for the live ring's cohort over the channel's observation window and for a baseline (the newest complete build on the channel), runs Kodo's ring monitor, and acts: a tripped rule halts; insufficient data holds; healthy clears the ring once the probation is over and starts the next ring, or completes the build after broad. No signal source, no data or a failing source holds the ring and never clears it (no halt or clearance by silence).
+- **Signals.** `ICohortSignalSource` is the one seam. A report carries counts and identifiers: devices, sessions, crashes, error events, stream attempts and failures, module contract failures, SLO burn, self-tests, failed migrations, failed signature checks and red critical probes. Failed migrations and signature checks count as failed self-checks, which halt at once (section 6 lists them as signals). The Kodo health status enters as red critical probes. No collector ships in this slice: the client capture of doc 41 and Kodo's fleet data are not built, so a real source arrives with them. Until then rings hold.
+- **First build on a channel.** With no earlier complete build there is no baseline, so Kodo reports insufficient data and the ring stays until the owner acts. `AdvanceAsync` is that act: it clears the live ring as healthy, the probation must still be over, a halted build cannot advance, and it is audited with the actor. Who may call it (the owner or a delegated release authority) is the caller's rule. This is PROPOSED.
+- **Halt.** The record is saved halted first, then audited, then alerted, so a lost alert cannot leave a build rolling. An alert that fails stays unsent on the record and the job retries it every tick. The alert goes through the Alerts module as a red alert with identifiers only; a halt in the broad ring carries the manual-rollback offer. A manual halt (owner) is recorded as a decision with one rule so a resume has a digest to bind to. Only a rolling build can be halted by hand.
+- **Resume.** Reuses Kodo's resume gate over the owner approval gate: the control `kodo.runbook.approve`, step-up, bound to the halt decision's digest. Pending, denied, timed out, a missing control, or no gate composed all leave the build halted and return a fixed code; the caller asks again after the owner decides. A build halted before it started cannot resume. A resumed build goes back to rolling in the ring it was halted in, with its probation restarted. The audit entry names the decision digest, the approval id and the reason code. A halted version still cannot be proposed again; resume is the only way out.
+- **Offers.** The update feed asks the offer filter with the install id, the build's channel and version. Halted: never. Candidate (not started): never. Rolling: only installs in the ring (list or bucket). Complete: every install on the channel. No record: offered by default (feeds that never proposed a build keep working), refused when the operator sets `RequireRecord`. A store failure refuses the offer. With the module composed, the manifest route needs the `install` query value (400 without it). Archive files are not filtered.
+- **Floors.** The gate cannot be disabled for the broad ring of stable: the setting is refused at start. Any other `channel:ring` gate may be switched off; a disabled gate skips the cohort check and the ring still waits for its probation. Kodo's floors stay in force for every threshold (a setting may tighten, never loosen). Keys under `Bazaar:Rollout`: `EvaluationIntervalSeconds`, `CanaryPercent` (default 3, 1 to 10), `EarlyPercent` (default 28 including canary, up to 60), `CanaryInstalls`, `EarlyInstalls`, `RequireRecord` (false), `DisabledGates`, and per channel `Channels:<Stable|Beta|Nightly|Ltsc>:` `ProbationHours`, `CrashMultiple`, `CrashMinEvents`, `ErrorMultiple`, `ErrorMinEvents`, `StreamMultiple`, `StreamMinEvents`, `SloBurnHalt`, `ObservationMinutes`, `MinDevices`, `MinSessions`. A bad value stops the module at start. They are wiring keys; settings registry keys are not defined yet.
+- **Conflict, not resolved here.** Section 6 says canary and early installs on a halted build roll back automatically when `release.auto_rollback.rings` is on (default on). Doc 46 section 16.6 says rollback is a separate, approval-gated choice, automatic only with `kodo.release.auto_rollback_canary` (default false). The two disagree on the default. The driver does no rollback: a halt stops rollout and nothing else, and the alert carries the manual-rollback offer for the broad ring. The owner decides which default stands.
+- **Not built.** Cohort collectors, rollback execution, signing and verification of the release (Wave 3 item 3.2), the fleet dashboard view, an HTTP surface for propose, start, halt, advance and resume, and settings registry keys.
+
 ## 7. Updates: policies, rollout, rollback and decisions
 
 **Decision (DECIDED).** Security updates install automatically by default. Every other update is manual by default. Policies can be set per module, per category, per version type and per channel, with conditions and maintenance windows. Each update takes a snapshot first and rolls back automatically on failure. Rollout is canary and staged. Preflight and migration dry-run run before any change. An operator can pin, defer or skip. Approvals are by role. Authority can be delegated. Policies are code. A fleet dashboard shows every decision, and every decision is audited.
@@ -286,7 +326,7 @@ Fleet dashboard and audit:
 
 **Cross-links.** 02 (wire contracts and versioning), 20 (engine integration API), 27 (client modules), 42 (module API, owner brief numbering), 46 (health contract), 47 (marketplace licence), 48 (module permissions).
 
-**Build state.** PLANNED.
+**Build state.** PLANNED. Build notes (PROPOSED, owner name pending; workstream 3.6): the kit is `src/Bazaar.Testing.ModuleContracts`. It holds the API snapshot text form (`api-version: X.Y.Z`, one sorted signature per line, `[deprecated]` marks), the SemVer gate, the shim registry, the Markdown compatibility matrix and the base contract tests (health probes, API surface). The snapshot file location and the matrix's CI source are not decided here and stay PROPOSED.
 
 ## 9. Community and governance
 
