@@ -66,6 +66,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PgGmtLedger).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.StatusIncidents.StatusIncidentsComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.AuditAnomaly.AuditAnomalyComponent).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.Support.SupportComponent).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.ReaderSessions.Postgres.PostgresHandoverStore).Assembly),
         new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
