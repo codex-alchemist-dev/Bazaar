@@ -53,6 +53,15 @@ The Soul Passport is the credential registry inside a Soul. The Identity Service
 2. **Injection** [PROPOSED]: a short-lived cookie or token is written into one browser session, for one service, for one lease.
 3. **Mounted session-cookie profile** (owner decision, C02): the only mounted secret class. See Mounted folder.
 
+**Injection beyond cookies (PROPOSED, 2026-12-09; owner name pending)** [brief 2 of `docs/research/reports/vendor-releases-2026-12-10.md`, Part 0]. Release mode 1 (brokered call) remains the default. Release mode 2 (injection) is widened from cookies to the other credential shapes below, all decided on the host.
+- **Shapes.** Bearer or API-key header, Basic auth, and a cookie for one browser session (the existing case). Each lease names one shape, one header or cookie name, and a host set. Query-string credentials are not supported.
+- **Where injection happens.** In the proxy (doc 16 WP9), for plain HTTP only, because the proxy does not intercept TLS. The proxy strips any caller-supplied value for the injected name, then sets the leased value only when the destination matches the lease's host set and the SNI (or Host) equals one of that set. A value is never returned to the guest.
+- **HTTPS.** Header injection on TLS needs TLS interception, which doc 16 rules out by default. So for HTTPS the default is brokered call (mode 1). A TLS-interception mode is an owner decision, not built here: if the owner allows it, it is an operator setting (off by default), with a per-install CA that is never trusted by the guest for owner-class credentials, and it is audited.
+- **Taint.** A hard-tainted session cannot receive a new injection lease (same rule as the access flow above). An existing lease is revoked when taint rises (doc 15 detaches it).
+- **Owner-class credentials** (the merge credential) are never injected into a VM by any shape.
+- **Placeholder rule.** The guest may hold a placeholder string where a secret would go; the proxy replaces it only on a matching destination. A placeholder sent elsewhere is sent as typed and carries no value.
+- **Tests.** A value is never returned to the guest; a value sent to a different host set is not injected; a caller-supplied header of the same name is stripped; a hard-tainted session gets no lease; an owner-class lease cannot be created.
+
 **Mounted folder** (C02)
 - Contents: (a) metadata (service names, handles, expiry); (b) the session-cookie profile for allowlisted account profiles, materialised for active sessions.
 - Never mounted: API keys, App keys, OAuth refresh tokens, TOTP seeds, recovery codes, passkeys, DEKs, the Passport store, audit data.
