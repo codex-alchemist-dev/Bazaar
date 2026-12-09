@@ -18,7 +18,7 @@ namespace Bazaar.RyuseiFuda.Kanban;
 /// task first and then its blockers in ascending id order, so the only lock waits are ones that cannot form a cycle.
 /// </para>
 /// </summary>
-public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink
+public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink, ITaskIntake
 {
     private readonly IKanbanTaskStore _store;
     private readonly TaskServiceOptions _options;
@@ -257,6 +257,20 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink
         var created = await FinishAsync(
             await _store.CreateFromMessageAsync(projectId, gcId, messageId, title, actor, importJobId, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
         await NotifyBoardChangedAsync(projectId, ct).ConfigureAwait(false);
+        return created;
+    }
+
+    /// <inheritdoc cref="ITaskIntake.CreateAsync"/>
+    public async Task<IntakeCreateResult> CreateAsync(IntakeCreateRequest request, TaskActor actor, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.Title);
+        var created = await FinishAsync(await _store.CreateIntakeAsync(request, actor, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+        if (created.Status == IntakeCreateStatus.Created)
+        {
+            await NotifyBoardChangedAsync(request.ProjectId, ct).ConfigureAwait(false);
+        }
+
         return created;
     }
 

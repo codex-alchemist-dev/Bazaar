@@ -83,6 +83,9 @@ public interface IKanbanTaskStore
     Task<KanbanWrite<CreateFromMessageResult>> CreateFromMessageAsync(
         Guid projectId, Guid gcId, Guid messageId, string title, TaskActor actor, string? importJobId, CancellationToken ct);
 
+    /// <summary>Creates a Backlog card for agent task creation (doc 12, intake, PROPOSED) under the board's intake lock, with its vault_doc link and created event.</summary>
+    Task<KanbanWrite<IntakeCreateResult>> CreateIntakeAsync(IntakeCreateRequest request, TaskActor actor, CancellationToken ct);
+
     /// <summary>
     /// Appends acceptance criteria to a task in Backlog or Ready (doc 12, Acceptance contract, PROPOSED), with a <c>task.criteria_added</c>
     /// event, in one transaction under the task's row lock. The assignee and any non-planner is refused.
