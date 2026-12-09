@@ -32,13 +32,15 @@ public sealed class ClientServiceContext
     /// <param name="dataDirectory">A folder this head owns for client state; the module makes its own subfolder.</param>
     /// <param name="log">Writes one diagnostic line.</param>
     /// <param name="services">The registry modules publish into.</param>
+    /// <param name="setting">Reads an operator setting by name, or null when unset. Defaults to environment variables.</param>
     public ClientServiceContext(
         Func<HttpClient> http,
         Func<string?> credential,
         Func<CancellationToken, Task<Guid?>> deviceId,
         string dataDirectory,
         Action<string> log,
-        ClientServiceRegistry services)
+        ClientServiceRegistry services,
+        Func<string, string?>? setting = null)
     {
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(credential);
@@ -52,6 +54,7 @@ public sealed class ClientServiceContext
         DataDirectory = dataDirectory;
         Log = log;
         Services = services;
+        Setting = setting ?? Environment.GetEnvironmentVariable;
     }
 
     /// <summary>Returns the device bearer token, or null.</summary>
@@ -65,6 +68,9 @@ public sealed class ClientServiceContext
 
     /// <summary>Writes one diagnostic line.</summary>
     public Action<string> Log { get; }
+
+    /// <summary>Reads an operator setting by name (environment variables on the shipped heads), or null when unset.</summary>
+    public Func<string, string?> Setting { get; }
 
     /// <summary>The registry modules publish what they build into.</summary>
     public ClientServiceRegistry Services { get; }
