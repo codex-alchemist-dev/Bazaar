@@ -9,6 +9,9 @@ public class SoulGuardTests
 {
     private const int _limit = SoulGuard.DefaultMaxNoteBytes;
 
+    // The shared FakeSecrets.GoogleApiKey body is 33 characters; a real Google key is AIza plus 35, which is the shape the scanner matches.
+    private const string _googleKeyPad = "00";
+
     private static SoulGuardResult Check(string text, MemoryWriteRequest? request = null, int? limit = null) =>
         SoulGuard.Validate(text, request ?? NoteFixtures.Request(), limit ?? _limit);
 
@@ -60,7 +63,7 @@ public class SoulGuardTests
     [InlineData("Token " + FakeSecrets.GitHubPat + " here")]
     [InlineData("Fine-grained " + FakeSecrets.GitHubFineGrainedPat)]
     [InlineData("AWS id " + FakeSecrets.AwsAccessKeyId + " leaked")]
-    [InlineData("Google " + FakeSecrets.GoogleApiKey)]
+    [InlineData("Google " + FakeSecrets.GoogleApiKey + _googleKeyPad)]
     [InlineData("Slack " + FakeSecrets.SlackBotToken)]
     [InlineData("-----BEGIN RSA PRIVATE KEY-----\nMIIEow")]
     [InlineData("-----BEGIN OPENSSH PRIVATE KEY-----")]

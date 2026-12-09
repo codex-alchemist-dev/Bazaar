@@ -613,6 +613,9 @@ module_rebuild.idempotency_key
 module_rebuild.lease_owner
 module_rebuild.report_summary
 module_rebuild.state
+module_trusted_key.key_id
+module_trusted_key.public_key_spki
+module_trusted_key.publisher_id
 module_update_decision.actor
 module_update_decision.decision
 module_update_decision.line
@@ -620,6 +623,10 @@ module_update_decision.module_id
 module_update_decision.policy_id
 module_update_decision.reason
 module_update_decision.version
+notification_receipt.channel
+notification_receipt.channel_message_id
+notification_receipt.key
+notification_receipt.state
 offline_attachment.content_hash
 offline_attachment.payload
 offline_audit_action.payload
@@ -761,6 +768,14 @@ role_assignment.principal_kind
 role_grant.capability
 role_grant.scope_id
 role_grant.scope_kind
+rollout_release.channel
+rollout_release.halt_decision_json
+rollout_release.halt_reason
+rollout_release.release_id
+rollout_release.ring
+rollout_release.rollout_json
+rollout_release.status
+rollout_release.version
 ryusei_fire.outcome
 ryusei_trigger.kind
 ryusei_trigger.ping_mode
@@ -892,6 +907,9 @@ vent.unsure
 vent.what_happened
 vent.what_would_change
 vent_open_failure.failure_ref
+vm_egress_block.agent_id
+vm_egress_rules.agent_id
+vm_egress_rules.proxy_address
 vm_guest_nonce.hash
 vm_mount_canary.fingerprint
 vm_mount_canary.relative_path

@@ -33,7 +33,9 @@ public sealed class UsageDb : PgFixture, IAsyncLifetime
             await provider.ExecuteNonQueryAsync();
         }
 
-        var builder = new NpgsqlDataSourceBuilder(ConnectionString);
+        // A pooled connection is reset when it goes back to the pool, and the reset drops SET ROLE: the second use of a connection would run as the
+        // owner and the grant checks would pass for the wrong reason. Keeping the session state keeps every use of the app source on the runtime role.
+        var builder = new NpgsqlDataSourceBuilder(new NpgsqlConnectionStringBuilder(ConnectionString) { NoResetOnClose = true }.ConnectionString);
         builder.UsePhysicalConnectionInitializer(
             conn => { using var cmd = new NpgsqlCommand("SET ROLE bazaar_app", conn); cmd.ExecuteNonQuery(); },
             async conn => { await using var cmd = new NpgsqlCommand("SET ROLE bazaar_app", conn); await cmd.ExecuteNonQueryAsync(); });
