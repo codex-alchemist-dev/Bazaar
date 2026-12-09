@@ -934,7 +934,6 @@
     <Project Path="src/Bazaar.Server.BrowserPool.Gate/Bazaar.Server.BrowserPool.Gate.csproj" />
     <Project Path="src/Bazaar.Server.BrowserPool.Egress/Bazaar.Server.BrowserPool.Egress.csproj" />
     <Project Path="src/Bazaar.Server.BrowserPool.Audit/Bazaar.Server.BrowserPool.Audit.csproj" />
-    <Project Path="src/Bazaar.Server/Bazaar.Server.csproj" />
     <Project Path="src/Bazaar.Server.Sql/Bazaar.Server.Sql.csproj" />
     <Project Path="src/Bazaar.Approvals.Postgres/Bazaar.Approvals.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.CodingStore.Postgres/Bazaar.Server.CodingStore.Postgres.csproj" />

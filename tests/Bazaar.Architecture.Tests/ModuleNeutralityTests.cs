@@ -12,7 +12,6 @@ namespace Bazaar.Architecture.Tests;
 /// </summary>
 public class ModuleNeutralityTests
 {
-    private const string _coreBaselineFile = "tests/Bazaar.Architecture.Tests/core-reference-baseline.txt";
     private const string _npgsqlBaselineFile = "tests/Bazaar.Architecture.Tests/npgsql-feature-baseline.txt";
     private const string _abstractionsBaselineFile = "tests/Bazaar.Architecture.Tests/abstractions-implementation-baseline.txt";
 
@@ -34,14 +33,6 @@ public class ModuleNeutralityTests
     private static IEnumerable<string> SrcProjectFiles() =>
         Directory.EnumerateFiles(Path.Combine(RepoPaths.Root, "src"), "*.csproj", SearchOption.AllDirectories)
             .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(s => s is "bin" or "obj"));
-
-    private static HashSet<string> CoreLeaks()
-    {
-        var csproj = RepoPaths.ProjectFile("Bazaar.Server");
-        var projects = ArchitectureRules.ProjectReferenceNames(csproj).Where(n => !IsNeutralReference(n)).Select(n => "project:" + n);
-        var packages = PackageNames(csproj).Where(n => !n.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)).Select(n => "package:" + n);
-        return projects.Concat(packages).ToHashSet(StringComparer.Ordinal);
-    }
 
     private static HashSet<string> AbstractionsLeaks()
     {
@@ -107,46 +98,6 @@ public class ModuleNeutralityTests
         var stale = Baseline(baselineFile).Where(p => !current.Contains(p)).Order(StringComparer.Ordinal).ToArray();
         Assert.True(stale.Length == 0, $"Remove these lines from {baselineFile} (leak fixed or project gone):\n" + string.Join('\n', stale));
     }
-
-    [Fact]
-    public void Core_references_no_new_feature_or_provider()
-    {
-        AssertNoNew(
-            CoreLeaks(),
-            _coreBaselineFile,
-            "Bazaar.Server (core) must not reference feature or provider projects or vendor packages; the host composes them (DECISIONS-LOG round 39).");
-    }
-
-    /// <summary>The core holds no source file (BAZAAR-COMPONENTS section 3.5, PROPOSED): it is an umbrella of references only.</summary>
-    internal static IEnumerable<string> CoreSourceFiles(string coreDirectory) =>
-        Directory.EnumerateFiles(coreDirectory, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(s => s is "bin" or "obj"))
-            .Select(f => Path.GetRelativePath(coreDirectory, f));
-
-    [Fact]
-    public void Core_holds_no_source_file() =>
-        Assert.Empty(CoreSourceFiles(RepoPaths.SourceDirectory("Bazaar.Server")));
-
-    [Fact]
-    public void Core_source_scan_flags_a_planted_file()
-    {
-        var directory = Path.Combine(Path.GetTempPath(), "core-scan-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(directory, "Hosting"));
-        try
-        {
-            File.WriteAllText(Path.Combine(directory, "Hosting", "Feature.cs"), "class Feature {}");
-            Directory.CreateDirectory(Path.Combine(directory, "obj"));
-            File.WriteAllText(Path.Combine(directory, "obj", "Generated.cs"), "class Generated {}");
-            Assert.Equal([Path.Combine("Hosting", "Feature.cs")], CoreSourceFiles(directory));
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
-    }
-
-    [Fact]
-    public void Core_reference_baseline_has_no_stale_entries() => AssertNoStale(CoreLeaks(), _coreBaselineFile);
 
     [Fact]
     public void Abstractions_reference_no_new_implementation()

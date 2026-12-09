@@ -8,7 +8,6 @@ public class WindowsOnlyApiTests
     // The platform-neutral projects. Bazaar.Server.Host and the heads are not in this list yet, see the PR notes.
     private static readonly string[] _neutralProjects =
     [
-        "Bazaar.Server",
         "Bazaar.Host.Options",
         "Bazaar.Contracts",
         "Bazaar.Sdk",
@@ -17,7 +16,7 @@ public class WindowsOnlyApiTests
 
     public static TheoryData<Assembly> NeutralAssemblies() =>
     [
-        typeof(Server.Hosting.BazaarHostOptions).Assembly,
+        typeof(Bazaar.Server.Hosting.BazaarHostOptions).Assembly,
         typeof(Contracts.AssemblyMarker).Assembly,
         typeof(Sdk.AssemblyMarker).Assembly,
         typeof(Client.Core.App).Assembly,
