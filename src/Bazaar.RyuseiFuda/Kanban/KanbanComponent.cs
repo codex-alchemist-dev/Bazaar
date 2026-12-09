@@ -63,6 +63,8 @@ public sealed class KanbanComponent : ICdaxModule
             ? new SettingStoreTaskPolicySource(store)
             : new FixedTaskPolicySource(new TaskServiceOptions()));
         services.TryAddSingleton<TaskService>();
+        // The port agent task creation uses (doc 12, intake, PROPOSED); the intake module reaches the task service through it.
+        services.TryAddSingleton<ITaskIntake>(sp => sp.GetRequiredService<TaskService>());
         // The inbound port of the server verifier (doc 12, Acceptance contract, PROPOSED). It is a separate registration so only the
         // verification module receives it; the agent tool is built on TaskService.TransitionAsync and cannot set a pass.
         services.TryAddSingleton<IAcceptanceVerdictSink>(sp => sp.GetRequiredService<TaskService>());
