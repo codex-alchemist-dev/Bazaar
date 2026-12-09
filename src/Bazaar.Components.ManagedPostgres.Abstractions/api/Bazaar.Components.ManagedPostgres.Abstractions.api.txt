@@ -1,0 +1,10 @@
+api-version: 1.0.0
+M:Bazaar.Components.ManagedPostgres.IDataDirectoryAccessRestrictor.RestrictToCurrentUser(System.String)
+M:Bazaar.Components.ManagedPostgres.IManagedPostgresConnectionProvider.GetConnectionStringAsync(System.Threading.CancellationToken)
+M:Bazaar.Components.ManagedPostgres.Secrets.IManagedPasswordStore.LoadAsync(System.Threading.CancellationToken)
+M:Bazaar.Components.ManagedPostgres.Secrets.IManagedPasswordStore.SaveAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Components.ManagedPostgres.Secrets.IManagedStoreKeyProvider.GetKeyAsync(System.Threading.CancellationToken)
+T:Bazaar.Components.ManagedPostgres.IDataDirectoryAccessRestrictor
+T:Bazaar.Components.ManagedPostgres.IManagedPostgresConnectionProvider
+T:Bazaar.Components.ManagedPostgres.Secrets.IManagedPasswordStore
+T:Bazaar.Components.ManagedPostgres.Secrets.IManagedStoreKeyProvider

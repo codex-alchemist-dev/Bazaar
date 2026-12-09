@@ -1,8 +1,8 @@
 using System.Reflection;
-using Bazaar.Server.Host.Components.Audit;
-using Bazaar.Server.ReadAudit.Npgsql;
 using Bazaar.Server.Host.Composition;
+using Bazaar.Server.ReadAudit.Npgsql;
 using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Security.Audit.Components;
 using Bazaar.Server.Security.Audit.Db;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;

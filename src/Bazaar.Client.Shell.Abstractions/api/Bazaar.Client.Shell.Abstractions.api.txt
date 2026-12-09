@@ -1,0 +1,3 @@
+api-version: 1.0.0
+M:Bazaar.Client.Shell.IShellAnnouncer.Announce(Bazaar.Accessibility.AnnouncementCategory,System.String)
+T:Bazaar.Client.Shell.IShellAnnouncer

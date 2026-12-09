@@ -19,7 +19,7 @@ public sealed class RyuseiTriggerRepositoryTests(KanbanDb db) : IClassFixture<Ka
     private static void SkipWithoutDatabase() =>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
-    private RyuseiTriggerRepository Repo => new(db.DataSource);
+    private RyuseiTriggerRepository Repo => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
     private static NewRyuseiTrigger NewTimer(Guid projectId, Guid createdBy, IReadOnlyList<Guid> targets, string purpose = "check the build") => new(
         Guid.CreateVersion7(),

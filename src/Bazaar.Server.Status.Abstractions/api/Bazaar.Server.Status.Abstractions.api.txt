@@ -1,0 +1,18 @@
+api-version: 1.0.0
+M:Bazaar.Server.Status.IReadinessCheck.CheckAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.Status.ReadinessResult.#ctor(System.String,System.Boolean,System.String)
+M:Bazaar.Server.Status.ReadinessResult.Deconstruct(System.String&,System.Boolean&,System.String&)
+M:Bazaar.Server.Status.ReadinessResult.Equals(Bazaar.Server.Status.ReadinessResult)
+M:Bazaar.Server.Status.ReadinessResult.Equals(System.Object)
+M:Bazaar.Server.Status.ReadinessResult.GetHashCode()
+M:Bazaar.Server.Status.ReadinessResult.ToString()
+P:Bazaar.Server.Status.IHostStartState.Started
+P:Bazaar.Server.Status.IHostStartState.StartedAt
+P:Bazaar.Server.Status.IHostStartState.Uptime
+P:Bazaar.Server.Status.IReadinessCheck.Name
+P:Bazaar.Server.Status.ReadinessResult.Detail
+P:Bazaar.Server.Status.ReadinessResult.Name
+P:Bazaar.Server.Status.ReadinessResult.Ok
+T:Bazaar.Server.Status.IHostStartState
+T:Bazaar.Server.Status.IReadinessCheck
+T:Bazaar.Server.Status.ReadinessResult

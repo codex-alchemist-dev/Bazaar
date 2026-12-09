@@ -1,0 +1,21 @@
+api-version: 1.0.0
+F:Bazaar.Server.SignIn.SignInOptions.DefaultDisplayName
+F:Bazaar.Server.SignIn.SignInOptions.DefaultRefreshMaxBodyKib
+M:Bazaar.Server.SignIn.SignInOptions.#ctor(System.Boolean,System.Boolean,System.String,System.String,System.Boolean,System.Int32)
+M:Bazaar.Server.SignIn.SignInOptions.Allows(System.String)
+M:Bazaar.Server.SignIn.SignInOptions.Deconstruct(System.Boolean&,System.Boolean&,System.String&,System.String&,System.Boolean&,System.Int32&)
+M:Bazaar.Server.SignIn.SignInOptions.Equals(Bazaar.Server.SignIn.SignInOptions)
+M:Bazaar.Server.SignIn.SignInOptions.Equals(System.Object)
+M:Bazaar.Server.SignIn.SignInOptions.GetHashCode()
+M:Bazaar.Server.SignIn.SignInOptions.Read(Microsoft.Extensions.Configuration.IConfiguration)
+M:Bazaar.Server.SignIn.SignInOptions.ToString()
+P:Bazaar.Server.SignIn.SignInOptions.AdminEnabled
+P:Bazaar.Server.SignIn.SignInOptions.AllowPlaintextOverlay
+P:Bazaar.Server.SignIn.SignInOptions.Default
+P:Bazaar.Server.SignIn.SignInOptions.DisplayName
+P:Bazaar.Server.SignIn.SignInOptions.Enabled
+P:Bazaar.Server.SignIn.SignInOptions.RefreshMaxBodyBytes
+P:Bazaar.Server.SignIn.SignInOptions.RefreshMaxBodyKib
+P:Bazaar.Server.SignIn.SignInOptions.RpId
+P:Bazaar.Server.SignIn.SignInOptions.Served
+T:Bazaar.Server.SignIn.SignInOptions

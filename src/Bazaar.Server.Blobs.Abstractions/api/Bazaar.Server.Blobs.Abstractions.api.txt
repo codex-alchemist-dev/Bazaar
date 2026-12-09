@@ -1,0 +1,16 @@
+api-version: 1.0.0
+M:Bazaar.Server.Blobs.BlobGcLink.#ctor(System.Guid,System.Int64)
+M:Bazaar.Server.Blobs.BlobGcLink.Deconstruct(System.Guid&,System.Int64&)
+M:Bazaar.Server.Blobs.BlobGcLink.Equals(Bazaar.Server.Blobs.BlobGcLink)
+M:Bazaar.Server.Blobs.BlobGcLink.Equals(System.Object)
+M:Bazaar.Server.Blobs.BlobGcLink.GetHashCode()
+M:Bazaar.Server.Blobs.BlobGcLink.ToString()
+M:Bazaar.Server.Blobs.IBlobGcLinks.FindAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Blobs.IBlobReadAccess.CanReadAsync(System.String,Bazaar.Contracts.Gc.GcPrincipal,System.Threading.CancellationToken)
+M:Bazaar.Server.Blobs.IBlobSizeLimit.GetMaxBytesAsync(System.Threading.CancellationToken)
+P:Bazaar.Server.Blobs.BlobGcLink.GcId
+P:Bazaar.Server.Blobs.BlobGcLink.Seq
+T:Bazaar.Server.Blobs.BlobGcLink
+T:Bazaar.Server.Blobs.IBlobGcLinks
+T:Bazaar.Server.Blobs.IBlobReadAccess
+T:Bazaar.Server.Blobs.IBlobSizeLimit

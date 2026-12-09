@@ -35,6 +35,7 @@ public sealed class OfflineSyncComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         services.AddBazaarOfflineSync();
+        services.TryAddSingleton<ISafetyKeyPolicy>(_ => ConfiguredSafetyKeyPolicy.From(configuration));
         // The rules whose state another module supplies (doc 56 section 2): each is present only when its dependency is registered.
         services.AddOfflineMergeRuleSource(OfflineMergeRuleSources.VaultCommit);
         services.AddOfflineMergeRuleSource(OfflineMergeRuleSources.KanbanField);

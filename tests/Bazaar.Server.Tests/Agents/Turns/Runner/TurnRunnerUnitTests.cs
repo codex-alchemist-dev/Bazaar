@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Bazaar.Contracts.Gateway;
-using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Gateway.Fakes;
 using Npgsql;
@@ -91,8 +91,8 @@ public sealed class TurnRunnerUnitTests
         var runner = new TurnRunner(
             new LeaseRepository(dataSource),
             new InboxRepository(dataSource),
-            new TurnRepository(dataSource),
-            new TurnStepRepository(dataSource),
+            new TurnRepository(dataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
+            new TurnStepRepository(dataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
             new RunnerGateway(new FakeProvider()),
             new FakeContextAssembler(),
             new FakeToolDispatcher(),

@@ -1,4 +1,5 @@
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Security.Audit;
 using Npgsql;
 
@@ -16,13 +17,14 @@ public sealed class PgRyuseiEventStore : IRyuseiEventStore
     private readonly RyuseiTriggerRepository _triggers;
     private readonly RyuseiFireWriter _writer;
 
+    /// <param name="sealer">Seals the trigger spec and the fire cause (doc 63 section 9).</param>
     /// <param name="audit">The fire audit log (doc 38). Null skips the fire audit line only; the fire rows are still written.</param>
-    public PgRyuseiEventStore(NpgsqlDataSource dataSource, ITransactionalAuditLog? audit = null)
+    public PgRyuseiEventStore(NpgsqlDataSource dataSource, IColumnSealer sealer, ITransactionalAuditLog? audit = null)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         _dataSource = dataSource;
-        _triggers = new RyuseiTriggerRepository(dataSource);
-        _writer = new RyuseiFireWriter(dataSource, audit);
+        _triggers = new RyuseiTriggerRepository(dataSource, sealer);
+        _writer = new RyuseiFireWriter(dataSource, sealer, audit);
     }
 
     /// <inheritdoc />
