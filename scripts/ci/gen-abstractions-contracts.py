@@ -47,6 +47,10 @@ VERSIONS = {
     "Bazaar.Server.Playtest.Abstractions": "1, 1, 0",
     "Bazaar.Server.WhatIf.Abstractions": "1, 1, 0",
     "Bazaar.Server.Compliance.Abstractions": "1, 1, 0",
+    "Bazaar.Server.Gateway.Catalogue.Abstractions": "1, 1, 0",
+    "Bazaar.Server.Rollout.Abstractions": "1, 1, 0",
+    "Bazaar.Server.Observatory.Abstractions": "1, 1, 0",
+    "Bazaar.Server.Vms.Abstractions": "1, 1, 0",
 }
 
 

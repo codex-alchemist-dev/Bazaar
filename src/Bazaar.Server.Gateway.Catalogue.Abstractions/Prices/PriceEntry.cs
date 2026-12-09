@@ -7,6 +7,20 @@ namespace Bazaar.Server.Gateway.Usage;
 /// </summary>
 public sealed record PriceEntry
 {
+    /// <summary>The shape before the source and confirmation date existed (API 1.0), kept so the removal rule of doc 49 section 8 holds.</summary>
+    public PriceEntry(
+        string providerId,
+        string modelId,
+        DateOnly effectiveFrom,
+        decimal inputPerMillion,
+        decimal outputPerMillion,
+        decimal? cacheReadPerMillion,
+        decimal? cacheWrite5mPerMillion,
+        decimal? cacheWrite1hPerMillion)
+        : this(providerId, modelId, effectiveFrom, inputPerMillion, outputPerMillion, cacheReadPerMillion, cacheWrite5mPerMillion, cacheWrite1hPerMillion, null, null)
+    {
+    }
+
     /// <summary>Validates the prices: every rate must be zero or more.</summary>
     public PriceEntry(
         string providerId,
