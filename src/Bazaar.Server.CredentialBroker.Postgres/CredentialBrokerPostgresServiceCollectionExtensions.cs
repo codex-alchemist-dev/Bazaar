@@ -12,7 +12,7 @@ public static class CredentialBrokerPostgresServiceCollectionExtensions
     /// Registers the Postgres revocation store, rotation state store and grant source (TryAdd) when an <c>NpgsqlDataSource</c> is
     /// registered. With none this registers nothing, so the broker's unavailable stand-ins stay and every lease is refused (fail closed).
     /// Call it before <c>AddBazaarCredentialBroker</c>. The grant writer (<see cref="IAgentGrantAdmin"/>) is and the grant source are registered only when an
-    /// <see cref="ITransactionalAuditLog"/> is also present (otherwise nobody has a grant), and no route uses the writer.
+    /// <see cref="ITransactionalAuditLog"/> is also present (otherwise nobody has a grant), and only the owner-approved grant route (Bazaar.Server.CredentialBroker.Grants) uses the writer.
     /// </summary>
     public static IServiceCollection AddBazaarCredentialBrokerPostgres(this IServiceCollection services)
     {
