@@ -1,3 +1,1 @@
-using Bazaar.Wire.Generators;
-
-[assembly: GenerateWireCodec("cbor")]
+[assembly: Bazaar.Wire.Generators.GenerateWireCodec("cbor")]

@@ -16,7 +16,7 @@ public delegate Task<IReadOnlyList<DiffEntry>> VaultDiff(string oldCommit, strin
 /// </summary>
 public sealed class VaultTwinChangeObserver(VaultDiff? diff, Func<ITwinChangeSignal?> signal) : IVaultCommitObserver
 {
-    private const string ProjectsFolder = "projects";
+    private const string _projectsFolder = "projects";
 
     /// <inheritdoc />
     public async Task OnCommitAsync(string oldCommit, string newCommit, CancellationToken ct)
@@ -65,7 +65,7 @@ public sealed class VaultTwinChangeObserver(VaultDiff? diff, Func<ITwinChangeSig
         }
 
         var parts = path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length >= 3 && string.Equals(parts[0], ProjectsFolder, StringComparison.Ordinal) ? parts[1] : null;
+        return parts.Length >= 3 && string.Equals(parts[0], _projectsFolder, StringComparison.Ordinal) ? parts[1] : null;
     }
 
     private static void AddSlug(HashSet<string> slugs, string? path)

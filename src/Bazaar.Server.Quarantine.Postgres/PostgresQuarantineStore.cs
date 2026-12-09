@@ -9,14 +9,14 @@ namespace Bazaar.Server.Quarantine.Postgres;
 /// </summary>
 public sealed class PostgresQuarantineStore(NpgsqlDataSource dataSource) : IQuarantineStore
 {
-    private const string Columns = "id, subject_kind, subject_id, reason, created_by_id, created_by_kind, released_by_id, released_by_kind";
+    private const string _columns = "id, subject_kind, subject_id, reason, created_by_id, created_by_kind, released_by_id, released_by_kind";
 
     private readonly NpgsqlDataSource _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
 
     /// <inheritdoc />
     public async Task<QuarantineRecord?> GetAsync(Guid id, CancellationToken ct = default)
     {
-        await using var cmd = _dataSource.CreateCommand($"SELECT {Columns} FROM quarantine_record WHERE id = $1");
+        await using var cmd = _dataSource.CreateCommand($"SELECT {_columns} FROM quarantine_record WHERE id = $1");
         cmd.Parameters.AddWithValue(id);
         return await ReadOneAsync(cmd, ct).ConfigureAwait(false);
     }
@@ -26,7 +26,7 @@ public sealed class PostgresQuarantineStore(NpgsqlDataSource dataSource) : IQuar
     {
         ArgumentNullException.ThrowIfNull(subject);
         await using var cmd = _dataSource.CreateCommand(
-            $"SELECT {Columns} FROM quarantine_record WHERE subject_kind = $1 AND subject_id = $2 AND released_by_id IS NULL");
+            $"SELECT {_columns} FROM quarantine_record WHERE subject_kind = $1 AND subject_id = $2 AND released_by_id IS NULL");
         cmd.Parameters.AddWithValue(subject.Kind.ToString());
         cmd.Parameters.AddWithValue(subject.Id);
         return await ReadOneAsync(cmd, ct).ConfigureAwait(false);
@@ -59,7 +59,7 @@ public sealed class PostgresQuarantineStore(NpgsqlDataSource dataSource) : IQuar
         ArgumentNullException.ThrowIfNull(releasedBy);
         await using var cmd = _dataSource.CreateCommand(
             "UPDATE quarantine_record SET released_by_id = $2, released_by_kind = $3, released_at = now() " +
-            $"WHERE id = $1 AND released_by_id IS NULL RETURNING {Columns}");
+            $"WHERE id = $1 AND released_by_id IS NULL RETURNING {_columns}");
         cmd.Parameters.AddWithValue(id);
         cmd.Parameters.AddWithValue(releasedBy.Id);
         cmd.Parameters.AddWithValue(releasedBy.Kind.ToString());

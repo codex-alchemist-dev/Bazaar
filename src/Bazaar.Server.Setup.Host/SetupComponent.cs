@@ -1,8 +1,8 @@
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Company;
-using Bazaar.Server.Hosting;
 using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.Gateway.Postgres;
+using Bazaar.Server.Hosting;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Modules.Postgres;
 using Bazaar.Server.RateLimits;

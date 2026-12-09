@@ -28,9 +28,9 @@ public sealed class WireClient(
     private readonly HashSet<string> _streams = [];
     private readonly Dictionary<string, Pending> _pending = [];
     private readonly Dictionary<string, WireStreamSink> _sinks = [];
-    // Doc 90 section 4.2: the codec of the current connection. A connection that names one (Mode A) sets it; otherwise it stays the floor codec until hello.
+    // Doc 90 section 4.2: the _codec of the current connection. A connection that names one (Mode A) sets it; otherwise it stays the floor _codec until hello.
     private readonly IWireCodec _floorCodec = initialCodec;
-    private IWireCodec codec = initialCodec;
+    private IWireCodec _codec = initialCodec;
     private IWireConnection? _connection;
     private readonly string _idPrefix = Guid.NewGuid().ToString("N");
     private int _nextId;
@@ -104,7 +104,7 @@ public sealed class WireClient(
         if (conn is null) return;
         var unsubscribe = new Unsubscribe([stream]);
         await TrySendAsync(conn, Frame(new Envelope(options.ProtocolMajor, WireTypes.Unsubscribe, EnvelopeKind.Request,
-            NextId(), null, null, null, null, codec.EncodePayload(unsubscribe))), cancellationToken).ConfigureAwait(false);
+            NextId(), null, null, null, null, _codec.EncodePayload(unsubscribe))), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -135,8 +135,8 @@ public sealed class WireClient(
     /// <exception cref="WireRequestException">The server answered with an error.</exception>
     public async Task<TResponse> RequestAsync<TRequest, TResponse>(string type, TRequest payload, CancellationToken cancellationToken = default)
     {
-        var answer = await RequestCoreAsync(type, null, codec.EncodePayload(payload), cancellationToken).ConfigureAwait(false);
-        return codec.DecodePayload<TResponse>(answer);
+        var answer = await RequestCoreAsync(type, null, _codec.EncodePayload(payload), cancellationToken).ConfigureAwait(false);
+        return _codec.DecodePayload<TResponse>(answer);
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public sealed class WireClient(
     /// </summary>
     /// <exception cref="WireRequestException">The server answered with an error.</exception>
     public async Task SendRequestAsync<TRequest>(string type, string? stream, TRequest payload, CancellationToken cancellationToken = default) =>
-        await RequestCoreAsync(type, stream, codec.EncodePayload(payload), cancellationToken).ConfigureAwait(false);
+        await RequestCoreAsync(type, stream, _codec.EncodePayload(payload), cancellationToken).ConfigureAwait(false);
 
     private async Task<Envelope> RequestCoreAsync(string type, string? stream, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
     {
@@ -166,7 +166,7 @@ public sealed class WireClient(
         {
             if (conn is not null) await TrySendAsync(conn, pending.Frame, cancellationToken).ConfigureAwait(false);
             var answer = await pending.Completion.Task.ConfigureAwait(false);
-            if (answer.K == EnvelopeKind.Error) throw new WireRequestException(codec.DecodePayload<WireError>(answer));
+            if (answer.K == EnvelopeKind.Error) throw new WireRequestException(_codec.DecodePayload<WireError>(answer));
             return answer;
         }
         finally
@@ -248,14 +248,14 @@ public sealed class WireClient(
         return TimeSpan.FromSeconds(seconds * (0.5 + 0.5 * options.Jitter()));
     }
 
-    /// <summary>The codec a connection already runs (Mode A), or the floor codec when it names none.</summary>
+    /// <summary>The _codec a connection already runs (Mode A), or the floor _codec when it names none.</summary>
     private IWireCodec ChooseCodec(IWireConnection conn)
     {
         if (conn is IProfiledWireConnection profiled)
         {
             if (string.Equals(profiled.Codec, _floorCodec.Name, StringComparison.Ordinal)) return _floorCodec;
             var match = options.Codecs.FirstOrDefault(c => string.Equals(c.Name, profiled.Codec, StringComparison.Ordinal));
-            return match ?? throw new WireFormatException($"The server chose codec '{profiled.Codec}', which this client does not have.");
+            return match ?? throw new WireFormatException($"The server chose _codec '{profiled.Codec}', which this client does not have.");
         }
 
         return _floorCodec;
@@ -264,9 +264,9 @@ public sealed class WireClient(
     /// <returns>The close code when the server ended the socket, or null when it dropped without one.</returns>
     private async Task<int?> RunConnectionAsync(IWireConnection conn, Action connected, CancellationToken ct)
     {
-        codec = ChooseCodec(conn);
+        _codec = ChooseCodec(conn);
         // The codecs the client can decode, the one in use first (doc 02 Mode B reads this list; doc 90 section 4.2).
-        string[] offered = [codec.Name, .. options.Codecs.Select(c => c.Name).Where(n => n != codec.Name)];
+        string[] offered = [_codec.Name, .. options.Codecs.Select(c => c.Name).Where(n => n != _codec.Name)];
         string[]? transports = options.Transports.Count == 0 ? null : [.. options.Transports];
         // A server that never reads hello or never answers it is treated as a dropped connection: the caller backs off and tries again.
         WireReceive first;
@@ -276,7 +276,7 @@ public sealed class WireClient(
             try
             {
                 await SendAsync(conn, new Envelope(options.ProtocolMajor, WireTypes.Hello, EnvelopeKind.Request, null, null, null, null, null,
-                    codec.EncodePayload(new Hello(options.ProtocolMajor, options.ProtocolMajor, options.ProtocolMinor, offered,
+                    _codec.EncodePayload(new Hello(options.ProtocolMajor, options.ProtocolMajor, options.ProtocolMinor, offered,
                         options.DeviceId, options.DeviceClass, options.ClientBuild, options.Credential, null, transports))), handshake.Token).ConfigureAwait(false);
                 first = await conn.ReceiveAsync(handshake.Token).ConfigureAwait(false);
             }
@@ -286,9 +286,9 @@ public sealed class WireClient(
             }
         }
         if (first.IsClosed) return first.CloseCode;
-        var welcomeEnv = codec.Decode(first.Frame.Span);
+        var welcomeEnv = _codec.Decode(first.Frame.Span);
         if (welcomeEnv.T != WireTypes.Welcome) throw new WireFormatException("Expected welcome.");
-        var welcome = codec.DecodePayload<Welcome>(welcomeEnv);
+        var welcome = _codec.DecodePayload<Welcome>(welcomeEnv);
         // Doc 90 section 4.4: a different hash means the offered lists were changed on the way; close and say so.
         if (transports is not null && welcome.OfferHash is { } hash
             && !string.Equals(hash, WireNegotiator.OfferHash(transports, offered), StringComparison.Ordinal))
@@ -334,7 +334,7 @@ public sealed class WireClient(
                 var received = await conn.ReceiveAsync(linked.Token).ConfigureAwait(false);
                 if (received.IsClosed) return received.CloseCode == 0 ? null : received.CloseCode;
                 _lastFrame = time.GetUtcNow();
-                await HandleAsync(codec.Decode(received.Frame.Span), conn, linked.Token).ConfigureAwait(false);
+                await HandleAsync(_codec.Decode(received.Frame.Span), conn, linked.Token).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -369,7 +369,7 @@ public sealed class WireClient(
             try
             {
                 await TrySendAsync(conn, Frame(new Envelope(options.ProtocolMajor, WireTypes.Ping, EnvelopeKind.Request, null, null, null, null, null,
-                    codec.EncodePayload(new Ping(null)))), send.Token).ConfigureAwait(false);
+                    _codec.EncodePayload(new Ping(null)))), send.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!linked.IsCancellationRequested)
             {
@@ -389,24 +389,24 @@ public sealed class WireClient(
                 p?.Completion.TrySetResult(env);
                 break;
             case (EnvelopeKind.Event, WireTypes.GcMessage):
-                Apply(codec.DecodePayload<WireGcMessage>(env));
+                Apply(_codec.DecodePayload<WireGcMessage>(env));
                 break;
             case (EnvelopeKind.Event, WireTypes.GcReaction):
-                ReactionReceived?.Invoke(codec.DecodePayload<WireGcReaction>(env));
+                ReactionReceived?.Invoke(_codec.DecodePayload<WireGcReaction>(env));
                 break;
             case (EnvelopeKind.Event, WireTypes.PresenceUpdate):
-                var presence = codec.DecodePayload<PresenceTyping>(env);
+                var presence = _codec.DecodePayload<PresenceTyping>(env);
                 // Other kinds of presence delta share this type; typing and agent rows are read here, the rest are ignored.
                 if (presence.Kind == PresenceKinds.Typing) TypingReceived?.Invoke(presence);
-                else if (presence.Kind == PresenceKinds.Agent) PresenceUpdateReceived?.Invoke(codec.DecodePayload<PresenceUpdate>(env));
+                else if (presence.Kind == PresenceKinds.Agent) PresenceUpdateReceived?.Invoke(_codec.DecodePayload<PresenceUpdate>(env));
                 break;
             case (EnvelopeKind.Event, WireTypes.Lagged):
                 // Live delivery stopped for this stream; resubscribe from the cursor so nothing is lost.
-                var lagged = codec.DecodePayload<Lagged>(env).S;
+                var lagged = _codec.DecodePayload<Lagged>(env).S;
                 if (IsSubscribed(lagged)) await SendSubscribeAsync(conn, [lagged], ct).ConfigureAwait(false);
                 break;
             case (EnvelopeKind.Event, WireTypes.Resync):
-                var resync = codec.DecodePayload<Resync>(env);
+                var resync = _codec.DecodePayload<Resync>(env);
                 if (!IsSubscribed(resync.S)) break; // never asked for, or revoked: no tail, no notice, and no cursor grows for it
                 foreach (var m in resync.Tail) Apply(m);
                 var cur = cursors.Load(resync.S);
@@ -414,7 +414,7 @@ public sealed class WireClient(
                 _resyncs.Writer.TryWrite(resync);
                 break;
             case (EnvelopeKind.Event, WireTypes.StreamRevoked):
-                lock (_gate) _streams.Remove(codec.DecodePayload<StreamRevoked>(env).S);
+                lock (_gate) _streams.Remove(_codec.DecodePayload<StreamRevoked>(env).S);
                 break;
             default:
                 DispatchToSink(env); // other events go to a registered stream sink; with none they are ignored (minor versions add them)
@@ -471,7 +471,7 @@ public sealed class WireClient(
     {
         var sub = new Subscribe([.. streams.Select(cursors.Load)]);
         return TrySendAsync(conn, Frame(new Envelope(options.ProtocolMajor, WireTypes.Subscribe, EnvelopeKind.Request,
-            NextId(), null, null, null, null, codec.EncodePayload(sub))), ct);
+            NextId(), null, null, null, null, _codec.EncodePayload(sub))), ct);
     }
 
     /// <summary>
@@ -497,7 +497,7 @@ public sealed class WireClient(
     private byte[] Frame(Envelope env)
     {
         var w = new ArrayBufferWriter<byte>();
-        codec.Encode(env, w);
+        _codec.Encode(env, w);
         return w.WrittenSpan.ToArray();
     }
 

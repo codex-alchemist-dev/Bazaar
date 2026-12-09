@@ -7,15 +7,15 @@ namespace Bazaar.Server.Rollout.Tests;
 
 public sealed class KodoAdapterTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
-    private static readonly RolloutKodoOptions Local = new("install-1", "1.2.3");
+    private static readonly DateTimeOffset _now = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
+    private static readonly RolloutKodoOptions _local = new("install-1", "1.2.3");
     private readonly FakeKodoStatus _status = new();
     private readonly FakeControlHandler _handler = new();
     private readonly FakeMembership _ring = new();
     private readonly string _id = RolloutIds.ReleaseId("stable", "1.2.3")!;
 
     private KodoSlotRollbackRequester Requester(RolloutKodoOptions? options = null) =>
-        new(_status, _handler, _ring, options ?? Local, new FixedTime(Now));
+        new(_status, _handler, _ring, options ?? _local, new FixedTime(_now));
 
     private RolloutRollbackRequest Request(params string[] rings) => new(_id, "1.2.3", "stable", rings.Length == 0 ? ["canary"] : rings, "digest");
 
@@ -92,20 +92,20 @@ public sealed class KodoAdapterTests
     [Fact]
     public void The_key_changes_after_the_window_so_an_expired_approval_can_be_asked_again()
     {
-        string first = KodoSlotRollbackRequester.KeyFor(_id, Now);
-        Assert.Equal(first, KodoSlotRollbackRequester.KeyFor(_id, Now.AddMinutes(30)));
-        Assert.NotEqual(first, KodoSlotRollbackRequester.KeyFor(_id, Now.AddHours(7)));
+        string first = KodoSlotRollbackRequester.KeyFor(_id, _now);
+        Assert.Equal(first, KodoSlotRollbackRequester.KeyFor(_id, _now.AddMinutes(30)));
+        Assert.NotEqual(first, KodoSlotRollbackRequester.KeyFor(_id, _now.AddHours(7)));
     }
 
-    private KodoCohortSignalSource Source(RolloutKodoOptions? options = null) => new(_status, _ring, options ?? Local);
+    private KodoCohortSignalSource Source(RolloutKodoOptions? options = null) => new(_status, _ring, options ?? _local);
 
     [Fact]
     public async Task The_cohort_report_carries_the_red_probes_and_claims_no_client_data()
     {
         _ring.Rings["install-1"] = "canary";
-        _status.Components = [new("host.disk.free", "red", "low", Now), new("db.ok", "green", null, Now), new("a.probe", "red", "x", Now)];
+        _status.Components = [new("host.disk.free", "red", "low", _now), new("db.ok", "green", null, _now), new("a.probe", "red", "x", _now)];
 
-        RolloutCohortReport? report = await Source().GetCohortAsync("1.2.3", "stable", "canary", Now.AddHours(-1), Now, TestContext.Current.CancellationToken);
+        RolloutCohortReport? report = await Source().GetCohortAsync("1.2.3", "stable", "canary", _now.AddHours(-1), _now, TestContext.Current.CancellationToken);
 
         Assert.NotNull(report);
         Assert.Equal(["a.probe", "host.disk.free"], report.RedCriticalProbes);
@@ -119,7 +119,7 @@ public sealed class KodoAdapterTests
     {
         _ring.Rings["install-1"] = "canary";
 
-        Assert.Null(await Source().GetCohortAsync(version, "stable", ring, Now.AddHours(-1), Now, TestContext.Current.CancellationToken));
+        Assert.Null(await Source().GetCohortAsync(version, "stable", ring, _now.AddHours(-1), _now, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -128,9 +128,9 @@ public sealed class KodoAdapterTests
         _ring.Rings["install-1"] = "canary";
         _status.Components = null;
 
-        Assert.Null(await Source().GetCohortAsync("1.2.3", "stable", "canary", Now.AddHours(-1), Now, TestContext.Current.CancellationToken));
-        Assert.Null(await Source(new RolloutKodoOptions(null, "1.2.3")).GetCohortAsync("1.2.3", "stable", "canary", Now.AddHours(-1), Now, TestContext.Current.CancellationToken));
-        Assert.Null(await Source().GetBaselineAsync("1.2.2", "stable", "canary", Now.AddHours(-1), Now, TestContext.Current.CancellationToken));
+        Assert.Null(await Source().GetCohortAsync("1.2.3", "stable", "canary", _now.AddHours(-1), _now, TestContext.Current.CancellationToken));
+        Assert.Null(await Source(new RolloutKodoOptions(null, "1.2.3")).GetCohortAsync("1.2.3", "stable", "canary", _now.AddHours(-1), _now, TestContext.Current.CancellationToken));
+        Assert.Null(await Source().GetBaselineAsync("1.2.2", "stable", "canary", _now.AddHours(-1), _now, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public sealed class KodoAdapterTests
 
         public KodoStatusSnapshotDto? Latest => Components is null
             ? null
-            : new KodoStatusSnapshotDto(1, 1, new KodoStatusDto("healthy", null, 100, Now, _controls), null, Components);
+            : new KodoStatusSnapshotDto(1, 1, new KodoStatusDto("healthy", null, 100, _now, _controls), null, Components);
 
         public IReadOnlyList<KodoJournalEntryView> RecentJournal(int limit) => [];
 

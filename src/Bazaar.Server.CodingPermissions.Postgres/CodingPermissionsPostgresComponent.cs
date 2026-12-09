@@ -17,7 +17,7 @@ public sealed class CodingPermissionsPostgresComponent : ICdaxModule
         DependsOn: [],
         Provides: ["coding-permissions:provider:postgres"],
         Description: "Postgres lookup of approved push approvals for the coding permission gate.",
-        Tags: ["coding","permissions","postgres","provider"]);
+        Tags: ["coding", "permissions", "postgres", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

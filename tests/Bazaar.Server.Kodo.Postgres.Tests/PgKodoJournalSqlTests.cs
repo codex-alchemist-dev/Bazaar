@@ -1,6 +1,6 @@
-using Cdax.Kodo.Journal;
 using Bazaar.Server.Data.Migrations;
 using Cdax.Database;
+using Cdax.Kodo.Journal;
 using Npgsql;
 
 namespace Bazaar.Server.Kodo.Postgres.Tests;

@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Bazaar.Contracts.Telemetry;
-using Cdax.Telemetry.Fingerprinting;
 using Bazaar.Diagnostics.Ingestion;
+using Cdax.Telemetry.Fingerprinting;
 using Cdax.Telemetry.Redaction;
 
 namespace Bazaar.Diagnostics.Tests.Ingestion;

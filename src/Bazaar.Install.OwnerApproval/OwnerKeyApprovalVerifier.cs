@@ -13,7 +13,7 @@ namespace Bazaar.Install.OwnerApproval;
 /// </summary>
 public sealed partial class OwnerKeyApprovalVerifier(IOwnerKeyRegistry keys) : IOwnerApprovalVerifier
 {
-    private readonly IOwnerKeyRegistry keys = keys ?? throw new ArgumentNullException(nameof(keys));
+    private readonly IOwnerKeyRegistry _keys = keys ?? throw new ArgumentNullException(nameof(keys));
 
     /// <summary>The device key id shape the registry accepts (doc 32 section 5a).</summary>
     [GeneratedRegex(@"^[A-Za-z0-9._-]{1,128}\z")]
@@ -39,7 +39,7 @@ public sealed partial class OwnerKeyApprovalVerifier(IOwnerKeyRegistry keys) : I
 
         try
         {
-            var key = keys.FindAsync(signature.SignerKeyId, CancellationToken.None).GetAwaiter().GetResult();
+            var key = _keys.FindAsync(signature.SignerKeyId, CancellationToken.None).GetAwaiter().GetResult();
             if (key is null || key.Revoked || key.PublicKeySpki is null)
             {
                 return false;

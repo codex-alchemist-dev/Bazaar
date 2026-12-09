@@ -60,7 +60,7 @@ public sealed class GitTwinRepoFileSource(
 public sealed class ForgeTwinPullRequestEventSource(
     IGitRepositoryDirectory directory, TwinProjectRepos repos, Func<IForgeRegistry?> forges, int maxPages = 5) : ITwinPullRequestEventSource
 {
-    private const int PageSize = 100;
+    private const int _pageSize = 100;
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<PullRequestEventFact>> ListAsync(string projectId, CancellationToken ct)
@@ -75,7 +75,7 @@ public sealed class ForgeTwinPullRequestEventSource(
         var events = new List<PullRequestEventFact>();
         for (var page = 1; page <= maxPages; page++)
         {
-            var result = await forge.ListPrsAsync(repo.Repo, new ListPrsQuery(null, page, PageSize), ct).ConfigureAwait(false);
+            var result = await forge.ListPrsAsync(repo.Repo, new ListPrsQuery(null, page, _pageSize), ct).ConfigureAwait(false);
             foreach (var pr in result.Items)
             {
                 var node = $"{pr.Pr.Provider}:{pr.Pr.FullName}#{pr.Pr.Number}";

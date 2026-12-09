@@ -356,4 +356,3 @@ internal static class Ballots
     public static Ballot FollowUp(string voter, string choice) =>
         new(voter, choice, "After reading the reasons I changed. The argument holds.", BallotPhase.FollowUp);
 }
- 

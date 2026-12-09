@@ -1,9 +1,9 @@
-using Cdax.Setup;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Health;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup.FirstRun;
+using Cdax.Setup;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Interrupts.Tests;

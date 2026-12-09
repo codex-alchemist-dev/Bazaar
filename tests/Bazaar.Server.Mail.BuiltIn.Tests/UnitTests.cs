@@ -1,9 +1,9 @@
-using Cdax.Core;
 using System.Net;
 using System.Text.Json;
 using Bazaar.Server.Mail.BuiltIn.Limits;
 using Bazaar.Server.Mail.BuiltIn.Smtp;
 using Bazaar.Server.Mail.BuiltIn.Tests.Support;
+using Cdax.Core;
 using Cdax.Settings;
 using Microsoft.Extensions.Time.Testing;
 using SmtpServer.Mail;

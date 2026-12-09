@@ -1,5 +1,5 @@
-using Bazaar.Server.Mail.IncidentFreeze;
 using Bazaar.Server.Kodo.Incidents;
+using Bazaar.Server.Mail.IncidentFreeze;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

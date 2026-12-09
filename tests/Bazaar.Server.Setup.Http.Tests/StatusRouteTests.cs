@@ -1,6 +1,6 @@
-using Cdax.Setup;
 using System.Net;
 using Bazaar.Server.Setup.Http.Tests.Support;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Http.Tests;
 

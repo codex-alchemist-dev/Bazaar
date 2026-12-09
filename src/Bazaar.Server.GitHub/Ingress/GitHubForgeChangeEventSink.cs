@@ -13,7 +13,7 @@ namespace Bazaar.Server.GitHub.Ingress;
 public sealed partial class GitHubForgeChangeEventSink(
     IGitHubEventSink inner, Func<IEnumerable<IForgeChangeObserver>> observers, ILogger<GitHubForgeChangeEventSink>? logger = null) : IGitHubEventSink
 {
-    private const string Provider = "github";
+    private const string _provider = "github";
 
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
 
@@ -28,7 +28,7 @@ public sealed partial class GitHubForgeChangeEventSink(
             return;
         }
 
-        var change = new ForgeChange(Provider, delivery.Event.RepoFullName, kind, delivery.Event.UpdatedAt);
+        var change = new ForgeChange(_provider, delivery.Event.RepoFullName, kind, delivery.Event.UpdatedAt);
         try
         {
             foreach (var observer in observers())

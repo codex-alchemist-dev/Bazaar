@@ -1,6 +1,6 @@
 using Bazaar.Client.Panes.Abstractions;
-using Bazaar.Client.ServerAddress;
 using Bazaar.Client.Panes.Avalonia;
+using Bazaar.Client.ServerAddress;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 

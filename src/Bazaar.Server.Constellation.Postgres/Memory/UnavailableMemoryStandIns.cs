@@ -1,7 +1,7 @@
 using Bazaar.Contracts.Memory;
 using Bazaar.Degradation;
-using Bazaar.Server.Constellation.Memory.ReadLog;
 using Bazaar.Server.Constellation.Memory.Context;
+using Bazaar.Server.Constellation.Memory.ReadLog;
 
 namespace Bazaar.Server.Constellation.Memory;
 

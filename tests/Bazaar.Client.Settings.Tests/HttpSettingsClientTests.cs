@@ -1,4 +1,3 @@
-using Cdax.Core;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -8,6 +7,7 @@ using Avalonia.LogicalTree;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Client.Settings.Tests;

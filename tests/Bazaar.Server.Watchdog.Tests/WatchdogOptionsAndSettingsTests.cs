@@ -1,5 +1,5 @@
-using Cdax.Core;
 using System.Text.Json;
+using Cdax.Core;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 

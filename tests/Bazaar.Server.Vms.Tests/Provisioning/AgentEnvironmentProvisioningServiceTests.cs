@@ -9,7 +9,7 @@ namespace Bazaar.Server.Vms.Tests.Provisioning;
 
 public class AgentEnvironmentProvisioningServiceTests
 {
-    private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
+    private static readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     private sealed class Rig
     {
@@ -28,7 +28,7 @@ public class AgentEnvironmentProvisioningServiceTests
         var rig = new Rig();
         var agent = Guid.NewGuid();
 
-        var result = await rig.Sut.ProvisionPairAsync(agent, Ct);
+        var result = await rig.Sut.ProvisionPairAsync(agent, _ct);
 
         Assert.True(result.Complete);
         Assert.Equal(2, result.Vms.Count);
@@ -48,7 +48,7 @@ public class AgentEnvironmentProvisioningServiceTests
         var rig = new Rig();
         rig.Settings.Headed = HeadedVm.Linux;
 
-        var result = await rig.Sut.ProvisionPairAsync(Guid.NewGuid(), Ct);
+        var result = await rig.Sut.ProvisionPairAsync(Guid.NewGuid(), _ct);
 
         Assert.True(result.Complete);
         Assert.True(Assert.Single(rig.Harness.Backend.Specs, s => s.Os == VmOs.Linux).Headed);
@@ -60,9 +60,9 @@ public class AgentEnvironmentProvisioningServiceTests
     {
         var rig = new Rig();
         var agent = Guid.NewGuid();
-        await rig.Sut.ProvisionPairAsync(agent, Ct);
+        await rig.Sut.ProvisionPairAsync(agent, _ct);
 
-        var again = await rig.Sut.ProvisionPairAsync(agent, Ct);
+        var again = await rig.Sut.ProvisionPairAsync(agent, _ct);
 
         Assert.True(again.Complete);
         Assert.Equal(2, again.Vms.Count);
@@ -75,7 +75,7 @@ public class AgentEnvironmentProvisioningServiceTests
         var rig = new Rig();
         rig.Images.Remove(VmOs.Windows);
 
-        var result = await rig.Sut.ProvisionPairAsync(Guid.NewGuid(), Ct);
+        var result = await rig.Sut.ProvisionPairAsync(Guid.NewGuid(), _ct);
 
         var failure = Assert.Single(result.Failures);
         Assert.Equal(VmGuestOs.Windows, failure.Os);
@@ -91,7 +91,7 @@ public class AgentEnvironmentProvisioningServiceTests
         rig.Harness.Backend.Hook = (op, _, _) =>
             op == "Create" && rig.Harness.Backend.CallCount("Create") == 2 ? throw new InvalidOperationException("disk full") : Task.CompletedTask;
 
-        var result = await rig.Sut.ProvisionPairAsync(Guid.NewGuid(), Ct);
+        var result = await rig.Sut.ProvisionPairAsync(Guid.NewGuid(), _ct);
 
         var failure = Assert.Single(result.Failures);
         Assert.Equal(VmGuestOs.Linux, failure.Os);
@@ -111,10 +111,10 @@ public class AgentEnvironmentProvisioningServiceTests
         rig.Harness.Backend.Hook = (op, _, _) => op == "Create" && fail && rig.Harness.Backend.CallCount("Create") == 2
             ? throw new InvalidOperationException("transient")
             : Task.CompletedTask;
-        await rig.Sut.ProvisionPairAsync(agent, Ct);
+        await rig.Sut.ProvisionPairAsync(agent, _ct);
         fail = false;
 
-        var retry = await rig.Sut.ProvisionPairAsync(agent, Ct);
+        var retry = await rig.Sut.ProvisionPairAsync(agent, _ct);
 
         Assert.True(retry.Complete);
         Assert.Equal(2, retry.Vms.Count);
@@ -127,7 +127,7 @@ public class AgentEnvironmentProvisioningServiceTests
         rig.Settings.Sizes[VmOs.Linux] = new VmSizing(4, 8192, 100);
 
         var agent = Guid.NewGuid();
-        await rig.Sut.ProvisionPairAsync(agent, Ct);
+        await rig.Sut.ProvisionPairAsync(agent, _ct);
 
         Assert.Equal(new VmSpec(VmOs.Linux, 4, 8192, 100, null, false, agent), Assert.Single(rig.Harness.Backend.Specs, s => s.Os == VmOs.Linux));
     }
@@ -147,7 +147,7 @@ public class AgentEnvironmentProvisioningServiceTests
     [Fact]
     public async Task Without_a_backend_the_provisioner_reports_both_oses()
     {
-        var result = await new NoBackendEnvironmentProvisioner().ProvisionPairAsync(Guid.NewGuid(), Ct);
+        var result = await new NoBackendEnvironmentProvisioner().ProvisionPairAsync(Guid.NewGuid(), _ct);
 
         Assert.Empty(result.Vms);
         Assert.Equal(2, result.Failures.Count);

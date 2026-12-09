@@ -62,12 +62,12 @@ public class AuthenticatorDataTests
 public class ClientDataTests
 {
     // 32 bytes of challenge, base64url without padding (43 characters).
-    private const string Challenge = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+    private const string _challenge = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 
     private static byte[] Json(string text) => Encoding.UTF8.GetBytes(text);
 
     private static string Valid(string extra = "") =>
-        $$"""{"type":"webauthn.get","challenge":"{{Challenge}}","origin":"https://login.example.test"{{extra}}}""";
+        $$"""{"type":"webauthn.get","challenge":"{{_challenge}}","origin":"https://login.example.test"{{extra}}}""";
 
     [Fact]
     public void Parses_a_well_formed_client_data()
@@ -137,15 +137,15 @@ public class WebAuthnPolicyTests
     private static AuthenticatorData Flags(byte flags) => new(new byte[32], flags, 0);
 
     /// <summary>Sign-in: synced passkeys allowed, backup-flag consistency required.</summary>
-    private static readonly WebAuthnPolicy SignIn = new()
+    private static readonly WebAuthnPolicy _signIn = new()
     {
         AllowSyncedCredentials = true,
         RequireBackupFlagConsistency = true,
         IsOriginAllowed = origin => origin == "https://login.example.test",
     };
 
-    /// <summary>Biometric: synced credentials refused, only the bazaar-device origin for device "dev-1".</summary>
-    private static readonly WebAuthnPolicy Biometric = new()
+    /// <summary>_biometric: synced credentials refused, only the bazaar-device origin for device "dev-1".</summary>
+    private static readonly WebAuthnPolicy _biometric = new()
     {
         AllowSyncedCredentials = false,
         RequireBackupFlagConsistency = true,
@@ -155,22 +155,22 @@ public class WebAuthnPolicyTests
     [Fact]
     public void Sign_in_policy_accepts_a_synced_credential_with_a_consistent_flag_set()
     {
-        Assert.Equal(BackupFlagResult.Accepted, WebAuthnBackupFlags.Evaluate(Flags(WebAuthnFlags.BackupEligible | WebAuthnFlags.BackupState), SignIn));
-        Assert.Equal(BackupFlagResult.Accepted, WebAuthnBackupFlags.Evaluate(Flags(WebAuthnFlags.BackupEligible), SignIn));
+        Assert.Equal(BackupFlagResult.Accepted, WebAuthnBackupFlags.Evaluate(Flags(WebAuthnFlags.BackupEligible | WebAuthnFlags.BackupState), _signIn));
+        Assert.Equal(BackupFlagResult.Accepted, WebAuthnBackupFlags.Evaluate(Flags(WebAuthnFlags.BackupEligible), _signIn));
     }
 
     [Fact]
     public void Sign_in_policy_still_refuses_backup_state_without_backup_eligible()
     {
-        Assert.Equal(BackupFlagResult.InconsistentBackupFlags, WebAuthnBackupFlags.Evaluate(Flags(WebAuthnFlags.BackupState), SignIn));
+        Assert.Equal(BackupFlagResult.InconsistentBackupFlags, WebAuthnBackupFlags.Evaluate(Flags(WebAuthnFlags.BackupState), _signIn));
     }
 
     [Fact]
     public void Sign_in_policy_accepts_the_operator_origin_only()
     {
-        Assert.True(SignIn.IsOriginAllowed("https://login.example.test"));
-        Assert.False(SignIn.IsOriginAllowed("bazaar-device:dev-1"));
-        Assert.False(SignIn.IsOriginAllowed(null));
+        Assert.True(_signIn.IsOriginAllowed("https://login.example.test"));
+        Assert.False(_signIn.IsOriginAllowed("bazaar-device:dev-1"));
+        Assert.False(_signIn.IsOriginAllowed(null));
     }
 
     [Theory]
@@ -179,19 +179,19 @@ public class WebAuthnPolicyTests
     [InlineData(WebAuthnFlags.BackupEligible | WebAuthnFlags.BackupState)]
     public void Biometric_policy_refuses_every_synced_credential(byte flags)
     {
-        Assert.Equal(BackupFlagResult.SyncedNotAllowed, WebAuthnBackupFlags.Evaluate(Flags(flags), Biometric));
+        Assert.Equal(BackupFlagResult.SyncedNotAllowed, WebAuthnBackupFlags.Evaluate(Flags(flags), _biometric));
     }
 
     [Fact]
     public void Biometric_policy_accepts_a_single_device_credential()
     {
-        Assert.Equal(BackupFlagResult.Accepted, WebAuthnBackupFlags.Evaluate(Flags(0), Biometric));
+        Assert.Equal(BackupFlagResult.Accepted, WebAuthnBackupFlags.Evaluate(Flags(0), _biometric));
     }
 
     [Fact]
     public void Backup_flag_rule_is_enforced_when_the_policy_asks_for_it()
     {
-        var strict = Biometric with { AllowSyncedCredentials = true };
+        var strict = _biometric with { AllowSyncedCredentials = true };
         Assert.Equal(BackupFlagResult.InconsistentBackupFlags, WebAuthnBackupFlags.Evaluate(Flags(WebAuthnFlags.BackupState), strict));
         Assert.Equal(BackupFlagResult.Accepted, WebAuthnBackupFlags.Evaluate(Flags(WebAuthnFlags.BackupEligible), strict));
     }
@@ -199,15 +199,15 @@ public class WebAuthnPolicyTests
     [Fact]
     public void Backup_flag_rule_is_skipped_when_the_policy_turns_it_off()
     {
-        var lenient = SignIn with { RequireBackupFlagConsistency = false };
+        var lenient = _signIn with { RequireBackupFlagConsistency = false };
         Assert.Equal(BackupFlagResult.Accepted, WebAuthnBackupFlags.Evaluate(Flags(WebAuthnFlags.BackupState), lenient));
     }
 
     [Fact]
     public void Biometric_origin_is_the_device_origin_not_an_operator_list()
     {
-        Assert.True(Biometric.IsOriginAllowed("bazaar-device:dev-1"));
-        Assert.False(Biometric.IsOriginAllowed("bazaar-device:dev-2"));
-        Assert.False(Biometric.IsOriginAllowed("https://login.example.test"));
+        Assert.True(_biometric.IsOriginAllowed("bazaar-device:dev-1"));
+        Assert.False(_biometric.IsOriginAllowed("bazaar-device:dev-2"));
+        Assert.False(_biometric.IsOriginAllowed("https://login.example.test"));
     }
 }

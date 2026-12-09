@@ -1,7 +1,7 @@
-using Bazaar.Degradation;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Bazaar.Contracts.HardwareProbe;
+using Bazaar.Degradation;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;

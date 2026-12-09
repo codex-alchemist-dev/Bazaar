@@ -5,8 +5,8 @@ using Bazaar.Contracts.Gc;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Gc.Write;
-using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.GitHub.Events;
+using Bazaar.Server.ReaderSessions;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.GitHub.Ingress;

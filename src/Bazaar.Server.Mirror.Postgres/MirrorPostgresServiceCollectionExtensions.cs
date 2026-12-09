@@ -1,5 +1,5 @@
-using Bazaar.Server.Portability.Personal;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Portability.Personal;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;

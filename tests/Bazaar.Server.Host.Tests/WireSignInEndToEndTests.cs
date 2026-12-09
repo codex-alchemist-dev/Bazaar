@@ -11,18 +11,18 @@ using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.SignIn;
-using Bazaar.Server.Transport.WebSocket;
+using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.SignIn.WebAuthn;
-using Cdax.Identity.Passkeys;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
+using Bazaar.Server.Transport.WebSocket;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -214,8 +214,13 @@ public sealed class WireSignInEndToEndTests
         var http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { BaseAddress = new Uri(origin) };
         return new Server
         {
-            App = app, Http = http, Origin = origin, WsUri = new Uri($"ws://localhost:{port}/ws"),
-            Sink = sink, Audit = audit, Store = store,
+            App = app,
+            Http = http,
+            Origin = origin,
+            WsUri = new Uri($"ws://localhost:{port}/ws"),
+            Sink = sink,
+            Audit = audit,
+            Store = store,
         };
     }
 

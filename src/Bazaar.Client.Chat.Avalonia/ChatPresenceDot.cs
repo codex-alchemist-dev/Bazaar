@@ -2,8 +2,8 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
 using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Chat;

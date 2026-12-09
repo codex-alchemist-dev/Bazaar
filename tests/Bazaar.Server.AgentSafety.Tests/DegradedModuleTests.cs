@@ -13,14 +13,14 @@ using Microsoft.Extensions.Hosting;
 namespace Bazaar.Server.AgentSafety.Tests;
 
 /// <summary>
-/// Agent safety with its optional owners missing (audit, identity, approvals): every part that gates, contains or releases fails
+/// _agent safety with its optional owners missing (audit, identity, approvals): every part that gates, contains or releases fails
 /// closed, and the background parts idle. Nothing here may allow what the full module would deny.
 /// </summary>
 public sealed class DegradedModuleTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private const string Agent = "6b1f5c1e-3a54-4a0e-93a5-6d1b0a8f0001";
+    private const string _agent = "6b1f5c1e-3a54-4a0e-93a5-6d1b0a8f0001";
 
     private sealed class Calls
     {
@@ -75,7 +75,7 @@ public sealed class DegradedModuleTests
     }
 
     private static ContainmentReleaseRequest ForgedRelease() =>
-        new(Agent, "device-1", new byte[32], DateTimeOffset.UtcNow.AddMinutes(1), new byte[64]);
+        new(_agent, "device-1", new byte[32], DateTimeOffset.UtcNow.AddMinutes(1), new byte[64]);
 
     [Fact]
     public async Task Without_audit_and_owner_keys_contain_throws_after_doing_what_it_can_and_release_is_denied()
@@ -85,12 +85,12 @@ public sealed class DegradedModuleTests
         var containment = provider.GetRequiredService<IAgentContainment>();
 
         Assert.IsType<UnavailableAgentContainment>(containment);
-        await Assert.ThrowsAsync<PartUnavailableException>(() => containment.ContainAsync(Agent, "owner", Ct));
+        await Assert.ThrowsAsync<PartUnavailableException>(() => containment.ContainAsync(_agent, "owner", Ct));
         Assert.Equal(["revoke", "pause"], calls.Log);
-        Assert.Contains(await provider.GetRequiredService<IContainmentStateStore>().LoadAsync(Ct), c => c.AgentId == Agent);
+        Assert.Contains(await provider.GetRequiredService<IContainmentStateStore>().LoadAsync(Ct), c => c.AgentId == _agent);
 
-        Assert.Null(await containment.IssueReleaseChallengeAsync(Agent, "device-1", Ct));
-        Assert.Equal(ContainmentReleaseOutcome.Denied, (await containment.ReleaseAsync(Agent, ForgedRelease(), Ct)).Outcome);
+        Assert.Null(await containment.IssueReleaseChallengeAsync(_agent, "device-1", Ct));
+        Assert.Equal(ContainmentReleaseOutcome.Denied, (await containment.ReleaseAsync(_agent, ForgedRelease(), Ct)).Outcome);
     }
 
     [Fact]
@@ -101,12 +101,12 @@ public sealed class DegradedModuleTests
         await engine.WaitUntilStateLoadedAsync(Ct);
 
         // The engage is accepted without a record; containment is still attempted and its failure is loud, but the stop holds.
-        await Assert.ThrowsAsync<PartUnavailableException>(() => engine.EngageAgentAsync("owner", Agent, "test", Ct));
-        Assert.False(provider.GetRequiredService<IAgentWakeGate>().Check(Guid.Parse(Agent)).Allowed);
+        await Assert.ThrowsAsync<PartUnavailableException>(() => engine.EngageAgentAsync("owner", _agent, "test", Ct));
+        Assert.False(provider.GetRequiredService<IAgentWakeGate>().Check(Guid.Parse(_agent)).Allowed);
 
         // The resume cannot be recorded or verified, so it is refused and the agent stays denied.
-        await Assert.ThrowsAnyAsync<Exception>(() => engine.ResumeAgentAsync(Agent, "test", ForgedRelease(), Ct));
-        Assert.False(provider.GetRequiredService<IAgentWakeGate>().Check(Guid.Parse(Agent)).Allowed);
+        await Assert.ThrowsAnyAsync<Exception>(() => engine.ResumeAgentAsync(_agent, "test", ForgedRelease(), Ct));
+        Assert.False(provider.GetRequiredService<IAgentWakeGate>().Check(Guid.Parse(_agent)).Allowed);
     }
 
     [Fact]
@@ -117,10 +117,10 @@ public sealed class DegradedModuleTests
         await engine.WaitUntilStateLoadedAsync(Ct);
 
         await engine.EngageGlobalAsync("owner", "test", Ct);
-        Assert.False(provider.GetRequiredService<IAgentWakeGate>().Check(Guid.Parse(Agent)).Allowed);
+        Assert.False(provider.GetRequiredService<IAgentWakeGate>().Check(Guid.Parse(_agent)).Allowed);
 
         await Assert.ThrowsAsync<PartUnavailableException>(() => engine.ResumeGlobalAsync("owner", "test", Ct));
-        Assert.False(provider.GetRequiredService<IAgentWakeGate>().Check(Guid.Parse(Agent)).Allowed);
+        Assert.False(provider.GetRequiredService<IAgentWakeGate>().Check(Guid.Parse(_agent)).Allowed);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class DegradedModuleTests
         var revoker = provider.GetRequiredService<IAgentTokenRevoker>();
 
         Assert.IsType<UnavailableTokenRevoker>(revoker);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => revoker.RevokeAsync(Agent, Ct));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => revoker.RevokeAsync(_agent, Ct));
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class DegradedModuleTests
         await using var provider = Compose(new Calls());
 
         Assert.IsType<UnavailableAutoContainmentUndo>(provider.GetRequiredService<IAutoContainmentUndo>());
-        var undo = await provider.GetRequiredService<IAutoContainmentUndo>().UndoAsync(Agent, ForgedRelease(), Ct);
+        var undo = await provider.GetRequiredService<IAutoContainmentUndo>().UndoAsync(_agent, ForgedRelease(), Ct);
         Assert.Equal(AutoContainmentUndoOutcome.ReleaseRefused, undo.Outcome);
         Assert.Equal(ContainmentReleaseOutcome.Denied, undo.Release?.Outcome);
     }
@@ -166,8 +166,8 @@ public sealed class DegradedModuleTests
         var part = new DegradedPart("agent-safety", "x", ["IAuditLog"]);
 
         Assert.False(new UnavailableWakeGate(part).Check(Guid.NewGuid()).Allowed);
-        await Assert.ThrowsAsync<PartUnavailableException>(() => new UnavailableAgentStop(part).EngageAsync(Agent, "a", "r", Ct));
-        Assert.Equal(ContainmentReleaseOutcome.Denied, (await new UnavailableAgentStop(part).ResumeAsync(Agent, "r", ForgedRelease(), Ct)).Outcome);
+        await Assert.ThrowsAsync<PartUnavailableException>(() => new UnavailableAgentStop(part).EngageAsync(_agent, "a", "r", Ct));
+        Assert.Equal(ContainmentReleaseOutcome.Denied, (await new UnavailableAgentStop(part).ResumeAsync(_agent, "r", ForgedRelease(), Ct)).Outcome);
         await Assert.ThrowsAsync<PartUnavailableException>(async () =>
             await new UnavailableCanarySink(part).ReportCanaryUseAsync(null!, Ct));
     }

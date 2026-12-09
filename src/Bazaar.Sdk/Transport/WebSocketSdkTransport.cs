@@ -42,9 +42,9 @@ public sealed class WebSocketSdkTransport : ISdkTransport
 
     private sealed class WebSocketConnection(ClientWebSocket socket, int maxFrameBytes) : ISdkConnection
     {
-        private const int ChunkBytes = 16 * 1024;
-        private const int NoStatusReceived = 1005;
-        private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(2);
+        private const int _chunkBytes = 16 * 1024;
+        private const int _noStatusReceived = 1005;
+        private static readonly TimeSpan _closeTimeout = TimeSpan.FromSeconds(2);
         private readonly SemaphoreSlim _sendGate = new(1, 1);
 
         public async ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
@@ -65,7 +65,7 @@ public sealed class WebSocketSdkTransport : ISdkTransport
             if (socket.State is not (WebSocketState.Open or WebSocketState.CloseSent)) return SdkReceive.Closed(CloseCode());
 
             var message = new ArrayBufferWriter<byte>();
-            byte[] chunk = ArrayPool<byte>.Shared.Rent(ChunkBytes);
+            byte[] chunk = ArrayPool<byte>.Shared.Rent(_chunkBytes);
             try
             {
                 while (true)
@@ -82,7 +82,7 @@ public sealed class WebSocketSdkTransport : ISdkTransport
 
                     if (result.MessageType == WebSocketMessageType.Close)
                     {
-                        await CloseOutputAsync(socket.CloseStatus is { } s && (int)s != NoStatusReceived ? s : WebSocketCloseStatus.NormalClosure).ConfigureAwait(false);
+                        await CloseOutputAsync(socket.CloseStatus is { } s && (int)s != _noStatusReceived ? s : WebSocketCloseStatus.NormalClosure).ConfigureAwait(false);
                         return SdkReceive.Closed(CloseCode());
                     }
 
@@ -108,7 +108,7 @@ public sealed class WebSocketSdkTransport : ISdkTransport
             {
                 if (socket.State == WebSocketState.Open)
                 {
-                    using var timeout = new CancellationTokenSource(CloseTimeout);
+                    using var timeout = new CancellationTokenSource(_closeTimeout);
                     await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, timeout.Token).ConfigureAwait(false);
                 }
             }
@@ -126,7 +126,7 @@ public sealed class WebSocketSdkTransport : ISdkTransport
         private int CloseCode()
         {
             int code = socket.CloseStatus is { } status ? (int)status : 0;
-            return code == NoStatusReceived ? 0 : code;
+            return code == _noStatusReceived ? 0 : code;
         }
 
         private async Task CloseOutputAsync(WebSocketCloseStatus status)
@@ -134,7 +134,7 @@ public sealed class WebSocketSdkTransport : ISdkTransport
             if (socket.State is not (WebSocketState.Open or WebSocketState.CloseReceived)) return;
             try
             {
-                using var timeout = new CancellationTokenSource(CloseTimeout);
+                using var timeout = new CancellationTokenSource(_closeTimeout);
                 await _sendGate.WaitAsync(timeout.Token).ConfigureAwait(false);
                 try
                 {

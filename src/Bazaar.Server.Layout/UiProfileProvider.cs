@@ -16,7 +16,7 @@ public sealed class UiProfileProvider : IUiProfileProvider
     private readonly TimeProvider _clock;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, (string Fingerprint, long Revision)> _seen = [];
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = false };
+    private static readonly JsonSerializerOptions _options = new() { WriteIndented = false };
     private long _last;
 
     /// <param name="contributions">The registered contributions, merged in order.</param>
@@ -125,7 +125,7 @@ public sealed class UiProfileProvider : IUiProfileProvider
 
     private static string Fingerprint(params object[] parts)
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(parts, Options);
+        var json = JsonSerializer.SerializeToUtf8Bytes(parts, _options);
         return Convert.ToHexString(SHA256.HashData(json));
     }
 }

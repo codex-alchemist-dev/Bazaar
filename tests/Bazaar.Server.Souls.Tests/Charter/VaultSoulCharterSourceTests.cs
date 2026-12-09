@@ -13,7 +13,7 @@ public sealed class VaultSoulCharterSourceTests
     private static readonly Guid _agentId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid _soulId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
-    private const string Page = "---\nid: X\ntype: charter\ntitle: Charter\n---\n\nBody text\n";
+    private const string _page = "---\nid: X\ntype: charter\ntitle: Charter\n---\n\nBody text\n";
 
     /// <summary>Bindings: one agent to one Soul version, or none.</summary>
     private sealed class InMemorySoulBindings : ISoulBindings
@@ -79,7 +79,7 @@ public sealed class VaultSoulCharterSourceTests
         var versions = new InMemorySoulVersions();
         versions.Add(VersionRow(SoulCharterHash.Compute("Body text")));
         var vault = new InMemoryVault();
-        vault.Pages[SoulCharterHash.PathFor(_agentId)] = Page;
+        vault.Pages[SoulCharterHash.PathFor(_agentId)] = _page;
 
         var text = await Source(bindings, versions, vault).ReadCharterAsync(_agentId, TestContext.Current.CancellationToken);
 
@@ -90,7 +90,7 @@ public sealed class VaultSoulCharterSourceTests
     public async Task Agent_without_a_binding_has_no_charter()
     {
         var vault = new InMemoryVault();
-        vault.Pages[SoulCharterHash.PathFor(_agentId)] = Page;
+        vault.Pages[SoulCharterHash.PathFor(_agentId)] = _page;
 
         var text = await Source(new InMemorySoulBindings(), new InMemorySoulVersions(), vault)
             .ReadCharterAsync(_agentId, TestContext.Current.CancellationToken);
@@ -119,7 +119,7 @@ public sealed class VaultSoulCharterSourceTests
         var versions = new InMemorySoulVersions();
         versions.Add(VersionRow(SoulCharterHash.Compute("Different text")));
         var vault = new InMemoryVault();
-        vault.Pages[SoulCharterHash.PathFor(_agentId)] = Page;
+        vault.Pages[SoulCharterHash.PathFor(_agentId)] = _page;
 
         await Assert.ThrowsAsync<SoulCharterIntegrityException>(
             () => Source(bindings, versions, vault).ReadCharterAsync(_agentId, TestContext.Current.CancellationToken).AsTask());

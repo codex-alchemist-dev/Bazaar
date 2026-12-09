@@ -50,8 +50,8 @@ public sealed record ApiMember(string Signature, bool Deprecated = false);
 /// </summary>
 public sealed class ApiSnapshot
 {
-    private const string Header = "api-version: ";
-    private const string DeprecatedSuffix = " [deprecated]";
+    private const string _header = "api-version: ";
+    private const string _deprecatedSuffix = " [deprecated]";
 
     public ApiSnapshot(ModuleApiVersion version, IEnumerable<ApiMember> members)
     {
@@ -78,13 +78,13 @@ public sealed class ApiSnapshot
     public string Render()
     {
         var sb = new System.Text.StringBuilder();
-        sb.Append(Header).Append(Version).Append('\n');
+        sb.Append(_header).Append(Version).Append('\n');
         foreach (var member in Members)
         {
             sb.Append(member.Signature);
             if (member.Deprecated)
             {
-                sb.Append(DeprecatedSuffix);
+                sb.Append(_deprecatedSuffix);
             }
 
             sb.Append('\n');
@@ -99,16 +99,16 @@ public sealed class ApiSnapshot
         ArgumentNullException.ThrowIfNull(text);
 
         var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        if (lines.Length == 0 || !lines[0].StartsWith(Header, StringComparison.Ordinal))
+        if (lines.Length == 0 || !lines[0].StartsWith(_header, StringComparison.Ordinal))
         {
             throw new FormatException("Snapshot must start with 'api-version: X.Y.Z'.");
         }
 
-        var version = ModuleApiVersion.Parse(lines[0][Header.Length..]);
+        var version = ModuleApiVersion.Parse(lines[0][_header.Length..]);
         var members = lines.Skip(1).Select(line =>
         {
-            var deprecated = line.EndsWith(DeprecatedSuffix, StringComparison.Ordinal);
-            var signature = deprecated ? line[..^DeprecatedSuffix.Length] : line;
+            var deprecated = line.EndsWith(_deprecatedSuffix, StringComparison.Ordinal);
+            var signature = deprecated ? line[..^_deprecatedSuffix.Length] : line;
             return new ApiMember(signature, deprecated);
         });
 

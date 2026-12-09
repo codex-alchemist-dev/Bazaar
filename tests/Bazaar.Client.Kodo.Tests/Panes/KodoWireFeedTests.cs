@@ -1,6 +1,6 @@
-using Bazaar.Client.Kodo.Panes;
 using System.Text;
 using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Client.Kodo.Panes;
 using Bazaar.Client.Kodo.Wire;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;

@@ -11,7 +11,7 @@ namespace Bazaar.Server.Tests.Wire;
 /// <summary>Idempotent request layer (W6): unit tests on the executor, then end to end over a socket.</summary>
 public sealed class IdempotencyTests
 {
-    private static readonly Guid Alice = Guid.NewGuid();
+    private static readonly Guid _alice = Guid.NewGuid();
 
     private static IdempotentRequestExecutor Executor(FakeClock clock, int retentionH = 24) =>
         new(Options.Create(new WireOptions { RequestIdRetentionH = retentionH }), clock);
@@ -24,12 +24,12 @@ public sealed class IdempotencyTests
 
         // 10x the cap: 640 KiB x 16 = 10 MiB of distinct replies.
         for (var i = 0; i < 160; i++)
-            await executor.ExecuteAsync(Alice, "d", "id" + i, _ => ValueTask.FromResult(WireReply.Ok(big)), default);
+            await executor.ExecuteAsync(_alice, "d", "id" + i, _ => ValueTask.FromResult(WireReply.Ok(big)), default);
 
         Assert.True(executor.Bytes <= 1024 * 1024, $"Held {executor.Bytes} bytes.");
         Assert.True(executor.Evicted > 100);
         var runs = 0;
-        await executor.ExecuteAsync(Alice, "d", "id159", _ => { runs++; return ValueTask.FromResult(WireReply.Ok(big)); }, default);
+        await executor.ExecuteAsync(_alice, "d", "id159", _ => { runs++; return ValueTask.FromResult(WireReply.Ok(big)); }, default);
         Assert.Equal(0, runs); // The newest is still remembered.
     }
 
@@ -40,8 +40,8 @@ public sealed class IdempotencyTests
         var runs = 0;
         ValueTask<WireReply> Run(CancellationToken _) => ValueTask.FromResult(WireReply.Ok(new byte[] { (byte)Interlocked.Increment(ref runs) }));
 
-        var first = await executor.ExecuteAsync(Alice, "d", "id1", Run, default);
-        var second = await executor.ExecuteAsync(Alice, "d", "id1", Run, default);
+        var first = await executor.ExecuteAsync(_alice, "d", "id1", Run, default);
+        var second = await executor.ExecuteAsync(_alice, "d", "id1", Run, default);
 
         Assert.Equal(1, runs);
         Assert.Equal(first.Payload.ToArray(), second.Payload.ToArray());
@@ -58,8 +58,8 @@ public sealed class IdempotencyTests
             return ValueTask.FromResult(WireReply.Ok());
         }
 
-        await executor.ExecuteAsync(Alice, "a", "id", Run, default);
-        await executor.ExecuteAsync(Alice, "b", "id", Run, default);
+        await executor.ExecuteAsync(_alice, "a", "id", Run, default);
+        await executor.ExecuteAsync(_alice, "b", "id", Run, default);
 
         Assert.Equal(2, runs);
     }
@@ -77,8 +77,8 @@ public sealed class IdempotencyTests
             return WireReply.Ok(new byte[] { 9 });
         }
 
-        var first = executor.ExecuteAsync(Alice, "d", "id", Run, default).AsTask();
-        var second = executor.ExecuteAsync(Alice, "d", "id", Run, default).AsTask();
+        var first = executor.ExecuteAsync(_alice, "d", "id", Run, default).AsTask();
+        var second = executor.ExecuteAsync(_alice, "d", "id", Run, default).AsTask();
         gate.SetResult();
         var replies = await Task.WhenAll(first, second);
 
@@ -103,10 +103,10 @@ public sealed class IdempotencyTests
             return ValueTask.FromResult(WireReply.Fail(WireErrorCodes.Internal));
         }
 
-        await executor.ExecuteAsync(Alice, "d", "denied", Denied, default);
-        await executor.ExecuteAsync(Alice, "d", "denied", Denied, default);
-        await executor.ExecuteAsync(Alice, "d", "fault", Fault, default);
-        await executor.ExecuteAsync(Alice, "d", "fault", Fault, default);
+        await executor.ExecuteAsync(_alice, "d", "denied", Denied, default);
+        await executor.ExecuteAsync(_alice, "d", "denied", Denied, default);
+        await executor.ExecuteAsync(_alice, "d", "fault", Fault, default);
+        await executor.ExecuteAsync(_alice, "d", "fault", Fault, default);
 
         Assert.Equal(3, runs);
     }
@@ -117,14 +117,14 @@ public sealed class IdempotencyTests
         var executor = Executor(new FakeClock());
         using var cts = new CancellationTokenSource();
         var started = new TaskCompletionSource();
-        var first = executor.ExecuteAsync(Alice, "d", "id", async token =>
+        var first = executor.ExecuteAsync(_alice, "d", "id", async token =>
         {
             started.SetResult();
             await Task.Delay(Timeout.Infinite, token);
             return WireReply.Ok();
         }, cts.Token).AsTask();
         await started.Task;
-        var retry = executor.ExecuteAsync(Alice, "d", "id", _ => ValueTask.FromResult(WireReply.Ok(new byte[] { 5 })), default).AsTask();
+        var retry = executor.ExecuteAsync(_alice, "d", "id", _ => ValueTask.FromResult(WireReply.Ok(new byte[] { 5 })), default).AsTask();
         cts.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
@@ -143,14 +143,14 @@ public sealed class IdempotencyTests
             return ValueTask.FromResult(WireReply.Ok());
         }
 
-        await executor.ExecuteAsync(Alice, "d", "id", Run, default);
+        await executor.ExecuteAsync(_alice, "d", "id", Run, default);
         clock.Advance(TimeSpan.FromHours(23));
-        await executor.ExecuteAsync(Alice, "d", "id", Run, default);
+        await executor.ExecuteAsync(_alice, "d", "id", Run, default);
         Assert.Equal(1, runs);
 
         clock.Advance(TimeSpan.FromHours(2));
-        await executor.ExecuteAsync(Alice, "d", "other", Run, default);
-        await executor.ExecuteAsync(Alice, "d", "id", Run, default);
+        await executor.ExecuteAsync(_alice, "d", "other", Run, default);
+        await executor.ExecuteAsync(_alice, "d", "id", Run, default);
 
         Assert.Equal(3, runs);
         Assert.Equal(2, executor.Count);

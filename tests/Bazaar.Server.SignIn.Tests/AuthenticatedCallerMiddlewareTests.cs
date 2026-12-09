@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.SignIn;
-using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Signing;
+using Bazaar.Server.SignIn;
+using Bazaar.Server.SignIn.Tokens;
 using Cdax.Identity.Http;
 using Microsoft.AspNetCore.Http;
 

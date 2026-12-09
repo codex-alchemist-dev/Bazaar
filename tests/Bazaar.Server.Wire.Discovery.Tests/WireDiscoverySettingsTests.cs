@@ -1,6 +1,6 @@
-using Cdax.Core;
 using System.Net;
 using System.Text.Json;
+using Cdax.Core;
 using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

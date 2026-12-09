@@ -1,7 +1,7 @@
-using Cdax.Setup;
 using System.Text;
 using Bazaar.Secrets;
 using Bazaar.Server.Setup.Postgres;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Postgres.Tests;
 

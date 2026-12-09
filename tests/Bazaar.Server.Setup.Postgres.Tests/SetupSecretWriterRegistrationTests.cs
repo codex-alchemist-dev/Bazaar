@@ -1,6 +1,6 @@
-using Cdax.Setup;
 using System.Text;
 using Bazaar.Secrets;
+using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 

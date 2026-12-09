@@ -34,12 +34,12 @@ public sealed class SentinelAuditRelayTests : IDisposable
 
     private string Journal => Path.Combine(_dir, SentinelAuditRelay.JournalFileName);
 
-    private const string Rollback = "{\"at\":\"2026-11-30T05:00:00+00:00\",\"kind\":\"sentinel.rollback\",\"fromSlot\":\"slot-b\",\"toSlot\":\"slot-a\",\"cause\":\"probation_failed\",\"detail\":null}\n";
+    private const string _rollback = "{\"at\":\"2026-11-30T05:00:00+00:00\",\"kind\":\"sentinel.rollback\",\"fromSlot\":\"slot-b\",\"toSlot\":\"slot-a\",\"cause\":\"probation_failed\",\"detail\":null}\n";
 
     [Fact]
     public async Task A_journal_line_becomes_one_audit_entry_with_the_sentinel_as_actor()
     {
-        File.WriteAllText(Journal, Rollback);
+        File.WriteAllText(Journal, _rollback);
 
         int relayed = await Relay().RelayOnceAsync(TestContext.Current.CancellationToken);
 
@@ -55,11 +55,11 @@ public sealed class SentinelAuditRelayTests : IDisposable
     public async Task A_second_pass_relays_nothing_old_and_picks_up_only_new_lines()
     {
         var ct = TestContext.Current.CancellationToken;
-        File.WriteAllText(Journal, Rollback);
+        File.WriteAllText(Journal, _rollback);
         await Relay().RelayOnceAsync(ct);
 
         Assert.Equal(0, await Relay().RelayOnceAsync(ct));
-        File.AppendAllText(Journal, Rollback.Replace("rollback", "slot_switch", StringComparison.Ordinal));
+        File.AppendAllText(Journal, _rollback.Replace("rollback", "slot_switch", StringComparison.Ordinal));
 
         Assert.Equal(1, await Relay().RelayOnceAsync(ct));
         Assert.Equal(["kodo.sentinel.rollback", "kodo.sentinel.slot_switch"], _log.Entries.Select(e => e.Kind));
@@ -69,7 +69,7 @@ public sealed class SentinelAuditRelayTests : IDisposable
     public async Task A_line_still_being_written_waits_for_its_newline()
     {
         var ct = TestContext.Current.CancellationToken;
-        File.WriteAllText(Journal, Rollback.TrimEnd('\n'));
+        File.WriteAllText(Journal, _rollback.TrimEnd('\n'));
 
         Assert.Equal(0, await Relay().RelayOnceAsync(ct));
         File.AppendAllText(Journal, "\n");
@@ -81,7 +81,7 @@ public sealed class SentinelAuditRelayTests : IDisposable
     public async Task A_failed_append_is_retried_and_nothing_is_lost()
     {
         var ct = TestContext.Current.CancellationToken;
-        File.WriteAllText(Journal, Rollback);
+        File.WriteAllText(Journal, _rollback);
         _log.Fail = true;
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Relay().RelayOnceAsync(ct));
@@ -93,7 +93,7 @@ public sealed class SentinelAuditRelayTests : IDisposable
     [Fact]
     public async Task A_malformed_line_is_skipped_and_the_next_line_still_relays()
     {
-        File.WriteAllText(Journal, "not json\n" + Rollback);
+        File.WriteAllText(Journal, "not json\n" + _rollback);
 
         Assert.Equal(1, await Relay().RelayOnceAsync(TestContext.Current.CancellationToken));
     }
@@ -102,9 +102,9 @@ public sealed class SentinelAuditRelayTests : IDisposable
     public async Task A_replaced_shorter_journal_starts_again_from_the_top()
     {
         var ct = TestContext.Current.CancellationToken;
-        File.WriteAllText(Journal, Rollback + Rollback);
+        File.WriteAllText(Journal, _rollback + _rollback);
         await Relay().RelayOnceAsync(ct);
-        File.WriteAllText(Journal, Rollback);
+        File.WriteAllText(Journal, _rollback);
 
         Assert.Equal(1, await Relay().RelayOnceAsync(ct));
     }
@@ -115,7 +115,7 @@ public sealed class SentinelAuditRelayTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
 
         Assert.Equal(0, await Relay().RelayOnceAsync(ct));
-        File.WriteAllText(Journal, Rollback);
+        File.WriteAllText(Journal, _rollback);
         var noLog = new SentinelAuditRelay(new KodoServerOptions { DataDirectory = _dir }, null, new FakeTimeProvider(), NullLogger<SentinelAuditRelay>.Instance);
 
         Assert.Equal(0, await noLog.RelayOnceAsync(ct));

@@ -2,8 +2,8 @@ using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Contracts.Modules;
-using Cdax.Telemetry.Capture;
 using Bazaar.SupportBundle;
+using Cdax.Telemetry.Capture;
 
 namespace Bazaar.Client.Windows;
 
