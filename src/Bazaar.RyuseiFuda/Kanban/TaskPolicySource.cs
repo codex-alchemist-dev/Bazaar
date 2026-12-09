@@ -35,6 +35,7 @@ public sealed class SettingStoreTaskPolicySource(ISettingStore store) : ITaskPol
             AutoReady = await _store.GetAsync(KanbanSettings.AutoReady, scope, cancellationToken).ConfigureAwait(false),
             ReviewMinLinks = await _store.GetAsync(KanbanSettings.ReviewMinLinks, scope, cancellationToken).ConfigureAwait(false),
             ReviewerUngatedDone = await _store.GetAsync(KanbanSettings.ReviewerUngatedDone, scope, cancellationToken).ConfigureAwait(false),
+            AcceptanceRequired = await _store.GetAsync(KanbanSettings.AcceptanceRequired, scope, cancellationToken).ConfigureAwait(false),
             PinPermission = await _store.GetAsync(KanbanSettings.PinPermission, scope, cancellationToken).ConfigureAwait(false),
             MaxBlockersPerTask = await _store.GetAsync(KanbanSettings.MaxBlockersPerTask, string.Empty, cancellationToken).ConfigureAwait(false),
             MaxTasksPerProject = await _store.GetAsync(KanbanSettings.MaxTasksPerProject, string.Empty, cancellationToken).ConfigureAwait(false),

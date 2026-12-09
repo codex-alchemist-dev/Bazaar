@@ -55,6 +55,9 @@ public sealed class KanbanComponent : ICdaxModule
             ? new SettingStoreTaskPolicySource(store)
             : new FixedTaskPolicySource(new TaskServiceOptions()));
         services.TryAddSingleton<TaskService>();
+        // The inbound port of the server verifier (doc 12, Acceptance contract, PROPOSED). It is a separate registration so only the
+        // verification module receives it; the agent tool is built on TaskService.TransitionAsync and cannot set a pass.
+        services.TryAddSingleton<IAcceptanceVerdictSink>(sp => sp.GetRequiredService<TaskService>());
 
         // Agent tool (doc 12, WP5). The turn path builds its tool registry from every ToolRegistration, so this is what makes
         // kanban.transition runnable. Policy (doc 15) fails closed without a capability: a board move is autonomous with a

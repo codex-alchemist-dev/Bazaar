@@ -29,7 +29,7 @@ public interface IEgressProxyHost
 }
 
 /// <summary>The in-process proxy host. Proxies are created on demand and replaced after a stop.</summary>
-public sealed class EgressProxyHost(VmEgressOptions options, EgressAuditor auditor, IEnumerable<IProxyRequestFilter>? filters = null) : IEgressProxyHost, IAsyncDisposable
+public sealed class EgressProxyHost(VmEgressOptions options, EgressAuditor auditor, IEnumerable<IProxyRequestFilter>? filters = null, EgressDeciderPipeline? decider = null) : IEgressProxyHost, IAsyncDisposable
 {
     private readonly ConcurrentDictionary<string, AgentEgressProxy> _proxies = new(StringComparer.Ordinal);
     private readonly HashSet<string> _blocked = new(StringComparer.Ordinal);
@@ -69,7 +69,7 @@ public sealed class EgressProxyHost(VmEgressOptions options, EgressAuditor audit
                 running = null;
             }
 
-            var proxy = new AgentEgressProxy(agentId, rules.ProxyAddress, rules.ProxyPort, allowlist, options, auditor, _filters);
+            var proxy = new AgentEgressProxy(agentId, rules.ProxyAddress, rules.ProxyPort, allowlist, options, auditor, _filters, decider);
             var endpoint = proxy.Start();
             _proxies[agentId] = proxy;
             return endpoint;

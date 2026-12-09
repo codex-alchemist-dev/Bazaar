@@ -37,7 +37,7 @@ internal sealed class CredentialBroker(
     IEnumerable<IBrokerLeaseKindHandler>? extraHandlers = null) : ICredentialBroker
 {
     private readonly ILeaseObserver[] _observers = [.. observers];
-    private readonly BrokerLeaseKindRegistry _kinds = new([new GitHubRepositoryLeaseKindHandler(tokens), new CookieLeaseKindHandler(), .. extraHandlers ?? []]);
+    private readonly BrokerLeaseKindRegistry _kinds = new([new GitHubRepositoryLeaseKindHandler(tokens), new CookieLeaseKindHandler(), new InjectedHeaderLeaseKindHandler(), .. extraHandlers ?? []]);
     private int _clampsAudited;
 
     /// <inheritdoc />
@@ -99,7 +99,7 @@ internal sealed class CredentialBroker(
             return await RefuseAsync(request, BrokerRefusal.OwnerClassCredential, "owner-class credentials are never leased to an agent", ct).ConfigureAwait(false);
         }
 
-        if (handler.ValidateAgainstGrant(request, grant) is { } over)
+        if (await handler.ValidateAgainstGrantAsync(request, grant, ct).ConfigureAwait(false) is { } over)
         {
             return await RefuseAsync(request, over.Reason, over.Detail, ct).ConfigureAwait(false);
         }

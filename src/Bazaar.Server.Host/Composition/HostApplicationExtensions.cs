@@ -35,6 +35,7 @@ using Bazaar.Server.Council.Hosting;
 using Bazaar.Server.Council.Postgres;
 using Bazaar.Server.CredentialBroker.Postgres;
 using Bazaar.Server.CredentialBroker.Rotation.Postgres;
+using Bazaar.Server.CredentialBroker.Wag.Postgres;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
@@ -189,6 +190,12 @@ public static class HostApplicationExtensions
         if (CdaxModuleRegistration.IsEnabled(configuration, CredentialBrokerRotationPostgresComponent.ManifestDefinition.Id))
         {
             services.AddBazaarCredentialBrokerRotationPostgres(configuration);
+        }
+
+        // The optional WAG grant detail store (doc 97, PROPOSED), bound before the WAG component so the fail-closed stand-in is not the one used. Off unless the module is enabled.
+        if (CdaxModuleRegistration.IsEnabled(configuration, CredentialBrokerWagPostgresComponent.ManifestDefinition))
+        {
+            services.AddBazaarCredentialBrokerWagPostgres();
         }
 
         // The job queue is a Cdax module (Module.Jobs repository); its Bazaar component owns the Postgres store, the poller and the health contract (doc 82, doc 46 section 10).

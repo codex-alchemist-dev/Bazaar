@@ -98,6 +98,10 @@ public static class KanbanSettings
         "kanban.due_mode", KanbanDueMode.Soft, BazaarSettingScopes.Project, SettingRole.Owner,
         "How a passed due date is handled: soft (an event only) or hard (refuses Ready to In progress; not implemented yet).");
 
+    public static readonly SettingKey<bool> AcceptanceRequired = new(
+        "kanban.acceptance_required", false, BazaarSettingScopes.Project, SettingRole.Owner,
+        "Whether a task needs an acceptance list, every criterion passed by the verifier or a named reviewer, before it moves to Done. Never loosens the transition table.");
+
     public static readonly SettingKey<KanbanPinAccess> PinPermission = new(
         "kanban.pin_permission", KanbanPinAccess.AnyMember, BazaarSettingScopes.Project, SettingRole.Owner,
         "Who may pin a message into a task: any_member or owner.");
@@ -122,7 +126,7 @@ public static class KanbanSettings
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
         AutoReady, ReopenDownstream, BlockedStartRoles, ReviewMinLinks, ReviewerUngatedDone, AbandonedSatisfiesBlockers,
-        DueMode, PinPermission, PrClosedUnmerged, BoardScope, MaxBlockersPerTask, MaxTasksPerProject,
+        DueMode, AcceptanceRequired, PinPermission, PrClosedUnmerged, BoardScope, MaxBlockersPerTask, MaxTasksPerProject,
     ];
 
     private static Func<int, string?> AtLeast(int min) =>

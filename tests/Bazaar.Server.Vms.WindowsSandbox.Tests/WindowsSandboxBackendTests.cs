@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using Bazaar.Contracts.Modules;
+using Bazaar.Server.Enforcement;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Lifecycle;
@@ -273,5 +274,17 @@ public sealed class WindowsSandboxBackendTests : IDisposable
         await Assert.ThrowsAsync<NotSupportedException>(() => service.SaveAsync(row.Id, CancellationToken.None));
 
         Assert.Equal(VmState.Running, store.StateOf(row.Id));
+    }
+
+    [Fact]
+    public void Enforcement_report_never_claims_full_without_a_probe()
+    {
+        var report = _backend.GetEnforcementReport("windows-sandbox");
+
+        Assert.Equal("windows_sandbox", report.ProviderKind);
+        Assert.Equal(EnforcementLevel.Partial, report.LevelOf(EnforcedRestriction.MemoryCap));
+        Assert.Equal(EnforcementLevel.None, report.LevelOf(EnforcedRestriction.DiskCap));
+        Assert.Equal(EnforcementLevel.None, report.LevelOf(EnforcedRestriction.DefaultDenyEgress));
+        Assert.DoesNotContain(report.Findings.Values, f => f.Level == EnforcementLevel.Full);
     }
 }
