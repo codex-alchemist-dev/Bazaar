@@ -287,4 +287,20 @@ public class UsageAccumulatorTests
         Assert.Equal(100, record.Tokens.Input);
         Assert.Equal(20, record.Tokens.Output);
     }
+
+    [Fact]
+    public void A_usage_report_with_more_thinking_than_output_is_not_trusted_and_the_call_is_estimated()
+    {
+        var accumulator = Accumulator(estimatedInputTokens: 7);
+        accumulator.Observe(new ModelEvent.TextDelta("abcdefgh"));
+        accumulator.Observe(new ModelEvent.UsageReported(new GatewayTokenUsage(Input: 10, CacheWrite5m: 0, CacheWrite1h: 0, CacheRead: 0, Output: 3, Thinking: 9)));
+        accumulator.Observe(new ModelEvent.Done(StopReason.EndTurn, "served-1"));
+
+        var record = accumulator.Build(null);
+
+        // gw_usage_thinking_within_output would reject the row, so the estimate is recorded instead.
+        Assert.True(record.Estimated);
+        Assert.Equal(7, record.Tokens.Input);
+        Assert.True(record.Tokens.Thinking <= record.Tokens.Output);
+    }
 }

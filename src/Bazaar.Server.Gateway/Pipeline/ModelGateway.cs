@@ -204,7 +204,12 @@ public sealed class ModelGateway : IModelGateway
 
                     if (e is ModelEvent.UsageReported usage)
                     {
-                        heldUsage = usage;
+                        // An impossible report (negative counts, more thinking than output) is not passed on; the usage row estimates instead.
+                        if (!UsageAccumulator.IsImpossible(usage.Usage))
+                        {
+                            heldUsage = usage;
+                        }
+
                         continue;
                     }
 
