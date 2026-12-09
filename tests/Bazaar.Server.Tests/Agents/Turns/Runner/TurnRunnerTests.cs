@@ -131,6 +131,25 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         Assert.Equal(1, await Inbox.CountAsync(agent, InboxState.Done, Ct));
     }
 
+    [Fact]
+    public async Task An_empty_final_answer_to_a_mention_is_not_a_completed_wake()
+    {
+        SkipWithoutDatabase();
+        var h = new Harness();
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(Text("   "), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options()).RunAsync(Request(agent, [item]), Ct);
+
+        // Nothing was said and nothing was done, so the mention must stay in the inbox for a later wake instead of being marked done.
+        Assert.Equal(TurnEndReason.GatewayFailed, outcome.Reason);
+        Assert.Empty(h.Posts.Posts);
+        Assert.Equal(0, await Inbox.CountAsync(agent, InboxState.Done, Ct));
+        Assert.Equal(1, await Inbox.CountAsync(agent, InboxState.Pending, Ct));
+        Assert.Equal(TurnStatus.Failed, (await Turns.GetAsync(outcome.TurnId, Ct))!.Status);
+    }
+
     private sealed class FixedPostLimit(int? value) : ITurnPostLimitSource
     {
         public ValueTask<int?> ReadMaxPostBytesAsync(CancellationToken ct) => ValueTask.FromResult(value);

@@ -30,7 +30,7 @@ public sealed class BackupComponentTests
 
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
-        Assert.IsType<InMemoryBackupRunLog>(provider.GetRequiredService<IBackupRunLog>());
+        Assert.IsType<UnavailableBackupRunLog>(provider.GetRequiredService<IBackupRunLog>());
     }
 
     [Fact]

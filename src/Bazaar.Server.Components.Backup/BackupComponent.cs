@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Components.Backup.Jobs;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
@@ -16,7 +17,7 @@ namespace Bazaar.Server.Components.Backup;
 /// Backup as a Bazaar Component (docs/design/33-backup-dr-and-export.md, docs/design/BAZAAR-COMPONENTS.md). Registers the run log that the
 /// status card and alerts read. It depends on no other component. Base backups are opt-in and use the shared database connection
 /// plus operator-supplied PostgreSQL binary and storage paths.
-/// TODO(component): persist run records through this component's own migration namespace (components/backup/NNNN_name.sql).
+/// The run records are kept by the Postgres provider (<c>Bazaar.Server.Components.Backup.Postgres</c>, doc 33 "Durable run log").
 /// </summary>
 public sealed class BackupComponent : ICdaxModule
 {
@@ -34,7 +35,9 @@ public sealed class BackupComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddModuleHealth(Manifest);
-        services.TryAddSingleton<IBackupRunLog, InMemoryBackupRunLog>();
+        // No database, no run history: the stand-in refuses to record and health names the missing database until the Postgres provider replaces it.
+        services.TryAddSingleton<IBackupRunLog>(sp => new UnavailableBackupRunLog(
+            DatabaseDegradation.Report(sp, ManifestDefinition.Id, "run-log", "Backup Postgres")));
 
         var options = new BaseBackupJobOptions();
         configuration.GetSection(BaseBackupJobOptions.SectionName).Bind(options);
