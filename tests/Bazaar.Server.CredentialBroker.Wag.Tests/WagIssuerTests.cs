@@ -97,7 +97,7 @@ public sealed class WagIssuerTests : IDisposable
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private const string AsIssuer = "https://as.example.test";
+    private const string _asIssuer = "https://as.example.test";
     private readonly FakeKeys _keys = new();
     private readonly Audit _audit = new();
     private readonly FakeTimeProvider _clock = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
@@ -113,7 +113,7 @@ public sealed class WagIssuerTests : IDisposable
     private WagIssuer Issuer(WagOptions options, bool withKeys = true, bool withAudit = true) =>
         new(options, withKeys ? _keys : null, withAudit ? _audit : null, new Claims(), _clock);
 
-    private static WagIssueRequest Req(string agent = "a-1") => new(agent, AsIssuer, "https://api.example.test/", ["read", "write"]);
+    private static WagIssueRequest Req(string agent = "a-1") => new(agent, _asIssuer, "https://api.example.test/", ["read", "write"]);
 
     private static (JsonElement Header, JsonElement Claims, byte[] Signature, string Input) Split(string jws)
     {
@@ -138,7 +138,7 @@ public sealed class WagIssuerTests : IDisposable
         Assert.Equal(3, h.EnumerateObject().Count());
         Assert.Equal("https://bazaar.example.test/wag", c.GetProperty("iss").GetString());
         Assert.Equal("agent/a-1", c.GetProperty("sub").GetString());
-        Assert.Equal(AsIssuer, c.GetProperty("aud").GetString());
+        Assert.Equal(_asIssuer, c.GetProperty("aud").GetString());
         Assert.Equal(1_800_000_000, c.GetProperty("iat").GetInt64());
         Assert.Equal(1_800_000_060, c.GetProperty("exp").GetInt64());
         Assert.Equal("read write", c.GetProperty("scope").GetString());
@@ -150,7 +150,7 @@ public sealed class WagIssuerTests : IDisposable
     [Fact]
     public async Task No_scope_claim_without_scopes()
     {
-        var r = await Issuer(On()).IssueAsync(new WagIssueRequest("a-1", AsIssuer), Ct);
+        var r = await Issuer(On()).IssueAsync(new WagIssueRequest("a-1", _asIssuer), Ct);
         Assert.False(Split(r.Assertion!).Claims.TryGetProperty("scope", out _));
     }
 
@@ -239,13 +239,13 @@ public sealed class WagIssuerTests : IDisposable
     [Fact]
     public async Task Nickname_and_roles_need_both_the_option_and_the_request()
     {
-        var both = new WagIssueRequest("a-1", AsIssuer, null, null, IncludeNickname: true, IncludeRoles: true);
+        var both = new WagIssueRequest("a-1", _asIssuer, null, null, IncludeNickname: true, IncludeRoles: true);
         var optionOff = (await Issuer(On()).IssueAsync(both, Ct)).Assertion!;
         Assert.False(Split(optionOff).Claims.TryGetProperty("nickname", out _));
         Assert.False(Split(optionOff).Claims.TryGetProperty("roles", out _));
 
         var on = On(o => o with { IncludeNickname = true, IncludeRoles = true });
-        var requestOff = (await Issuer(on).IssueAsync(new WagIssueRequest("a-1", AsIssuer), Ct)).Assertion!;
+        var requestOff = (await Issuer(on).IssueAsync(new WagIssueRequest("a-1", _asIssuer), Ct)).Assertion!;
         Assert.False(Split(requestOff).Claims.TryGetProperty("nickname", out _));
 
         var c = Split((await Issuer(on).IssueAsync(both, Ct)).Assertion!).Claims;
@@ -292,8 +292,8 @@ public sealed class WagIssuerTests : IDisposable
     {
         var issuer = Issuer(On());
         Assert.Equal(WagRefusal.InvalidRequest, (await issuer.IssueAsync(new WagIssueRequest("a", "http://as.example.test"), Ct)).Refusal);
-        Assert.Equal(WagRefusal.InvalidRequest, (await issuer.IssueAsync(new WagIssueRequest("a", AsIssuer, "nope"), Ct)).Refusal);
-        Assert.Equal(WagRefusal.InvalidRequest, (await issuer.IssueAsync(new WagIssueRequest("a", AsIssuer, null, ["a b"]), Ct)).Refusal);
+        Assert.Equal(WagRefusal.InvalidRequest, (await issuer.IssueAsync(new WagIssueRequest("a", _asIssuer, "nope"), Ct)).Refusal);
+        Assert.Equal(WagRefusal.InvalidRequest, (await issuer.IssueAsync(new WagIssueRequest("a", _asIssuer, null, ["a b"]), Ct)).Refusal);
     }
 
     [Fact]

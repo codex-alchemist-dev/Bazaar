@@ -1,6 +1,6 @@
 using Bazaar.Resilience;
-using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Signing;
