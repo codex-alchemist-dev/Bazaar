@@ -66,6 +66,7 @@ public sealed partial class ToolDispatcher(
     private readonly IAuditLog _auditLog = auditLog ?? throw new ArgumentNullException(nameof(auditLog));
     private readonly TimeProvider _time = time ?? throw new ArgumentNullException(nameof(time));
     private readonly ToolDispatcherOptions _options = options ?? ToolDispatcherOptions.Default;
+    private readonly SessionLocks _sessionLocks = new();
     private readonly ILogger _log = (ILogger?)logger ?? NullLogger.Instance;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A taint-raised listener failed for session {SessionId}.")]
@@ -160,29 +161,36 @@ public sealed partial class ToolDispatcher(
         // The fixed failure result is the dispatcher's own text, not the tool's, so it adds no taint.
         if (failure is null)
         {
-            var raised = _policy.TaintAfterResult(context, Guid.CreateVersion7(_time.GetUtcNow()));
-            if (!raised.Equals(taint))
+            try
             {
-                try
+                // Calls of one session can finish together (parallel read tools). The new taint is merged into the session's latest
+                // saved taint under a per-session lock, so one call's save never overwrites another's source or fails the
+                // never-decreasing rule with a stale snapshot.
+                using (await _sessionLocks.AcquireAsync(request.SessionId, cancellationToken))
                 {
-                    await _sessionTaint.SaveAsync(request.SessionId, raised, cancellationToken);
+                    var current = await _sessionTaint.LoadAsync(request.SessionId, cancellationToken);
+                    var raised = _policy.TaintAfterResult(current.Equals(taint) ? context : context with { Taint = current }, Guid.CreateVersion7(_time.GetUtcNow()));
+                    if (!raised.Equals(current))
+                    {
+                        await _sessionTaint.SaveAsync(request.SessionId, raised, cancellationToken);
 
-                    // Only a rise, and only once the new taint is saved. A new source at the same level says nothing new.
-                    if (raised.State > taint.State)
-                        await NotifyTaintRaisedAsync(request, raised.State, cancellationToken);
+                        // Only a rise, and only once the new taint is saved. A new source at the same level says nothing new.
+                        if (raised.State > current.State)
+                            await NotifyTaintRaisedAsync(request, raised.State, cancellationToken);
+                    }
                 }
-                catch (OperationCanceledException)
-                {
-                    // The tool ran, but its result is not delivered: the session never saw content it could not record.
-                    await WriteAuditAsync(request, argsHash, start, ToolDispatchOutcome.Executed, _cancelledReason, CancellationToken.None);
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    // Fail closed: a result whose taint cannot be recorded is withheld from the session.
-                    resultJson = _toolFailedResult;
-                    reason = $"taint_save_failed:{ex.GetType().Name}";
-                }
+            }
+            catch (OperationCanceledException)
+            {
+                // The tool ran, but its result is not delivered: the session never saw content it could not record.
+                await WriteAuditAsync(request, argsHash, start, ToolDispatchOutcome.Executed, _cancelledReason, CancellationToken.None);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // Fail closed: a result whose taint cannot be recorded is withheld from the session.
+                resultJson = _toolFailedResult;
+                reason = $"taint_save_failed:{ex.GetType().Name}";
             }
         }
 

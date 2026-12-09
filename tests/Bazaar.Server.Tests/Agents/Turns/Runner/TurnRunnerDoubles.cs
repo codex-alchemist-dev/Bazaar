@@ -31,7 +31,9 @@ internal sealed class FakeToolDispatcher : IToolDispatcher
 
     public async Task<ToolDispatchResult> InvokeAsync(ToolDispatchRequest request, CancellationToken cancellationToken)
     {
-        Requests.Add(request);
+        // Parallel read tools call this from several threads, so the record is guarded.
+        lock (Requests)
+            Requests.Add(request);
         return await Handler(request, cancellationToken);
     }
 }
