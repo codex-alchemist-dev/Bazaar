@@ -1,6 +1,7 @@
 using System.Reflection;
 using Bazaar.OfflineSync;
 using Bazaar.Server.OfflineSync.Rules;
+using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
@@ -28,7 +29,7 @@ public static class OfflineSyncPostgresServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.AddBazaarOfflineSync();
         services.Replace(ServiceDescriptor.Singleton<IOfflineSyncStore>(static sp => sp.GetService<NpgsqlDataSource>() is { } ds ? new PostgresOfflineSyncStore(ds) : new UnavailableOfflineSyncStore(OfflineSyncDegradation.Report(sp, "store"))));
-        services.Replace(ServiceDescriptor.Singleton<IOfflineMergeAudit>(static sp => sp.GetService<NpgsqlDataSource>() is { } ds ? new PostgresOfflineMergeAudit(ds) : new UnavailableOfflineMergeAudit(OfflineSyncDegradation.Report(sp, "merge-audit"))));
+        services.Replace(ServiceDescriptor.Singleton<IOfflineMergeAudit>(static sp => sp.GetService<NpgsqlDataSource>() is { } ds ? new PostgresOfflineMergeAudit(ds, sp.GetService<ITransactionalAuditLog>(), sp.GetService<TimeProvider>()) : new UnavailableOfflineMergeAudit(OfflineSyncDegradation.Report(sp, "merge-audit"))));
         services.Replace(ServiceDescriptor.Singleton<IOfflineWriteScopeFactory>(static sp => sp.GetService<NpgsqlDataSource>() is { } ds ? new PostgresOfflineWriteScopeFactory(ds) : new UnavailableOfflineWriteScopeFactory(OfflineSyncDegradation.Report(sp, "write-scope"))));
         services.Replace(ServiceDescriptor.Singleton<IReviewSink>(static sp => new PostgresReviewSink(sp.GetRequiredService<NpgsqlDataSource>())));
         services.Replace(ServiceDescriptor.Singleton<IGcAppendState>(static sp => new PostgresGcAppendState(sp.GetRequiredService<NpgsqlDataSource>())));

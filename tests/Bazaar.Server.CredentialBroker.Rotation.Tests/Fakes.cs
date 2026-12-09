@@ -88,6 +88,65 @@ internal sealed class FakeKekTarget(IKekProvider active) : IScopeKekRotationTarg
         Abandoned = true;
         return Task.CompletedTask;
     }
+
+    /// <summary>The candidate key can no longer be reopened (its key file is gone).</summary>
+    public void Forget()
+    {
+        Candidate = null;
+    }
+
+    /// <summary>Gives the target back the candidate a crash left behind (the router reopens it from its key file).</summary>
+    public void Reopen()
+    {
+        Abandoned = false;
+    }
+
+    public string DescribeCandidate(IKekProvider candidate) => "kind-new";
+
+    public Task<IKekProvider?> OpenStagedCandidateAsync(string description, CancellationToken ct) =>
+        Task.FromResult<IKekProvider?>(description == "kind-new" && Candidate is not null && !Abandoned ? Candidate : null);
+}
+
+/// <summary>An in-memory candidate log that keeps the state history. <see cref="Fail"/> makes every call throw like the unavailable stand-in.</summary>
+internal sealed class FakeCandidateLog : IRotationCandidateLog
+{
+    public Dictionary<(string Class, string Id), RotationCandidate> Rows { get; } = [];
+
+    public List<(string Id, RotationCandidateState State)> History { get; } = [];
+
+    public bool Fail { get; set; }
+
+    public Task RecordAsync(string rotationClass, string candidateId, RotationCandidateState state, string? detail, CancellationToken ct)
+    {
+        ThrowIfFailing();
+        History.Add((candidateId, state));
+        var now = DateTimeOffset.UnixEpoch;
+        Rows[(rotationClass, candidateId)] = new RotationCandidate(rotationClass, candidateId, state, detail, now, now);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<RotationCandidate>> ListOpenAsync(string rotationClass, CancellationToken ct)
+    {
+        ThrowIfFailing();
+        IReadOnlyList<RotationCandidate> open = [.. Rows.Values.Where(r => r.Class == rotationClass && r.State is RotationCandidateState.Staged or RotationCandidateState.Testing)];
+        return Task.FromResult(open);
+    }
+
+    public Task<RotationCandidate?> GetLatestActivatedAsync(string rotationClass, CancellationToken ct)
+    {
+        ThrowIfFailing();
+        return Task.FromResult(Rows.Values.LastOrDefault(r => r.Class == rotationClass && r.State == RotationCandidateState.Activated));
+    }
+
+    public RotationCandidateState StateOf(string id) => Rows.Values.Single(r => r.CandidateId == id).State;
+
+    private void ThrowIfFailing()
+    {
+        if (Fail)
+        {
+            throw new Bazaar.Degradation.PartUnavailableException(new Bazaar.Degradation.DegradedPart("t", "candidate-log", ["IRotationCandidateLog"]));
+        }
+    }
 }
 
 internal sealed class FakeSamples(Dictionary<string, SecretRecord> records) : IScopeSecretSampleSource
@@ -125,9 +184,12 @@ internal sealed class FakeIssuer : IGitHubAppKeyIssuer
 
     public List<IssuedGitHubAppKey> Revoked { get; } = [];
 
+    /// <summary>When set, the issuer hands out this key again (a restart: the key is still held).</summary>
+    public IssuedGitHubAppKey? Reuse { get; set; }
+
     public Task<IssuedGitHubAppKey> IssueAsync(string agentId, CancellationToken ct)
     {
-        var key = new IssuedGitHubAppKey(7, Pem());
+        var key = Reuse ?? new IssuedGitHubAppKey(7, Pem());
         Issued.Add(key);
         return Task.FromResult(key);
     }

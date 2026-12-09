@@ -50,7 +50,7 @@ public sealed class RyuseiToolAdaptersTests
 
     /// <summary>The service is never reached by these tests. Its data source points at a closed port, so a call would fail loudly.</summary>
     private static RyuseiTriggerService Service(CapturingAuditLog audit) =>
-        RyuseiFudaPostgresFactory.CreateTriggerService(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1"), audit);
+        RyuseiFudaPostgresFactory.CreateTriggerService(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1"), Bazaar.Server.Tests.Souls.SoulDb.Shared, audit);
 
     private static async Task<JsonNode> RunAsync(IContextualTool tool, string json, Guid callerAgentId, int chainDepth = 0)
     {

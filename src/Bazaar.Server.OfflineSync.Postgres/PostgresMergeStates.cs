@@ -1,5 +1,6 @@
 using Bazaar.OfflineSync;
 using Bazaar.Server.OfflineSync.Rules;
+using Bazaar.Server.Security.Audit;
 using Npgsql;
 
 namespace Bazaar.Server.OfflineSync.Postgres;
@@ -184,21 +185,56 @@ public sealed class PostgresReviewSink : IReviewSink
     }
 }
 
-/// <summary>Postgres <see cref="IOfflineMergeAudit"/> over <c>offline_merge_audit</c>. Joins the write's scope when one is open.</summary>
+/// <summary>
+/// Postgres <see cref="IOfflineMergeAudit"/> over <c>offline_merge_audit</c>. Joins the write's scope when one is open. The row carries a
+/// SHA-256 digest of its fields; when an <see cref="ITransactionalAuditLog"/> is registered, one Tabula audit entry with that digest
+/// is appended on the same transaction (doc 48 section 5.5a), so the row, the write and the chain entry commit or roll back together.
+/// The module keeps no chain of its own.
+/// </summary>
 public sealed class PostgresOfflineMergeAudit : IOfflineMergeAudit
 {
+    /// <summary>The audit entry kind.</summary>
+    public const string AuditKind = "offline_sync.merge";
+
     private const string _record =
-        "INSERT INTO offline_merge_audit (device_id, write_id, data_class, target, base_version, server_version, outcome_kind, reason) " +
-        "VALUES ($1, $2, $3, $4, $5, $6, $7, $8)";
+        "INSERT INTO offline_merge_audit (device_id, write_id, data_class, target, base_version, server_version, outcome_kind, reason, audit_digest) " +
+        "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)";
 
     private readonly PostgresAccess _db;
+    private readonly ITransactionalAuditLog? _chain;
+    private readonly TimeProvider _time;
 
     /// <summary>Creates the audit sink over the shared data source.</summary>
     /// <param name="dataSource">The one shared data source.</param>
-    public PostgresOfflineMergeAudit(NpgsqlDataSource dataSource)
+    /// <param name="chain">The Tabula-backed audit log, or null when the audit module is not installed (the table row is still written).</param>
+    /// <param name="time">The clock for the chain entry.</param>
+    public PostgresOfflineMergeAudit(NpgsqlDataSource dataSource, ITransactionalAuditLog? chain = null, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         _db = new PostgresAccess(dataSource);
+        _chain = chain;
+        _time = time ?? TimeProvider.System;
+    }
+
+    /// <summary>The digest stored on the row and carried by the chain entry: SHA-256 over the row's fields, lower-case hex.</summary>
+    /// <param name="write">The write.</param>
+    /// <param name="outcome">The outcome.</param>
+    /// <returns>The digest.</returns>
+    public static string Digest(OfflineWrite write, OfflineWriteOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        ArgumentNullException.ThrowIfNull(outcome);
+        var canonical = string.Join(
+            '\n',
+            write.DeviceId.ToString("D"),
+            write.WriteId.ToString("D"),
+            ((short)write.DataClass).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            write.Target,
+            write.BaseVersion ?? string.Empty,
+            outcome.ServerVersion ?? string.Empty,
+            ((short)outcome.Kind).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            outcome.Reason ?? string.Empty);
+        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(canonical)));
     }
 
     /// <inheritdoc />
@@ -206,12 +242,38 @@ public sealed class PostgresOfflineMergeAudit : IOfflineMergeAudit
     {
         ArgumentNullException.ThrowIfNull(write);
         ArgumentNullException.ThrowIfNull(outcome);
+        var digest = Digest(write, outcome);
         var statement = await _db.PrepareAsync(_record, requireScope: false, cancellationToken).ConfigureAwait(false);
         await using (statement.ConfigureAwait(false))
         {
             statement.Add(write.DeviceId).Add(write.WriteId).Add((short)write.DataClass).Add(write.Target).Add(write.BaseVersion)
-                .Add(outcome.ServerVersion).Add((short)outcome.Kind).Add(outcome.Reason);
+                .Add(outcome.ServerVersion).Add((short)outcome.Kind).Add(outcome.Reason).Add(digest);
             await statement.Command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        if (_chain is null)
+        {
+            return;
+        }
+
+        var payload = new System.Text.Json.Nodes.JsonObject
+        {
+            ["device_id"] = write.DeviceId.ToString("D"),
+            ["write_id"] = write.WriteId.ToString("D"),
+            ["data_class"] = write.DataClass.ToString(),
+            ["target"] = write.Target,
+            ["outcome"] = outcome.Kind.ToString(),
+            ["digest"] = digest,
+        };
+        var entry = new AuditEntry(_time.GetUtcNow(), "offline-sync:device:" + write.DeviceId.ToString("D"), AuditKind, payload.ToJsonString());
+        if (PostgresWriteScope.Current is { } scope)
+        {
+            var (connection, transaction) = await scope.EnsureStartedAsync(cancellationToken).ConfigureAwait(false);
+            await _chain.AppendInTransactionAsync(connection, transaction, entry, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await _chain.AppendAsync(entry, cancellationToken).ConfigureAwait(false);
         }
     }
 }

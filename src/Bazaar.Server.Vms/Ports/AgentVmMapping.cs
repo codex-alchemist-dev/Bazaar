@@ -44,6 +44,6 @@ public static class AgentVmMapping
         var backendRef = string.IsNullOrWhiteSpace(record.BackendRef) ? null : record.BackendRef;
         if (state == VmRunState.Running && backendRef is null)
             state = VmRunState.Other;
-        return new AgentVmInfo(record.Id, record.AgentId, ToGuestOs(record.Os), backendRef, state, record.MemoryMb, canSaveState);
+        return new AgentVmInfo(record.Id, record.AgentId, ToGuestOs(record.Os), backendRef, state, record.MemoryMb, canSaveState, record.GuestInterface);
     }
 }

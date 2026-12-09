@@ -1,0 +1,22 @@
+api-version: 1.0.0
+F:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationOptions.SectionName
+M:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation.#ctor(System.Int64,System.Int64)
+M:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation.Deconstruct(System.Int64&,System.Int64&)
+M:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation.Equals(Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation)
+M:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation.Equals(System.Object)
+M:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation.GetHashCode()
+M:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation.ToString()
+M:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationEntry.#ctor()
+M:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationOptions.#ctor()
+M:Bazaar.Server.Community.GitHub.Bridge.ICommunityInstallationResolver.ResolveAsync(System.String,System.String,System.Threading.CancellationToken)
+P:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation.InstallationId
+P:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation.RepositoryId
+P:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationEntry.InstallationId
+P:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationEntry.Owner
+P:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationEntry.Repo
+P:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationEntry.RepositoryId
+P:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationOptions.Entries
+T:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallation
+T:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationEntry
+T:Bazaar.Server.Community.GitHub.Bridge.CommunityInstallationOptions
+T:Bazaar.Server.Community.GitHub.Bridge.ICommunityInstallationResolver

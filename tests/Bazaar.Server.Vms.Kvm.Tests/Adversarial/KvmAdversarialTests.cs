@@ -16,9 +16,9 @@ public sealed class KvmAdversarialTests
     private static readonly string _images = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "bazaar-kvm-adv-images"));
 
     private static readonly string[] _forbiddenElements =
-        ["interface", "graphics", "hostdev", "filesystem", "channel", "serial", "console", "redirdev", "smartcard", "sound", "video", "input", "tpm", "parallel", "panic", "shmem"];
+        ["graphics", "hostdev", "filesystem", "channel", "serial", "console", "redirdev", "smartcard", "sound", "video", "input", "tpm", "parallel", "panic", "shmem"];
 
-    private static readonly string[] _allowedDevices = ["disk", "vsock", "memballoon", "controller", "controller", "controller", "controller", "controller", "rng", "watchdog"];
+    private static readonly string[] _allowedDevices = ["disk", "interface", "vsock", "memballoon", "controller", "controller", "controller", "controller", "controller", "rng", "watchdog"];
 
     private readonly RecordingRunner _runner = new();
     private readonly RecordingFiles _files = new();
@@ -76,7 +76,7 @@ public sealed class KvmAdversarialTests
         await Assert.ThrowsAsync<ArgumentException>(() => _host.GetStateAsync(name, Ct));
         await Assert.ThrowsAsync<ArgumentException>(() => _host.CreateBackedDiskAsync(name, Path.Combine(_images, "p.qcow2"), Ct));
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            _host.DefineAsync(new KvmDomainDefinition(name, VmOs.Linux, 1, 1024, Path.Combine(_root, name, "disk.qcow2")), Ct));
+            _host.DefineAsync(new KvmDomainDefinition(name, VmOs.Linux, 1, 1024, Path.Combine(_root, name, "disk.qcow2"), KvmNames.Bridge(Guid.Empty), KvmNames.Tap(Guid.Empty)), Ct));
 
         Assert.Empty(_runner.Calls);
         Assert.Empty(_files.Touched);
@@ -144,7 +144,7 @@ public sealed class KvmAdversarialTests
             .Replace("<root>", _root, StringComparison.Ordinal)
             .Replace("<other>", Path.Combine(Path.GetTempPath(), "elsewhere"), StringComparison.Ordinal);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _host.DefineAsync(new KvmDomainDefinition(_good, VmOs.Linux, 1, 1024, disk), Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.DefineAsync(new KvmDomainDefinition(_good, VmOs.Linux, 1, 1024, disk, KvmNames.Bridge(Guid.Empty), KvmNames.Tap(Guid.Empty)), Ct));
 
         Assert.Empty(_runner.Calls);
         Assert.Empty(_files.Written);
@@ -153,7 +153,7 @@ public sealed class KvmAdversarialTests
     [Fact]
     public async Task The_domains_own_disk_is_accepted()
     {
-        await _host.DefineAsync(new KvmDomainDefinition(_good, VmOs.Linux, 1, 1024, Path.Combine(_root, _good, "disk.qcow2")), Ct);
+        await _host.DefineAsync(new KvmDomainDefinition(_good, VmOs.Linux, 1, 1024, Path.Combine(_root, _good, "disk.qcow2"), KvmNames.Bridge(Guid.Empty), KvmNames.Tap(Guid.Empty)), Ct);
 
         Assert.Equal(["virsh", "--connect", _uri, "define", Path.Combine(_root, _good, "domain.xml")], Assert.Single(_runner.Calls));
     }
@@ -204,7 +204,7 @@ public sealed class KvmAdversarialTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => _host.CreateBackedDiskAsync(_good, parent, Ct));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            _host.DefineAsync(new KvmDomainDefinition(_good, VmOs.Linux, 1, 1024, Path.Combine(directory, "disk.qcow2")), Ct));
+            _host.DefineAsync(new KvmDomainDefinition(_good, VmOs.Linux, 1, 1024, Path.Combine(directory, "disk.qcow2"), KvmNames.Bridge(Guid.Empty), KvmNames.Tap(Guid.Empty)), Ct));
 
         Assert.Empty(_runner.Calls);
         Assert.Empty(_files.Written);
@@ -273,7 +273,7 @@ public sealed class KvmAdversarialTests
         await host.RestoreAsync(_good, _goodCp, Ct);
         await host.GetStateAsync(_good, Ct);
         await host.RemoveAsync(_good, deleteDisk: false, Ct);
-        await host.DefineAsync(new KvmDomainDefinition(_good, VmOs.Linux, 1, 1024, disk), Ct);
+        await host.DefineAsync(new KvmDomainDefinition(_good, VmOs.Linux, 1, 1024, disk, KvmNames.Bridge(Guid.Empty), KvmNames.Tap(Guid.Empty)), Ct);
         await host.CreateBackedDiskAsync(_good, Path.Combine(_images, "p.qcow2"), Ct);
 
         var virsh = _runner.Calls.Where(c => c[0] == "virsh").ToList();
@@ -325,9 +325,10 @@ public sealed class KvmAdversarialTests
         var root = XDocument.Parse(xml).Root!;
 
         Assert.Equal(disk, (string?)root.Element("devices")!.Element("disk")!.Element("source")!.Attribute("file"));
-        Assert.Empty(root.Descendants("interface"));
+        Assert.Single(root.Descendants("interface"));
         Assert.Single(root.Descendants("disk"));
-        Assert.DoesNotContain("<interface", xml, StringComparison.Ordinal);
+        // Only the real bridge NIC opens an interface tag; the hostile path is escaped and adds none.
+        Assert.Equal(1, xml.Split("<interface", StringSplitOptions.None).Length - 1);
     }
 
     [Fact]
@@ -415,7 +416,7 @@ public sealed class KvmAdversarialTests
         Assert.Equal("C", result.StdOut);
     }
 
-    private static KvmDomainDefinition Definition(string disk) => new(_good, VmOs.Linux, 2, 2048, disk);
+    private static KvmDomainDefinition Definition(string disk) => new(_good, VmOs.Linux, 2, 2048, disk, KvmNames.Bridge(Guid.Empty), KvmNames.Tap(Guid.Empty));
 
     private VirshKvmHost Create(VirshKvmOptions options) =>
         new(_runner, options, _files, (_, _) => Task.CompletedTask, domain => "<domain name='" + domain.Name + "'/>");

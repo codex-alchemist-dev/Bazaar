@@ -20,6 +20,12 @@ public sealed record QuorumSettings
     /// <summary>Time lock in hours; owner devices can cancel during it.</summary>
     public int RecoveryTimeLockHours { get; init; } = (int)QuorumPolicy.Default.RecoveryTimeLock.TotalHours;
 
+    /// <summary>
+    /// PROPOSED (doc 48 section 7a), off by default: seal the recovery bundle under the passphrase key mixed with the quorum secret, so
+    /// opening it needs the passphrase and k shares. Turning it on without distributing shares makes the bundle unopenable.
+    /// </summary>
+    public bool SealBundleWithQuorumKey { get; init; }
+
     /// <summary>Builds the validated policy.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A value is below a floor or above a ceiling.</exception>
     public QuorumPolicy ToPolicy() => QuorumPolicy.Create(BackupOwnerCount, Threshold, TimeSpan.FromHours(RecoveryTimeLockHours));

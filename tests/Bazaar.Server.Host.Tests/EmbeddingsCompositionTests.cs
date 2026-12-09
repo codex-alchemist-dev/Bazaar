@@ -1,8 +1,8 @@
 using Bazaar.Server.Embeddings;
-using Bazaar.Server.Host.Components.Audit;
-using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Security.Audit.Components;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Vault.Search;
 using Cdax.Core;
 using Cdax.Core.Hosting;

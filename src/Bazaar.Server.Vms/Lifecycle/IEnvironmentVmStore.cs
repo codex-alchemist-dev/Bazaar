@@ -16,5 +16,5 @@ public interface IEnvironmentVmStore
     Task<bool> TryUpdateStateAsync(Guid vmId, VmState expected, VmState newState, DateTimeOffset now, CancellationToken ct);
 
     /// <summary>Records the backend handle and its backend key. Returns false when no VM has that id.</summary>
-    Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct);
+    Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, string? guestInterface = null, CancellationToken ct = default);
 }

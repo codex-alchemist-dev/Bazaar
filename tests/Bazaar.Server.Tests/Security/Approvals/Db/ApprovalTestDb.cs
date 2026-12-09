@@ -1,4 +1,6 @@
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Data.Migrations;
+using Bazaar.Server.Identity.Kek;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;
 using Npgsql;
@@ -30,6 +32,10 @@ internal sealed class ApprovalTestDb : IAsyncDisposable
     /// the source rather than read back from <see cref="DataSource"/>, because Npgsql strips the password there.
     /// </summary>
     public string ConnectionString { get; }
+
+    /// <summary>A real sealer over an in-memory DEK store and a throwaway file KEK, for tests of the sealed approval columns.</summary>
+    public static ColumnSealer NewSealer() =>
+        new(new InMemoryColumnDekStore(FileKekProvider.Open(Path.Combine(Path.GetTempPath(), "approval-seal-" + Guid.NewGuid().ToString("N"), "kek.bin"))));
 
     public static async Task<ApprovalTestDb> CreateAsync(CancellationToken ct)
     {

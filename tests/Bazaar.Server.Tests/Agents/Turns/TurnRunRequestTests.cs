@@ -21,7 +21,7 @@ public sealed class TurnRunRequestTests(AgentDb db) : IClassFixture<AgentDb>
 
     private AgentRepository Agents => new(db.DataSource);
 
-    private TurnRepository Turns => new(db.DataSource);
+    private TurnRepository Turns => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
     private InboxRepository Inbox => new(db.DataSource);
 

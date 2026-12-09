@@ -36,12 +36,27 @@ public sealed class EnvironmentRepositoryTests(VmDb db) : IClassFixture<VmDb>
         Assert.Equal(vm, read);
         Assert.Null(read!.BackendRef);
 
-        Assert.True(await db.Repository.SetBackendRefAsync(vm.Id, "hyperv:abc", "hyperv", _later, TestContext.Current.CancellationToken));
+        Assert.True(await db.Repository.SetBackendRefAsync(vm.Id, "hyperv:abc", "hyperv", _later, null, TestContext.Current.CancellationToken));
         read = await db.Repository.GetVmAsync(vm.Id, TestContext.Current.CancellationToken);
         Assert.Equal("hyperv:abc", read!.BackendRef);
         Assert.Equal(_later, read.UpdatedAt);
 
-        Assert.False(await db.Repository.SetBackendRefAsync(Guid.CreateVersion7(), "x", "hyperv", _later, TestContext.Current.CancellationToken));
+        Assert.False(await db.Repository.SetBackendRefAsync(Guid.CreateVersion7(), "x", "hyperv", _later, null, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task The_guest_interface_is_recorded_with_the_backend_ref_and_reads_back()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        var image = await db.InsertImageAsync();
+        var vm = await db.InsertVmAsync(Guid.CreateVersion7(), image.Id, state: VmState.Absent);
+        const string tap = "bz0123456789ab";
+
+        Assert.True(await db.Repository.SetBackendRefAsync(vm.Id, "bazaar-abc", "kvm", _later, tap, TestContext.Current.CancellationToken));
+
+        var read = await db.Repository.GetVmAsync(vm.Id, TestContext.Current.CancellationToken);
+        Assert.Equal(tap, read!.GuestInterface);
+        Assert.Equal("bazaar-abc", read.BackendRef);
     }
 
     [Fact]
