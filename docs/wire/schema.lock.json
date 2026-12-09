@@ -1,10 +1,12 @@
 {
   "protocol": { "major": 1, "minor": 4 },
-  "hash": "sha256:eac0cbb6561e83fbc441199012d2a21688b34e97a0facb925296af02c23ceecd",
+  "hash": "sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
     { "type": "board.create", "payload": "Bazaar.Contracts.Kanban.KanbanBoardCreateRequest" },
+    { "type": "board.criteria.add", "payload": "Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest" },
+    { "type": "board.criteria.list", "payload": "Bazaar.Contracts.Kanban.KanbanCriteriaListRequest" },
     { "type": "board.edge", "payload": "Bazaar.Contracts.Kanban.KanbanEdgeRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
     { "type": "board.snapshot", "payload": "Bazaar.Contracts.Kanban.KanbanBoardRequest" },
@@ -736,6 +738,75 @@
         { "n": 2, "name": "gcId", "type": "guid", "nullable": false, "default": false },
         { "n": 3, "name": "messageId", "type": "guid", "nullable": false, "default": false },
         { "n": 4, "name": "title", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCardCriteria",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "cardId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "criteria", "type": "list<ref:Bazaar.Contracts.Kanban.KanbanCriterionView>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCriteriaAddReply",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "status", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "criterionIds", "type": "list<guid>", "nullable": false, "default": false },
+        { "n": 3, "name": "reason", "type": "string", "nullable": true, "default": true }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "projectId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "cardId", "type": "guid", "nullable": false, "default": false },
+        { "n": 3, "name": "criteria", "type": "list<ref:Bazaar.Contracts.Kanban.KanbanCriterionInput>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCriteriaListReply",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "projectId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "cards", "type": "list<ref:Bazaar.Contracts.Kanban.KanbanCardCriteria>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCriteriaListRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "projectId", "type": "guid", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCriterionInput",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "text", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "steps", "type": "list<string>", "nullable": false, "default": false },
+        { "n": 3, "name": "verifiedBy", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCriterionView",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "id", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "position", "type": "int32", "nullable": false, "default": false },
+        { "n": 3, "name": "text", "type": "string", "nullable": false, "default": false },
+        { "n": 4, "name": "steps", "type": "list<string>", "nullable": false, "default": false },
+        { "n": 5, "name": "verifiedBy", "type": "string", "nullable": false, "default": false },
+        { "n": 6, "name": "passes", "type": "bool", "nullable": false, "default": false },
+        { "n": 7, "name": "passedBy", "type": "string", "nullable": true, "default": false },
+        { "n": 8, "name": "checkRunId", "type": "guid", "nullable": true, "default": false },
+        { "n": 9, "name": "passedAt", "type": "datetime", "nullable": true, "default": false }
       ]
     },
     {

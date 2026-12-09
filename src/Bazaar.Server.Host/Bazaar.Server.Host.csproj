@@ -321,6 +321,7 @@
     <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Grants\Bazaar.Server.CredentialBroker.Grants.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Wag\Bazaar.Server.CredentialBroker.Wag.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Wag.Postgres\Bazaar.Server.CredentialBroker.Wag.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Wag.Setup\Bazaar.Server.CredentialBroker.Wag.Setup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress\Bazaar.Server.VmEgress.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Enforcers\Bazaar.Server.VmEgress.Enforcers.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.HyperV\Bazaar.Server.VmEgress.HyperV.csproj" />
@@ -328,6 +329,7 @@
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Postgres\Bazaar.Server.VmEgress.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Approvals\Bazaar.Server.VmEgress.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Approvals.Security\Bazaar.Server.VmEgress.Approvals.Security.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.VmEgress.CredentialInjection\Bazaar.Server.VmEgress.CredentialInjection.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmMounts\Bazaar.Server.VmMounts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmMounts.Providers\Bazaar.Server.VmMounts.Providers.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmMounts.Postgres\Bazaar.Server.VmMounts.Postgres.csproj" />

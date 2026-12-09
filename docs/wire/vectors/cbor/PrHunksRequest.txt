@@ -1,7 +1,7 @@
 Golden frame: PrHunksRequest
 Codec: cbor (binary)
 Protocol: 1.4
-Schema hash: sha256:eac0cbb6561e83fbc441199012d2a21688b34e97a0facb925296af02c23ceecd
+Schema hash: sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125
 Payload record: Bazaar.Contracts.GitHub.PrHunksRequest
 Envelope: v=1 t=pr.hunks k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 186 bytes
