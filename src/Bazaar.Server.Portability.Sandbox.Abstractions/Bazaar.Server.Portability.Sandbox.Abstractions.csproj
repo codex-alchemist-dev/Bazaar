@@ -10,4 +10,7 @@
     <Using Include="Cdax.Portability" />
     <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Enforcement.Abstractions\Bazaar.Server.Enforcement.Abstractions.csproj" />
+  </ItemGroup>
 </Project>
