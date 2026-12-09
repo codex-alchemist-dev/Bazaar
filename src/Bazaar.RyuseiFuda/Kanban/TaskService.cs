@@ -310,6 +310,10 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink
     public Task<IReadOnlyList<AcceptanceCriterion>> GetAcceptanceCriteriaAsync(Guid taskId, CancellationToken ct = default) =>
         _store.ListCriteriaAsync(taskId, ct);
 
+    /// <summary>Every criterion of a board's tasks with its pass flag, grouped by task. Read-only, no locks.</summary>
+    public Task<IReadOnlyList<AcceptanceCriterion>> GetAcceptanceCriteriaForProjectAsync(Guid projectId, CancellationToken ct = default) =>
+        _store.ListCriteriaForProjectAsync(projectId, ct);
+
     /// <summary>
     /// Sets one criterion's pass flag. The system actor must name a <c>check_runs</c> row that passed (the verifier's path, normally
     /// <see cref="RecordCheckRunAsync"/>); a named reviewer, which is the owner or the agent that recorded the review approval, names no

@@ -1,7 +1,7 @@
 Golden frame: Hello
 Codec: json (text)
 Protocol: 1.4
-Schema hash: sha256:1f96da8738c2249ff946c26a3140cfde8d8448fd75552ed2a18a08b4cc51e96d
+Schema hash: sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125
 Payload record: Bazaar.Contracts.Wire.Hello
 Envelope: v=1 t=hello k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 397 bytes

@@ -21,7 +21,7 @@ public sealed class LeaseInjectionCredentialSourceTests
     public LeaseInjectionCredentialSourceTests() => _leases = new InMemoryCredentialLeaseStore(_time);
 
     private LeaseInjectionCredentialSource Source(bool leases = true, bool broker = true, bool secrets = true, bool taint = true) =>
-        new(leases ? _leases : null, broker ? _broker : null, secrets ? _secrets : null, taint ? _taint : null, _time);
+        new(() => leases ? _leases : null, () => broker ? _broker : null, () => secrets ? _secrets : null, () => taint ? _taint : null, _time);
 
     private async Task<(LeaseId Lease, CredentialId Cred)> IssueAsync(string shape = "bearer", string name = "", string hosts = "api.example.com", string agent = _agent, string? secret = _value, TimeSpan? ttl = null)
     {
@@ -230,6 +230,30 @@ public sealed class LeaseInjectionCredentialSourceTests
 
         Assert.All(all, Assert.Empty);
         Assert.Empty(_secrets.Reads);
+    }
+
+    [Fact]
+    public async Task Building_the_source_from_the_container_resolves_no_other_part_until_it_is_used()
+    {
+        var services = new ServiceCollection();
+        var resolved = new List<string>();
+        services.AddSingleton<ICredentialBroker>(_ =>
+        {
+            resolved.Add("broker");
+            return _broker;
+        });
+        services.AddSingleton<ISecretStore>(_ =>
+        {
+            resolved.Add("secrets");
+            return _secrets;
+        });
+        services.AddBazaarVmEgressCredentialInjection();
+        using var sp = services.BuildServiceProvider();
+
+        var source = sp.GetRequiredService<IProxyCredentialSource>();
+
+        Assert.Empty(resolved);
+        Assert.Empty(await source.GetInjectionsAsync(_agent, CancellationToken.None));
     }
 
     private sealed class RecordingPolicy : ISecretPolicy
