@@ -1,6 +1,7 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Wire.Sync;
 
@@ -17,7 +18,8 @@ public sealed class SubscriptionEngine(
     TimeProvider? time = null,
     IGraphLodSource? graphLod = null,
     IEnumerable<IStreamGate>? gates = null,
-    IEnumerable<IStreamPrefixGate>? prefixGates = null)
+    IEnumerable<IStreamPrefixGate>? prefixGates = null,
+    ILogger<SubscriptionEngine>? logger = null)
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly IStreamGate[] _gates = gates is null ? [] : [.. gates];
@@ -45,11 +47,11 @@ public sealed class SubscriptionEngine(
 
     /// <summary>Creates the per-connection state. Dispose it when the socket closes.</summary>
     public SubscriptionSession CreateSession(Guid principalId, PrincipalKind principalKind, IWireCodec codec, IConnectionOutbound outbound) =>
-        new(principalId, principalKind, source, access, dispatcher, options, new SyncFrames(codec, options, _time), outbound, graphLod, _gates, _prefixGates);
+        new(principalId, principalKind, source, access, dispatcher, options, new SyncFrames(codec, options, _time), outbound, graphLod, _gates, _prefixGates, logger);
 }
 
 /// <summary>One connection's subscriptions. Thread-safe: <c>subscribe</c> requests may overlap.</summary>
-public sealed class SubscriptionSession : ISubscriptionSession
+public sealed partial class SubscriptionSession : ISubscriptionSession
 {
     private readonly Guid _principalId;
     private readonly PrincipalKind _principalKind;
@@ -62,6 +64,7 @@ public sealed class SubscriptionSession : ISubscriptionSession
     private readonly IGraphLodSource? _graphLod;
     private readonly IStreamGate[] _gates;
     private readonly IStreamPrefixGate[] _prefixGates;
+    private readonly ILogger? _logger;
     private readonly HashSet<string> _gated = [];
     private readonly CancellationTokenSource _cts = new();
     private readonly object _gate = new();
@@ -69,8 +72,9 @@ public sealed class SubscriptionSession : ISubscriptionSession
 
     internal SubscriptionSession(
         Guid principalId, PrincipalKind principalKind, IGcStreamSource source, IGcAccessPolicy access, GcDispatcher dispatcher,
-        SyncOptions options, SyncFrames frames, IConnectionOutbound outbound, IGraphLodSource? graphLod, IStreamGate[] gates, IStreamPrefixGate[] prefixGates)
+        SyncOptions options, SyncFrames frames, IConnectionOutbound outbound, IGraphLodSource? graphLod, IStreamGate[] gates, IStreamPrefixGate[] prefixGates, ILogger? logger = null)
     {
+        _logger = logger;
         _principalId = principalId;
         _principalKind = principalKind;
         _source = source;
@@ -331,9 +335,15 @@ public sealed class SubscriptionSession : ISubscriptionSession
         {
             // Unsubscribed, replaced, revoked or the connection closed.
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // The log could not be read: tell the client to resubscribe from its cursor.
+            // The log could not be read: tell the client to resubscribe from its cursor. Log it, or a permanent fault (a corrupt page)
+            // looks like a slow client: `lagged` forever and nothing in the server log.
+            if (_logger is not null)
+            {
+                LogReadFailed(_logger, ex, sub.Stream);
+            }
+
             sub.Fail();
         }
     }
@@ -363,4 +373,10 @@ public sealed class SubscriptionSession : ISubscriptionSession
 
         sub.Dispose();
     }
+}
+
+public sealed partial class SubscriptionSession
+{
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Reading the log for {Stream} failed; the client was sent lagged and must resubscribe.")]
+    private static partial void LogReadFailed(ILogger logger, Exception ex, string stream);
 }

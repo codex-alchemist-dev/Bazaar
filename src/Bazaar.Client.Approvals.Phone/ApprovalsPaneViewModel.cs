@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Approvals;
+using Bazaar.Client.Approvals.Broker;
 using Bazaar.Client.TalentPool;
 using Bazaar.Contracts.Approvals;
 using Bazaar.Contracts.Panes;
@@ -21,6 +22,7 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
     private readonly IPendingApprovalSource? _source;
     private readonly ToolGrantGate? _toolGrantGate;
     private readonly IPendingToolGrantSource? _toolGrantSource;
+    private readonly IGrantApplySender? _grantApply;
     private ApprovalCardViewModel? _detail;
     private string _notice = "";
 
@@ -29,7 +31,9 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
         ApprovalGate? gate,
         IPendingApprovalSource? source,
         ToolGrantGate? toolGrantGate = null,
-        IPendingToolGrantSource? toolGrantSource = null)
+        IPendingToolGrantSource? toolGrantSource = null,
+        IGrantApplySender? grantApply = null,
+        IGitHubAppKeyUploadClient? keyUploads = null)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         Kind = descriptor.Kind;
@@ -38,6 +42,8 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
         _source = source;
         _toolGrantGate = toolGrantGate;
         _toolGrantSource = toolGrantSource;
+        _grantApply = grantApply;
+        KeyUpload = keyUploads is null ? null : new GitHubAppKeyUploadViewModel(keyUploads);
         BackCommand = new ApprovalCommand(CloseDetail, () => _detail is not null);
         RefreshCommand = new ApprovalCommand(() => _ = RefreshAsync(), () => true);
     }
@@ -53,6 +59,14 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
     /// <summary>Talent tool grants waiting for the owner (docs/design/25). Each has its own card with a biometric Approve and no deny.</summary>
     public ObservableCollection<ToolGrantCardViewModel> ToolGrants { get; } = [];
 
+    /// <summary>Grant-scope approvals (doc 48 section 10, PROPOSED). Shown only when the head supplies the apply route.</summary>
+    public ObservableCollection<GrantScopeCardViewModel> GrantScopes { get; } = [];
+
+    /// <summary>The manual GitHub App key upload card, or null when the head supplies no upload client.</summary>
+    public GitHubAppKeyUploadViewModel? KeyUpload { get; }
+
+    public bool HasKeyUpload => KeyUpload is not null;
+
     public ApprovalCommand BackCommand { get; }
 
     public ApprovalCommand RefreshCommand { get; }
@@ -64,7 +78,7 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
 
     public bool ShowList => _detail is null;
 
-    public bool IsEmpty => Items.Count == 0 && ToolGrants.Count == 0;
+    public bool IsEmpty => Items.Count == 0 && ToolGrants.Count == 0 && GrantScopes.Count == 0;
 
     /// <summary>A note for the owner: nothing waiting, not connected, or no approval key. Empty when the list speaks for itself.</summary>
     public string Notice => _notice;
@@ -75,6 +89,11 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         await RefreshToolGrantsAsync(cancellationToken);
+        if (KeyUpload is not null)
+        {
+            await KeyUpload.RefreshAsync();
+        }
+
         if (_source is null)
         {
             SetNotice("This phone is not connected to a server, so it cannot list approvals.");
@@ -98,7 +117,8 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
             return;
         }
 
-        var wanted = pending.Where(c => c.Status == ApprovalCardStatus.Pending).ToList();
+        var wanted = pending.Where(c => c.Status == ApprovalCardStatus.Pending && !IsGrantScopeCard(c)).ToList();
+        RefreshGrantScopes(pending.Where(c => c.Status == ApprovalCardStatus.Pending && IsGrantScopeCard(c)).ToList(), _gate);
         foreach (var gone in Items.Where(i => wanted.All(c => c.ApprovalId != i.ApprovalId) && !i.Card.IsBusy).ToList())
         {
             Items.Remove(gone);
@@ -121,7 +141,37 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
             }
         }
 
-        SetNotice(Items.Count == 0 && ToolGrants.Count == 0 ? "Nothing is waiting for you." : "");
+        SetNotice(Items.Count == 0 && ToolGrants.Count == 0 && GrantScopes.Count == 0 ? "Nothing is waiting for you." : "");
+    }
+
+    // With no apply route the grant card could not finish its job, so such cards stay in the generic list.
+    private bool IsGrantScopeCard(ApprovalCardDto card) => _grantApply is not null && GrantScopeCardViewModel.IsGrantScope(card);
+
+    private void RefreshGrantScopes(List<ApprovalCardDto> cards, ApprovalGate gate)
+    {
+        foreach (var gone in GrantScopes.Where(g => cards.All(c => c.ApprovalId != g.Card.ApprovalId) && !g.IsBusy && !g.CanApply).ToList())
+        {
+            GrantScopes.Remove(gone);
+        }
+
+        foreach (var card in cards)
+        {
+            var existing = GrantScopes.FirstOrDefault(g => g.Card.ApprovalId == card.ApprovalId);
+            if (existing is not null && (existing.Card.PayloadHash == card.PayloadHash || existing.IsBusy))
+            {
+                continue;
+            }
+
+            // A changed payload is a new card: the old one can no longer be signed.
+            if (existing is not null)
+            {
+                GrantScopes.Remove(existing);
+            }
+
+            GrantScopes.Add(new GrantScopeCardViewModel(gate, _grantApply!, card));
+        }
+
+        Raise(nameof(IsEmpty));
     }
 
     /// <summary>

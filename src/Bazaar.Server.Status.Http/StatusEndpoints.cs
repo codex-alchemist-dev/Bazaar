@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Status.Http;
 
@@ -19,14 +20,14 @@ public static class StatusEndpoints
     {
         routes.MapGet("/health/live", () => Results.Text("live"));
 
-        routes.MapGet("/health/ready", async ([FromServices] IHostStartState state, IEnumerable<IReadinessCheck> checks, CancellationToken ct) =>
+        routes.MapGet("/health/ready", async ([FromServices] IHostStartState state, IEnumerable<IReadinessCheck> checks, IOptions<BazaarStatusOptions> options, CancellationToken ct) =>
         {
             var results = new List<ReadinessResult> { new("startup", state.Started, state.Started ? null : "starting") };
             if (state.Started)
             {
                 foreach (var check in checks)
                 {
-                    results.Add(await check.CheckAsync(ct));
+                    results.Add(await RunCheckAsync(check, options.Value.ReadinessCheckTimeout, ct));
                 }
             }
 
@@ -55,10 +56,28 @@ public static class StatusEndpoints
         return routes;
     }
 
+    /// <summary>
+    /// Runs one check with a deadline. A frozen database (chaos: SIGSTOP on Postgres) used to hang the probe until the caller gave up,
+    /// so an orchestrator saw a timeout instead of a clean 503. A check that overruns is reported not ready.
+    /// </summary>
+    private static async Task<ReadinessResult> RunCheckAsync(IReadinessCheck check, TimeSpan timeout, CancellationToken ct)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(timeout);
+        try
+        {
+            return await check.CheckAsync(cts.Token).WaitAsync(timeout, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is TimeoutException or OperationCanceledException)
+        {
+            return new ReadinessResult(check.Name, false, "timeout");
+        }
+    }
+
     private static bool WantsHtml(HttpRequest request) =>
         request.GetTypedHeaders().Accept.Any(value => string.Equals(value.MediaType.Value, "text/html", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The authenticated API routes that also take writes: blob uploads, the Constellation tile endpoint and recording a Company Memory decision, the owner approval decision (<c>POST /approvals/{id}/decision</c>), the device enrolment routes (<c>POST /enrol/challenge</c> and <c>/enrol/complete</c>), and community draft decisions, the Genetic Memory review routes, the Talent Pool routes and the owner-only compliance routes (<c>POST /compliance/dsr</c> and <c>/compliance/dsr/{id}/fulfil</c>, doc 48 section 12) and the Company pane read routes (<c>POST /company/org</c>, <c>/company/calendar</c>, <c>/company/interrupts</c>, doc 24 section 5).</summary>
+    /// <summary>The authenticated API routes that also take writes: blob uploads, the Constellation tile endpoint and recording a Company Memory decision, the owner approval decision (<c>POST /approvals/{id}/decision</c>), the owner's containment undo (<c>POST /anomaly/containments/{id}/undo</c>, doc 29 Containment undo), the device enrolment routes (<c>POST /enrol/challenge</c> and <c>/enrol/complete</c>), and community draft decisions, the Genetic Memory review routes, the Talent Pool routes and the owner-only compliance routes (<c>POST /compliance/dsr</c> and <c>/compliance/dsr/{id}/fulfil</c>, doc 48 section 12) and the Company pane read routes (<c>POST /company/org</c>, <c>/company/calendar</c>, <c>/company/interrupts</c>, doc 24 section 5).</summary>
     private static bool IsApiRoute(PathString path) =>
         path.StartsWithSegments("/blobs")
         || path.Equals("/constellation/tiles", StringComparison.Ordinal)
@@ -71,9 +90,15 @@ public static class StatusEndpoints
         || path.StartsWithSegments("/company")
         || path.StartsWithSegments("/compliance")
         || IsApprovalDecisionRoute(path)
+        || IsContainmentUndoRoute(path)
         || path.Equals("/enrol/challenge", StringComparison.OrdinalIgnoreCase)
         || path.Equals("/enrol/complete", StringComparison.OrdinalIgnoreCase)
         || path.Equals("/offline-sync/batch", StringComparison.Ordinal);
+
+    /// <summary>The owner's containment undo route (<c>POST /anomaly/containments/{id}/undo</c>, doc 29 Containment undo, PROPOSED). It is only mapped when the anomaly HTTP module is on.</summary>
+    private static bool IsContainmentUndoRoute(PathString path) =>
+        path.StartsWithSegments("/anomaly/containments", StringComparison.OrdinalIgnoreCase, out var rest)
+        && rest.Value is { } tail && tail.EndsWith("/undo", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The owner approval decision route (<c>POST /approvals/{id}/decision</c>, doc 29 Approvals); <c>GET /approvals/pending</c> is a plain GET.</summary>
     private static bool IsApprovalDecisionRoute(PathString path) =>

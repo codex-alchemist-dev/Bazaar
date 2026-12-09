@@ -20,7 +20,7 @@ internal sealed class TestKeySigner : IUpdateFeedSigner
             throw new UpdateFeedSigningException("refused");
         }
 
-        var sig = _key.SignHash(digest.Span, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        var sig = _key.SignData(digest.Span, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
         var envelope = new byte[6 + sig.Length];
         envelope[0] = 1;
         envelope[1] = 1;

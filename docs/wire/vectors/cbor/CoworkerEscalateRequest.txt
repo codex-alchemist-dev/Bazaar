@@ -1,0 +1,18 @@
+Golden frame: CoworkerEscalateRequest
+Codec: cbor (binary)
+Protocol: 1.4
+Schema hash: sha256:eac0cbb6561e83fbc441199012d2a21688b34e97a0facb925296af02c23ceecd
+Payload record: Bazaar.Contracts.Coworker.CoworkerEscalateRequest
+Envelope: v=1 t=coworker.escalate k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
+Frame length: 194 bytes
+Payload as JSON: {"correlationId":"corr-1","kind":"ChipSummary","input":"input text","maxOutputTokens":128}
+Frame hex:
+  A8617601617471636F776F726B65722E657363616C617465616B636576746269
+  6468766563746F722D316173782767633A30313936613666302D303030302D37
+  3030302D383030302D303030303030303030303031616E07627473C078183230
+  32362D31312D31395430353A33363A31322E3334355A6170A46D636F7272656C
+  6174696F6E496466636F72722D31646B696E646B4368697053756D6D61727965
+  696E7075746A696E70757420746578746F6D61784F7574707574546F6B656E73
+  1880
+
+A foreign client passes when it decodes the .bin file to this envelope and payload, and encodes them back to the same bytes.

@@ -1,5 +1,6 @@
 using Bazaar.Server.Wire.Sync;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -42,7 +43,8 @@ public static class SyncCompositionExtensions
             sp.GetRequiredService<IOptions<SyncOptions>>().Value,
             sp.GetService<TimeProvider>(),
             gates: sp.GetServices<IStreamGate>(),
-            prefixGates: sp.GetServices<IStreamPrefixGate>()));
+            prefixGates: sp.GetServices<IStreamPrefixGate>(),
+            logger: sp.GetService<ILogger<SubscriptionEngine>>()));
         // The GC component is optional (modules must load without each other): without its sources there is nothing to dispatch.
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(sp =>
             sp.GetService<IGcNotificationSource>() is { } notifications && sp.GetService<IGcStreamSource>() is not null

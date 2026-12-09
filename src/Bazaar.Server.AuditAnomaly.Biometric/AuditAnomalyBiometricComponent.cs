@@ -13,7 +13,7 @@ public sealed class AuditAnomalyBiometricComponent : ICdaxModule
         Id: "audit-anomaly-biometric",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        DependsOn: ["audit-anomaly"],
         SoftDependsOn: ["biometric"],
         EnabledByDefault: false,
         Provides: ["feature:audit-anomaly-biometric"],

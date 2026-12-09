@@ -37,9 +37,9 @@ public class AgentEnvironmentProvisioningServiceTests
         Assert.Equal(2, rig.Harness.Backend.Specs.Count);
         Assert.All(rig.Harness.Backend.Specs, s => Assert.False(s.Headed));
         var windows = Assert.Single(rig.Harness.Backend.Specs, s => s.Os == VmOs.Windows);
-        Assert.Equal(new VmSpec(VmOs.Windows, 2, 4096, 60, null, false), windows);
+        Assert.Equal(new VmSpec(VmOs.Windows, 2, 4096, 60, null, false, agent), windows);
         var linux = Assert.Single(rig.Harness.Backend.Specs, s => s.Os == VmOs.Linux);
-        Assert.Equal(new VmSpec(VmOs.Linux, 2, 2048, 30, null, false), linux);
+        Assert.Equal(new VmSpec(VmOs.Linux, 2, 2048, 30, null, false, agent), linux);
     }
 
     [Fact]
@@ -126,9 +126,10 @@ public class AgentEnvironmentProvisioningServiceTests
         var rig = new Rig();
         rig.Settings.Sizes[VmOs.Linux] = new VmSizing(4, 8192, 100);
 
-        await rig.Sut.ProvisionPairAsync(Guid.NewGuid(), Ct);
+        var agent = Guid.NewGuid();
+        await rig.Sut.ProvisionPairAsync(agent, Ct);
 
-        Assert.Equal(new VmSpec(VmOs.Linux, 4, 8192, 100, null, false), Assert.Single(rig.Harness.Backend.Specs, s => s.Os == VmOs.Linux));
+        Assert.Equal(new VmSpec(VmOs.Linux, 4, 8192, 100, null, false, agent), Assert.Single(rig.Harness.Backend.Specs, s => s.Os == VmOs.Linux));
     }
 
     [Fact]

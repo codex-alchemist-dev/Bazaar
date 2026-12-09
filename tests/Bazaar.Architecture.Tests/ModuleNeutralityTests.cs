@@ -17,7 +17,7 @@ public class ModuleNeutralityTests
     private const string _abstractionsBaselineFile = "tests/Bazaar.Architecture.Tests/abstractions-implementation-baseline.txt";
 
     /// <summary>Projects the core may reference besides Abstractions, Contracts and Cdax.Core.</summary>
-    internal static readonly string[] CoreKernelReferences = ["Bazaar.CompanyIdentity"];
+    internal static readonly string[] CoreKernelReferences = ["Bazaar.CompanyIdentity", "Bazaar.Host.Options"];
 
     /// <summary>Packages an Abstractions project must never reference.</summary>
     internal static readonly string[] BannedAbstractionsPackages = ["Npgsql", "LibGit2Sharp"];
@@ -115,6 +115,34 @@ public class ModuleNeutralityTests
             CoreLeaks(),
             _coreBaselineFile,
             "Bazaar.Server (core) must not reference feature or provider projects or vendor packages; the host composes them (DECISIONS-LOG round 39).");
+    }
+
+    /// <summary>The core holds no source file (BAZAAR-COMPONENTS section 3.5, PROPOSED): it is an umbrella of references only.</summary>
+    internal static IEnumerable<string> CoreSourceFiles(string coreDirectory) =>
+        Directory.EnumerateFiles(coreDirectory, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(s => s is "bin" or "obj"))
+            .Select(f => Path.GetRelativePath(coreDirectory, f));
+
+    [Fact]
+    public void Core_holds_no_source_file() =>
+        Assert.Empty(CoreSourceFiles(RepoPaths.SourceDirectory("Bazaar.Server")));
+
+    [Fact]
+    public void Core_source_scan_flags_a_planted_file()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "core-scan-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(directory, "Hosting"));
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "Hosting", "Feature.cs"), "class Feature {}");
+            Directory.CreateDirectory(Path.Combine(directory, "obj"));
+            File.WriteAllText(Path.Combine(directory, "obj", "Generated.cs"), "class Generated {}");
+            Assert.Equal([Path.Combine("Hosting", "Feature.cs")], CoreSourceFiles(directory));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]

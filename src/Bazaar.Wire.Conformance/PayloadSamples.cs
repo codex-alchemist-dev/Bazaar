@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Athanor;
+using Bazaar.Contracts.Coworker;
 using Bazaar.Contracts.Engines;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.GitHub;
@@ -178,6 +179,8 @@ public static class PayloadSamples
         Of(null, new ReplayForkResult(_other, "abc123", true)),
         Of(null, new KanbanMoveRequest(_gc, _author, "in_progress", 3), WireTypes.BoardMove),
         Of(null, new KanbanMoveReply(KanbanMoveStatuses.Applied, 4, [], null)),
+        Of(null, new CoworkerEscalateRequest("corr-1", "ChipSummary", "input text", 128), WireTypes.CoworkerEscalate),
+        Of(null, new CoworkerEscalateResult("corr-1", "summary", "cloud")),
         Of(null, new KanbanAssignRequest(_gc, _author, _other, 3), WireTypes.BoardAssign),
         Of(null, new KanbanAssignReply(KanbanAssignStatuses.Applied, 4)),
         Of(null, new KanbanBoardCreateRequest(_gc, "Roadmap"), WireTypes.BoardCreate),

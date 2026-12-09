@@ -41,6 +41,7 @@ public static class GitHubPostgresRegistration
 
         services.Replace(ServiceDescriptor.Singleton<IGitHubRateState>(sp => new PgGitHubRateState(sp.GetRequiredService<NpgsqlDataSource>())));
         services.Replace(ServiceDescriptor.Singleton<IngressDeliveryStore>(sp => new PgIngressDeliveryStore(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.Replace(ServiceDescriptor.Singleton<IGitHubMergedPrLookup>(sp => new PgGitHubMergedPrLookup(sp.GetRequiredService<NpgsqlDataSource>())));
         services.Replace(ServiceDescriptor.Singleton<IGitHubPrLookup>(sp => new PgGitHubPrLookup(sp.GetRequiredService<NpgsqlDataSource>())));
         services.Replace(ServiceDescriptor.Singleton<IGitHubAgentInstallations>(sp => new PgGitHubAgentInstallations(sp.GetRequiredService<NpgsqlDataSource>())));
         services.Replace(ServiceDescriptor.Singleton<IGitHubPrReadModel>(sp => new PgGitHubPrReadModel(

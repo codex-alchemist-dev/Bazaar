@@ -196,6 +196,21 @@ public class ModelGatewayTests
     }
 
     [Fact]
+    public async Task An_impossible_usage_report_is_not_forwarded_and_the_row_is_estimated()
+    {
+        var h = new GatewayHarness();
+        h.Adapter("a").Provider.EnqueueCall(
+            new ScriptStep.Emit(new ModelEvent.TextDelta("hi")),
+            new ScriptStep.Emit(new ModelEvent.UsageReported(new GatewayTokenUsage(5, 0, 0, 0, -3, 0))),
+            new ScriptStep.Emit(new ModelEvent.Done(StopReason.EndTurn, "m")));
+
+        var events = await GatewayHarness.CollectAsync(h.Gateway().CallAsync(GatewayHarness.Request(), _ct), _ct);
+
+        Assert.Equal(["TextDelta", "Done"], events.Select(e => e.GetType().Name));
+        Assert.True(Assert.Single(h.Usage.Records).Estimated);
+    }
+
+    [Fact]
     public async Task Fallback_never_leaves_the_resolved_route()
     {
         var h = new GatewayHarness();

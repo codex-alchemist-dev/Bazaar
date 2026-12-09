@@ -1,3 +1,5 @@
+using Bazaar.Components.ManagedPostgres;
+using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Setup.Host;
@@ -70,7 +72,7 @@ public static class StorageBootstrapSubcommand
         if (loaded.Plan is null || loaded.ExitCode == SetupExitCode.InvalidInput)
             return notRequested;
 
-        var bootstrap = (createBootstrap ?? CreateDefault)(configuration, output);
+        var bootstrap = (createBootstrap ?? ((config, writer) => CreateDefault(config, writer, loaded.Plan.Database.DataRoot)))(configuration, output);
         var result = await bootstrap.EnsureAsync(loaded.Plan, cancellationToken);
         switch (result.Outcome)
         {
@@ -85,9 +87,22 @@ public static class StorageBootstrapSubcommand
         return result;
     }
 
-    private static StorageVolumeBootstrap CreateDefault(IConfiguration configuration, TextWriter output)
+    private static StorageVolumeBootstrap CreateDefault(IConfiguration configuration, TextWriter output, string? planDataRoot)
     {
         var (operators, providers) = VolumePlatform.Create();
-        return StorageVolumeBootstrap.Create(configuration, operators, providers, () => KekComponent.OpenOrCreate(configuration, HostKekProviders.All), output);
+
+        // The cluster is created in Managed mode only, with the same options and password store the serving host uses.
+        var settings = configuration.GetSection(ManagedPostgresOptions.SectionName).Get<ManagedPostgresOptions>() ?? new ManagedPostgresOptions();
+        if (string.IsNullOrWhiteSpace(settings.DataRoot) && !string.IsNullOrWhiteSpace(planDataRoot))
+            settings.DataRoot = planDataRoot;
+
+        // The platform services (and the DPAPI store on Windows) are held for the life of the process, which exits when setup is done.
+        var platform = DbSubcommand.PlatformServices(settings, configuration);
+        var cluster = new PostgresClusterBootstrap(
+            settings,
+            new ProcessPostgresCommandRunner(),
+            platform.GetRequiredService<IManagedPasswordStore>(),
+            platform.GetService<IDataDirectoryAccessRestrictor>());
+        return StorageVolumeBootstrap.Create(configuration, operators, providers, () => KekComponent.OpenOrCreate(configuration, HostKekProviders.All), output, cluster);
     }
 }

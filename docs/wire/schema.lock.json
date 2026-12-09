@@ -1,6 +1,6 @@
 {
   "protocol": { "major": 1, "minor": 4 },
-  "hash": "sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133",
+  "hash": "sha256:eac0cbb6561e83fbc441199012d2a21688b34e97a0facb925296af02c23ceecd",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -8,6 +8,7 @@
     { "type": "board.edge", "payload": "Bazaar.Contracts.Kanban.KanbanEdgeRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
     { "type": "board.snapshot", "payload": "Bazaar.Contracts.Kanban.KanbanBoardRequest" },
+    { "type": "coworker.escalate", "payload": "Bazaar.Contracts.Coworker.CoworkerEscalateRequest" },
     { "type": "editor.create", "payload": "Bazaar.Contracts.Athanor.EditorCreateRequest" },
     { "type": "editor.open", "payload": "Bazaar.Contracts.Athanor.EditorOpenRequest" },
     { "type": "editor.save", "payload": "Bazaar.Contracts.Athanor.EditorSaveRequest" },
@@ -116,6 +117,28 @@
         { "n": 2, "name": "path", "type": "string", "nullable": false, "default": false },
         { "n": 3, "name": "baseRevision", "type": "string", "nullable": false, "default": false },
         { "n": 4, "name": "content", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Coworker.CoworkerEscalateRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "correlationId", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "kind", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "input", "type": "string", "nullable": false, "default": false },
+        { "n": 4, "name": "maxOutputTokens", "type": "int32", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Coworker.CoworkerEscalateResult",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "correlationId", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "text", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "tier", "type": "string", "nullable": false, "default": false },
+        { "n": 4, "name": "error", "type": "string", "nullable": true, "default": true }
       ]
     },
     {
@@ -1568,7 +1591,8 @@
         { "n": 12, "name": "authorRole", "type": "string", "nullable": true, "default": true },
         { "n": 13, "name": "authorModel", "type": "string", "nullable": true, "default": true },
         { "n": 14, "name": "costAmount", "type": "decimal", "nullable": true, "default": true },
-        { "n": 15, "name": "costUnit", "type": "string", "nullable": true, "default": true }
+        { "n": 15, "name": "costUnit", "type": "string", "nullable": true, "default": true },
+        { "n": 16, "name": "authorName", "type": "string", "nullable": true, "default": true }
       ]
     },
     {

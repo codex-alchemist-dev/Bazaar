@@ -46,7 +46,7 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
         return gc;
     }
 
-    private static WireRequestContext Context(FakeWireConnection connection, string type, string requestId, object payload) =>
+    private static WireRequestContext Context<T>(FakeWireConnection connection, string type, string requestId, T payload) =>
         new(connection, new Envelope(1, type, EnvelopeKind.Request, requestId, null, null, null, null,
             connection.Codec.EncodePayload(payload)));
 
@@ -380,6 +380,71 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
         return (seen, texts, streams);
     }
 
+    // Scaled-down form of the chaos ramp (docs/design/46 section 17.1): concurrent writers on one GC, live subscribers, subscribers that
+    // drop their connection and resume from their cursor, and one that joins late. Every one of them must see seq 1..N once, in order.
+    [Fact]
+    public async Task Concurrent_writers_and_reconnecting_subscribers_see_every_message_exactly_once_and_in_order()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var member = Human(Guid.CreateVersion7());
+        var gc = await GcWithMemberAsync(member);
+        var notifications = new ChannelGcNotifications();
+        var writer = new GcLogWriter(db.DataSource, notifications);
+        var source = Source;
+        var dispatcher = new GcDispatcher(source, new SyncOptions());
+        var engine = new SubscriptionEngine(source, new GcStreamAccessPolicy(Access), dispatcher, new SyncOptions());
+        using var running = new CancellationTokenSource();
+        var dispatching = dispatcher.RunAsync(notifications, null, running.Token);
+        const int writers = 6;
+        const int perWriter = 20;
+        const int total = writers * perWriter;
+
+        async Task<List<(long N, long Ev)>> CollectAsync(bool reconnecting)
+        {
+            var log = new List<(long N, long Ev)>();
+            while (log.Count < total)
+            {
+                // One loop pass is one connection: its own queue and session, dropped without a goodbye.
+                using var outbound = new BoundedOutbound(10_000);
+                using var session = engine.CreateSession(member.Id, PrincipalKind.Human, _codec, outbound);
+                var cursor = log.Count == 0 ? (N: 0L, Ev: 0L) : log[^1];
+                var outcome = await session.SubscribeAsync(new Subscribe([new StreamCursor(WireStreams.Gc(gc), cursor.N, cursor.Ev)]), ct);
+                Assert.Equal(SubscribeStatuses.Ok, outcome.Result.Results.Single().Status);
+                _ = outcome.StartAsync();
+                var taken = 0;
+                await foreach (var envelope in outbound.ReadAllAsync(ct))
+                {
+                    if (envelope.T != WireTypes.GcMessage)
+                        continue;
+                    var message = _codec.DecodePayload<WireGcMessage>(envelope);
+                    log.Add((message.N, message.Ev));
+                    if (log.Count == total || (reconnecting && ++taken == 25))
+                        break;
+                }
+            }
+
+            return log;
+        }
+
+        var early = new[] { CollectAsync(false), CollectAsync(false), CollectAsync(true), CollectAsync(true) }
+            .Select(t => t.WaitAsync(TimeSpan.FromSeconds(60), ct)).ToArray();
+        await Task.WhenAll(Enumerable.Range(0, writers).Select(w => Task.Run(async () =>
+        {
+            for (var i = 0; i < perWriter; i++)
+                await writer.AppendAsync(TextAppend(gc, member, $"w{w}-{i}", $"w{w}-{i}"), ct);
+        }, ct)));
+        var late = await CollectAsync(false).WaitAsync(TimeSpan.FromSeconds(60), ct);
+        var logs = (await Task.WhenAll(early)).Append(late).ToList();
+
+        var expected = Enumerable.Range(1, total).Select(n => ((long)n, (long)n)).ToList();
+        foreach (var log in logs)
+            Assert.Equal(expected, log);
+        Assert.Equal((long)total, await db.ScalarAsync<long>("SELECT count(DISTINCT seq) FROM gc_event WHERE gc_id = $1 AND seq BETWEEN 1 AND $2", gc, (long)total));
+        running.Cancel();
+        await Task.WhenAny(dispatching, Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None));
+    }
+
     private static async Task<WireReply> EditAsync(FakeWireConnection connection, Guid gc, Guid messageId, string text, string requestId)
     {
         var handler = new GcEditHandler(
@@ -417,6 +482,36 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
         versions.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gc });
         versions.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = messageId });
         Assert.Equal(2L, await versions.ExecuteScalarAsync(ct));
+    }
+
+    // Chaos finding (crash-only campaign): the host was killed after an edit committed but before its answer reached the client. The
+    // in-memory request-id cache died with the process, so the client's retry with the same request id was planned again, compared with
+    // its own committed text, and refused as "The text is unchanged". The handler is called directly here, as after a restart.
+    [Fact]
+    public async Task Retrying_a_committed_edit_with_the_same_request_id_returns_the_original_result()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var author = Human(Guid.CreateVersion7());
+        var gc = await GcWithMemberAsync(author);
+        var connection = new FakeWireConnection(db.DataSource, author);
+        var sent = Decode<GcSendResult>(await SendAsync(connection, gc, "first draft", "send-r1", ct: ct));
+        var messageId = await MessageIdAtSeqAsync(gc, sent.N);
+
+        var first = Decode<GcSendResult>(await EditAsync(connection, gc, messageId, "second draft", "edit-r1"));
+        var later = Decode<GcSendResult>(await EditAsync(connection, gc, messageId, "third draft", "edit-r2"));
+        var retry = await EditAsync(connection, gc, messageId, "second draft", "edit-r1");
+
+        Assert.True(retry.IsOk);
+        Assert.Equal(first, Decode<GcSendResult>(retry));
+        Assert.Equal(3, later.Ev);
+        await using var versions = db.DataSource.CreateCommand("SELECT COUNT(*) FROM gc_message_version WHERE gc_id = $1 AND message_id = $2");
+        versions.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gc });
+        versions.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = messageId });
+        Assert.Equal(3L, await versions.ExecuteScalarAsync(ct));
+        await using var head = db.DataSource.CreateCommand("SELECT head_seq FROM gc WHERE gc_id = $1");
+        head.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gc });
+        Assert.Equal(later.N, await head.ExecuteScalarAsync(ct));
     }
 
     [Fact]

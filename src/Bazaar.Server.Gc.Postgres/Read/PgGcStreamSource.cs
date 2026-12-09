@@ -166,43 +166,57 @@ public sealed class PgGcStreamSource(
 
     private async Task<List<WireGcMessage>> ReadMessagesAsync(NpgsqlCommand cmd, Guid gcId, CancellationToken ct)
     {
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        var items = new List<WireGcMessage>();
-        var authors = new List<GcBadgeAuthor>();
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        // Read every row first and open the bodies after the reader is closed. Opening a body fetches its key through the same
+        // pool, so doing it mid-read held one connection while asking for a second: with as many concurrent replays as the pool
+        // has connections (100) every replay waited for a connection the others held, and all of them stalled until the pool timeout
+        // (chaos run: 100 subscribers to a 300-message GC got nothing for 15 s and six never got their replay).
+        var rows = new List<(WireGcMessage Message, bool Withdrawn, byte[]? Ciphertext, byte[]? Nonce, Guid KeyId, string AuthorName)>();
+        await using (var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
+        {
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                // A withdrawn version keeps its text in history; the view shows a placeholder instead (doc 44, 8.8).
+                var withdrawn = !reader.IsDBNull(10);
+                rows.Add((
+                    new WireGcMessage(
+                        gcId,
+                        N: reader.GetInt64(1),
+                        Ev: reader.GetInt64(4),
+                        MessageId: reader.GetGuid(0),
+                        AuthorId: reader.GetGuid(2),
+                        Text: string.Empty,
+                        Ts: reader.GetFieldValue<DateTimeOffset>(8),
+                        Edited: reader.GetInt32(3) > 1,
+                        Mentions: reader.GetFieldValue<Guid[]>(11),
+                        ReplyToN: reader.IsDBNull(9) ? null : reader.GetInt64(9),
+                        Withdrawn: withdrawn),
+                    withdrawn,
+                    reader.IsDBNull(5) ? null : reader.GetFieldValue<byte[]>(5),
+                    reader.IsDBNull(6) ? null : reader.GetFieldValue<byte[]>(6),
+                    reader.IsDBNull(7) ? Guid.Empty : reader.GetGuid(7),
+                    reader.GetString(12)));
+            }
+        }
+
+        var items = new List<WireGcMessage>(rows.Count);
+        var authors = new List<GcBadgeAuthor>(rows.Count);
+        foreach (var (message, withdrawn, ciphertext, nonce, keyId, authorName) in rows)
         {
             // A tombstone has no body (docs/design/04): its text is empty.
             var text = string.Empty;
-            // A withdrawn version keeps its text in history; the view shows a placeholder instead (doc 44, 8.8).
-            var withdrawn = !reader.IsDBNull(10);
             if (withdrawn)
             {
                 text = GcBodyText.WithdrawnText;
             }
-            else if (!reader.IsDBNull(5))
+            else if (ciphertext is not null)
             {
-                ReadOnlyMemory<byte> ciphertext = reader.GetFieldValue<byte[]>(5);
-                ReadOnlyMemory<byte> nonce = reader.IsDBNull(6) ? ReadOnlyMemory<byte>.Empty : reader.GetFieldValue<byte[]>(6);
-                var keyId = reader.IsDBNull(7) ? Guid.Empty : reader.GetGuid(7);
-                text = await bodies.OpenAsync(ciphertext, keyId, nonce, ct).ConfigureAwait(false) ?? GcBodyText.ErasedText;
+                text = await bodies.OpenAsync(ciphertext, keyId, nonce ?? [], ct).ConfigureAwait(false) ?? GcBodyText.ErasedText;
             }
 
-            items.Add(new WireGcMessage(
-                gcId,
-                N: reader.GetInt64(1),
-                Ev: reader.GetInt64(4),
-                MessageId: reader.GetGuid(0),
-                AuthorId: reader.GetGuid(2),
-                Text: text,
-                Ts: reader.GetFieldValue<DateTimeOffset>(8),
-                Edited: reader.GetInt32(3) > 1,
-                Mentions: reader.GetFieldValue<Guid[]>(11),
-                ReplyToN: reader.IsDBNull(9) ? null : reader.GetInt64(9),
-                Withdrawn: withdrawn));
-            authors.Add(new GcBadgeAuthor(reader.GetGuid(2), reader.GetString(12)));
+            items.Add(message with { Text = text });
+            authors.Add(new GcBadgeAuthor(message.AuthorId, authorName));
         }
 
-        await reader.DisposeAsync().ConfigureAwait(false);
         return await DecorateAsync(gcId, items, authors, ct).ConfigureAwait(false);
     }
 
