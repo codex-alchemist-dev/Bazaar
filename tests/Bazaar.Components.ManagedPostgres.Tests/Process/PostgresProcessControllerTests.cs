@@ -24,7 +24,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
     public async Task InitDb_sets_the_password_over_stdin_and_leaves_no_trust_rule()
     {
         var runner = new FakePostgresCommandRunner();
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, 54999), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, 54999), runner, ProcessTestSupport.Restrictor);
         string? persisted = null;
 
         await controller.InitDbAsync((password, _) => { persisted = password; return ValueTask.CompletedTask; }, TestContext.Current.CancellationToken);
@@ -57,7 +57,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
     {
         var runner = new FakePostgresCommandRunner();
         string? persisted = null;
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, 54999), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, 54999), runner, ProcessTestSupport.Restrictor);
         // Only the password statement (psql -f -) fails. The readiness probe (psql -c) succeeds.
         runner.OnRun = (fileName, arguments) =>
             Path.GetFileNameWithoutExtension(fileName) == "psql" && arguments.Contains("-f")
@@ -80,7 +80,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
         try
         {
             var runner = new FakePostgresCommandRunner();
-            var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, ProcessTestSupport.FreePort()), runner);
+            var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, ProcessTestSupport.FreePort()), runner, ProcessTestSupport.Restrictor);
 
             var ex = await Assert.ThrowsAsync<PostgresProcessException>(() => controller.StartAsync(TestContext.Current.CancellationToken));
 
@@ -98,7 +98,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
     {
         ProcessTestSupport.MarkAsCluster(_dataDirectory);
         var runner = new FakePostgresCommandRunner();
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, 54999), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, 54999), runner, ProcessTestSupport.Restrictor);
 
         await Assert.ThrowsAsync<PostgresProcessException>(() =>
             controller.InitDbAsync((_, _) => ValueTask.CompletedTask, TestContext.Current.CancellationToken));
@@ -114,7 +114,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
         var runner = new FakePostgresCommandRunner();
         var options = ProcessTestSupport.OptionsFor(_dataDirectory, port);
         options.StartupTimeout = TimeSpan.FromMilliseconds(300);
-        var controller = new PostgresProcessController(options, runner);
+        var controller = new PostgresProcessController(options, runner, ProcessTestSupport.Restrictor);
 
         var ex = await Assert.ThrowsAsync<PostgresProcessException>(() => controller.StartAsync(TestContext.Current.CancellationToken));
 
@@ -131,7 +131,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
         var port = ProcessTestSupport.FreePort();
         _listeners.Add(ProcessTestSupport.ListenOn(port));
         var runner = new FakePostgresCommandRunner();
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner, ProcessTestSupport.Restrictor);
 
         var ex = await Assert.ThrowsAsync<PostgresProcessException>(() => controller.StartAsync(TestContext.Current.CancellationToken));
 
@@ -148,7 +148,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
         _listeners.Add(ProcessTestSupport.ListenOn(port));
         var runner = new FakePostgresCommandRunner();
         runner.AlivePids.Add(Environment.ProcessId);
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner, ProcessTestSupport.Restrictor);
         var events = new ConcurrentQueue<PostgresProcessEvent>();
         controller.ProcessEvent += events.Enqueue;
 
@@ -187,7 +187,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
         ProcessTestSupport.WritePostmasterPid(_dataDirectory, Environment.ProcessId, port + 1);
         var runner = new FakePostgresCommandRunner();
         runner.AlivePids.Add(Environment.ProcessId);
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner, ProcessTestSupport.Restrictor);
 
         var ex = await Assert.ThrowsAsync<PostgresProcessException>(() => controller.StartAsync(TestContext.Current.CancellationToken));
 
@@ -204,7 +204,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
         ProcessTestSupport.WritePostmasterPid(_dataDirectory, 999_999, port);
         var runner = new FakePostgresCommandRunner();
         runner.OnChildStarted = child => _listeners.Add(ListenAndTieTo(child, port));
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner, ProcessTestSupport.Restrictor);
 
         await controller.StartAsync(TestContext.Current.CancellationToken);
 
@@ -232,7 +232,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
 
             return new PostgresCommandResult(0, string.Empty);
         };
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner, ProcessTestSupport.Restrictor);
         var events = new ConcurrentQueue<PostgresProcessEvent>();
         controller.ProcessEvent += events.Enqueue;
         await controller.StartAsync(TestContext.Current.CancellationToken);
@@ -252,7 +252,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
         var port = ProcessTestSupport.FreePort();
         var runner = new FakePostgresCommandRunner();
         runner.OnChildStarted = child => _listeners.Add(ListenAndTieTo(child, port));
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner, ProcessTestSupport.Restrictor);
         var events = new ConcurrentQueue<PostgresProcessEvent>();
         controller.ProcessEvent += events.Enqueue;
         await controller.StartAsync(TestContext.Current.CancellationToken);
@@ -273,7 +273,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
         var port = ProcessTestSupport.FreePort();
         var runner = new FakePostgresCommandRunner();
         runner.OnChildStarted = child => _listeners.Add(ListenAndTieTo(child, port));
-        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner);
+        var controller = new PostgresProcessController(ProcessTestSupport.OptionsFor(_dataDirectory, port), runner, ProcessTestSupport.Restrictor);
 
         await controller.StartAsync(TestContext.Current.CancellationToken);
 
@@ -293,7 +293,7 @@ public sealed class PostgresProcessControllerTests : IDisposable
         runner.OnChildStarted = child => _listeners.Add(ListenAndTieTo(child, port));
         var options = ProcessTestSupport.OptionsFor(_dataDirectory, port);
         options.MaxRestartAttempts = 2;
-        var controller = new PostgresProcessController(options, runner);
+        var controller = new PostgresProcessController(options, runner, ProcessTestSupport.Restrictor);
         var events = new ConcurrentQueue<PostgresProcessEvent>();
         var exhausted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         controller.ProcessEvent += e =>

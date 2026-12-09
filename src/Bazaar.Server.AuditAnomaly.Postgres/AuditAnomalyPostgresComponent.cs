@@ -3,6 +3,7 @@ using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace Bazaar.Server.AuditAnomaly.Postgres;
@@ -27,7 +28,8 @@ public sealed class AuditAnomalyPostgresComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest, ModuleProbe.Resolves<NpgsqlDataSource>("data-source"));
-        services.AddSingleton<IContainmentStore>(sp => new PostgresContainmentStore(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.AddSingleton<IAnomalyEventSource>(sp => new PostgresAnomalyEventSource(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The neutral module registers an unbound placeholder with TryAdd; this provider takes its place, so a resolve of every IContainmentStore never meets both.
+        services.Replace(ServiceDescriptor.Singleton<IContainmentStore>(sp => new PostgresContainmentStore(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.Replace(ServiceDescriptor.Singleton<IAnomalyEventSource>(sp => new PostgresAnomalyEventSource(sp.GetRequiredService<NpgsqlDataSource>())));
     }
 }

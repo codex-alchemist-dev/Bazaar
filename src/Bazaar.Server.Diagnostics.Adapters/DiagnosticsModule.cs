@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Telemetry;
+using Bazaar.Degradation;
 using Bazaar.Diagnostics.Ingestion;
 using Bazaar.Erasure.Abstractions;
 using Bazaar.Resilience;
@@ -56,6 +57,15 @@ public static class DiagnosticsModule
 {
     /// <summary>The resilience client name of the crash issue filer (doc 05 "Outbound resilience").</summary>
     public const string CrashFilerClientName = "crash-filer";
+
+    private const string _module = "diagnostics-adapters";
+
+    private static readonly Type[] _intakeNeeds = [typeof(ICrashIntakeStore), typeof(ICrashInstallRegistry)];
+
+    private static readonly Type[] _erasureNeeds = [typeof(ICrashInstallDirectory), typeof(ICrashErasure)];
+
+    private static readonly Type[] _maintenanceNeeds =
+        [typeof(ICrashIntakeStore), typeof(ICrashReportReader), typeof(ICrashDiagnosisStore), typeof(ICrashActionOutbox), typeof(ICrashRetention)];
 
     /// <summary>The configuration key of the GitHub REST API root the crash filer files issues against (for example GitHub Enterprise Server's <c>/api/v3</c>). Owned by the Identity module (<see cref="GitHubEndpointSettings"/>).</summary>
     public const string GitHubApiBaseAddressKey = GitHubEndpointSettings.ApiBaseAddressKey;
@@ -136,7 +146,12 @@ public static class DiagnosticsModule
             sp.GetRequiredService<IAuditLog>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<CrashDiagnosisOptions>()));
-        services.AddSingleton<IErasureParticipant, CrashErasureParticipant>();
+        // The stores come from the diagnostics-postgres provider, which is a soft dependency. Without them the erasure reports itself
+        // unavailable (fail closed), the wire handlers answer "unsupported" and the maintenance service idles (doc BAZAAR-COMPONENTS 4.3).
+        services.AddDegradationNeed(_module, "erasure", _erasureNeeds);
+        services.AddSingleton<IErasureParticipant>(sp => sp.Missing(_module, "erasure", _erasureNeeds) is { } degraded
+            ? new UnavailableCrashErasureParticipant(degraded)
+            : ActivatorUtilities.CreateInstance<CrashErasureParticipant>(sp));
         services.TryAddSingleton(new AttachmentUploadOptions
         {
             SessionLifetime = TimeSpan.FromMinutes(section.GetValue("AttachmentSessionMinutes", 10)),
@@ -148,11 +163,16 @@ public static class DiagnosticsModule
         services.TryAddSingleton<AttachmentUploadAssembler>();
         services.TryAddSingleton<ICrashConnectionRelease, CrashConnectionRelease>();
         services.TryAddSingleton<IPendingAttachmentStore, InMemoryPendingAttachmentStore>();
-        services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler, CrashSubmitHandler>();
+        services.AddDegradationNeed(_module, "intake", _intakeNeeds);
+        services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler>(sp => sp.Missing(_module, "intake", _intakeNeeds) is { } degraded
+            ? new UnavailableCrashWireHandler(CrashWireTypes.Submit, degraded)
+            : ActivatorUtilities.CreateInstance<CrashSubmitHandler>(sp));
         services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler, CrashAttachmentBeginHandler>();
         services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler, CrashAttachmentChunkHandler>();
-        services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler, CrashAttachmentEndHandler>();
-        services.AddHostedService<CrashMaintenanceService>();
+        services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler>(sp => sp.Missing(_module, "intake", _intakeNeeds) is { } degraded
+            ? new UnavailableCrashWireHandler(CrashWireTypes.AttachmentEnd, degraded)
+            : ActivatorUtilities.CreateInstance<CrashAttachmentEndHandler>(sp));
+        services.AddHostedServiceOrIdle(_module, "maintenance", _maintenanceNeeds, sp => ActivatorUtilities.CreateInstance<CrashMaintenanceService>(sp));
         return services;
     }
 }

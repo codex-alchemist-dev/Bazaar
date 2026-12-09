@@ -138,6 +138,16 @@ internal sealed class FakePostgresChild(int processId) : IPostgresChild
 /// <summary>Temp folders and loopback ports for the process tests.</summary>
 internal static class ProcessTestSupport
 {
+    /// <summary>Stands in for the Windows ACL provider the host registers, so the fail-closed check passes without touching real ACLs.</summary>
+    public static IDataDirectoryAccessRestrictor Restrictor { get; } = new NoOpRestrictor();
+
+    private sealed class NoOpRestrictor : IDataDirectoryAccessRestrictor
+    {
+        public void RestrictToCurrentUser(string path)
+        {
+        }
+    }
+
     public static string NewTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "bazaar-pg-tests", Guid.NewGuid().ToString("N"));

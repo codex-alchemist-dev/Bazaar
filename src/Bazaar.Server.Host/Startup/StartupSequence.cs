@@ -174,7 +174,16 @@ public static partial class HostRun
         }
         catch (Exception ex) when (lifetime.ApplicationStopping.IsCancellationRequested && OnlyCancellations(ex))
         {
-            LogStopCancelled(logger);
+            // RunAsync has disposed the host, so its logger providers may already be gone (the Windows event log throws
+            // ObjectDisposedException); the designed exit code must not depend on a last log line.
+            try
+            {
+                LogStopCancelled(logger);
+            }
+            catch (Exception)
+            {
+                // Best-effort.
+            }
         }
 
         return exitCode.Value;

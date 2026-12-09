@@ -21,7 +21,7 @@ namespace Bazaar.Server.Security.Approvals.Db;
 /// <paramref name="sealer"/> may be null only for a read-only listing process that holds no key (the Kodo TUI): it cannot write, and a
 /// sealed payload or target reads as a marker instead of text.
 /// </remarks>
-public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource, IColumnSealer? sealer) : IApprovalStore, IPendingApprovalLister
+public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource, IColumnSealer? sealer) : IApprovalStore, IPendingApprovalLister, IGrantedApprovalReader
 {
     /// <summary>What a read-only store without a key returns in place of a sealed payload.</summary>
     public const string SealedPayloadMarker = "{}";
@@ -85,6 +85,34 @@ public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource, IColumnSe
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             rows.Add(await MapAsync(reader, ct).ConfigureAwait(false));
+        }
+
+        return rows;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Reads only the tool and the expiry, so it never touches the sealed payload or target columns.</remarks>
+    public async ValueTask<IReadOnlyList<GrantedApproval>> ListGrantedAsync(
+        string agentId, IReadOnlyCollection<Guid> sessionIds, DateTimeOffset now, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
+        ArgumentNullException.ThrowIfNull(sessionIds);
+        if (sessionIds.Count == 0)
+        {
+            return [];
+        }
+
+        await using var cmd = dataSource.CreateCommand(
+            "SELECT tool, expires_at FROM approval WHERE agent_id = $1 AND session_id = ANY($2) AND status = 'approved' " +
+            "AND consumed_at IS NULL AND expires_at > $3 ORDER BY expires_at");
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = agentId });
+        cmd.Parameters.Add(new NpgsqlParameter<Guid[]> { TypedValue = sessionIds.ToArray() });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = TruncateToMicroseconds(now) });
+        var rows = new List<GrantedApproval>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            rows.Add(new GrantedApproval(reader.GetString(0), reader.GetFieldValue<DateTimeOffset>(1)));
         }
 
         return rows;

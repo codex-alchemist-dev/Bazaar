@@ -23,8 +23,20 @@ internal sealed class SigningServiceHolder(ISigningKeyService? service)
 
     public static ISigningKeyService? TryBuild(IServiceProvider sp)
     {
-        var kek = sp.GetService<IKekProvider>();
-        var store = sp.GetService<ISigningKeyStore>();
+        IKekProvider? kek;
+        ISigningKeyStore? store;
+        try
+        {
+            kek = sp.GetService<IKekProvider>();
+            store = sp.GetService<ISigningKeyStore>();
+        }
+        catch (InvalidOperationException)
+        {
+            // A provider module is registered but cannot be built here (its database or key provider is not composed). That is the
+            // same as it being absent: every signer refuses, and the host still starts (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+            return null;
+        }
+
         var audit = sp.GetService<IAuditLog>();
         if (kek is null || store is null || audit is null)
         {

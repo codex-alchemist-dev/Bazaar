@@ -10,6 +10,11 @@ namespace Bazaar.Server.SealedBootstrap;
 public sealed partial class WindowsFileIdentityReader : IFileIdentityReader
 {
     private const uint _fileAttributeReparsePoint = 0x400;
+    private const uint _fileReadAttributes = 0x80;
+    private const uint _shareAll = 0x7;
+    private const uint _openExisting = 3;
+    private const uint _backupSemantics = 0x02000000;
+    private const uint _openReparsePoint = 0x00200000;
 
     public FileIdentity? FromOpenFile(FileStream file)
     {
@@ -32,11 +37,17 @@ public sealed partial class WindowsFileIdentityReader : IFileIdentityReader
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         try
         {
-            // Reparse points were refused before the open; a plain open here names the same file or fails.
-            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return FromOpenFile(file);
+            // The import holds the file with no sharing, so a normal open would fail with a sharing violation. An attribute-only open
+            // (no data access) is exempt from sharing checks, and it does not follow a reparse point, so the answer is for the path's own entry.
+            using var handle = CreateFile(path, _fileReadAttributes, _shareAll, nint.Zero, _openExisting, _backupSemantics | _openReparsePoint, nint.Zero);
+            if (handle.IsInvalid)
+            {
+                return null;
+            }
+
+            return GetFileInformationByHandle(handle, out var info) ? FromWindows(info) : null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
         {
             return null;
         }
@@ -69,6 +80,9 @@ public sealed partial class WindowsFileIdentityReader : IFileIdentityReader
         public uint FileIndexHigh;
         public uint FileIndexLow;
     }
+
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial SafeFileHandle CreateFile(string fileName, uint desiredAccess, uint shareMode, nint securityAttributes, uint creationDisposition, uint flagsAndAttributes, nint templateFile);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetFileInformationByHandle", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

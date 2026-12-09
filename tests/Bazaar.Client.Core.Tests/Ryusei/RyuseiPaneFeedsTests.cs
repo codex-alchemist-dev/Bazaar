@@ -137,9 +137,19 @@ public sealed class RyuseiPaneFeedsTests
     [Fact]
     public void Other_pane_kinds_keep_the_bare_empty_object()
     {
-        var model = PaneEmptyModels.For(PaneKinds.Org);
+        var model = PaneEmptyModels.For(PaneKinds.Terminal);
 
         Assert.Equal(JsonValueKind.Object, model.ValueKind);
         Assert.Empty(model.EnumerateObject());
+    }
+
+    [Fact]
+    public void The_org_pane_has_an_empty_model_with_empty_lists_not_the_bare_object()
+    {
+        var model = PaneEmptyModels.For(PaneKinds.Org);
+
+        Assert.Equal(0, model.GetProperty("projects").GetArrayLength());
+        Assert.Equal(0, model.GetProperty("agents").GetArrayLength());
+        Assert.Equal(0, model.GetProperty("edges").GetArrayLength());
     }
 }

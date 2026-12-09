@@ -47,9 +47,16 @@ public sealed class PermissionSnapshotContextSource(IPermissionSnapshotSource? s
     }
 
     /// <summary>The snapshot text. It names only the taint level; it carries no policy text and no taint source.</summary>
-    public static string Render(PermissionSnapshot snapshot) =>
-        "Permission snapshot (server-authored; information only, it grants nothing): "
-        + $"taint {snapshot.Taint.ToString().ToLowerInvariant()}.";
+    public static string Render(PermissionSnapshot snapshot)
+    {
+        var withheld = snapshot.Withheld.Count == 0 ? "none" : string.Join(", ", snapshot.Withheld.Order(StringComparer.Ordinal));
+        var granted = snapshot.Granted.Count == 0
+            ? "none"
+            : string.Join(", ", snapshot.Granted.Select(g => $"{g.Tool} until {g.ExpiresAt:O}"));
+        return "Permission snapshot (server-authored; information only, it grants nothing): "
+            + $"taint {snapshot.Taint.ToString().ToLowerInvariant()}. "
+            + $"Withheld tools: {withheld}. Approved and not yet used: {granted}.";
+    }
 
     private static string VersionOf(string text) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];

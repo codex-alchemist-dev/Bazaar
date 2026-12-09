@@ -194,6 +194,8 @@ public sealed class WireSignInEndToEndTests
         services.AddSingleton<IBootstrapCodeSink>(sink);
         services.AddSingleton<IRefreshCredentialStore>(store);
         services.AddSingleton<IPasskeyCredentialStore, Cdax.Identity.InMemoryPasskeyCredentialStore>();
+        // No database here, and a handoff code is never kept in process by the product (owner, 2026-12-06): the test supplies its own store.
+        services.AddSingleton<Cdax.Identity.IHandoffCodeStore, Cdax.Identity.InMemoryHandoffCodeStore>();
         services.AddBazaarHttpRateLimiting(config);
         services.AddSingleton<Bazaar.Server.Http.Auth.IHttpCallerAuthenticator, Bazaar.Server.Http.Auth.HttpCallerAuthenticator>();
         new SignInComponent().AddServices(services, config);

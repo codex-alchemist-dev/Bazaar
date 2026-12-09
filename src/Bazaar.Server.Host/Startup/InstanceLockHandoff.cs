@@ -83,7 +83,10 @@ public sealed record InstanceLockHandoff(TimeSpan Wait, string? Directory, strin
                 return false;
             }
 
-            using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+            // Share write and delete so the sentinel can rewrite the request while this poll has it open (on Windows a read that
+            // allows only readers makes the writer fail with a sharing violation).
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var doc = JsonDocument.Parse(stream);
             return doc.RootElement.ValueKind == JsonValueKind.Object
                 && doc.RootElement.TryGetProperty("slot", out var s)
                 && s.ValueKind == JsonValueKind.String

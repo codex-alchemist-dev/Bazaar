@@ -23,6 +23,9 @@ public sealed class WardReportingToolPolicyEngine(IToolPolicyEngine inner, IWard
     private readonly ConcurrentDictionary<string, Queue<DateTimeOffset>> _denials = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
+    /// <inheritdoc />
+    public PolicyDecision Probe(DispatchContext context) => inner.Probe(context);
+
     public PolicyDecision Evaluate(DispatchContext context)
     {
         var decision = inner.Evaluate(context);

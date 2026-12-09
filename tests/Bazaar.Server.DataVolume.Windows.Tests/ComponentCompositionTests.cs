@@ -95,6 +95,9 @@ public sealed class ComponentCompositionTests
 
         new WindowsDataVolumeComponent(() => false).AddServices(services, new ConfigurationBuilder().Build());
 
-        Assert.Empty(services);
+        // Only the module's health registration remains; no provider, operator or Windows tool is wired.
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IDataVolumeProvider) || d.ServiceType == typeof(IDataVolumeOperator)
+            || d.ServiceType == typeof(ICommandRunner) || d.ServiceType == typeof(IBitLockerVolumes) || d.ServiceType == typeof(IVirtualDisks)
+            || d.ServiceType == typeof(IMountPointReader) || d.ServiceType == typeof(IVolumeStatusChannel));
     }
 }

@@ -55,7 +55,7 @@ public static class CalcinatoTerminalPanes
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(sessions);
 
-        if (sessions.Sessions.Count == 0)
+        if (sessions.SupportsLocal && sessions.Sessions.Count == 0)
         {
             sessions.OpenLocal();
         }

@@ -1984,6 +1984,15 @@ public sealed class Bazaar_Server_Tls_Abstractions_ApiContract : ModuleApiSurfac
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Tls.Abstractions");
 }
 
+public sealed class Bazaar_Server_ToolHooks_Abstractions_ApiContract : ModuleApiSurfaceContractTests
+{
+    protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.ToolHooks.Abstractions");
+
+    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+
+    protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.ToolHooks.Abstractions");
+}
+
 public sealed class Bazaar_Server_Twin_Abstractions_ApiContract : ModuleApiSurfaceContractTests
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.Twin.Abstractions");

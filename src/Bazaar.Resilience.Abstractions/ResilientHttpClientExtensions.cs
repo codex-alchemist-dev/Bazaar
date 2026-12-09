@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Resilience;
@@ -26,6 +28,10 @@ public static class ResilientHttpClientExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        // BindConfiguration needs an IConfiguration. A host always supplies one (its registration wins); a bare service collection
+        // (a module's own test, a tool) gets an empty one, so registering a client never fails on a missing host service.
+        services.TryAddSingleton<IConfiguration>(static _ => new ConfigurationBuilder().Build());
 
         var profile = defaults ?? new HttpResilienceProfile();
         services.AddOptions<HttpResilienceProfile>(name)

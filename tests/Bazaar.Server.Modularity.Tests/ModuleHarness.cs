@@ -84,6 +84,13 @@ internal static class ModuleHarness
         var root = Path.Combine(Path.GetTempPath(), "bazaar-modularity-" + Guid.NewGuid().ToString("N"));
         settings["Bazaar:Host:DataRoot"] = root;
         settings["Bazaar:Host:DataVolume:DevOptOut"] = "true";
+        // The neutral identity-kek module owns only the file provider. The platform default on Windows is dpapi, which is a separate
+        // provider module and not a hard dependency of anything. A composition without it names the file provider every platform has (doc 14).
+        if (!modules.Any(m => m.Manifest.Id == "identity-kek-dpapi"))
+        {
+            settings["Bazaar:Identity:KekProvider"] = "file";
+        }
+
         Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Development");
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();

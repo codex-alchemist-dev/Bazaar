@@ -14,4 +14,7 @@
     <ProjectReference Include="..\Bazaar.Server.Gateway.Abstractions\Bazaar.Server.Gateway.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Catalogue.Abstractions\Bazaar.Server.Gateway.Catalogue.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\ContextOverflowText.cs" Link="ContextOverflowText.cs" />
+  </ItemGroup>
 </Project>
