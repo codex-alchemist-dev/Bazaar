@@ -25,4 +25,4 @@ manifest-metadata-baseline 0
 library-target-frameworks-baseline 0
 distribution-coverage-baseline 15
 concept-owners-baseline 13
-unbounded-process-wait-baseline 19
+unbounded-process-wait-baseline 18

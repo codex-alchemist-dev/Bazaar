@@ -59,4 +59,24 @@ public sealed class CompanyBuildPackagingTests
         Assert.Contains("exited with code 7", error.Message);
         Assert.Contains("boom", error.Message);
     }
+
+    [Fact]
+    public async Task A_program_past_its_time_limit_is_stopped_and_reported()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Needs bash, which is not guaranteed on a Windows host.");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ProcessRunner.RunBoundedAsync("bash", ["-c", "sleep 60"], null, new(TimeSpan.FromSeconds(1), 4096), TestContext.Current.CancellationToken));
+
+        Assert.Contains("limit", error.Message);
+    }
+
+    [Fact]
+    public async Task A_program_that_writes_past_the_output_cap_is_stopped_and_reported()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Needs bash, which is not guaranteed on a Windows host.");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ProcessRunner.RunBoundedAsync("bash", ["-c", "head -c 200000 /dev/zero | tr '\0' a"], null, new(TimeSpan.FromMinutes(1), 1000), TestContext.Current.CancellationToken));
+
+        Assert.Contains("more output", error.Message);
+    }
 }
