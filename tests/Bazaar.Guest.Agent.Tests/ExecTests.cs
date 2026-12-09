@@ -178,6 +178,7 @@ public sealed class ExecTests
     [Fact]
     public async Task A_timeout_longer_than_the_timer_allows_is_clamped_and_the_exec_still_runs()
     {
+        Assert.SkipWhen(!OperatingSystem.IsLinux(), "Linux process tooling required");
         await using var root = new TempRoot();
         await using var guest = new GuestHarness(root.Options());
         await guest.ReceiveAsync<Hello>();

@@ -75,7 +75,7 @@ public static class GitHubRegistration
                 sp.GetRequiredService<GitHubIngressOptions>(), sp.GetRequiredService<ILogger<GitHubGcEventSink>>(), triage)));
             // Server-side PR verification (doc 17): present only when the verification module is installed.
             IGitHubEventSink wired = sp.GetService<Bazaar.Server.Verification.IPullRequestVerificationTrigger>() is { } verification
-                ? new PullRequestVerificationEventSink(sink, verification)
+                ? new PullRequestVerificationEventSink(sink, verification, GitHubEndpointSettings.ParseWebBaseAddress(configuration[GitHubEndpointSettings.WebBaseAddressKey]))
                 : sink;
             // RyuseiFuda triggers on pr.merged, pr.closed and pr.review_requested (doc 38): present only when RyuseiFuda is installed.
             IGitHubEventSink withRyusei = sp.GetService<IServiceProviderIsService>()?.IsService(typeof(Bazaar.RyuseiFuda.Orrery.IRyuseiExternalEventSink)) == true
