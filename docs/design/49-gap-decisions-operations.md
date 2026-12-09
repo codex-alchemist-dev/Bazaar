@@ -101,7 +101,19 @@ Testing:
 
 **Cross-links.** 30 (signing and release pipeline), 33 (rollback), 34 (CI gates), 37 (packaging and signing), 46 (Kodo immutability), 47 (licence checks).
 
-**Build state.** PLANNED. The release pipeline in doc 30 is the starting point.
+**Build state.** PLANNED for provenance, SLSA level 3 and reproducible builds. The SBOM generation and signing, client verification and the promotion gate are built as the optional `Bazaar.Release.Sbom` module (see 3.1). The release pipeline in doc 30 is the starting point.
+
+### 3.1 Implementation notes (PROPOSED, owner approval pending)
+
+These notes record how the DECIDED supply-chain rules are built. Nothing here changes a DECIDED item.
+
+- **Module.** `Bazaar.Release.Sbom` and `Bazaar.Release.Sbom.Abstractions`, manifest id `release-sbom`, off by default. The CI workflow `.github/workflows/sbom.yml` keeps producing `bazaar.cdx.json` for the tag; the module is the runtime path for the company update feed.
+- **Package graph.** Read from restore output (`project.assets.json`), which is the locked graph under central package management. No lock files exist in the repository yet. An empty or missing graph fails the publish.
+- **Signing.** The module holds and creates no key. It signs through the existing `IUpdateFeedSigner` (Identity's `client-update` key). The signed digest is SHA-256 over a fixed text naming the version, the SBOM digest and every archive digest, so the signature covers the artifacts and the SBOM together. The attestation is `sbom/bazaar-<version>.sbom-attestation.json` next to `sbom/bazaar-<version>.cdx.json`, served at `/updates/sbom/{name}`.
+- **Where the SBOM sits in the manifest.** The wire `ReleaseManifest` is not changed. A client fetches the attestation by version. Adding optional `sbom` fields to `ReleaseManifest` is a wire change (doc 02) and is PROPOSED only.
+- **Client check.** `SbomVerifier` recomputes the SBOM digest and the signed digest and checks the signature against a pinned key (`EcdsaP256EnvelopeChecker`). Wiring it into each updater's install and update path is a follow-up.
+- **Promotion gate.** `IReleasePromotionGate` is consulted by the rollout driver before a ring clears, including the owner's advance. A critical advisory (setting may tighten to High, never loosen), a denied licence, a missing SBOM or an unreachable advisory source holds the ring. The live advisory feed is OPEN; a mirrored JSON file source ships, and with no source configured the gate holds.
+- **Key custody** for the first-party release key stays an open owner card.
 
 ## 4. Offline editing with merge
 
