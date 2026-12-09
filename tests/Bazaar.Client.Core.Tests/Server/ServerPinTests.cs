@@ -66,8 +66,8 @@ public sealed class ServerPinTests
         var endpoint = new ServerEndpoint(new Uri("https://company.example/"));
 
         Assert.NotNull(endpoint.RefusalReason());
-        using var http = endpoint.CreateHttpClient();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => http.GetAsync("/", TestContext.Current.CancellationToken));
+        using var http = endpoint.CreateHttpClient(endpoint.CreateHandler());
+        await Assert.ThrowsAsync<HttpRequestException>(() => http.GetAsync("/", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -85,8 +85,34 @@ public sealed class ServerPinTests
         var endpoint = new ServerEndpoint(new Uri("http://company.example/"), KeyHashPin: OtherPin());
 
         Assert.NotNull(endpoint.RefusalReason());
-        using var http = endpoint.CreateHttpClient();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => http.GetAsync("/", TestContext.Current.CancellationToken));
+        using var http = endpoint.CreateHttpClient(endpoint.CreateHandler());
+        await Assert.ThrowsAsync<HttpRequestException>(() => http.GetAsync("/", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_client_over_a_supplied_handler_keeps_its_own_breaker_state()
+    {
+        var endpoint = new ServerEndpoint(new Uri("http://127.0.0.1:18080/"));
+
+        // Failures through one fake upstream must neither open the breaker for the next client nor for the real server's clients.
+        for (var round = 0; round < 3; round++)
+        {
+            using var failing = endpoint.CreateHttpClient(new RefusingFake());
+            for (var call = 0; call < 8; call++)
+            {
+                await Assert.ThrowsAsync<HttpRequestException>(() => failing.GetAsync("/", TestContext.Current.CancellationToken));
+            }
+        }
+
+        using var fresh = endpoint.CreateHttpClient(new RefusingFake());
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => fresh.GetAsync("/", TestContext.Current.CancellationToken));
+        Assert.NotEqual(typeof(Bazaar.Resilience.HttpResilienceException), ex.GetType());
+    }
+
+    private sealed class RefusingFake : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromException<HttpResponseMessage>(new HttpRequestException("down"));
     }
 
     [Fact]
