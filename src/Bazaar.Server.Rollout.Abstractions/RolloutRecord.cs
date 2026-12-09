@@ -31,6 +31,7 @@ public static class RolloutStatuses
 /// <param name="RolloutJson">The per-ring progress as the driver wrote it.</param>
 /// <param name="HaltDecisionJson">The halt decision (signals shown to the owner), or null.</param>
 /// <param name="HaltAlerted">True once the halt alert was delivered. A halted record with false is retried by the evaluation job.</param>
+/// <param name="RollbackPending">True when the halt is in a ring that auto-rolls back and the rollback request was not yet accepted. The job retries it.</param>
 /// <param name="Revision">Starts at 1 and rises by 1 on every save. A save names the revision it read, so a stale writer loses.</param>
 public sealed record RolloutRecord(
     string ReleaseId,
@@ -43,7 +44,8 @@ public sealed record RolloutRecord(
     string RolloutJson,
     string? HaltDecisionJson,
     bool HaltAlerted,
-    long Revision);
+    long Revision,
+    bool RollbackPending = false);
 
 /// <summary>Release id rules shared by the driver, the offer filter and the stores.</summary>
 public static class RolloutIds
