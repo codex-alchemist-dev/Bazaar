@@ -31,7 +31,8 @@ public static class CodingRunnerModule
                 sp.GetRequiredService<IToolCallRecorder>(),
                 sp.GetRequiredService<IWorktreeLocks>(),
                 sp.GetRequiredService<CodingToolRunnerOptions>(),
-                sp.GetRequiredService<TimeProvider>()),
+                sp.GetRequiredService<TimeProvider>(),
+                sp.GetService<ToolResults.IToolResultSpiller>()),
             part => new UnavailableCodingToolRunner(part));
         return services;
     }
