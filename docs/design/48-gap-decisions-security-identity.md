@@ -294,6 +294,8 @@ Proposal (coordinator decision 2026-11-30, owner pending): the sink writes each 
 - Every containment has an undo. The undo window is a setting with a floor. Undo restores the prior state and is itself audited. Undo of a containment that is still in force needs the owner's biometric check (section 8).
 - Alerts go to the owner's devices and to security reviewers, through the notice channels in `15`.
 
+**Undo as an owner action [PROPOSED, owner approved the plan 2026-12-09].** Undo of a containment that is still in force is one more owner-gated action on the shared owner payload (`32` section 5a), the same shape as merges and grant widening. Details are in `29` (Approvals, "Containment undo"). The server holds no standing biometric state: the assertion arrives with the undo request and is consumed by it.
+
 Built status: BUILT-IN-PART. `Bazaar.Server.AuditAnomaly` has the rules, evaluator, containment and undo behind ports (`40`); the host adapters (kill switch, notice channels, event source, biometric) are not wired. The undo window is the time after a containment in which an undo is allowed; the owner may set it longer than the one-minute floor. The audit paragraph of `15` is updated to point here.
 
 OPEN: the default threshold values, which are settings and start from safe drafts in the spike. Retention of raw read records is in section 9.
@@ -444,6 +446,14 @@ Credential broker settings (the module `Bazaar.Server.CredentialBroker`; configu
 | `Bazaar:CredentialBroker:Rotation:<class>:IntervalHours` | 720 | 1 up to 8760 | Scheduled rotation interval for one secret class (for example `provider-key`, `app-key`, `kek`). On-demand rotation is always available. |
 
 Behaviour of the broker in short: a lease is for one agent; a GitHub lease names exactly one bare repository and explicit permissions no wider than the agent's grant; the owner-class credential is never leased; every call re-checks the kill switch and revocation first, so a revoke (by lease, agent, secret or globally) takes effect at the next call; a rotation re-wraps, test-calls the new key and only then retires the old one (a failed test call keeps the old key and is audited); with no database the broker is an unavailable stand-in that refuses and reports degraded health. Every issue, refusal, revoke and rotation step is audited.
+
+**Credential broker: grants, durable stores and rotation classes [PROPOSED, owner sign-off pending; no new owner choice, this fills the gaps the built module left].**
+
+- **Agent id type.** Doc 15's sketch writes `ICredentialBroker.LeaseAsync(AgentId a, string service, string purpose, TimeSpan ttl)`. The built broker uses the string agent id that Identity (`ICredentialLeaseStore`, `IGitHubAppTokenPort`) already uses, and takes one request record (agent, service, purpose, ttl, credential kind, one bare repository, explicit permissions) instead of loose arguments, because a GitHub lease must name one repository and its permissions. The doc 15 line is a sketch; this is the contract.
+- **Who owns grants.** A grant says what one agent may be leased for one service (credential kind, installation, the bare repositories, the widest permissions). Grants are the owner's decision, so they are written only through an owner-approved action (capability class `grant-scope`, doc 15) and never by an agent or by a module on its own. Storage is the broker's own Postgres provider (`Bazaar.Server.CredentialBroker.Postgres`, table `broker_agent_grant`, migration namespace `credential_broker`). With no grant a lease is refused, and an owner-class credential is refused whatever a row says.
+- **Durable revocation.** One lease or one secret is revoked by a row in `broker_revocation` (lease or credential id, revoked_at, reason). Every broker call reads it. With no database the store throws and the broker refuses. Rows are never deleted.
+- **Rotation state.** `broker_rotation_state` holds the last successful rotation per secret class so the schedule survives a restart.
+- **Rotation classes.** Each rotatable class is a plug-in of the broker (`IRotatableSecretClass`) that lives in `Bazaar.Server.CredentialBroker.Rotation`: `secret-scope-key` (re-wraps the data keys of `ISecretStore` scopes under a new key; rows are not re-encrypted; the test call decrypts one record per scope under the new wrap before the old wrap is retired) and `github-app-key` (mints the new App key, the test call mints and discards an installation token with it, only then is the old key retired). A class whose collaborator is not configured is not registered, so it is never offered.
 
 ## 11. AI agent safety
 
