@@ -31,7 +31,7 @@
     <ProjectReference Include="..\Bazaar.Server.Mail.Abstractions\Bazaar.Server.Mail.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Search.Abstractions\Bazaar.Search.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.Abstractions\Bazaar.Server.Providers.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.Providers\Bazaar.Server.Providers.csproj" />
+    <ProjectReference Include="..\Bazaar.Host.Options\Bazaar.Host.Options.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Sanitization.Abstractions\Bazaar.Server.Sanitization.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Remote.Abstractions\Bazaar.Server.Remote.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Constellation.Abstractions\Bazaar.Constellation.Abstractions.csproj" />

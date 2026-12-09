@@ -66,7 +66,8 @@ public sealed record EnvironmentVmRecord(
     int DiskCapGb,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    string? Backend = null);
+    string? Backend = null,
+    string? GuestInterface = null);
 
 /// <summary>A named or unnamed checkpoint of a VM (<c>environment_checkpoint</c>).</summary>
 public sealed record EnvironmentCheckpointRecord(

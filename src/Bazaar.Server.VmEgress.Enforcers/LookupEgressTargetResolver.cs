@@ -14,9 +14,9 @@ namespace Bazaar.Server.VmEgress.Enforcers;
 /// A live VM whose name is not a plain name is an error, not a skip, so the enforcer never reports egress in place while a VM is left out.
 /// </para>
 /// <para>
-/// Guest interface: the VM store does not record one today, so <see cref="AgentVmInfo.GuestInterface"/> is null and the target's interface is
-/// null; <c>NftablesEgressEnforcer</c> then refuses (fail closed). The Hyper-V enforcer uses names only. Two Linux VMs with different interfaces
-/// is an error, because the target holds one.
+/// Guest interface: a KVM VM's tap NIC name comes from <see cref="AgentVmInfo.GuestInterface"/>, which the store records when the VM is created.
+/// A VM with no recorded interface gives a null interface, and <c>NftablesEgressEnforcer</c> then refuses (fail closed). The Hyper-V enforcer
+/// uses names only. Two Linux VMs with different interfaces is an error, because the target holds one.
 /// </para>
 /// </remarks>
 public sealed partial class LookupEgressTargetResolver : IEgressTargetResolver
