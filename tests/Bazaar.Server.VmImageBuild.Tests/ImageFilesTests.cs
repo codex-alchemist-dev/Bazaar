@@ -55,8 +55,16 @@ public sealed class ImageFilesTests : IDisposable
         var launcher = LinuxGuestImageFiles.RenderLauncher(Spec());
         Assert.Contains("--nonce-file /run/bazaar/nonce --nonce-wait-seconds 600", launcher);
         Assert.Contains("--transport vsock --vsock-cid 2 --vsock-port 5000", launcher);
-        Assert.Contains("--root /mnt/bazaar --root /var/lib/bazaar --root /run/bazaar/display", launcher);
+        Assert.Contains("--root /mnt/bazaar/workspace --root /mnt/bazaar/soul --root /var/lib/bazaar --root /run/bazaar/display", launcher);
         Assert.DoesNotContain("--nonce ", launcher);
+    }
+
+    [Fact]
+    public void The_workspace_mount_is_the_first_root_by_default_and_a_request_order_is_kept()
+    {
+        Assert.Equal("/mnt/bazaar/workspace", LinuxGuestImageFiles.DefaultRoots[0]);
+        var launcher = LinuxGuestImageFiles.RenderLauncher(Spec(["/b", "/a"]));
+        Assert.True(launcher.IndexOf("--root /b", StringComparison.Ordinal) < launcher.IndexOf("--root /a", StringComparison.Ordinal));
     }
 
     [Fact]

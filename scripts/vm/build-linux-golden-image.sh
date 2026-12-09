@@ -10,7 +10,7 @@
 #   --image-version <n>      recipe version N (default 1)
 #   --image-id <guid>        the image id that names the file (default: a new one)
 #   --package <name>         extra package to install (repeatable; needs the network inside the build appliance)
-#   --root <path>            agent root (repeatable; default /mnt/bazaar, /var/lib/bazaar, /run/bazaar/display)
+#   --root <path>            agent root (repeatable; default /mnt/bazaar/workspace first, /mnt/bazaar/soul, /var/lib/bazaar, /run/bazaar/display)
 #   --rid <linux-x64|linux-arm64>   guest architecture (default linux-x64; the base image must match)
 #
 # Needs: dotnet (SDK in global.json), qemu-img (qemu-utils), virt-customize and virt-cat (libguestfs-tools). No KVM is needed:
