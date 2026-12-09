@@ -3,7 +3,6 @@ F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.Created
 F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.NotRequested
 F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.Refused
 F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.Unchanged
-F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.value__
 M:Bazaar.Server.Setup.Storage.IPostgresClusterBootstrap.EnsureClusterAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Setup.Storage.IStorageVolumeBootstrap.EnsureAsync(Cdax.Setup.SetupPlan,System.Threading.CancellationToken)
 M:Bazaar.Server.Setup.Storage.StorageBootstrapResult.#ctor(Bazaar.Server.Setup.Storage.StorageBootstrapOutcome,System.Int32,System.String,System.String)

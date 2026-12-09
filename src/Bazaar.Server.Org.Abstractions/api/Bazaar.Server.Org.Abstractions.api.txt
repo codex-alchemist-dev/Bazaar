@@ -1,13 +1,10 @@
 api-version: 1.0.0
 F:Bazaar.Server.Org.OrgProjectItemRoute.Owner
 F:Bazaar.Server.Org.OrgProjectItemRoute.ProjectReportsTo
-F:Bazaar.Server.Org.OrgProjectItemRoute.value__
 F:Bazaar.Server.Org.OrgRelationApprover.Owner
 F:Bazaar.Server.Org.OrgRelationApprover.ProjectLead
-F:Bazaar.Server.Org.OrgRelationApprover.value__
 F:Bazaar.Server.Org.OrgRelationKind.LentTo
 F:Bazaar.Server.Org.OrgRelationKind.ReportsTo
-F:Bazaar.Server.Org.OrgRelationKind.value__
 M:Bazaar.Server.Org.IOrgDirectory.ListAgentsAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Org.IOrgDirectory.ListProjectsAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Org.IOrgRelationReader.ListAllAsync(System.Boolean,System.Threading.CancellationToken)

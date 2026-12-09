@@ -1,11 +1,9 @@
 api-version: 1.0.0
 F:Bazaar.Server.VmBench.Abstractions.BenchGuestOs.Linux
 F:Bazaar.Server.VmBench.Abstractions.BenchGuestOs.Windows
-F:Bazaar.Server.VmBench.Abstractions.BenchGuestOs.value__
 F:Bazaar.Server.VmBench.Abstractions.BenchWorkload.GodotHeadlessExport
 F:Bazaar.Server.VmBench.Abstractions.BenchWorkload.LinuxBuild
 F:Bazaar.Server.VmBench.Abstractions.BenchWorkload.SteadyLoad
-F:Bazaar.Server.VmBench.Abstractions.BenchWorkload.value__
 F:Bazaar.Server.VmBench.Abstractions.VmBenchScenario.BootToReady
 F:Bazaar.Server.VmBench.Abstractions.VmBenchScenario.Checkpoint
 F:Bazaar.Server.VmBench.Abstractions.VmBenchScenario.GodotHeadlessExport
@@ -16,7 +14,6 @@ F:Bazaar.Server.VmBench.Abstractions.VmBenchScenario.ParallelPairs
 F:Bazaar.Server.VmBench.Abstractions.VmBenchScenario.Restore
 F:Bazaar.Server.VmBench.Abstractions.VmBenchScenario.Save
 F:Bazaar.Server.VmBench.Abstractions.VmBenchScenario.ShareThroughput
-F:Bazaar.Server.VmBench.Abstractions.VmBenchScenario.value__
 M:Bazaar.Server.VmBench.Abstractions.BenchGuest.#ctor(System.String,Bazaar.Server.VmBench.Abstractions.BenchGuestOs)
 M:Bazaar.Server.VmBench.Abstractions.BenchGuest.Deconstruct(System.String&,Bazaar.Server.VmBench.Abstractions.BenchGuestOs&)
 M:Bazaar.Server.VmBench.Abstractions.BenchGuest.Equals(Bazaar.Server.VmBench.Abstractions.BenchGuest)

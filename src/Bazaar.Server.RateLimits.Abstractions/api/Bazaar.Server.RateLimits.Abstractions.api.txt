@@ -3,7 +3,6 @@ F:Bazaar.Server.RateLimits.RateLimitScope.Agent
 F:Bazaar.Server.RateLimits.RateLimitScope.Installation
 F:Bazaar.Server.RateLimits.RateLimitScope.Platform
 F:Bazaar.Server.RateLimits.RateLimitScope.Repository
-F:Bazaar.Server.RateLimits.RateLimitScope.value__
 F:Bazaar.Server.RateLimits.SharedRateLimitPolicies.ApprovalRequestsPerAgentHour
 F:Bazaar.Server.RateLimits.SharedRateLimitPolicies.GitHubWritesPerMinute
 F:Bazaar.Server.RateLimits.SharedRateLimitPolicies.MailSentPerDay

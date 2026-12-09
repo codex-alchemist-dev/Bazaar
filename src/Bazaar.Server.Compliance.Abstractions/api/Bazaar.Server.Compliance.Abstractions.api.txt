@@ -9,16 +9,13 @@ F:Bazaar.Server.Compliance.DsrError.Conflict
 F:Bazaar.Server.Compliance.DsrError.Invalid
 F:Bazaar.Server.Compliance.DsrError.NotConfigured
 F:Bazaar.Server.Compliance.DsrError.NotFound
-F:Bazaar.Server.Compliance.DsrError.value__
 F:Bazaar.Server.Compliance.DsrKind.Access
 F:Bazaar.Server.Compliance.DsrKind.Deletion
 F:Bazaar.Server.Compliance.DsrKind.Export
-F:Bazaar.Server.Compliance.DsrKind.value__
 F:Bazaar.Server.Compliance.DsrStatus.Completed
 F:Bazaar.Server.Compliance.DsrStatus.InProgress
 F:Bazaar.Server.Compliance.DsrStatus.Open
 F:Bazaar.Server.Compliance.DsrStatus.Refused
-F:Bazaar.Server.Compliance.DsrStatus.value__
 M:Bazaar.Server.Compliance.AccessCategory.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.String)
 M:Bazaar.Server.Compliance.AccessCategory.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&)
 M:Bazaar.Server.Compliance.AccessCategory.Equals(Bazaar.Server.Compliance.AccessCategory)

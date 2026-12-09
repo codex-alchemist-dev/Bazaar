@@ -1,11 +1,12 @@
-api-version: 1.0.0
+api-version: 1.1.0
+F:Bazaar.Server.Identity.Kek.KekGenerationState.Active
+F:Bazaar.Server.Identity.Kek.KekGenerationState.Candidate
+F:Bazaar.Server.Identity.Kek.KekGenerationState.Retained
 F:Bazaar.Server.Identity.Kek.KekKeyringMode.Auto
 F:Bazaar.Server.Identity.Kek.KekKeyringMode.Required
-F:Bazaar.Server.Identity.Kek.KekKeyringMode.value__
 F:Bazaar.Server.Identity.Kek.KekWrapCheck.Failed
 F:Bazaar.Server.Identity.Kek.KekWrapCheck.NoWrapsFound
 F:Bazaar.Server.Identity.Kek.KekWrapCheck.Verified
-F:Bazaar.Server.Identity.Kek.KekWrapCheck.value__
 M:Bazaar.Server.Identity.Kek.IKekAuditSink.RecordAsync(System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Identity.Kek.IKekCustodyAuditSink.RecordAsync(Bazaar.Server.Identity.Kek.KekCustodyAuditEvent,System.Threading.CancellationToken)
 M:Bazaar.Server.Identity.Kek.IKekCustodyCheck.CheckAsync(System.Threading.CancellationToken)
@@ -24,6 +25,11 @@ M:Bazaar.Server.Identity.Kek.IKekWrapVerifier.CheckAsync(Bazaar.Server.Identity.
 M:Bazaar.Server.Identity.Kek.ISoulDekStore.GetLiveAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Identity.Kek.ISoulDekStore.ShredAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Identity.Kek.ISoulDekStore.TryInsertLiveAsync(System.Guid,System.String,System.Byte[],System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Identity.Kek.IVersionedKekProvider.ActivateAsync(System.Int32,System.Threading.CancellationToken)
+M:Bazaar.Server.Identity.Kek.IVersionedKekProvider.CreateCandidateGenerationAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.Identity.Kek.IVersionedKekProvider.DeleteRetiredAsync(System.Int32,System.Threading.CancellationToken)
+M:Bazaar.Server.Identity.Kek.IVersionedKekProvider.DiscardCandidateAsync(System.Int32,System.Threading.CancellationToken)
+M:Bazaar.Server.Identity.Kek.IVersionedKekProvider.GetGeneration(System.Int32)
 M:Bazaar.Server.Identity.Kek.KekCustodyAuditEvent.#ctor(System.DateTimeOffset,System.String,System.String,System.String)
 M:Bazaar.Server.Identity.Kek.KekCustodyAuditEvent.Deconstruct(System.DateTimeOffset&,System.String&,System.String&,System.String&)
 M:Bazaar.Server.Identity.Kek.KekCustodyAuditEvent.Equals(Bazaar.Server.Identity.Kek.KekCustodyAuditEvent)
@@ -36,6 +42,15 @@ M:Bazaar.Server.Identity.Kek.KekCustodyResult.Equals(Bazaar.Server.Identity.Kek.
 M:Bazaar.Server.Identity.Kek.KekCustodyResult.Equals(System.Object)
 M:Bazaar.Server.Identity.Kek.KekCustodyResult.GetHashCode()
 M:Bazaar.Server.Identity.Kek.KekCustodyResult.ToString()
+M:Bazaar.Server.Identity.Kek.KekGenerationInfo.#ctor(System.Int32,System.String,Bazaar.Server.Identity.Kek.KekGenerationState,System.Nullable`1[System.DateTimeOffset],System.Nullable`1[System.DateTimeOffset])
+M:Bazaar.Server.Identity.Kek.KekGenerationInfo.Deconstruct(System.Int32&,System.String&,Bazaar.Server.Identity.Kek.KekGenerationState&,System.Nullable`1[System.DateTimeOffset]&,System.Nullable`1[System.DateTimeOffset]&)
+M:Bazaar.Server.Identity.Kek.KekGenerationInfo.Equals(Bazaar.Server.Identity.Kek.KekGenerationInfo)
+M:Bazaar.Server.Identity.Kek.KekGenerationInfo.Equals(System.Object)
+M:Bazaar.Server.Identity.Kek.KekGenerationInfo.GetHashCode()
+M:Bazaar.Server.Identity.Kek.KekGenerationInfo.ToString()
+M:Bazaar.Server.Identity.Kek.KekIdGrammar.Format(System.String,System.Int32)
+M:Bazaar.Server.Identity.Kek.KekIdGrammar.TryGetGeneration(System.String,System.Int32&)
+M:Bazaar.Server.Identity.Kek.KekIdGrammar.TryParse(System.String,System.String&,System.Int32&)
 M:Bazaar.Server.Identity.Kek.KekKeyedWrapRecord.#ctor(System.String,System.String,System.Byte[],System.Func`2[System.String,System.Byte[]])
 M:Bazaar.Server.Identity.Kek.KekKeyedWrapRecord.Deconstruct(System.String&,System.String&,System.Byte[]&,System.Func`2[System.String,System.Byte[]]&)
 M:Bazaar.Server.Identity.Kek.KekKeyedWrapRecord.Equals(Bazaar.Server.Identity.Kek.KekKeyedWrapRecord)
@@ -75,6 +90,11 @@ M:Bazaar.Server.Identity.Kek.SoulDekRecord.ToString()
 P:Bazaar.Server.Identity.Kek.IKekKeyring.Kind
 P:Bazaar.Server.Identity.Kek.IKekProvider.KekId
 P:Bazaar.Server.Identity.Kek.IKekProviderRegistration.Name
+P:Bazaar.Server.Identity.Kek.IVersionedKekProvider.ActiveGeneration
+P:Bazaar.Server.Identity.Kek.IVersionedKekProvider.BaseKekId
+P:Bazaar.Server.Identity.Kek.IVersionedKekProvider.CanCreateGenerations
+P:Bazaar.Server.Identity.Kek.IVersionedKekProvider.Generations
+P:Bazaar.Server.Identity.Kek.IVersionedKekProvider.RetainedGenerations
 P:Bazaar.Server.Identity.Kek.KekCustodyAuditEvent.At
 P:Bazaar.Server.Identity.Kek.KekCustodyAuditEvent.Detail
 P:Bazaar.Server.Identity.Kek.KekCustodyAuditEvent.KeyringKind
@@ -82,6 +102,11 @@ P:Bazaar.Server.Identity.Kek.KekCustodyAuditEvent.Kind
 P:Bazaar.Server.Identity.Kek.KekCustodyResult.Matches
 P:Bazaar.Server.Identity.Kek.KekCustodyResult.Opened
 P:Bazaar.Server.Identity.Kek.KekCustodyResult.Stored
+P:Bazaar.Server.Identity.Kek.KekGenerationInfo.CreatedAt
+P:Bazaar.Server.Identity.Kek.KekGenerationInfo.Generation
+P:Bazaar.Server.Identity.Kek.KekGenerationInfo.KekId
+P:Bazaar.Server.Identity.Kek.KekGenerationInfo.RetiredAt
+P:Bazaar.Server.Identity.Kek.KekGenerationInfo.State
 P:Bazaar.Server.Identity.Kek.KekKeyedWrapRecord.AssociatedDataFor
 P:Bazaar.Server.Identity.Kek.KekKeyedWrapRecord.KekId
 P:Bazaar.Server.Identity.Kek.KekKeyedWrapRecord.Key
@@ -109,8 +134,12 @@ T:Bazaar.Server.Identity.Kek.IKekProviderRegistration
 T:Bazaar.Server.Identity.Kek.IKekRewrapStore
 T:Bazaar.Server.Identity.Kek.IKekWrapVerifier
 T:Bazaar.Server.Identity.Kek.ISoulDekStore
+T:Bazaar.Server.Identity.Kek.IVersionedKekProvider
 T:Bazaar.Server.Identity.Kek.KekCustodyAuditEvent
 T:Bazaar.Server.Identity.Kek.KekCustodyResult
+T:Bazaar.Server.Identity.Kek.KekGenerationInfo
+T:Bazaar.Server.Identity.Kek.KekGenerationState
+T:Bazaar.Server.Identity.Kek.KekIdGrammar
 T:Bazaar.Server.Identity.Kek.KekKeyedWrapRecord
 T:Bazaar.Server.Identity.Kek.KekKeyringException
 T:Bazaar.Server.Identity.Kek.KekKeyringMode

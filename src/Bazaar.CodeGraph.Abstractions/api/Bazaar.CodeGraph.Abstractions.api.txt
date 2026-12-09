@@ -2,11 +2,9 @@ api-version: 1.0.0
 F:Bazaar.CodeGraph.BlastDirection.Both
 F:Bazaar.CodeGraph.BlastDirection.Dependencies
 F:Bazaar.CodeGraph.BlastDirection.Dependents
-F:Bazaar.CodeGraph.BlastDirection.value__
 F:Bazaar.CodeGraph.CodeReferenceConfidence.Ambiguous
 F:Bazaar.CodeGraph.CodeReferenceConfidence.Extracted
 F:Bazaar.CodeGraph.CodeReferenceConfidence.Inferred
-F:Bazaar.CodeGraph.CodeReferenceConfidence.value__
 M:Bazaar.CodeGraph.AffectedFile.#ctor(System.String,System.Int32,System.String,Bazaar.CodeGraph.BlastDirection,Bazaar.CodeGraph.CodeReferenceConfidence)
 M:Bazaar.CodeGraph.AffectedFile.Deconstruct(System.String&,System.Int32&,System.String&,Bazaar.CodeGraph.BlastDirection&,Bazaar.CodeGraph.CodeReferenceConfidence&)
 M:Bazaar.CodeGraph.AffectedFile.Equals(Bazaar.CodeGraph.AffectedFile)

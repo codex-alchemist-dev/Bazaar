@@ -1,17 +1,14 @@
 api-version: 1.0.0
 F:Bazaar.Client.Calendar.CalendarDisplayTimezone.Agent
 F:Bazaar.Client.Calendar.CalendarDisplayTimezone.Viewer
-F:Bazaar.Client.Calendar.CalendarDisplayTimezone.value__
 F:Bazaar.Client.Calendar.CalendarEventKind.Freeze
 F:Bazaar.Client.Calendar.CalendarEventKind.Milestone
 F:Bazaar.Client.Calendar.CalendarEventKind.Planning
 F:Bazaar.Client.Calendar.CalendarEventKind.Release
 F:Bazaar.Client.Calendar.CalendarEventKind.Vacation
-F:Bazaar.Client.Calendar.CalendarEventKind.value__
 F:Bazaar.Client.Calendar.CalendarEventStatus.Cancelled
 F:Bazaar.Client.Calendar.CalendarEventStatus.Confirmed
 F:Bazaar.Client.Calendar.CalendarEventStatus.Proposed
-F:Bazaar.Client.Calendar.CalendarEventStatus.value__
 M:Bazaar.Client.Calendar.CalendarEventSummary.#ctor(System.String,Bazaar.Client.Calendar.CalendarEventKind,System.String,System.DateTimeOffset,System.DateTimeOffset,System.Boolean,System.String,System.String,System.String,System.Boolean,Bazaar.Client.Calendar.CalendarEventStatus)
 M:Bazaar.Client.Calendar.CalendarEventSummary.Deconstruct(System.String&,Bazaar.Client.Calendar.CalendarEventKind&,System.String&,System.DateTimeOffset&,System.DateTimeOffset&,System.Boolean&,System.String&,System.String&,System.String&,System.Boolean&,Bazaar.Client.Calendar.CalendarEventStatus&)
 M:Bazaar.Client.Calendar.CalendarEventSummary.Equals(Bazaar.Client.Calendar.CalendarEventSummary)

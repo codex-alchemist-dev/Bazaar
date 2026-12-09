@@ -1,21 +1,29 @@
-api-version: 1.0.0
+api-version: 1.1.0
+F:Bazaar.Server.OwnerRecovery.OwnerRecoverySettings.BackupOwnerCount
+F:Bazaar.Server.OwnerRecovery.OwnerRecoverySettings.RecoveryTimeLockHours
+F:Bazaar.Server.OwnerRecovery.OwnerRecoverySettings.SealBundleWithQuorumKey
+F:Bazaar.Server.OwnerRecovery.OwnerRecoverySettings.Threshold
 F:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentStatus.CaseNotCompleted
 F:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentStatus.Issued
 F:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentStatus.RevokeFailed
 F:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentStatus.RevokerMissing
-F:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentStatus.value__
 M:Bazaar.Server.OwnerRecovery.IOwnerDeviceRevoker.RevokeAllAsync(System.Guid,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.OwnerRecovery.IShareDeliverySink.DeliverAsync(System.String,System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
+M:Bazaar.Server.OwnerRecovery.OwnerRecoverySettingContribution.#ctor()
 M:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult.#ctor(Bazaar.Server.OwnerRecovery.RecoveryEnrolmentStatus,System.String,System.Int32)
 M:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult.Deconstruct(Bazaar.Server.OwnerRecovery.RecoveryEnrolmentStatus&,System.String&,System.Int32&)
 M:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult.Equals(Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult)
 M:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult.Equals(System.Object)
 M:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult.GetHashCode()
 M:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult.ToString()
+P:Bazaar.Server.OwnerRecovery.OwnerRecoverySettingContribution.Settings
+P:Bazaar.Server.OwnerRecovery.OwnerRecoverySettings.All
 P:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult.Code
 P:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult.RevokedDevices
 P:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult.Status
 T:Bazaar.Server.OwnerRecovery.IOwnerDeviceRevoker
 T:Bazaar.Server.OwnerRecovery.IShareDeliverySink
+T:Bazaar.Server.OwnerRecovery.OwnerRecoverySettingContribution
+T:Bazaar.Server.OwnerRecovery.OwnerRecoverySettings
 T:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentResult
 T:Bazaar.Server.OwnerRecovery.RecoveryEnrolmentStatus

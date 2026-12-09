@@ -4,7 +4,6 @@ F:Bazaar.Server.Embeddings.EmbeddingOptions.SectionName
 F:Bazaar.Server.Embeddings.EmbeddingProviderKind.Fake
 F:Bazaar.Server.Embeddings.EmbeddingProviderKind.Gateway
 F:Bazaar.Server.Embeddings.EmbeddingProviderKind.OpenAiCompatible
-F:Bazaar.Server.Embeddings.EmbeddingProviderKind.value__
 M:Bazaar.Server.Embeddings.ActiveEmbedding.#ctor(Bazaar.Server.Embeddings.EmbeddingProfile,Bazaar.Server.Embeddings.IEmbeddingProvider)
 M:Bazaar.Server.Embeddings.ActiveEmbedding.Deconstruct(Bazaar.Server.Embeddings.EmbeddingProfile&,Bazaar.Server.Embeddings.IEmbeddingProvider&)
 M:Bazaar.Server.Embeddings.ActiveEmbedding.Equals(Bazaar.Server.Embeddings.ActiveEmbedding)

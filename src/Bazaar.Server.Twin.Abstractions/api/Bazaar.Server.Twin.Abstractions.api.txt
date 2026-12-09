@@ -5,18 +5,15 @@ F:Bazaar.Server.Twin.TwinChangeKind.Manual
 F:Bazaar.Server.Twin.TwinChangeKind.PullRequestMerged
 F:Bazaar.Server.Twin.TwinChangeKind.TagCreated
 F:Bazaar.Server.Twin.TwinChangeKind.VaultChanged
-F:Bazaar.Server.Twin.TwinChangeKind.value__
 F:Bazaar.Server.Twin.TwinFactKinds.CiRun
 F:Bazaar.Server.Twin.TwinFactKinds.Dependency
 F:Bazaar.Server.Twin.TwinFactKinds.PullRequestState
 F:Bazaar.Server.Twin.TwinFactState.Active
 F:Bazaar.Server.Twin.TwinFactState.Stale
 F:Bazaar.Server.Twin.TwinFactState.Superseded
-F:Bazaar.Server.Twin.TwinFactState.value__
 F:Bazaar.Server.Twin.TwinRebuildOutcome.NoProducers
 F:Bazaar.Server.Twin.TwinRebuildOutcome.Partial
 F:Bazaar.Server.Twin.TwinRebuildOutcome.Replaced
-F:Bazaar.Server.Twin.TwinRebuildOutcome.value__
 F:Bazaar.Server.Twin.TwinSourceKinds.CiRun
 F:Bazaar.Server.Twin.TwinSourceKinds.ForgeEvent
 F:Bazaar.Server.Twin.TwinSourceKinds.RepoFile
@@ -24,7 +21,6 @@ F:Bazaar.Server.Twin.TwinViewerKind.Agent
 F:Bazaar.Server.Twin.TwinViewerKind.Member
 F:Bazaar.Server.Twin.TwinViewerKind.None
 F:Bazaar.Server.Twin.TwinViewerKind.Owner
-F:Bazaar.Server.Twin.TwinViewerKind.value__
 M:Bazaar.Server.Twin.ITwinBuilder.RebuildAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Twin.ITwinChangeSignal.NotifyAsync(System.String,Bazaar.Server.Twin.TwinChangeKind,System.Threading.CancellationToken)
 M:Bazaar.Server.Twin.ITwinCiRunSource.ListAsync(System.String,System.Threading.CancellationToken)

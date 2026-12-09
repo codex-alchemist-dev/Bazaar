@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.AuditView.AuditViewAccess.Denied
 F:Bazaar.Server.AuditView.AuditViewAccess.Granted
 F:Bazaar.Server.AuditView.AuditViewAccess.InvalidQuery
-F:Bazaar.Server.AuditView.AuditViewAccess.value__
 F:Bazaar.Server.AuditView.AuditViewCategories.Other
 F:Bazaar.Server.AuditView.AuditViewCategories.Security
 M:Bazaar.Server.AuditView.AuditSourceQuery.#ctor(System.Int64,System.Nullable`1[System.Int64],System.Nullable`1[System.DateTimeOffset],System.Nullable`1[System.DateTimeOffset],System.Int32)

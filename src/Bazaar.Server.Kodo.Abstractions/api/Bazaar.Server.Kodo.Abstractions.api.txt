@@ -1,20 +1,17 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Kodo.KodoAdminViews.IncidentModeId
 F:Bazaar.Server.Kodo.KodoAdminViews.OverallCheck
 F:Bazaar.Server.Kodo.KodoCheckpointProofOutcome.Found
 F:Bazaar.Server.Kodo.KodoCheckpointProofOutcome.Inconsistent
 F:Bazaar.Server.Kodo.KodoCheckpointProofOutcome.NotCheckpointed
 F:Bazaar.Server.Kodo.KodoCheckpointProofOutcome.Pruned
-F:Bazaar.Server.Kodo.KodoCheckpointProofOutcome.value__
 F:Bazaar.Server.Kodo.KodoJournalConflict.BrokenChain
 F:Bazaar.Server.Kodo.KodoJournalConflict.Diverged
 F:Bazaar.Server.Kodo.KodoJournalConflict.Gap
-F:Bazaar.Server.Kodo.KodoJournalConflict.value__
 F:Bazaar.Server.Kodo.KodoProofOutcome.Found
 F:Bazaar.Server.Kodo.KodoProofOutcome.Inconsistent
 F:Bazaar.Server.Kodo.KodoProofOutcome.NotAvailable
 F:Bazaar.Server.Kodo.KodoProofOutcome.Pruned
-F:Bazaar.Server.Kodo.KodoProofOutcome.value__
 M:Bazaar.Server.Kodo.IKodoCheckpointSigner.SignAsync(System.Byte[],System.Threading.CancellationToken)
 M:Bazaar.Server.Kodo.IKodoCheckpointStore.GetFirstStoredSequenceAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Kodo.IKodoCheckpointStore.GetLatestCheckpointAsync(System.Threading.CancellationToken)
@@ -24,6 +21,7 @@ M:Bazaar.Server.Kodo.IKodoCheckpointStore.ProofFromCheckpointAsync(System.Int64,
 M:Bazaar.Server.Kodo.IKodoCheckpointStore.PruneAnchoredAsync(System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.Kodo.IKodoCheckpointStore.RecordAnchorAsync(System.Int64,System.String,System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.Kodo.IKodoCheckpointStore.SaveCheckpointAsync(Bazaar.Server.Kodo.KodoCheckpoint,System.Threading.CancellationToken)
+M:Bazaar.Server.Kodo.IKodoControlHandler.HandleAsync(Bazaar.Server.Kodo.KodoControlRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Kodo.IKodoJournalStore.AppendAsync(System.Collections.Generic.IReadOnlyList`1[Cdax.Kodo.Journal.JournalRecord],System.Threading.CancellationToken)
 M:Bazaar.Server.Kodo.IKodoJournalStore.GetHeadAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Kodo.IKodoJournalStore.GetSnapshotAsync(System.Threading.CancellationToken)
@@ -51,6 +49,12 @@ M:Bazaar.Server.Kodo.KodoAnchorMark.Equals(Bazaar.Server.Kodo.KodoAnchorMark)
 M:Bazaar.Server.Kodo.KodoAnchorMark.Equals(System.Object)
 M:Bazaar.Server.Kodo.KodoAnchorMark.GetHashCode()
 M:Bazaar.Server.Kodo.KodoAnchorMark.ToString()
+M:Bazaar.Server.Kodo.KodoCaller.#ctor(System.Guid,System.String)
+M:Bazaar.Server.Kodo.KodoCaller.Deconstruct(System.Guid&,System.String&)
+M:Bazaar.Server.Kodo.KodoCaller.Equals(Bazaar.Server.Kodo.KodoCaller)
+M:Bazaar.Server.Kodo.KodoCaller.Equals(System.Object)
+M:Bazaar.Server.Kodo.KodoCaller.GetHashCode()
+M:Bazaar.Server.Kodo.KodoCaller.ToString()
 M:Bazaar.Server.Kodo.KodoCheckpoint.#ctor() [deprecated]
 M:Bazaar.Server.Kodo.KodoCheckpoint.Equals(Bazaar.Server.Kodo.KodoCheckpoint)
 M:Bazaar.Server.Kodo.KodoCheckpoint.Equals(System.Object)
@@ -74,6 +78,20 @@ M:Bazaar.Server.Kodo.KodoCheckpointView.Equals(Bazaar.Server.Kodo.KodoCheckpoint
 M:Bazaar.Server.Kodo.KodoCheckpointView.Equals(System.Object)
 M:Bazaar.Server.Kodo.KodoCheckpointView.GetHashCode()
 M:Bazaar.Server.Kodo.KodoCheckpointView.ToString()
+M:Bazaar.Server.Kodo.KodoControlOutcome.#ctor(System.Boolean,System.String,System.String)
+M:Bazaar.Server.Kodo.KodoControlOutcome.Accept(System.String)
+M:Bazaar.Server.Kodo.KodoControlOutcome.Deconstruct(System.Boolean&,System.String&,System.String&)
+M:Bazaar.Server.Kodo.KodoControlOutcome.Equals(Bazaar.Server.Kodo.KodoControlOutcome)
+M:Bazaar.Server.Kodo.KodoControlOutcome.Equals(System.Object)
+M:Bazaar.Server.Kodo.KodoControlOutcome.GetHashCode()
+M:Bazaar.Server.Kodo.KodoControlOutcome.Refuse(System.String,System.String)
+M:Bazaar.Server.Kodo.KodoControlOutcome.ToString()
+M:Bazaar.Server.Kodo.KodoControlRequest.#ctor(System.String,System.String,Bazaar.Server.Kodo.KodoCaller)
+M:Bazaar.Server.Kodo.KodoControlRequest.Deconstruct(System.String&,System.String&,Bazaar.Server.Kodo.KodoCaller&)
+M:Bazaar.Server.Kodo.KodoControlRequest.Equals(Bazaar.Server.Kodo.KodoControlRequest)
+M:Bazaar.Server.Kodo.KodoControlRequest.Equals(System.Object)
+M:Bazaar.Server.Kodo.KodoControlRequest.GetHashCode()
+M:Bazaar.Server.Kodo.KodoControlRequest.ToString()
 M:Bazaar.Server.Kodo.KodoJournalAppendResult.#ctor(System.Int32,System.Int32)
 M:Bazaar.Server.Kodo.KodoJournalAppendResult.Deconstruct(System.Int32&,System.Int32&)
 M:Bazaar.Server.Kodo.KodoJournalAppendResult.Equals(Bazaar.Server.Kodo.KodoJournalAppendResult)
@@ -125,6 +143,8 @@ P:Bazaar.Server.Kodo.IKodoStatusSource.Latest
 P:Bazaar.Server.Kodo.KodoAdminViews.DefaultStaleAfter
 P:Bazaar.Server.Kodo.KodoAnchorMark.AnchoredAt
 P:Bazaar.Server.Kodo.KodoAnchorMark.SinkId
+P:Bazaar.Server.Kodo.KodoCaller.Id
+P:Bazaar.Server.Kodo.KodoCaller.Kind
 P:Bazaar.Server.Kodo.KodoCheckpoint.CutAt
 P:Bazaar.Server.Kodo.KodoCheckpoint.Digest
 P:Bazaar.Server.Kodo.KodoCheckpoint.FirstAt
@@ -154,6 +174,12 @@ P:Bazaar.Server.Kodo.KodoCheckpointView.LastSequence
 P:Bazaar.Server.Kodo.KodoCheckpointView.RecordCount
 P:Bazaar.Server.Kodo.KodoCheckpointView.Root
 P:Bazaar.Server.Kodo.KodoCheckpointView.SignerId
+P:Bazaar.Server.Kodo.KodoControlOutcome.Accepted
+P:Bazaar.Server.Kodo.KodoControlOutcome.Code
+P:Bazaar.Server.Kodo.KodoControlOutcome.Message
+P:Bazaar.Server.Kodo.KodoControlRequest.Caller
+P:Bazaar.Server.Kodo.KodoControlRequest.Control
+P:Bazaar.Server.Kodo.KodoControlRequest.IdempotencyKey
 P:Bazaar.Server.Kodo.KodoJournalAppendResult.Skipped
 P:Bazaar.Server.Kodo.KodoJournalAppendResult.Stored
 P:Bazaar.Server.Kodo.KodoJournalConflictException.Conflict
@@ -183,17 +209,21 @@ P:Bazaar.Server.Kodo.OwnerWakeTarget.ChannelId
 P:Bazaar.Server.Kodo.OwnerWakeTarget.Token
 T:Bazaar.Server.Kodo.IKodoCheckpointSigner
 T:Bazaar.Server.Kodo.IKodoCheckpointStore
+T:Bazaar.Server.Kodo.IKodoControlHandler
 T:Bazaar.Server.Kodo.IKodoJournalStore
 T:Bazaar.Server.Kodo.IKodoStatusSource
 T:Bazaar.Server.Kodo.IKodoStreamPublisher
 T:Bazaar.Server.Kodo.IOwnerWakeTargets
 T:Bazaar.Server.Kodo.KodoAdminViews
 T:Bazaar.Server.Kodo.KodoAnchorMark
+T:Bazaar.Server.Kodo.KodoCaller
 T:Bazaar.Server.Kodo.KodoCheckpoint
 T:Bazaar.Server.Kodo.KodoCheckpointEntry
 T:Bazaar.Server.Kodo.KodoCheckpointProof
 T:Bazaar.Server.Kodo.KodoCheckpointProofOutcome
 T:Bazaar.Server.Kodo.KodoCheckpointView
+T:Bazaar.Server.Kodo.KodoControlOutcome
+T:Bazaar.Server.Kodo.KodoControlRequest
 T:Bazaar.Server.Kodo.KodoJournalAppendResult
 T:Bazaar.Server.Kodo.KodoJournalConflict
 T:Bazaar.Server.Kodo.KodoJournalConflictException

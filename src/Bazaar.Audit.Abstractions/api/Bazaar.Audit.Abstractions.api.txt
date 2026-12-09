@@ -1,10 +1,9 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Security.Audit.AuditChain.Chain
 F:Bazaar.Server.Security.Audit.AuditFailure.HashMismatch
 F:Bazaar.Server.Security.Audit.AuditFailure.HeadMismatch
 F:Bazaar.Server.Security.Audit.AuditFailure.PrevHashMismatch
 F:Bazaar.Server.Security.Audit.AuditFailure.SequenceBroken
-F:Bazaar.Server.Security.Audit.AuditFailure.value__
 F:Bazaar.Server.Security.Audit.AuditHashFormat.Legacy
 F:Bazaar.Server.Security.Audit.AuditHashFormat.Tabula
 M:Bazaar.Server.Security.Audit.AuditChain.Append(Bazaar.Server.Security.Audit.AuditRecord,System.DateTimeOffset,System.String,System.String,System.String,System.String)
@@ -34,6 +33,7 @@ M:Bazaar.Server.Security.Audit.AuditVerification.GetHashCode()
 M:Bazaar.Server.Security.Audit.AuditVerification.Ok(System.Int32)
 M:Bazaar.Server.Security.Audit.AuditVerification.ToString()
 M:Bazaar.Server.Security.Audit.IAuditLog.AppendAsync(Bazaar.Server.Security.Audit.AuditEntry,System.Threading.CancellationToken)
+M:Bazaar.Server.Security.Audit.IAuditLogLookup.FindLatestAsync(System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Audit.ITransactionalAuditLog.AppendInTransactionAsync(System.Data.Common.DbConnection,System.Data.Common.DbTransaction,Bazaar.Server.Security.Audit.AuditEntry,System.Threading.CancellationToken)
 P:Bazaar.Server.Security.Audit.AuditChain.GenesisHash
 P:Bazaar.Server.Security.Audit.AuditEntry.Actor
@@ -63,4 +63,5 @@ T:Bazaar.Server.Security.Audit.AuditHashFormat
 T:Bazaar.Server.Security.Audit.AuditRecord
 T:Bazaar.Server.Security.Audit.AuditVerification
 T:Bazaar.Server.Security.Audit.IAuditLog
+T:Bazaar.Server.Security.Audit.IAuditLogLookup
 T:Bazaar.Server.Security.Audit.ITransactionalAuditLog

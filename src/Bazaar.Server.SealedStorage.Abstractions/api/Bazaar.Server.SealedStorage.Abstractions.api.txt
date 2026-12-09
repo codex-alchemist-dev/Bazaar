@@ -4,7 +4,6 @@ F:Bazaar.Server.SealedStorage.WipeOutcome.DeletedShared
 F:Bazaar.Server.SealedStorage.WipeOutcome.DeletedUnverified
 F:Bazaar.Server.SealedStorage.WipeOutcome.Missing
 F:Bazaar.Server.SealedStorage.WipeOutcome.Zeroed
-F:Bazaar.Server.SealedStorage.WipeOutcome.value__
 M:Bazaar.Server.SealedStorage.ISealAnchor.ClearAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.SealedStorage.ISealAnchor.GetAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.SealedStorage.ISealAnchor.PublishAsync(System.String,Bazaar.Server.SealedStorage.SealAnchorPoint,System.Threading.CancellationToken)

@@ -4,7 +4,6 @@ F:Bazaar.ModulePermissions.ModuleAccessDecision.DeniedInvalidTarget
 F:Bazaar.ModulePermissions.ModuleAccessDecision.DeniedModuleNotRunning
 F:Bazaar.ModulePermissions.ModuleAccessDecision.DeniedNotGranted
 F:Bazaar.ModulePermissions.ModuleAccessDecision.DeniedUnknownClass
-F:Bazaar.ModulePermissions.ModuleAccessDecision.value__
 F:Bazaar.ModulePermissions.ModulePermissionClasses.BackgroundJob
 F:Bazaar.ModulePermissions.ModulePermissionClasses.DataRead
 F:Bazaar.ModulePermissions.ModulePermissionClasses.DataWrite

@@ -5,16 +5,12 @@ F:Bazaar.Server.DevSandbox.SandboxActionKind.NetworkAttempt
 F:Bazaar.Server.DevSandbox.SandboxActionKind.PermissionCheck
 F:Bazaar.Server.DevSandbox.SandboxActionKind.SecretRead
 F:Bazaar.Server.DevSandbox.SandboxActionKind.Syscall
-F:Bazaar.Server.DevSandbox.SandboxActionKind.value__
 F:Bazaar.Server.DevSandbox.SandboxDecision.Allowed
 F:Bazaar.Server.DevSandbox.SandboxDecision.Denied
-F:Bazaar.Server.DevSandbox.SandboxDecision.value__
 F:Bazaar.Server.DevSandbox.SandboxEngineKind.Vm
 F:Bazaar.Server.DevSandbox.SandboxEngineKind.Wasm
-F:Bazaar.Server.DevSandbox.SandboxEngineKind.value__
 F:Bazaar.Server.DevSandbox.SandboxOs.Linux
 F:Bazaar.Server.DevSandbox.SandboxOs.Windows
-F:Bazaar.Server.DevSandbox.SandboxOs.value__
 F:Bazaar.Server.DevSandbox.SandboxVerdict.CanaryTriggered
 F:Bazaar.Server.DevSandbox.SandboxVerdict.Clean
 F:Bazaar.Server.DevSandbox.SandboxVerdict.Error
@@ -22,7 +18,6 @@ F:Bazaar.Server.DevSandbox.SandboxVerdict.Refused
 F:Bazaar.Server.DevSandbox.SandboxVerdict.ReplayMismatch
 F:Bazaar.Server.DevSandbox.SandboxVerdict.TimedOut
 F:Bazaar.Server.DevSandbox.SandboxVerdict.UndeclaredAccess
-F:Bazaar.Server.DevSandbox.SandboxVerdict.value__
 M:Bazaar.Server.DevSandbox.ISandboxAuditTrail.Append(Bazaar.Server.DevSandbox.SandboxAction,Bazaar.Server.DevSandbox.SandboxDecision,System.String)
 M:Bazaar.Server.DevSandbox.ISandboxAuditTrail.Verify()
 M:Bazaar.Server.DevSandbox.ISandboxCompanyFactory.Create(Bazaar.Server.DevSandbox.SandboxRunSpec)

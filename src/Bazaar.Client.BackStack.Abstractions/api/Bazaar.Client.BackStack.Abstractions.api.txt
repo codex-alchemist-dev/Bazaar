@@ -4,7 +4,6 @@ F:Bazaar.Client.BackStack.Abstractions.ScreenHistoryChangeKind.Popped
 F:Bazaar.Client.BackStack.Abstractions.ScreenHistoryChangeKind.Pushed
 F:Bazaar.Client.BackStack.Abstractions.ScreenHistoryChangeKind.Replaced
 F:Bazaar.Client.BackStack.Abstractions.ScreenHistoryChangeKind.Reset
-F:Bazaar.Client.BackStack.Abstractions.ScreenHistoryChangeKind.value__
 M:Bazaar.Client.BackStack.Abstractions.IScreenHistory.Pop()
 M:Bazaar.Client.BackStack.Abstractions.IScreenHistory.PopTo(System.String)
 M:Bazaar.Client.BackStack.Abstractions.IScreenHistory.PopToRoot()

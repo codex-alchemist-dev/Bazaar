@@ -4,7 +4,6 @@ F:Bazaar.Server.RepoMap.ISearchTool.CapabilityClass
 F:Bazaar.Server.RepoMap.SearchOutputMode.Count
 F:Bazaar.Server.RepoMap.SearchOutputMode.Files
 F:Bazaar.Server.RepoMap.SearchOutputMode.Matches
-F:Bazaar.Server.RepoMap.SearchOutputMode.value__
 F:Bazaar.Server.RepoMap.SymbolKind.Class
 F:Bazaar.Server.RepoMap.SymbolKind.Constructor
 F:Bazaar.Server.RepoMap.SymbolKind.Delegate
@@ -14,7 +13,6 @@ F:Bazaar.Server.RepoMap.SymbolKind.Method
 F:Bazaar.Server.RepoMap.SymbolKind.Property
 F:Bazaar.Server.RepoMap.SymbolKind.Record
 F:Bazaar.Server.RepoMap.SymbolKind.Struct
-F:Bazaar.Server.RepoMap.SymbolKind.value__
 M:Bazaar.Server.RepoMap.CodeSymbol.#ctor(Bazaar.Server.RepoMap.SymbolKind,System.String,System.Int32,System.String)
 M:Bazaar.Server.RepoMap.CodeSymbol.Deconstruct(Bazaar.Server.RepoMap.SymbolKind&,System.String&,System.Int32&,System.String&)
 M:Bazaar.Server.RepoMap.CodeSymbol.Equals(Bazaar.Server.RepoMap.CodeSymbol)

@@ -4,7 +4,6 @@ F:Bazaar.Server.VmEgress.Approvals.EgressTicketStatus.Approved
 F:Bazaar.Server.VmEgress.Approvals.EgressTicketStatus.Denied
 F:Bazaar.Server.VmEgress.Approvals.EgressTicketStatus.Expired
 F:Bazaar.Server.VmEgress.Approvals.EgressTicketStatus.Pending
-F:Bazaar.Server.VmEgress.Approvals.EgressTicketStatus.value__
 M:Bazaar.Server.VmEgress.Approvals.EgressApprovalGateOptions.#ctor()
 M:Bazaar.Server.VmEgress.Approvals.EgressApprovalGateOptions.Equals(Bazaar.Server.VmEgress.Approvals.EgressApprovalGateOptions)
 M:Bazaar.Server.VmEgress.Approvals.EgressApprovalGateOptions.Equals(System.Object)

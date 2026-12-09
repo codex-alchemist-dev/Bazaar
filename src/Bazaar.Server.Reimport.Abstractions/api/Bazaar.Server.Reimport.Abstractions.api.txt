@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.Reimport.ConflictChoice.KeepOurs
 F:Bazaar.Server.Reimport.ConflictChoice.ManualValue
 F:Bazaar.Server.Reimport.ConflictChoice.TakeTheirs
-F:Bazaar.Server.Reimport.ConflictChoice.value__
 F:Bazaar.Server.Reimport.ConflictDecisionOutcome.AlreadyDecided
 F:Bazaar.Server.Reimport.ConflictDecisionOutcome.Applied
 F:Bazaar.Server.Reimport.ConflictDecisionOutcome.ChoiceNotOffered
@@ -13,11 +12,9 @@ F:Bazaar.Server.Reimport.ConflictDecisionOutcome.OnBehalfOfRefused
 F:Bazaar.Server.Reimport.ConflictDecisionOutcome.SessionNotOpen
 F:Bazaar.Server.Reimport.ConflictDecisionOutcome.Stale
 F:Bazaar.Server.Reimport.ConflictDecisionOutcome.TargetRefused
-F:Bazaar.Server.Reimport.ConflictDecisionOutcome.value__
 F:Bazaar.Server.Reimport.ConflictState.Open
 F:Bazaar.Server.Reimport.ConflictState.Resolved
 F:Bazaar.Server.Reimport.ConflictState.Stale
-F:Bazaar.Server.Reimport.ConflictState.value__
 F:Bazaar.Server.Reimport.ReimportErrors.InvalidSubmission
 F:Bazaar.Server.Reimport.ReimportErrors.MissingSnapshot
 F:Bazaar.Server.Reimport.ReimportErrors.MissingToken
@@ -33,11 +30,9 @@ F:Bazaar.Server.Reimport.ReimportSessionState.Complete
 F:Bazaar.Server.Reimport.ReimportSessionState.Diffed
 F:Bazaar.Server.Reimport.ReimportSessionState.Failed
 F:Bazaar.Server.Reimport.ReimportSessionState.Scanning
-F:Bazaar.Server.Reimport.ReimportSessionState.value__
 F:Bazaar.Server.Reimport.TargetWriteMode.AppendOnly
 F:Bazaar.Server.Reimport.TargetWriteMode.GitMerge
 F:Bazaar.Server.Reimport.TargetWriteMode.InPlaceVersioned
-F:Bazaar.Server.Reimport.TargetWriteMode.value__
 M:Bazaar.Server.Reimport.ConflictDecision.#ctor(Bazaar.Server.Reimport.ConflictChoice,System.String)
 M:Bazaar.Server.Reimport.ConflictDecision.Deconstruct(Bazaar.Server.Reimport.ConflictChoice&,System.String&)
 M:Bazaar.Server.Reimport.ConflictDecision.Equals(Bazaar.Server.Reimport.ConflictDecision)

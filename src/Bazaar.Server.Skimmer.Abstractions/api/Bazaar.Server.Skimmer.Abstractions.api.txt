@@ -5,11 +5,9 @@ F:Bazaar.Server.Skimmer.Promotion.PromotionReason.Forced
 F:Bazaar.Server.Skimmer.Promotion.PromotionReason.Mention
 F:Bazaar.Server.Skimmer.Promotion.PromotionReason.Outage
 F:Bazaar.Server.Skimmer.Promotion.PromotionReason.Scored
-F:Bazaar.Server.Skimmer.Promotion.PromotionReason.value__
 F:Bazaar.Server.Skimmer.Shadow.SkimmerMode.Defer
 F:Bazaar.Server.Skimmer.Shadow.SkimmerMode.Off
 F:Bazaar.Server.Skimmer.Shadow.SkimmerMode.Shadow
-F:Bazaar.Server.Skimmer.Shadow.SkimmerMode.value__
 M:Bazaar.Server.Skimmer.Data.GateConfig.#ctor(System.Guid,System.String)
 M:Bazaar.Server.Skimmer.Data.GateConfig.Deconstruct(System.Guid&,System.String&)
 M:Bazaar.Server.Skimmer.Data.GateConfig.Equals(Bazaar.Server.Skimmer.Data.GateConfig)
