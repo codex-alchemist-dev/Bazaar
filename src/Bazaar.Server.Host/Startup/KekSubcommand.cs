@@ -1,17 +1,14 @@
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Identity.Kek;
-using Bazaar.Server.Identity.Kek.Postgres;
+using Bazaar.Server.Identity.Kek.Rewrap;
 using Bazaar.Server.Secrets;
-using Bazaar.Server.Security.Audit;
-using Bazaar.Server.Security.Audit.Db;
 using Microsoft.Extensions.Configuration;
-using Npgsql;
 
 namespace Bazaar.Server.Host.Startup;
 
 /// <summary>
-/// <c>Bazaar.Server.Host kek rewrap --from file|dpapi</c>: moves every live GC person key and Soul DEK from the source KEK to the configured
+/// <c>Bazaar.Server.Host kek rewrap --from file|dpapi</c>: moves every live GC person key, Soul DEK, secret scope key and sealed-scope key header from the source KEK to the configured
 /// <c>Bazaar:Identity:KekProvider</c> (doc 14). Run it with the host stopped, then start the host. The source key file is not
 /// deleted. Returns 0 when every live row opens under the target, and 1 otherwise.
 /// </summary>
@@ -45,19 +42,14 @@ public static class KekSubcommand
         {
             var host = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
             var connectionString = await new BootstrapSecretResolver().ResolveAsync(host.DatabaseConnectionReference, ct);
-            await using var dataSource = NpgsqlDataSource.Create(connectionString);
+            await using var dataSource = HostDatabaseProviders.Resolve().CreateDataSource(connectionString);
 
             var source = KekProviderFactory.OpenExisting(from, host.DataRoot, HostKekProviders.All);
             var target = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot, KekOpenMode.CreateIfMissing, HostKekProviders.All);
             try
             {
-                var report = await KekRewriter.RunAsync(
-                    source,
-                    target,
-                    [new PostgresKekRewrapStore(dataSource), new PostgresSoulDekRewrapStore(dataSource)],
-                    [new Bazaar.Server.Secrets.Postgres.PostgresSecretScopeKeyRewrapStore(dataSource)],
-                    new AuditLogKekSink(new PostgresAuditLog(dataSource), "kek-rewrap"),
-                    ct: ct);
+                var set = KekRewrapPostgresStores.Create(dataSource, source, target, host.DataRoot);
+                var report = await KekRewriter.RunAsync(source, target, set.Stores, set.KeyedStores, set.Audit, ct: ct);
 
                 await output.WriteLineAsync(
                     $"Re-wrap {source.KekId} to {target.KekId}: scanned {report.Scanned}, moved {report.Rewrapped}, "

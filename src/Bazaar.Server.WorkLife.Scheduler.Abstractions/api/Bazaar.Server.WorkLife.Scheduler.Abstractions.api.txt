@@ -1,0 +1,27 @@
+api-version: 1.0.0
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.#ctor(System.Guid,Bazaar.Server.WorkLife.AgentSchedule,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.WorkLife.CalendarEvent],Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Deconstruct(System.Guid&,Bazaar.Server.WorkLife.AgentSchedule&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.WorkLife.CalendarEvent]&,Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy&)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Equals(Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Equals(System.Object)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.GetHashCode()
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.ToString()
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.#ctor(System.TimeSpan,System.TimeSpan)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.Equals(Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.Equals(System.Object)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.GetHashCode()
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.ToString()
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAgentScheduleSource.ListAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAvailabilityStateStore.LoadAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAvailabilityStateStore.SaveAsync(System.Guid,Bazaar.Server.WorkLife.AvailabilityMachineState,System.Threading.CancellationToken)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IDrainGate.IsDrainCompleteAsync(System.Guid,System.Threading.CancellationToken)
+P:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.AgentId
+P:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Breaks
+P:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Events
+P:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Schedule
+P:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.Length
+P:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.Window
+T:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry
+T:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy
+T:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAgentScheduleSource
+T:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAvailabilityStateStore
+T:Bazaar.Server.WorkLife.Scheduler.Abstractions.IDrainGate

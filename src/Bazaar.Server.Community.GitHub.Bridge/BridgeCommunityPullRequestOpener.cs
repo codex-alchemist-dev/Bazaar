@@ -1,6 +1,7 @@
 using System.Globalization;
 using Bazaar.Server.Git;
 using Bazaar.Server.Git.GitHub;
+using Bazaar.Server.Identity.GitHubApp;
 
 namespace Bazaar.Server.Community.GitHub.Bridge;
 
@@ -11,7 +12,7 @@ namespace Bazaar.Server.Community.GitHub.Bridge;
 /// the receipt's external id is <c>owner/repo#number</c>. The call runs inside the resolved installation's
 /// <see cref="GitHubInstallationScope"/>, so the credential source leases for that installation.
 /// </summary>
-public sealed class BridgeCommunityPullRequestOpener(IForgeRegistry forges, ICommunityInstallationResolver installations) : ICommunityPullRequestOpener
+public sealed class BridgeCommunityPullRequestOpener(IForgeRegistry forges, ICommunityInstallationResolver installations, Uri? webBase = null) : ICommunityPullRequestOpener
 {
     private const string _githubProviderId = "github";
 
@@ -32,7 +33,7 @@ public sealed class BridgeCommunityPullRequestOpener(IForgeRegistry forges, ICom
                     request.Body),
                 cancellationToken).ConfigureAwait(false);
             var number = pr.Pr.Number.ToString(CultureInfo.InvariantCulture);
-            var url = new Uri($"https://github.com/{Uri.EscapeDataString(request.Owner)}/{Uri.EscapeDataString(request.Repo)}/pull/{number}");
+            var url = new Uri((webBase ?? GitHubEndpointSettings.DefaultWebBaseAddress), $"{Uri.EscapeDataString(request.Owner)}/{Uri.EscapeDataString(request.Repo)}/pull/{number}");
             return new PostReceipt($"{request.Owner}/{request.Repo}#{number}", url, Reused: false);
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or CommunityPostException))

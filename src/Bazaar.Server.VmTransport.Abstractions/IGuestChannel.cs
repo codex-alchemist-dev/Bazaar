@@ -39,6 +39,17 @@ public sealed record ExecResult(int ExitCode, bool TimedOut, bool Cancelled, boo
 /// <param name="IsDirectory">True for a directory.</param>
 public sealed record GuestDirectoryEntry(string Name, long Size, bool IsDirectory);
 
+/// <summary>One regular file of a guest tree listing (<see cref="IGuestChannel.ListTreeAsync"/>).</summary>
+/// <param name="Path">Path relative to the listed directory, <c>/</c> separators.</param>
+/// <param name="Size">Byte length.</param>
+/// <param name="Sha256">Lower-case hex SHA-256 read by the guest.</param>
+public sealed record GuestTreeFile(string Path, long Size, string Sha256);
+
+/// <summary>One page of a guest tree listing.</summary>
+/// <param name="Files">The files of this page in ordinal order of path.</param>
+/// <param name="More">True when more files follow; ask again with the last path as <c>after</c>.</param>
+public sealed record GuestTreePage(IReadOnlyList<GuestTreeFile> Files, bool More);
+
 /// <summary>
 /// The guest wire as the host sees it (doc 16 IGuestChannel). Paths are guest paths. Callers must pass jailed paths.
 /// The server has a provisional <c>IGuestChannel</c> of its own in the coding workspace ports; it is a separate type, and an adapter must
@@ -89,6 +100,25 @@ public interface IGuestChannel
     /// The target need not exist. Needs a protocol version 3 guest.
     /// </summary>
     Task<string?> ResolveRealPathAsync(string relativePath, CancellationToken ct);
+
+    /// <summary>
+    /// Lists the regular files under an absolute guest directory, recursively, with SHA-256, one page at a time (guest protocol version 4, doc 16
+    /// "tree operations"). Links and directories are not listed. <paramref name="after"/> is empty for the first page, else the last path of the
+    /// previous page. The default fails closed, so a channel written before version 4 keeps compiling.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The guest agent predates protocol version 4, or the channel does not offer the call.</exception>
+    /// <exception cref="GuestFileException">The guest refused or failed the listing.</exception>
+    Task<GuestTreePage> ListTreeAsync(string guestDirectory, string after, CancellationToken ct) =>
+        throw new NotSupportedException("This guest channel does not offer tree listings.");
+
+    /// <summary>
+    /// Removes an absolute guest directory and everything in it (guest protocol version 4). A missing directory is not an error. The guest
+    /// refuses a root, a file and a link.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The guest agent predates protocol version 4, or the channel does not offer the call.</exception>
+    /// <exception cref="GuestFileException">The guest refused or failed the delete.</exception>
+    Task DeleteTreeAsync(string guestDirectory, CancellationToken ct) =>
+        throw new NotSupportedException("This guest channel does not offer tree deletes.");
 
     /// <summary>Opens a terminal in the guest. The wire has no acknowledgement, so a shell that fails to start shows as a terminal with no output.</summary>
     Task<IGuestPty> OpenPtyAsync(int cols, int rows, CancellationToken ct);

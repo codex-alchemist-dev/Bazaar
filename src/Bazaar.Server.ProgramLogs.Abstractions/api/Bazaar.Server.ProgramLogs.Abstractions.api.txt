@@ -1,0 +1,14 @@
+api-version: 1.0.0
+M:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.#ctor(System.String,Cdax.Annales.ProgramLogLevel,System.Int32,System.Int32,System.Int32,System.Int32)
+M:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.Deconstruct(System.String&,Cdax.Annales.ProgramLogLevel&,System.Int32&,System.Int32&,System.Int32&,System.Int32&)
+M:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.Equals(Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions)
+M:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.Equals(System.Object)
+M:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.GetHashCode()
+M:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.ToString()
+P:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.DefaultRetentionDays
+P:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.GlobalMinimum
+P:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.QueueCapacity
+P:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.ReservedForErrors
+P:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.RootPath
+P:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions.TraceRetentionDays
+T:Bazaar.Server.ProgramLogs.Abstractions.ProgramLogsOptions

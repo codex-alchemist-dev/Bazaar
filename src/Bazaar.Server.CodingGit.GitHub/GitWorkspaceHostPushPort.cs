@@ -1,6 +1,7 @@
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Workspace;
+using Bazaar.Server.Identity.GitHubApp;
 using ForgeBranch = Bazaar.Server.Git.BranchName;
 using ForgeOpenPrRequest = Bazaar.Server.Git.OpenPrRequest;
 using ForgeRepo = Bazaar.Server.Git.RepoRef;
@@ -28,24 +29,23 @@ public sealed class GitWorkspaceHostPushPort : IHostPushPort
     /// <param name="workspaceRoot">The same root the workspace was configured with.</param>
     /// <param name="forges">The forge registry; its GitHub provider opens the draft pull request.</param>
     /// <param name="repos">Repository lookup.</param>
-    /// <param name="webBase">The GitHub web address used to build the pull request URL.</param>
+    /// <param name="webBase">The GitHub web address used to build the pull request URL; null means the <see cref="GitHubEndpointSettings.DefaultWebBaseAddress"/>.</param>
     public GitWorkspaceHostPushPort(
         GitWorkspace workspace,
         string workspaceRoot,
         IForgeRegistry forges,
         ICodingRepoDirectory repos,
-        string webBase = "https://github.com")
+        string? webBase = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentException.ThrowIfNullOrWhiteSpace(workspaceRoot);
         ArgumentNullException.ThrowIfNull(forges);
         ArgumentNullException.ThrowIfNull(repos);
-        ArgumentException.ThrowIfNullOrWhiteSpace(webBase);
         _workspace = workspace;
         _root = Path.GetFullPath(workspaceRoot);
         _forges = forges;
         _repos = repos;
-        _webBase = webBase.TrimEnd('/');
+        _webBase = (webBase ?? GitHubEndpointSettings.DefaultWebBaseAddress.AbsoluteUri).TrimEnd('/');
     }
 
     /// <inheritdoc />

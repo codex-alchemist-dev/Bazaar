@@ -1,3 +1,4 @@
+using Bazaar.Server.Identity.GitHubApp;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -28,7 +29,9 @@ public static class CommunityGitHubBridgeServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CommunityInstallationOptions>, CommunityInstallationOptionsValidator>());
         services.TryAddSingleton<ICommunityInstallationResolver, ConfiguredCommunityInstallationResolver>();
         services.TryAddSingleton<ICommunityGitHubTokenSource, BridgeCommunityGitHubTokenSource>();
-        services.TryAddSingleton<ICommunityPullRequestOpener, BridgeCommunityPullRequestOpener>();
+        services.TryAddSingleton<ICommunityPullRequestOpener>(sp => ActivatorUtilities.CreateInstance<BridgeCommunityPullRequestOpener>(
+            sp,
+            GitHubEndpointSettings.ParseWebBaseAddress(sp.GetService<IConfiguration>()?[GitHubEndpointSettings.WebBaseAddressKey])));
         return services;
     }
 }

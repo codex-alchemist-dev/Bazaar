@@ -1,0 +1,5 @@
+api-version: 1.0.0
+E:Bazaar.Client.Presence.Abstractions.IAgentPresenceView.Changed
+M:Bazaar.Client.Presence.Abstractions.IAgentPresenceView.TryGetRow(System.Guid)
+P:Bazaar.Client.Presence.Abstractions.IAgentPresenceView.All
+T:Bazaar.Client.Presence.Abstractions.IAgentPresenceView

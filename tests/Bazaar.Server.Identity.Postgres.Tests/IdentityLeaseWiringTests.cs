@@ -78,7 +78,7 @@ public sealed class IdentityLeaseWiringTests
         var configuration = new ConfigurationBuilder().Build();
         services.AddSingleton(db.DataSource);
         services.AddBazaarAuditLogPostgres(db.DataSource);
-        services.AddSingleton<IApprovalStore>(new PostgresApprovalStore(db.DataSource));
+        services.AddSingleton<IApprovalStore>(new PostgresApprovalStore(db.DataSource, new PassthroughSealer()));
         services.AddSingleton<IRateBucketStore, InMemoryRateBucketStore>();
         services.AddSingleton<IOwnerApprovalEnqueuer>(sp => new OwnerApprovalEnqueuer(sp.GetRequiredService<IApprovalStore>(), sp.GetRequiredService<IRateBucketStore>()));
         services.AddSingleton<IAgentStateReader>(new CleanAgents());
@@ -134,4 +134,14 @@ public sealed class IdentityLeaseWiringTests
     {
         public Task AppendAsync(AuditEntry e, CancellationToken ct = default) => Task.CompletedTask;
     }
+}
+
+/// <summary>A pass-through sealer: this wiring test does not check sealing, only that the approval store is composed. The seal itself is tested in the Security approval store tests.</summary>
+internal sealed class PassthroughSealer : Bazaar.Server.ColumnSeal.IColumnSealer
+{
+    public ValueTask<Bazaar.Server.ColumnSeal.SealedColumnValue> SealAsync(ReadOnlyMemory<byte> plaintext, Bazaar.Server.ColumnSeal.ColumnSealContext context, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(new Bazaar.Server.ColumnSeal.SealedColumnValue(plaintext.ToArray(), new byte[12], Guid.Empty));
+
+    public ValueTask<byte[]> OpenAsync(Bazaar.Server.ColumnSeal.SealedColumnValue sealedValue, Bazaar.Server.ColumnSeal.ColumnSealContext context, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(sealedValue.Ciphertext.ToArray());
 }

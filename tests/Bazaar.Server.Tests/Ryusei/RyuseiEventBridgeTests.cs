@@ -21,9 +21,9 @@ public sealed class RyuseiEventBridgeTests(KanbanDb db) : IClassFixture<KanbanDb
     private static void SkipWithoutDatabase() =>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
-    private RyuseiTriggerRepository Repo => new(db.DataSource);
+    private RyuseiTriggerRepository Repo => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
-    private RyuseiEventBridge Bridge => RyuseiFudaPostgresFactory.CreateEventBridge(db.DataSource);
+    private RyuseiEventBridge Bridge => RyuseiFudaPostgresFactory.CreateEventBridge(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
     /// <summary>Records each trip the bridge admits, so a test can check the trip reached the Psych Ward hook.</summary>
     private sealed class RecordingWard : IPsychWardAdmission
@@ -147,7 +147,7 @@ public sealed class RyuseiEventBridgeTests(KanbanDb db) : IClassFixture<KanbanDb
         var ward = new RecordingWard();
 
         // A daily cap of zero refuses the first event. The cap is a guard trip: it pauses, writes guard_event and reaches the ward.
-        var capped = RyuseiFudaPostgresFactory.CreateEventBridge(db.DataSource, new RyuseiLimits { MaxFiresPerDay = 0 }, ward: ward);
+        var capped = RyuseiFudaPostgresFactory.CreateEventBridge(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new RyuseiLimits { MaxFiresPerDay = 0 }, ward: ward);
         await capped.HandleAsync(TaskEvent(project), _base, Ct);
 
         var stored = await Repo.GetAsync(row.TriggerId, Ct);
@@ -177,7 +177,7 @@ public sealed class RyuseiEventBridgeTests(KanbanDb db) : IClassFixture<KanbanDb
             agent));
 
         // A cap of zero refuses every wake, so the event must be recorded as refused and the trigger kept for a later match.
-        var capped = RyuseiFudaPostgresFactory.CreateEventBridge(db.DataSource, new RyuseiLimits { MaxAgentWakesPerHour = 0 });
+        var capped = RyuseiFudaPostgresFactory.CreateEventBridge(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new RyuseiLimits { MaxAgentWakesPerHour = 0 });
         var result = await capped.HandleAsync(TaskEvent(project), _base, Ct);
 
         Assert.Equal(1, result.Fired);
@@ -238,10 +238,10 @@ public sealed class RyuseiEventBridgeTests(KanbanDb db) : IClassFixture<KanbanDb
         Assert.Equal(RyuseiTriggerState.Active, pending.State);
 
         // The shared test database can hold other due rows, so each assertion reads this trigger's rows only.
-        await RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits(), new FakeTimeProvider(_base.AddSeconds(29))).TickAsync(Ct);
+        await RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new RyuseiLimits(), new FakeTimeProvider(_base.AddSeconds(29))).TickAsync(Ct);
         Assert.Empty(await FiresOfAsync(row.TriggerId));
 
-        await RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits(), new FakeTimeProvider(_base.AddSeconds(31))).TickAsync(Ct);
+        await RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new RyuseiLimits(), new FakeTimeProvider(_base.AddSeconds(31))).TickAsync(Ct);
         var fires = await FiresOfAsync(row.TriggerId);
         Assert.Single(fires);
         Assert.Equal("woke", fires[0].Outcome);

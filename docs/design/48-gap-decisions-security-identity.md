@@ -294,6 +294,8 @@ Proposal (coordinator decision 2026-11-30, owner pending): the sink writes each 
 - Every containment has an undo. The undo window is a setting with a floor. Undo restores the prior state and is itself audited. Undo of a containment that is still in force needs the owner's biometric check (section 8).
 - Alerts go to the owner's devices and to security reviewers, through the notice channels in `15`.
 
+**Undo as an owner action [PROPOSED, owner approved the plan 2026-12-09].** Undo of a containment that is still in force is one more owner-gated action on the shared owner payload (`32` section 5a), the same shape as merges and grant widening. Details are in `29` (Approvals, "Containment undo"). The server holds no standing biometric state: the assertion arrives with the undo request and is consumed by it.
+
 Built status: BUILT-IN-PART. `Bazaar.Server.AuditAnomaly` has the rules, evaluator, containment and undo behind ports (`40`); the host adapters (kill switch, notice channels, event source, biometric) are not wired. The undo window is the time after a containment in which an undo is allowed; the owner may set it longer than the one-minute floor. The audit paragraph of `15` is updated to point here.
 
 OPEN: the default threshold values, which are settings and start from safe drafts in the spike. Retention of raw read records is in section 9.
@@ -331,7 +333,16 @@ Design consequences:
 - Completion needs k shares or hardware key assertions, the time lock elapsed, and the owner's biometric check on the new device. Then the new owner device is enrolled, the old keys are revoked, and the event is audited with a signed proof.
 - A recovery that is not cancelled is recorded in the audit chain before it completes, so the chain shows the recovery.
 
-Built status: PLANNED.
+Built status: PARTIAL. Built in `Bazaar.Server.Components.Backup` (Recovery folder): `QuorumPolicy` (floors), `RecoveryCase` (time lock, cancel by owner device, distinct assertions), the FIDO2 assertion verifier, `ShamirSecretSharing` (k-of-n split and combine over GF(256), refuses a reused share, key check so k-1 shares fail) and `QuorumSettings` (settings section `Bazaar:Backup:OwnerRecovery`, shipped values equal the protective default). Section 7a (PROPOSED) covers share distribution, alerts, new-device enrolment and the optional bundle key (KDF id 2, off by default); those are built in `Bazaar.Server.OwnerRecovery` and the sealer. Not built: a revoker over the approval-key and credential stores, persistence of cases, the setup-wizard step that collects backup owners and their passphrases, and any HTTP route.
+
+### 7a. Owner recovery mechanics (PROPOSED, owner has not accepted)
+
+**Status: PROPOSED.** Fills the places section 7 is silent on. Module: `Bazaar.Server.OwnerRecovery` (plus `.Abstractions`), optional, depends on the backup component. Nothing here changes a DECIDED line of section 7.
+
+- **Share distribution.** At setup the server splits the quorum secret with Shamir k-of-n (the policy's k and n), seals one envelope per backup owner under that owner's own passphrase (PBKDF2-HMAC-SHA256 at the bundle KDF floor, AES-GCM, the owner id bound as associated data) and hands it over once through a delivery port. The server keeps no share and no secret afterwards; it keeps only the 32-byte key check, stored with the bundle header. There is no default delivery implementation.
+- **Alerts.** Initiation publishes one top-tier ("red"), owner-role alert through the Alerts module (doc 96), fingerprint `backup.owner-recovery:<caseId>`, identifiers only. The "alerts repeat during the lock" rule is the Alerts reminder policy of that tier, so it is an operator setting and not a second scheduler. The alert resolves when the case is completed or cancelled. If no Alerts module is installed, or it refuses the publish, recovery does not start (fail closed).
+- **New owner device.** After a completed recovery the old devices are revoked through an owner-device revoker port, then the existing ceremony (doc 32 section 5b) is used unchanged: the server issues a one-time console code for the owner human and the new device enrols with the code starter, with its attestation and biometric credential checks. Doc 32 section 5b already points a lost device at this path. With no revoker registered the step is refused. Not yet built: a revoker implementation over the approval-key and credential stores.
+- **Bundle key.** Setting `Bazaar:Backup:OwnerRecovery:SealBundleWithQuorumKey`, off by default. When on, the bundle key is the passphrase key mixed (HMAC-SHA256) with the quorum secret under bundle KDF id 2, so opening the bundle needs the passphrase and k shares. Turning it on before shares are distributed makes the bundle unopenable, so setup must distribute first.
 
 OPEN: the default k and n values and the default time lock. These are settings; the shipped defaults are proposed in the spike. The owner has not chosen numbers. Needs counsel for the recovery of a company account in a multi-human company.
 
@@ -434,6 +445,31 @@ Design consequences:
 - The owner-class credentials (owner merge credential, `14`) are never leased to an agent.
 
 OPEN: the default lease lifetime and the rotation schedule per class. These are settings. Token lifetime for GitHub App tokens is still unverified (`21` test T4).
+
+Credential broker settings (the module `Bazaar.Server.CredentialBroker`; configuration section `Bazaar:CredentialBroker`). The values below are shipped defaults of the OPEN item above, not decisions. The floor on the upper bound is part of the DECIDED rule: a setting may only tighten it. A value above the floor is clamped to it and the clamp is audited (`credential.broker.setting_clamped`).
+
+| Setting | Shipped default | Floor or range | Meaning |
+|---|---|---|---|
+| `Bazaar:CredentialBroker:DefaultLeaseMinutes` | 5 | 1 up to the effective maximum | Lease lifetime when the request names none. |
+| `Bazaar:CredentialBroker:MaxLeaseMinutes` | 15 | 1 up to 60 (the shipped ceiling) | Upper bound. A request with a longer ttl is refused with a typed reason (`TtlAboveCeiling`), never clamped. |
+| `Bazaar:CredentialBroker:Rotation:<class>:IntervalHours` | 720 | 1 up to 8760 | Scheduled rotation interval for one secret class (for example `provider-key`, `app-key`, `kek`). On-demand rotation is always available. |
+
+Behaviour of the broker in short: a lease is for one agent; a GitHub lease names exactly one bare repository and explicit permissions no wider than the agent's grant; the owner-class credential is never leased; every call re-checks the kill switch and revocation first, so a revoke (by lease, agent, secret or globally) takes effect at the next call; a rotation re-wraps, test-calls the new key and only then retires the old one (a failed test call keeps the old key and is audited); with no database the broker is an unavailable stand-in that refuses and reports degraded health. Every issue, refusal, revoke and rotation step is audited.
+
+**Credential broker: grants, durable stores and rotation classes [PROPOSED, owner sign-off pending; no new owner choice, this fills the gaps the built module left].**
+
+- **Agent id type.** Doc 15's sketch writes `ICredentialBroker.LeaseAsync(AgentId a, string service, string purpose, TimeSpan ttl)`. The built broker uses the string agent id that Identity (`ICredentialLeaseStore`, `IGitHubAppTokenPort`) already uses, and takes one request record (agent, service, purpose, ttl, credential kind, one bare repository, explicit permissions) instead of loose arguments, because a GitHub lease must name one repository and its permissions. The doc 15 line is a sketch; this is the contract.
+- **Who owns grants.** A grant says what one agent may be leased for one service (credential kind, installation, the bare repositories, the widest permissions). Grants are the owner's decision, so they are written only through an owner-approved action (capability class `grant-scope`, doc 15) and never by an agent or by a module on its own. Storage is the broker's own Postgres provider (`Bazaar.Server.CredentialBroker.Postgres`, table `broker_agent_grant`, migration namespace `credential_broker`). With no grant a lease is refused, and an owner-class credential is refused whatever a row says.
+- **Durable revocation.** One lease or one secret is revoked by a row in `broker_revocation` (lease or credential id, revoked_at, reason). Every broker call reads it. With no database the store throws and the broker refuses. Rows are never deleted.
+- **Rotation state.** `broker_rotation_state` holds the last successful rotation per secret class so the schedule survives a restart.
+- **Rotation classes.** Each rotatable class is a plug-in of the broker (`IRotatableSecretClass`) that lives in `Bazaar.Server.CredentialBroker.Rotation`: `secret-scope-key` (re-wraps the data keys of `ISecretStore` scopes under a new key; rows are not re-encrypted; the test call decrypts one record per scope under the new wrap before the old wrap is retired) and `github-app-key` (mints the new App key, the test call mints and discards an installation token with it, only then is the old key retired). A class whose collaborator is not configured is not registered, so it is never offered.
+
+**Credential broker: grant route, host seams, staged candidates, manual App key upload [PROPOSED, owner sign-off pending; no new owner choice].**
+
+- **Grant route.** The grant writer (`IAgentGrantAdmin`) is reached only through an owner-approved action: a grant request files an owner approval (`grant-scope`, doc 15) naming agent, service, credential kind, installation, repositories and permissions; the approval id is verified against the approvals store (signed by an enrolled owner device, not expired, not already used, arguments hash equal to the grant asked for) before the row is written, and an approval backs at most one grant. Revoking a grant needs no approval (it only narrows) but is audited. No agent and no module can call the route.
+- **Host seams.** `IScopeKekRotationTarget`, `IScopeSecretSampleSource`, `IGitHubAppRotationRoster` and `IKekKeyedRewrapStore` are implemented by the host-side Postgres provider of the rotation module over the existing secret store, KEK provider and Identity key store. A class is offered only when all of its seams are present.
+- **Staged candidates are durable.** A candidate that is staged but not yet activated is recorded in Postgres (`broker_rotation_candidate`: class, candidate id, state `staged`, `testing`, `activated` or `discarded`, no secret value) so a restart finishes or rolls back the rotation instead of forgetting it. A candidate key itself is held only where its class already keeps keys (the secret store for App keys, the KEK provider for scope keys).
+- **GitHub App key: manual upload.** GitHub has no documented API to create an App private key, so `IGitHubAppKeyIssuer` is a manual-upload issuer: the owner generates the new key on GitHub and pastes it through an owner approval card in a client; the server validates the PEM (`GitHubAppKeyValidation`), stores it as the staged candidate in the secret store, and the normal test call and retire steps follow. The pasted value never enters an audit entry, a log or a card after submission. Until an owner uploads a key for a rotation, the class reports the rotation as waiting for upload, and the old key stays active.
 
 ## 11. AI agent safety
 

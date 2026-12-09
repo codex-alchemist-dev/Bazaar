@@ -374,7 +374,7 @@ public sealed class RyuseiTriggerServiceRefusalTests
         var audit = new CapturingAuditLog();
         var project = Guid.CreateVersion7();
         var creator = Guid.CreateVersion7();
-        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), audit);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), Bazaar.Server.Tests.Souls.SoulDb.Shared, audit);
 
         var result = await service.CreateAsync(
             RyuseiActor.ForAgent(creator, project),
@@ -405,7 +405,7 @@ public sealed class RyuseiTriggerServiceRefusalTests
         var audit = new CapturingAuditLog();
         var project = Guid.CreateVersion7();
         var creator = Guid.CreateVersion7();
-        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), audit);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), Bazaar.Server.Tests.Souls.SoulDb.Shared, audit);
 
         var result = await service.CreateAsync(
             RyuseiActor.ForAgent(creator, project),
@@ -431,7 +431,7 @@ public sealed class RyuseiTriggerServiceRefusalTests
     {
         var audit = new CapturingAuditLog();
         var project = Guid.CreateVersion7();
-        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), audit);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), Bazaar.Server.Tests.Souls.SoulDb.Shared, audit);
         var spec = new RyuseiEventTriggerSpec(new RyuseiPredicate { Kind = "not.a.kind" });
 
         var result = await service.CreateAsync(
