@@ -91,7 +91,7 @@ public sealed class TurnContextAssembler : ITurnContextAssembler
     /// <exception cref="InvalidOperationException">The trigger thread is missing from the backread or cannot fit its ceiling.</exception>
     private List<ContextSourceItem> ChooseItems(ContextSection section, List<ContextSourceItem> items, string? triggerGcId)
     {
-        if (section == ContextSection.Inbox)
+        if (section is ContextSection.Inbox or ContextSection.PermissionSnapshot)
         {
             return items.ToList();
         }

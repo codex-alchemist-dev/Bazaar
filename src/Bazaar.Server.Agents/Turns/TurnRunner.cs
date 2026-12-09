@@ -458,7 +458,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             .ConfigureAwait(false);
         run.InFlight = null;
         await RecordThinkingAsync(run, ThinkingEntryKind.Tool, $"Tool {call.Name}: {result.Outcome}", ct).ConfigureAwait(false);
-        return (null, ToolContent(result.Outcome, result.ResultJson, result.Reason));
+        return (null, ToolContent(result.Outcome, result.ResultJson, result.Reason, result.Denial));
     }
 
     private async Task<string?> ResolveReplyGcAsync(TurnRunRequest request, CancellationToken ct)
@@ -709,12 +709,14 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private static long TotalTokens(GatewayTokenUsage usage) =>
         usage.Input + usage.CacheWrite5m + usage.CacheWrite1h + usage.CacheRead + usage.Output + usage.Thinking;
 
-    private static string ToolContent(ToolDispatchOutcome outcome, string? resultJson, string? reason) => outcome switch
+    private static string ToolContent(ToolDispatchOutcome outcome, string? resultJson, string? reason, ToolDenial? denial = null) => outcome switch
     {
         ToolDispatchOutcome.Executed => resultJson ?? "null",
+        ToolDispatchOutcome.Denied when denial is not null => ToolStepPlanner.DenialJson("denied", denial),
         ToolDispatchOutcome.Denied => reason is null
             ? "The tool call was denied by policy and did not run."
             : $"The tool call was denied by policy and did not run: {reason}",
+        ToolDispatchOutcome.PendingApproval when denial is not null => ToolStepPlanner.DenialJson("pending_approval", denial),
         ToolDispatchOutcome.PendingApproval => "The tool call needs owner approval and did not run.",
         ToolDispatchOutcome.Unknown => _unknownContent,
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown tool dispatch outcome."),
