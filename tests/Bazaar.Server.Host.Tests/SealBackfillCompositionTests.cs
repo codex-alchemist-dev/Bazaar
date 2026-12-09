@@ -21,7 +21,7 @@ public sealed class SealBackfillCompositionTests
         var registry = new ColumnBackfillRegistry(contributors);
 
         Assert.Equal(
-            ["approval", "broker_agent_grant", "broker_rotation_candidate", "community_action", "entry_ref", "ryusei_fire", "ryusei_trigger", "soul_versions", "task_events", "turn", "turn_step"],
+            ["approval", "broker_agent_grant", "broker_revocation", "broker_rotation_candidate", "community_action", "entry_ref", "owner_recovery_event", "ryusei_fire", "ryusei_trigger", "soul_versions", "task_events", "turn", "turn_step"],
             registry.Names);
         Assert.Single(HostComponents.All, c => c.Manifest.Id == SealBackfillComponent.ManifestDefinition.Id);
     }

@@ -23,6 +23,7 @@ internal static class RecoveryDb
             remote.Sql,
             ReadResource(typeof(PostgresEnrolmentStore).Assembly, "Bazaar.Server.DeviceEnrolment.Postgres.Sql.components.device_enrolment.0001_enrolment.sql"),
             ReadResource(typeof(PostgresRecoveryCaseStore).Assembly, "Bazaar.Server.OwnerRecovery.Postgres.Sql.components.owner_recovery_postgres.0001_owner_recovery.sql"),
+            ReadResource(typeof(PostgresRecoveryCaseStore).Assembly, "Bazaar.Server.OwnerRecovery.Postgres.Sql.components.owner_recovery_postgres.0002_owner_recovery_event_seal.sql"),
         })
         {
             await using var cmd = dataSource.CreateCommand(sql);

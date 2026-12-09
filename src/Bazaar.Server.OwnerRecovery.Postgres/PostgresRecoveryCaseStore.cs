@@ -1,4 +1,8 @@
 using System.Collections.Immutable;
+using System.Globalization;
+using System.Text;
+using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.Components.Backup.Recovery;
 using Npgsql;
 
@@ -6,12 +10,58 @@ namespace Bazaar.Server.OwnerRecovery.Postgres;
 
 /// <summary>
 /// <see cref="IRecoveryCaseStore"/> over <c>owner_recovery_case</c> and <c>owner_recovery_event</c>. Insert and update are single
-/// transactions that write the case and its events together; an update is conditional on the revision.
+/// transactions that write the case and its events together; an update is conditional on the revision. An event payload is sealed
+/// (doc 63 section 9, class A): new rows hold ciphertext in <c>payload_ct</c> and leave <c>payload</c> NULL, and rows from before migration
+/// owner_recovery_postgres/0002 keep a plain payload until the seal backfill runs. The events carry no hash or signature of their own.
 /// </summary>
-public sealed class PostgresRecoveryCaseStore(NpgsqlDataSource dataSource) : IRecoveryCaseStore
+public sealed class PostgresRecoveryCaseStore(NpgsqlDataSource dataSource, IColumnSealer sealer) : IRecoveryCaseStore
 {
     private const string _columns =
         "case_id, state, policy_n, policy_k, policy_lock_hours, initiated_by, initiated_at, lock_ends_at, accepted_members, revision";
+
+    /// <summary>The seal context of an event payload (doc 63 section 9, class A): bound to the table, column and the event's (case, seq), so a value cannot be moved to another row.</summary>
+    public static ColumnSealContext PayloadContext(string caseId, int seq) =>
+        new("owner_recovery_event", "payload", caseId + ":" + seq.ToString(CultureInfo.InvariantCulture), "owner_recovery");
+
+    /// <summary>
+    /// How the privileged backfill seals payloads written before migration owner_recovery_postgres/0002. The table is append-only by privilege only
+    /// (the runtime role has no UPDATE; there is no trigger), so the migrator role updates it directly and no allowlist entry is needed.
+    /// </summary>
+    public static CompositeColumnBackfillSpec PayloadBackfillSpec { get; } = new(
+        "owner_recovery_event", ["case_id", "seq"], "payload", "payload_ct", "payload_nonce", "payload_key_id",
+        [],
+        (key, _) => PayloadContext(key[0], int.Parse(key[1], CultureInfo.InvariantCulture)));
+
+    /// <summary>
+    /// Reads the payloads of a case's events in order: opened when sealed, as stored when the row is from before the seal migration. A payload
+    /// that cannot be opened (moved row, wrong key) throws; it is never skipped.
+    /// </summary>
+    public async Task<IReadOnlyList<RecoveryAuditEvent>> ReadEventsAsync(string caseId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(caseId);
+        await using var cmd = dataSource.CreateCommand(
+            "SELECT seq, kind, payload, payload_ct, payload_nonce, payload_key_id FROM owner_recovery_event WHERE case_id = $1 ORDER BY seq");
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = caseId });
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        var events = new List<RecoveryAuditEvent>();
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            string payload;
+            if (reader.IsDBNull(3))
+            {
+                payload = reader.GetString(2);
+            }
+            else
+            {
+                var value = new SealedColumnValue(reader.GetFieldValue<byte[]>(3), reader.GetFieldValue<byte[]>(4), reader.GetGuid(5));
+                payload = Encoding.UTF8.GetString(await sealer.OpenAsync(value, PayloadContext(caseId, reader.GetInt32(0)), ct).ConfigureAwait(false));
+            }
+
+            events.Add(new RecoveryAuditEvent(reader.GetString(1), payload));
+        }
+
+        return events;
+    }
 
     /// <inheritdoc />
     public async Task<StoredRecoveryCase?> GetAsync(string caseId, CancellationToken ct = default)
@@ -119,17 +169,28 @@ public sealed class PostgresRecoveryCaseStore(NpgsqlDataSource dataSource) : IRe
         return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as byte[];
     }
 
-    private static async Task AppendEventsAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string caseId, IReadOnlyList<RecoveryAuditEvent> events, CancellationToken ct)
+    private async Task AppendEventsAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string caseId, IReadOnlyList<RecoveryAuditEvent> events, CancellationToken ct)
     {
         foreach (var e in events)
         {
-            // The case row was just inserted or updated in this transaction, so it is locked and the next seq cannot race.
+            // The case row was just inserted or updated in this transaction, so it is locked and the next seq cannot race. The seq is read
+            // first because it is part of the seal context.
+            int seq;
+            await using (var next = new NpgsqlCommand("SELECT COALESCE(MAX(seq), 0) + 1 FROM owner_recovery_event WHERE case_id = $1", conn, tx))
+            {
+                next.Parameters.Add(new NpgsqlParameter<string> { TypedValue = caseId });
+                seq = (int)(await next.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+            }
+
+            var sealedPayload = await sealer.SealAsync(Encoding.UTF8.GetBytes(e.Payload), PayloadContext(caseId, seq), ct).ConfigureAwait(false);
             await using var cmd = new NpgsqlCommand(
-                "INSERT INTO owner_recovery_event (case_id, seq, kind, payload) " +
-                "SELECT $1::text, COALESCE(MAX(seq), 0) + 1, $2::text, $3::text FROM owner_recovery_event WHERE case_id = $1", conn, tx);
+                "INSERT INTO owner_recovery_event (case_id, seq, kind, payload, payload_ct, payload_nonce, payload_key_id) VALUES ($1, $2, $3, NULL, $4, $5, $6)", conn, tx);
             cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = caseId });
+            cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = seq });
             cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = e.Kind });
-            cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = e.Payload });
+            cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = sealedPayload.Ciphertext.ToArray() });
+            cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = sealedPayload.Nonce.ToArray() });
+            cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = sealedPayload.KeyId });
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
     }

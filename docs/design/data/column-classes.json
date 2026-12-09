@@ -320,7 +320,11 @@
       "table": "broker_revocation",
       "column": "reason",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "reason_ct",
+        "reason_nonce"
+      ]
     },
     {
       "table": "broker_rotation_candidate",
@@ -336,7 +340,11 @@
       "table": "owner_recovery_event",
       "column": "payload",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "payload_ct",
+        "payload_nonce"
+      ]
     }
   ]
 }
