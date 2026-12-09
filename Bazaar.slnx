@@ -743,6 +743,7 @@
     <Project Path="src/Bazaar.Server.Portability.Verifier/Bazaar.Server.Portability.Verifier.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Withdrawal/Bazaar.Server.Portability.Withdrawal.csproj" />
     <Project Path="src/Bazaar.Verify/Bazaar.Verify.csproj" />
+    <Project Path="src/Bazaar.Server.Enforcement.Abstractions/Bazaar.Server.Enforcement.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox.Abstractions/Bazaar.Server.Portability.Sandbox.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox/Bazaar.Server.Portability.Sandbox.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox.Linux/Bazaar.Server.Portability.Sandbox.Linux.csproj" />
@@ -1664,6 +1665,7 @@
     <Project Path="tests/Bazaar.Server.VmMounts.Probes.Tests/Bazaar.Server.VmMounts.Probes.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmMounts.Recovery.Tests/Bazaar.Server.VmMounts.Recovery.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmGuestNonce.Postgres.Tests/Bazaar.Server.VmGuestNonce.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Enforcement.Tests/Bazaar.Server.Enforcement.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.WindowsSandbox.Tests/Bazaar.Server.Vms.WindowsSandbox.Tests.csproj" />
     <Project Path="tests/Bazaar.Guest.Pointer.Tests/Bazaar.Guest.Pointer.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmDisplay.Tests/Bazaar.Server.VmDisplay.Tests.csproj" />
