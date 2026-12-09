@@ -27,6 +27,9 @@ public enum EditRejectReason
     /// <summary>The file changed between the read and the write. Nothing was written.</summary>
     Conflict,
 
+    /// <summary>A whole-file overwrite of an existing file the agent has not read in its current form (prior-read rule).</summary>
+    NotRead,
+
     /// <summary>The write did not verify. The original bytes were restored.</summary>
     WriteFailed,
 }
