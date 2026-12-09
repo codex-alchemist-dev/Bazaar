@@ -1,3 +1,4 @@
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Approvals.Db;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,14 +15,14 @@ public static class OwnerApprovalsPostgresServiceCollectionExtensions
     /// TryAdd, so a store registered first is kept.
     /// </summary>
     /// <remarks>
-    /// The host must register the <see cref="NpgsqlDataSource"/>. Without a data source the store cannot be resolved, so the host fails
+    /// The host must register the <see cref="NpgsqlDataSource"/> and the <see cref="IColumnSealer"/> (payload and target are sealed). Without a data source the store cannot be resolved, so the host fails
     /// closed. The neutral registration (<c>AddBazaarOwnerApprovals</c>) resolves this store lazily, so the order of the two calls does
     /// not matter.
     /// </remarks>
     public static IServiceCollection AddBazaarOwnerApprovalsPostgres(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<IApprovalStore>(sp => new PostgresApprovalStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IApprovalStore>(sp => new PostgresApprovalStore(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IColumnSealer>()));
         return services;
     }
 }
