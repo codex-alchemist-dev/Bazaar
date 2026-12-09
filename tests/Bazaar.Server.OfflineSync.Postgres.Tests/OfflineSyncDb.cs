@@ -35,7 +35,10 @@ internal sealed class OfflineSyncDb : IAsyncDisposable
     public static async Task<OfflineSyncDb> CreateAsync(CancellationToken ct) =>
         new(await PgTestDatabase.CreateAsync("offline_sync", MigrateAsync, ct));
 
-    public static OfflineSyncProcessor NewProcessor(NpgsqlDataSource dataSource, params IOfflineMergeRule[] extraRules)
+    public static OfflineSyncProcessor NewProcessor(NpgsqlDataSource dataSource, params IOfflineMergeRule[] extraRules) =>
+        NewProcessor(dataSource, chain: null, extraRules);
+
+    public static OfflineSyncProcessor NewProcessor(NpgsqlDataSource dataSource, Bazaar.Server.Security.Audit.ITransactionalAuditLog? chain, params IOfflineMergeRule[] extraRules)
     {
         var review = new PostgresReviewSink(dataSource);
         var lww = new PostgresLastWriterWinsState(dataSource);
@@ -54,7 +57,7 @@ internal sealed class OfflineSyncDb : IAsyncDisposable
         return new OfflineSyncProcessor(
             rules,
             new PostgresOfflineSyncStore(dataSource),
-            new PostgresOfflineMergeAudit(dataSource),
+            new PostgresOfflineMergeAudit(dataSource, chain),
             new FixedClock(),
             new OfflineSyncOptions(),
             new PostgresOfflineWriteScopeFactory(dataSource));
