@@ -139,7 +139,7 @@ public sealed partial class JsonlExportProvider : IExportProvider, IExportProvid
     private static byte[] Manifest(ExportContext ctx, string dataset, long rows, List<(string Path, long Rows, long Bytes)> parts)
     {
         using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, NewLine = "\n" }))
         {
             writer.WriteStartObject();
             writer.WriteString("format", ProviderId);

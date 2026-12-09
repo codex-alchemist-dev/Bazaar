@@ -48,7 +48,8 @@ public sealed class LuckyPostgresRegistrationTests
     public void Manifest_names_the_lucky_provider()
     {
         Assert.Equal("lucky-postgres", LuckyPostgresComponent.ManifestDefinition.Id);
-        Assert.Equal("lucky", Assert.Single(LuckyPostgresComponent.ManifestDefinition.DependsOn));
+        // The run sink writes into the GC log and starts agent turns, so the provider also needs those two modules.
+        Assert.Equal(["lucky", "gc", "agent-turns"], LuckyPostgresComponent.ManifestDefinition.DependsOn);
     }
 
     private sealed class FakeRunStore : ILuckyRunStore

@@ -1,6 +1,7 @@
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Bazaar.Server.ExportFramework.Postgres.Tests;
 
@@ -30,8 +31,14 @@ public sealed class ExportFrameworkPostgresModuleTests
 
         new ExportFrameworkPostgresComponent().AddServices(services, configuration);
 
+        // The store is a factory: it resolves to the Postgres store when the host registered a data source (and to a degraded stand-in
+        // that names the missing database when it did not), so the descriptor has a factory and no fixed implementation type.
         var descriptor = Assert.Single(services, d => d.ServiceType == typeof(IExportRunStore));
-        Assert.Equal(typeof(PostgresExportRunStore), descriptor.ImplementationType);
+        Assert.NotNull(descriptor.ImplementationFactory);
+
+        services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=unused"));
+        using var provider = services.BuildServiceProvider();
+        Assert.IsType<PostgresExportRunStore>(provider.GetRequiredService<IExportRunStore>());
     }
 
     [Fact]

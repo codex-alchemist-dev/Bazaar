@@ -318,11 +318,13 @@ public sealed class DisplayCompositionTests
     [Fact]
     public async Task The_pool_egress_policy_answers_from_the_egress_store_and_has_no_proxy_for_an_agent_nobody_set_up()
     {
-        using var host = BuildHost();
+        // With a database configured the host's store is the Postgres one, which needs a live database; this test is about the policy over
+        // the store contract, so it swaps in the in-memory store.
+        using var host = BuildHost(s => s.AddSingleton<IEgressAllowlistStore, InMemoryEgressAllowlistStore>());
         var policy = host.Services.GetRequiredService<IPoolEgressPolicy>();
 
         Assert.IsType<AllowlistStorePoolEgressPolicy>(policy);
-        // No database is needed: the default store is in memory and empty, and nothing starts a proxy at load.
+        // The in-memory store is empty, and nothing starts a proxy at load.
         Assert.Null(await policy.ResolveAsync("agent-one", CancellationToken.None));
 
         var store = host.Services.GetRequiredService<IEgressAllowlistStore>();

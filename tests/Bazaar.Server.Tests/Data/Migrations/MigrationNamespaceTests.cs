@@ -76,10 +76,13 @@ public sealed class MigrationNamespaceTests
     }
 
     [Fact]
-    public void Two_components_mapping_to_one_namespace_are_refused()
+    public void Two_components_cannot_share_a_namespace_because_ids_map_to_distinct_ones_and_an_underscore_id_is_refused()
     {
-        var ex = Assert.Throws<MigrationException>(() => BazaarMigrationNamespaces.Order(["common"], [Component("work-life"), Component("work_life")]));
-        Assert.Contains("work_life", ex.Message, StringComparison.Ordinal);
+        // Cdax.Core only accepts kebab-case ids joined by dots, and maps '-' to '_' and '.' to '__', so two valid ids never meet in one namespace.
+        var ordered = BazaarMigrationNamespaces.Order(["common", "work_life", "work__life"], [Component("work-life"), Component("work.life")]);
+
+        Assert.Equal(["common", "work_life", "work__life"], ordered);
+        Assert.Throws<ComponentGraphException>(() => BazaarMigrationNamespaces.Order(["common"], [Component("work_life")]));
     }
 
     [Fact]
@@ -89,10 +92,12 @@ public sealed class MigrationNamespaceTests
     }
 
     [Fact]
-    public void A_component_graph_cycle_fails_the_order_with_the_ids_named()
+    public void A_mutual_hard_dependency_is_allowed_and_both_namespaces_are_listed_in_id_order()
     {
-        var ex = Assert.Throws<ComponentGraphException>(() => BazaarMigrationNamespaces.Order(["common"], [Component("a", "b"), Component("b", "a")]));
-        Assert.Contains("a", ex.Message, StringComparison.Ordinal);
+        // Mutual hard dependencies start together since #1981; the cycle's members are ordered by id.
+        var ordered = BazaarMigrationNamespaces.Order(["common", "a", "b"], [Component("a", "b"), Component("b", "a")]);
+
+        Assert.Equal(["common", "a", "b"], ordered);
     }
 
     [Fact]
