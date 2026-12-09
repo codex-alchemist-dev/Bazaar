@@ -333,7 +333,7 @@ Design consequences:
 - Completion needs k shares or hardware key assertions, the time lock elapsed, and the owner's biometric check on the new device. Then the new owner device is enrolled, the old keys are revoked, and the event is audited with a signed proof.
 - A recovery that is not cancelled is recorded in the audit chain before it completes, so the chain shows the recovery.
 
-Built status: PLANNED.
+Built status: PARTIAL. Built in `Bazaar.Server.Components.Backup` (Recovery folder): `QuorumPolicy` (floors), `RecoveryCase` (time lock, cancel by owner device, distinct assertions), the FIDO2 assertion verifier, `ShamirSecretSharing` (k-of-n split and combine over GF(256), refuses a reused share, key check so k-1 shares fail) and `QuorumSettings` (settings section `Bazaar:Backup:OwnerRecovery`, shipped values equal the protective default). Not built: share distribution to backup owners, the alert repeat schedule, completion enrolment of the new owner device, and wiring the combined share secret into the bundle sealer's key derivation (a new KDF id, section 6). PROPOSED: the shares split the bundle key, with the key check stored in the bundle header; the owner has not decided this.
 
 OPEN: the default k and n values and the default time lock. These are settings; the shipped defaults are proposed in the spike. The owner has not chosen numbers. Needs counsel for the recovery of a company account in a multi-human company.
 
