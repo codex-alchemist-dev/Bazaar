@@ -192,13 +192,10 @@ public sealed class WireClient(
                         terminal = await RunConnectionAsync(conn, () => attempt = 0, cancellationToken).ConfigureAwait(false);
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException && ex is not WireFormatException)
+                catch (Exception) when (!cancellationToken.IsCancellationRequested)
                 {
-                    // Unreachable server or a broken socket: back off and retry.
-                }
-                catch (WireFormatException)
-                {
-                    // A bad frame closes the socket (4400); reconnect like any other drop.
+                    // Unreachable server, a broken socket, a bad frame (4400) or a connect the transport itself timed out (which
+                    // surfaces as a cancellation that is not ours): back off and reconnect like any other drop.
                 }
                 finally
                 {
@@ -262,17 +259,16 @@ public sealed class WireClient(
         // The codecs the client can decode, the one in use first (doc 02 Mode B reads this list; doc 90 section 4.2).
         string[] offered = [codec.Name, .. options.Codecs.Select(c => c.Name).Where(n => n != codec.Name)];
         string[]? transports = options.Transports.Count == 0 ? null : [.. options.Transports];
-        await SendAsync(conn, new Envelope(options.ProtocolMajor, WireTypes.Hello, EnvelopeKind.Request, null, null, null, null, null,
-            codec.EncodePayload(new Hello(options.ProtocolMajor, options.ProtocolMajor, options.ProtocolMinor, offered,
-                options.DeviceId, options.DeviceClass, options.ClientBuild, options.Credential, null, transports))), ct).ConfigureAwait(false);
-
-        // A server that never answers hello is treated as a dropped connection: the caller backs off and tries again.
+        // A server that never reads hello or never answers it is treated as a dropped connection: the caller backs off and tries again.
         WireReceive first;
         using (var handshake = CancellationTokenSource.CreateLinkedTokenSource(ct))
         {
             handshake.CancelAfter(options.HandshakeTimeout);
             try
             {
+                await SendAsync(conn, new Envelope(options.ProtocolMajor, WireTypes.Hello, EnvelopeKind.Request, null, null, null, null, null,
+                    codec.EncodePayload(new Hello(options.ProtocolMajor, options.ProtocolMajor, options.ProtocolMinor, offered,
+                        options.DeviceId, options.DeviceClass, options.ClientBuild, options.Credential, null, transports))), handshake.Token).ConfigureAwait(false);
                 first = await conn.ReceiveAsync(handshake.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -315,20 +311,21 @@ public sealed class WireClient(
             resend = [.. _pending.Values.Where(p => !p.Completion.Task.IsCompleted)];
         }
 
-        if (streams.Length > 0) await SendSubscribeAsync(conn, streams, ct).ConfigureAwait(false);
-        foreach (var p in resend) await conn.SendAsync(p.Frame, ct).ConfigureAwait(false);
-        Connected?.Invoke();
-
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var heartbeat = HeartbeatAsync(conn, welcome, linked);
         try
         {
+            // Everything after the welcome runs on the linked token, so a peer that stops reading is cut by the heartbeat.
+            if (streams.Length > 0) await SendSubscribeAsync(conn, streams, linked.Token).ConfigureAwait(false);
+            foreach (var p in resend) await conn.SendAsync(p.Frame, linked.Token).ConfigureAwait(false);
+            Connected?.Invoke();
+
             while (true)
             {
                 var received = await conn.ReceiveAsync(linked.Token).ConfigureAwait(false);
                 if (received.IsClosed) return received.CloseCode == 0 ? null : received.CloseCode;
                 _lastFrame = time.GetUtcNow();
-                await HandleAsync(codec.Decode(received.Frame.Span), conn, ct).ConfigureAwait(false);
+                await HandleAsync(codec.Decode(received.Frame.Span), conn, linked.Token).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -357,8 +354,19 @@ public sealed class WireClient(
                 return;
             }
 
-            await TrySendAsync(conn, Frame(new Envelope(options.ProtocolMajor, WireTypes.Ping, EnvelopeKind.Request, null, null, null, null, null,
-                codec.EncodePayload(new Ping(null)))), linked.Token).ConfigureAwait(false);
+            // A ping that cannot leave within the silence limit means the peer stopped reading: cut the connection.
+            using var sendLimit = new CancellationTokenSource(timeout, time);
+            using var send = CancellationTokenSource.CreateLinkedTokenSource(linked.Token, sendLimit.Token);
+            try
+            {
+                await TrySendAsync(conn, Frame(new Envelope(options.ProtocolMajor, WireTypes.Ping, EnvelopeKind.Request, null, null, null, null, null,
+                    codec.EncodePayload(new Ping(null)))), send.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!linked.IsCancellationRequested)
+            {
+                await linked.CancelAsync().ConfigureAwait(false);
+                return;
+            }
         }
     }
 
@@ -385,10 +393,12 @@ public sealed class WireClient(
                 break;
             case (EnvelopeKind.Event, WireTypes.Lagged):
                 // Live delivery stopped for this stream; resubscribe from the cursor so nothing is lost.
-                await SendSubscribeAsync(conn, [codec.DecodePayload<Lagged>(env).S], ct).ConfigureAwait(false);
+                var lagged = codec.DecodePayload<Lagged>(env).S;
+                if (IsSubscribed(lagged)) await SendSubscribeAsync(conn, [lagged], ct).ConfigureAwait(false);
                 break;
             case (EnvelopeKind.Event, WireTypes.Resync):
                 var resync = codec.DecodePayload<Resync>(env);
+                if (!IsSubscribed(resync.S)) break; // never asked for, or revoked: no tail, no notice, and no cursor grows for it
                 foreach (var m in resync.Tail) Apply(m);
                 var cur = cursors.Load(resync.S);
                 cursors.Save(new StreamCursor(resync.S, Math.Max(cur.After, resync.LatestN), Math.Max(cur.EditAfter, resync.LatestEv)));
@@ -435,15 +445,17 @@ public sealed class WireClient(
     {
         string stream = WireStreams.Gc(m.GcId);
         // A message for a stream this client no longer holds (unsubscribed, or revoked) is dropped, not delivered.
-        lock (_gate)
-        {
-            if (!_streams.Contains(stream)) return;
-        }
+        if (!IsSubscribed(stream)) return;
 
         var cur = cursors.Load(stream);
         if (m.N <= cur.After && m.Ev <= cur.EditAfter) return;
         cursors.Save(new StreamCursor(stream, Math.Max(cur.After, m.N), Math.Max(cur.EditAfter, m.Ev)));
         _messages.Writer.TryWrite(m);
+    }
+
+    private bool IsSubscribed(string stream)
+    {
+        lock (_gate) return _streams.Contains(stream);
     }
 
     private ValueTask SendSubscribeAsync(IWireConnection conn, IEnumerable<string> streams, CancellationToken ct)

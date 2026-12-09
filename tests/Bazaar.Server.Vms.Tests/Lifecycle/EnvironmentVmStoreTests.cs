@@ -30,7 +30,7 @@ public sealed class EnvironmentVmStoreTests(VmDb db) : IClassFixture<VmDb>
         Assert.Equal(VmState.Running, read!.State);
         Assert.Equal(_later, read.UpdatedAt);
 
-        Assert.True(await store.SetBackendRefAsync(vm.Id, "hyperv:abc", "hyperv", _later, ct));
+        Assert.True(await store.SetBackendRefAsync(vm.Id, "hyperv:abc", "hyperv", _later, null, ct));
         Assert.Equal("hyperv:abc", (await store.GetAsync(vm.Id, ct))!.BackendRef);
         Assert.Null(await store.GetAsync(Guid.CreateVersion7(), ct));
     }

@@ -32,6 +32,8 @@ internal sealed class FakeKvmHost : IKvmHost
 
         Defined = domain;
         _domains[domain.Name] = KvmDomainState.Off;
+        if (domain.Bridge is not null)
+            DomainBridges[domain.Name] = domain.Bridge;
         return Task.CompletedTask;
     }
 
@@ -66,6 +68,7 @@ internal sealed class FakeKvmHost : IKvmHost
     {
         Calls.Add($"remove:{domainName}:{deleteDisk}");
         _domains.Remove(domainName);
+        DomainBridges.Remove(domainName);
         return Task.CompletedTask;
     }
 
@@ -74,6 +77,35 @@ internal sealed class FakeKvmHost : IKvmHost
 
     /// <summary>The CID <see cref="GetVsockCidAsync"/> answers with. Null by default, like a domain that is not running.</summary>
     public uint? VsockCid { get; set; }
+
+    /// <summary>Bridges that exist on the fake host, and the bridge each domain's NIC was defined on.</summary>
+    public HashSet<string> Bridges { get; } = [];
+
+    public Dictionary<string, string> DomainBridges { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Set to make the next bridge creation fail.</summary>
+    public Exception? FailEnsureBridge { get; set; }
+
+    public Task EnsureBridgeAsync(string bridgeName, CancellationToken ct)
+    {
+        Calls.Add($"ensure-bridge:{bridgeName}");
+        if (FailEnsureBridge is { } failure)
+            throw failure;
+        Bridges.Add(bridgeName);
+        return Task.CompletedTask;
+    }
+
+    public Task<string?> GetBridgeAsync(string domainName, CancellationToken ct) =>
+        Task.FromResult(DomainBridges.TryGetValue(domainName, out var bridge) ? bridge : null);
+
+    public Task<bool> RemoveBridgeIfUnusedAsync(string bridgeName, CancellationToken ct)
+    {
+        Calls.Add($"remove-bridge:{bridgeName}");
+        if (DomainBridges.ContainsValue(bridgeName))
+            return Task.FromResult(false);
+        Bridges.Remove(bridgeName);
+        return Task.FromResult(true);
+    }
 
     public Task<uint?> GetVsockCidAsync(string domainName, CancellationToken ct)
     {

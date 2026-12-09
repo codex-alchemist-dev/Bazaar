@@ -28,4 +28,10 @@ public interface IGcEditSource
 {
     /// <summary>The current state of one message, or null when the GC or message does not exist.</summary>
     Task<GcEditSnapshot?> LoadAsync(Guid gcId, Guid messageId, CancellationToken ct);
+
+    /// <summary>
+    /// The edit already written under this idempotency key (editor and request id), or null. A retry after a lost answer (a crash
+    /// between commit and reply) must get the original result; planning it again would compare the text with itself and refuse it.
+    /// </summary>
+    Task<(long Seq, int Version)?> FindPriorEditAsync(Guid gcId, Guid messageId, Guid editorId, string clientMsgId, CancellationToken ct);
 }

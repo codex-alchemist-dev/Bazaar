@@ -44,7 +44,7 @@ public sealed class EnvironmentBackendBackfillTests(VmDb db) : IClassFixture<VmD
         var ct = TestContext.Current.CancellationToken;
         var image = await db.InsertImageAsync(VmOs.Windows);
         var vm = await db.InsertVmAsync(Guid.CreateVersion7(), image.Id, VmOs.Windows, VmState.Stopped);
-        Assert.True(await db.Repository.SetBackendRefAsync(vm.Id, "ref-1", VmBackendKeys.WindowsSandbox, VmDb.Epoch, ct));
+        Assert.True(await db.Repository.SetBackendRefAsync(vm.Id, "ref-1", VmBackendKeys.WindowsSandbox, VmDb.Epoch, null, ct));
 
         await new VmBackendBackfill(db.Repository).RunAsync(VmBackendKeys.HyperV, ct);
 

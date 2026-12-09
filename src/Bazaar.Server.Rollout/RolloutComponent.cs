@@ -52,6 +52,7 @@ public sealed class RolloutComponent : ICdaxModule
         services.AddDegradationNeed(Manifest.Id, "alert-sink", typeof(IRolloutAlertSink));
         // The shipped sink publishes through the Alerts module when it is composed (red tier for a halt). A host may register its own sink first.
         services.TryAddSingleton<IRolloutAlertSink>(sp => sp.GetService<Bazaar.Server.Alerts.IAlertPublisher>() is { } publisher ? new AlertPublisherRolloutSink(publisher) : null!);
+        services.TryAddSingleton<IRingMembership>(sp => new KodoRingMembership(sp.GetRequiredService<RolloutOptions>()));
         services.TryAddSingleton<RolloutDriver>(sp => BuildDriver(sp)!);
         services.TryAddSingleton<IRolloutService>(sp => sp.GetRequiredService<RolloutDriver>());
         services.TryAddSingleton<IRolloutOfferFilter>(sp => BuildFilter(sp)!);
@@ -77,7 +78,8 @@ public sealed class RolloutComponent : ICdaxModule
             sp.GetService<IRolloutAlertSink>(),
             sp.GetService<Bazaar.Server.Security.Audit.IAuditLog>(),
             gate is null ? null : new ApprovalRingResumeGate(gate),
-            sp.GetService<Bazaar.Release.Sbom.IReleasePromotionGate>());
+            sp.GetService<Bazaar.Release.Sbom.IReleasePromotionGate>(),
+            sp.GetService<IRolloutRollbackRequester>());
     }
 
     internal static RolloutOfferFilter? BuildFilter(IServiceProvider sp)
@@ -85,6 +87,6 @@ public sealed class RolloutComponent : ICdaxModule
         IRolloutStore? store = sp.GetOptional<IRolloutStore>("rollout", "driver");
         return store is null
             ? null
-            : new RolloutOfferFilter(store, sp.GetRequiredService<RolloutOptions>(), sp.GetRequiredService<ILogger<RolloutOfferFilter>>());
+            : new RolloutOfferFilter(store, sp.GetRequiredService<IRingMembership>(), sp.GetRequiredService<RolloutOptions>(), sp.GetRequiredService<ILogger<RolloutOfferFilter>>());
     }
 }
