@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.Updater.Linux.Abstractions\Bazaar.Client.Updater.Linux.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Release.Sbom.Verification\Bazaar.Release.Sbom.Verification.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
   </ItemGroup>
 </Project>

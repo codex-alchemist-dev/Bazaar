@@ -84,7 +84,7 @@ public sealed class LinuxUpdater : ILinuxUpdater
                 ?? await DownloadAsync(artifact.Sha256Url!, checksum, _maxChecksumFileBytes, ct).ConfigureAwait(false)
                 ?? await DownloadAsync(artifact.SignatureUrl!, signature, _maxSignatureFileBytes, ct).ConfigureAwait(false)
                 ?? await CheckHashAsync(artifact, tarball, checksum, ct).ConfigureAwait(false)
-                ?? await new GpgSignatureVerifier(_settings, _runner, _fs).VerifyAsync(tarball, signature, ct).ConfigureAwait(false);
+                ?? await VerifySignatureAsync(manifest, artifact, tarball, signature, work, ct).ConfigureAwait(false);
             if (failure is not null)
             {
                 return Result(failure.Status, manifest.AppVersion, failure.Detail);
@@ -348,6 +348,27 @@ public sealed class LinuxUpdater : ILinuxUpdater
         {
             return new UpdateFailure(UpdateStatus.DownloadFailed, e.Message);
         }
+    }
+
+    /// <summary>
+    /// A build that pins an ECDSA P-256 key verifies the archive signature and the release's signed SBOM against it (doc 49 section 3.3, PROPOSED).
+    /// A build that pins an OpenPGP key keeps the gpg path.
+    /// </summary>
+    private async Task<UpdateFailure?> VerifySignatureAsync(ReleaseManifest manifest, ReleaseArtifact artifact, string tarball, string signature, string work, CancellationToken ct)
+    {
+        var pinned = PinnedKeyFeedVerifier.TryCreate(_settings, _fs, out var failure);
+        if (failure is not null)
+        {
+            return failure;
+        }
+
+        if (pinned is null)
+        {
+            return await new GpgSignatureVerifier(_settings, _runner, _fs).VerifyAsync(tarball, signature, ct).ConfigureAwait(false);
+        }
+
+        return await pinned.VerifyArchiveAsync(tarball, signature, ct).ConfigureAwait(false)
+            ?? await pinned.VerifySbomAsync(manifest, artifact, (url, path, max) => DownloadAsync(url, path, max, ct), work, ct).ConfigureAwait(false);
     }
 
     private async Task<UpdateFailure?> CheckHashAsync(ReleaseArtifact artifact, string tarball, string checksumFile, CancellationToken ct)
