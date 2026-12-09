@@ -1,9 +1,9 @@
 using System.Data.Common;
-using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Data.Migrations;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
-using Cdax.Database;
 using Cdax.Core.Hosting;
+using Cdax.Database;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -38,6 +38,13 @@ public sealed class PostgresDatabaseComponent : ICdaxModule, IHostDatabaseProvid
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IHostDatabaseProvider>(this);
+        RegisterDataSourceServices(services);
+    }
+
+    /// <inheritdoc />
+    public void RegisterDataSourceServices(IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
         // The store projects take the Npgsql type; it is the same instance the host shares as DbDataSource.
         services.TryAddSingleton(sp => (NpgsqlDataSource)sp.GetRequiredService<DbDataSource>());
     }

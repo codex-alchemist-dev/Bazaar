@@ -1,4 +1,4 @@
-using Bazaar.Server.Gateway.Seeding;
+using System.Data.Common;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Grants;
 using Bazaar.Server.Gateway;
@@ -16,6 +16,7 @@ using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Gateway.Secrets;
+using Bazaar.Server.Gateway.Seeding;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.Usage;
 using Bazaar.Server.Host.Startup;
@@ -29,7 +30,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using System.Data.Common;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -57,7 +57,7 @@ public static class GatewayCompositionExtensions
     /// </summary>
     public static IServiceCollection AddBazaarGateway(this IServiceCollection services)
     {
-        // The shared pool is the host's DbDataSource; the database provider component exposes it to the gateway stores as the Npgsql type.
+        // The shared pool is the host's DbDataSource; the database provider component exposes it to the gateway stores under their own provider type.
         // The FreeLLMAPI options, validation, key check, diagnostics and HTTP client are registered by FreeLlmApiComponent.
         // TODO(component): the sidecar's hosted service must start before the FreeLLMAPI component's startup key check, so a managed sidecar has written the unified key first.
         services.AddBazaarFreeLlmApiSidecar();

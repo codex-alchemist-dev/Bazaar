@@ -6,7 +6,8 @@ namespace Bazaar.Host.Database.Postgres;
 public sealed class PostgresInstanceLock(IHostDataSource database) : IInstanceLock
 {
     /// <summary>Advisory-lock key for the running host. Distinct from the migration run lock.</summary>
-    internal const long Key = 0x42415A494E535431; // "BAZINST1"
+    /// <summary>Advisory-lock key for the running host. Public so tests can find the lock holder.</summary>
+    public const long Key = 0x42415A494E535431; // "BAZINST1"
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private NpgsqlConnection? _connection;

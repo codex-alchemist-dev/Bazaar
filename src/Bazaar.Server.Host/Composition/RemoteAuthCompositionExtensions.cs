@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Kek;
@@ -11,7 +12,6 @@ using Bazaar.Server.SignIn.WebAuthn.Session;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Http;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System.Data.Common;
 
 namespace Bazaar.Server.Host.Composition;
 

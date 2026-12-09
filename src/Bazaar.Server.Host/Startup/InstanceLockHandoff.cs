@@ -1,5 +1,5 @@
-using Bazaar.Host.Database;
 using System.Text.Json;
+using Bazaar.Host.Database;
 using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.Host.Startup;

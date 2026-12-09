@@ -1,7 +1,7 @@
-using Bazaar.Server.Hosting;
-using Bazaar.Server.Secrets;
 using System.Data.Common;
 using Bazaar.Host.Database;
+using Bazaar.Server.Hosting;
+using Bazaar.Server.Secrets;
 
 namespace Bazaar.Server.Host.Startup;
 

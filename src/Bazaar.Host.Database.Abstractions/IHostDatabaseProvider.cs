@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Cdax.Core;
 using Cdax.Database;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Host.Database;
 
@@ -11,6 +12,12 @@ namespace Bazaar.Host.Database;
 /// </summary>
 public interface IHostDatabaseProvider
 {
+    /// <summary>
+    /// Registers the shared <see cref="DbDataSource"/> under the provider's own data source type, for the provider's store projects
+    /// (doc 04 rule 1: only provider and store projects name the provider package). Registrations use <c>TryAdd</c>, so calling it twice is harmless.
+    /// </summary>
+    void RegisterDataSourceServices(IServiceCollection services);
+
     /// <summary>Builds the pooled data source for a connection string without connecting. The string never reaches logs.</summary>
     DbDataSource CreateDataSource(string connectionString);
 

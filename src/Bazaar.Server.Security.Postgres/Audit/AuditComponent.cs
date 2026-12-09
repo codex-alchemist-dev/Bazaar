@@ -33,7 +33,8 @@ public sealed class AuditComponent : ICdaxModule
         services.AddModuleHealth(Manifest,
             ModuleProbe.Resolves<IAuditLog>("audit-log"),
             ModuleProbe.Resolves<ITransactionalAuditLog>("transactional-audit-log"));
-        services.TryAddSingleton<PostgresAuditLog>();
+        // One instance serves both ports. It is built over the shared data source, which the database provider component supplies.
+        services.TryAddSingleton(typeof(PostgresAuditLog), sp => new PostgresAuditLog(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IAuditLog>(sp => sp.GetRequiredService<PostgresAuditLog>());
         services.TryAddSingleton<ITransactionalAuditLog>(sp => sp.GetRequiredService<PostgresAuditLog>());
         // Anchoring is off by default: this registers nothing unless the AuditAnchor section enables it, and throws at startup when it
