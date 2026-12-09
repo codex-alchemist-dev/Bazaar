@@ -19,7 +19,9 @@ public sealed class PostgresPersonKeyEraser(NpgsqlDataSource dataSource) : IPers
     private const string _setRoleSql = "SET LOCAL ROLE bazaar_erasure";
     private const string _eraseSql = "SELECT erase_person_key($1)";
 
-    public async Task<PersonKeyEraseResult> EraseAsync(Guid personId, CancellationToken ct = default)
+    public Task<PersonKeyEraseResult> EraseAsync(Guid personId, CancellationToken ct = default) => EraseAsync(personId, null, ct);
+
+    public async Task<PersonKeyEraseResult> EraseAsync(Guid personId, IPersonKeyEraseCommitHook? hook, CancellationToken ct = default)
     {
         if (personId == Guid.Empty)
             throw new ArgumentException("A person id is required.", nameof(personId));
@@ -37,6 +39,7 @@ public sealed class PostgresPersonKeyEraser(NpgsqlDataSource dataSource) : IPers
         }
 
         var destroyed = 0;
+        var destroyedKeys = new List<DestroyedPersonKey>();
         var already = keys.Count(k => k.Destroyed);
         if (keys.Exists(k => !k.Destroyed))
         {
@@ -50,14 +53,27 @@ public sealed class PostgresPersonKeyEraser(NpgsqlDataSource dataSource) : IPers
                 // The function returns false when the key was destroyed by another session after the list was read.
                 var destroyedNow = (bool)(await erase.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
                 if (destroyedNow)
+                {
                     destroyed++;
+                    destroyedKeys.Add(new DestroyedPersonKey(key.KeyId, PersonKeyEraseResult.GcPersonKeyScope));
+                }
                 else
                     already++;
             }
         }
 
+        var result = new PersonKeyEraseResult(destroyed, already) { DestroyedKeys = destroyedKeys };
+        // The hook (the erasure proof) shares the transaction: if it throws, the destruction rolls back with it.
+        if (hook is not null && destroyed > 0)
+        {
+            // Back to the session role: the audit append must not run with the erasure role's narrow grants.
+            await using (var reset = new NpgsqlCommand("RESET ROLE", conn, tx))
+                await reset.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            await hook.OnKeysDestroyedAsync(result, conn, tx, ct).ConfigureAwait(false);
+        }
+
         // One transaction: a failure in any call rolls back the calls before it, so no key is half-destroyed.
         await tx.CommitAsync(ct).ConfigureAwait(false);
-        return new PersonKeyEraseResult(destroyed, already);
+        return result;
     }
 }
