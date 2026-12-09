@@ -1,0 +1,9 @@
+api-version: 1.0.0
+F:Bazaar.Server.BackupPolicy.BackupPolicySettingNames.DefaultDrillIntervalDays
+F:Bazaar.Server.BackupPolicy.BackupPolicySettingNames.DrillIntervalDays
+F:Bazaar.Server.BackupPolicy.BackupPolicySettingNames.LocalScheme
+F:Bazaar.Server.BackupPolicy.BackupPolicySettingNames.MaxDrillIntervalDays
+F:Bazaar.Server.BackupPolicy.BackupPolicySettingNames.NoTargetAcknowledged
+F:Bazaar.Server.BackupPolicy.BackupPolicySettingNames.Schemes
+F:Bazaar.Server.BackupPolicy.BackupPolicySettingNames.Target
+T:Bazaar.Server.BackupPolicy.BackupPolicySettingNames

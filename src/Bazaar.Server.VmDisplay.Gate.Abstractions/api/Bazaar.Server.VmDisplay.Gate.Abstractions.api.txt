@@ -1,0 +1,26 @@
+api-version: 1.0.0
+F:Bazaar.Server.VmDisplay.Gate.BrowserSessionClass.Account
+F:Bazaar.Server.VmDisplay.Gate.BrowserSessionClass.Anonymous
+F:Bazaar.Server.VmDisplay.Gate.BrowserSessionClass.value__
+F:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.SectionName
+F:Bazaar.Server.VmDisplay.Gate.InputUnderHardTaint.AccountBrowsers
+F:Bazaar.Server.VmDisplay.Gate.InputUnderHardTaint.All
+F:Bazaar.Server.VmDisplay.Gate.InputUnderHardTaint.Approval
+F:Bazaar.Server.VmDisplay.Gate.InputUnderHardTaint.value__
+M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.#ctor()
+M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration)
+M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.Equals(Bazaar.Server.VmDisplay.Gate.DisplayGateOptions)
+M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.Equals(System.Object)
+M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.GetHashCode()
+M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.ToString()
+M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.Validate()
+M:Bazaar.Server.VmDisplay.Gate.IBrowserSessionClassifier.ClassifyAsync(Bazaar.Server.VmDisplay.Abstractions.DisplayTarget,System.Threading.CancellationToken)
+M:Bazaar.Server.VmDisplay.Gate.IDisplayInputApproval.IsApprovedAsync(Bazaar.Server.VmDisplay.Abstractions.DisplayTarget,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.VmDisplay.Abstractions.InputAction],System.Threading.CancellationToken)
+P:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.Enabled
+P:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.InputUnderHardTaint
+P:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.ReadTimeoutSeconds
+T:Bazaar.Server.VmDisplay.Gate.BrowserSessionClass
+T:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions
+T:Bazaar.Server.VmDisplay.Gate.IBrowserSessionClassifier
+T:Bazaar.Server.VmDisplay.Gate.IDisplayInputApproval
+T:Bazaar.Server.VmDisplay.Gate.InputUnderHardTaint

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <Description>Module API contract kit (doc 49 section 8, doc 42 section 11): API surface snapshots with SemVer gates, compatibility shims, a compatibility matrix and base contract tests every module can inherit.</Description>
+    <IsPackable>false</IsPackable>
+    <!-- A test library: public test methods have no XML docs by design. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.extensibility.core" />
+    <PackageReference Include="xunit.v3.assert" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Modules\Bazaar.Server.Modules.csproj" />
+  </ItemGroup>
+</Project>

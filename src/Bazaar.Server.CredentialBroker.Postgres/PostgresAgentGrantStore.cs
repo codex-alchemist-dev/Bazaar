@@ -19,8 +19,6 @@ public sealed class PostgresAgentGrantStore(NpgsqlDataSource dataSource, ITransa
     internal const string GrantedKind = "credential.grant.written";
     internal const string RevokedKind = "credential.grant.revoked";
 
-    private static readonly string[] _levels = ["read", "write", "admin"];
-
     private const string _select =
         "SELECT credential_kind, installation_id, repositories::text, permissions::text FROM broker_agent_grant " +
         "WHERE agent_id = $1 AND service = $2 AND revoked_at IS NULL";
@@ -107,38 +105,7 @@ public sealed class PostgresAgentGrantStore(NpgsqlDataSource dataSource, ITransa
     internal static void Validate(AgentGrant grant, Guid approvalId)
     {
         RequireApproval(approvalId);
-        if (grant.CredentialKind == CredentialKind.Owner)
-        {
-            throw new ArgumentException("An owner-class credential is never granted to an agent.", nameof(grant));
-        }
-
-        if (!Enum.IsDefined(grant.CredentialKind))
-        {
-            throw new ArgumentException("Unknown credential kind.", nameof(grant));
-        }
-
-        if (grant.InstallationId < 0)
-        {
-            throw new ArgumentException("The installation id cannot be negative.", nameof(grant));
-        }
-
-        ArgumentNullException.ThrowIfNull(grant.Repositories);
-        ArgumentNullException.ThrowIfNull(grant.Permissions);
-        foreach (var repo in grant.Repositories)
-        {
-            if (string.IsNullOrWhiteSpace(repo) || repo.Contains('/', StringComparison.Ordinal))
-            {
-                throw new ArgumentException("Repositories are bare names (no owner, no slash).", nameof(grant));
-            }
-        }
-
-        foreach (var (name, level) in grant.Permissions)
-        {
-            if (string.IsNullOrWhiteSpace(name) || Array.IndexOf(_levels, level) < 0)
-            {
-                throw new ArgumentException("A permission level is read, write or admin.", nameof(grant));
-            }
-        }
+        AgentGrantValidation.Check(grant);
     }
 
     internal static string KindToText(CredentialKind kind) => kind.ToString().ToLowerInvariant();

@@ -44,8 +44,9 @@ public static class MigrateSubcommand
             return 1;
         }
 
-        await using var database = new DatabaseConnection(Microsoft.Extensions.Options.Options.Create(options), new SingleSecretResolver(options.DatabaseConnectionReference, connectionString));
-        await using var instanceLock = new PostgresInstanceLock(database);
+        var provider = HostDatabaseProviders.Resolve();
+        await using var database = new DatabaseConnection(Microsoft.Extensions.Options.Options.Create(options), new SingleSecretResolver(options.DatabaseConnectionReference, connectionString), provider);
+        await using var instanceLock = provider.CreateInstanceLock(database);
         try
         {
             if (!await instanceLock.TryAcquireAsync(ct))

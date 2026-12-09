@@ -1,4 +1,5 @@
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Security.Audit;
 using Npgsql;
 
@@ -16,13 +17,14 @@ public sealed class PgRyuseiTriggerStore : IRyuseiTriggerStore
     private readonly ITransactionalAuditLog? _audit;
 
     /// <param name="dataSource">The database.</param>
+    /// <param name="sealer">Seals and opens the trigger spec (doc 63 section 9).</param>
     /// <param name="audit">The audit log that takes rows inside the change's transaction. Null builds a read-only store: writes throw.</param>
-    public PgRyuseiTriggerStore(NpgsqlDataSource dataSource, ITransactionalAuditLog? audit = null)
+    public PgRyuseiTriggerStore(NpgsqlDataSource dataSource, IColumnSealer sealer, ITransactionalAuditLog? audit = null)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         _dataSource = dataSource;
         _audit = audit;
-        _triggers = new RyuseiTriggerRepository(dataSource);
+        _triggers = new RyuseiTriggerRepository(dataSource, sealer);
     }
 
     private ITransactionalAuditLog Audit =>

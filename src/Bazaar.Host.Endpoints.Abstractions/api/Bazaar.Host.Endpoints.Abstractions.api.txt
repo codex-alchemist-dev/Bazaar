@@ -1,0 +1,5 @@
+api-version: 1.0.0
+M:Bazaar.Host.Endpoints.IModuleEndpoints.MapEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)
+M:Bazaar.Host.Endpoints.ModuleEndpointsExtensions.MapBazaarModuleEndpoints(Microsoft.AspNetCore.Builder.WebApplication)
+T:Bazaar.Host.Endpoints.IModuleEndpoints
+T:Bazaar.Host.Endpoints.ModuleEndpointsExtensions

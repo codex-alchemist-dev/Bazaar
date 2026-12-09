@@ -1,0 +1,20 @@
+api-version: 1.0.0
+M:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset.#ctor(System.String,System.String,System.Collections.Generic.IReadOnlyList`1[System.String])
+M:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset.Deconstruct(System.String&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
+M:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset.Equals(Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset)
+M:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset.Equals(System.Object)
+M:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset.GetHashCode()
+M:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset.ToString()
+M:Bazaar.Server.Gateway.DefaultRoutes.IDelegatedRoutePresetSource.GetDelegatedPresets()
+M:Bazaar.Server.Gateway.DefaultRoutes.IDelegatedRouteStore.ExistsAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Gateway.DefaultRoutes.IDelegatedRouteStore.InsertAsync(System.String,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Gateway.Policy.ModelRef],System.Collections.Generic.IReadOnlyList`1[System.String],System.Threading.CancellationToken)
+M:Bazaar.Server.Gateway.DefaultRoutes.IDelegatedWhitelistSource.GetAsync(System.Threading.CancellationToken)
+P:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset.PresetId
+P:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset.Route
+P:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset.Whitelist
+P:Bazaar.Server.Gateway.DefaultRoutes.IDelegatedRouteProvider.ProviderId
+T:Bazaar.Server.Gateway.DefaultRoutes.DelegatedRoutePreset
+T:Bazaar.Server.Gateway.DefaultRoutes.IDelegatedRoutePresetSource
+T:Bazaar.Server.Gateway.DefaultRoutes.IDelegatedRouteProvider
+T:Bazaar.Server.Gateway.DefaultRoutes.IDelegatedRouteStore
+T:Bazaar.Server.Gateway.DefaultRoutes.IDelegatedWhitelistSource

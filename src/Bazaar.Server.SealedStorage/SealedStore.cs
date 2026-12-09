@@ -9,7 +9,7 @@ namespace Bazaar.Server.SealedStorage;
 /// an authenticated manifest and AES-256-GCM files. Failures to authenticate, missing files and rollbacks are audited and thrown as
 /// <see cref="SealTamperedException"/>; nothing falls back to a plaintext or unverified path.
 /// </summary>
-public sealed class SealedStore : ISealedStore, ISealedScopeShredder
+public sealed partial class SealedStore : ISealedStore, ISealedScopeShredder, ISealedScopeIndex
 {
     private readonly string _root;
     private readonly IKekProvider _kek;
@@ -33,13 +33,24 @@ public sealed class SealedStore : ISealedStore, ISealedScopeShredder
     public async ValueTask<ISealedScope> OpenScopeAsync(string scope, CancellationToken cancellationToken = default)
     {
         scope = SealFormat.NormaliseScope(scope);
-        var directory = Path.Combine(_root, Convert.ToHexString(SHA256.HashData(SealFormat.StrictUtf8.GetBytes(scope)))[..32]);
+        if (string.Equals(scope, IndexScopeName, StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"The scope name '{IndexScopeName}' is reserved for the scope index.", nameof(scope));
+        }
+
+        return await OpenScopeCoreAsync(scope, registerInIndex: true, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async ValueTask<SealedScope> OpenScopeCoreAsync(string scope, bool registerInIndex, CancellationToken cancellationToken)
+    {
+        var directory = DirectoryFor(scope);
         var gate = GateFor(scope);
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var keyPath = Path.Combine(directory, "scope.key");
             byte[] dek;
+            var created = false;
             if (File.Exists(keyPath))
             {
                 dek = await UnwrapAsync(scope, keyPath, cancellationToken).ConfigureAwait(false);
@@ -65,13 +76,24 @@ public sealed class SealedStore : ISealedStore, ISealedScopeShredder
                     throw await FailAsync(scope, null, "Scope folder is gone but its anchor remembers it.", cancellationToken).ConfigureAwait(false);
                 }
 
+                if (registerInIndex && await IsListedAsync(scope, cancellationToken).ConfigureAwait(false))
+                {
+                    throw await FailAsync(scope, null, "Scope folder is gone but the scope index lists it.", cancellationToken).ConfigureAwait(false);
+                }
+
                 dek = await CreateKeyAsync(scope, directory, keyPath, cancellationToken).ConfigureAwait(false);
+                created = true;
             }
 
             var opened = new SealedScope(this, scope, directory, dek, gate);
             try
             {
                 await opened.InitialiseAsync(cancellationToken).ConfigureAwait(false);
+                if (registerInIndex)
+                {
+                    // A scope made before the index existed is adopted on its first open; a new one is listed once it is whole.
+                    await RegisterScopeAsync(scope, adopted: !created, cancellationToken).ConfigureAwait(false);
+                }
             }
             catch
             {
@@ -87,11 +109,21 @@ public sealed class SealedStore : ISealedStore, ISealedScopeShredder
         }
     }
 
+    private string DirectoryFor(string scope) => DirectoryUnder(_root, scope);
+
+    private static string DirectoryUnder(string root, string scope) =>
+        Path.Combine(root, Convert.ToHexString(SHA256.HashData(SealFormat.StrictUtf8.GetBytes(scope)))[..32]);
+
     /// <inheritdoc />
     public async ValueTask ForceShredScopeAsync(string scope, CancellationToken cancellationToken = default)
     {
         scope = SealFormat.NormaliseScope(scope);
-        var directory = Path.Combine(_root, Convert.ToHexString(SHA256.HashData(SealFormat.StrictUtf8.GetBytes(scope)))[..32]);
+        if (string.Equals(scope, IndexScopeName, StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"The scope name '{IndexScopeName}' is reserved for the scope index.", nameof(scope));
+        }
+
+        var directory = DirectoryFor(scope);
         var gate = GateFor(scope);
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -109,6 +141,7 @@ public sealed class SealedStore : ISealedStore, ISealedScopeShredder
             }
 
             await _anchor.ClearAsync(scope, cancellationToken).ConfigureAwait(false);
+            await UnregisterScopeAsync(scope, cancellationToken).ConfigureAwait(false);
             await RecordAsync("seal.shred", scope, null, "Scope shredded without verification (it failed verification).", cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -187,15 +220,8 @@ public sealed class SealedStore : ISealedStore, ISealedScopeShredder
             }
 
             var wrapped = await _kek.WrapAsync(dek, SealFormat.DekAad(scope, kekId), cancellationToken).ConfigureAwait(false);
-            var idBytes = Encoding.UTF8.GetBytes(kekId);
-            using var stream = new MemoryStream();
-            stream.Write(SealFormat.KeyMagic);
-            stream.WriteByte(SealFormat.Version);
-            stream.WriteByte((byte)idBytes.Length);
-            stream.Write(idBytes);
-            stream.Write(wrapped);
             var temp = $"{keyPath}.{Guid.NewGuid():N}.tmp";
-            await SealFormat.WriteDurableAsync(temp, stream.ToArray(), cancellationToken).ConfigureAwait(false);
+            await SealFormat.WriteDurableAsync(temp, EncodeKeyHeader(kekId, wrapped), cancellationToken).ConfigureAwait(false);
             try
             {
                 File.Move(temp, keyPath, overwrite: false);
@@ -215,6 +241,19 @@ public sealed class SealedStore : ISealedStore, ISealedScopeShredder
             CryptographicOperations.ZeroMemory(dek);
             throw;
         }
+    }
+
+    /// <summary>The bytes of a scope key header: magic, version, KEK id and the wrapped data key.</summary>
+    private static byte[] EncodeKeyHeader(string kekId, ReadOnlySpan<byte> wrapped)
+    {
+        var idBytes = Encoding.UTF8.GetBytes(kekId);
+        using var stream = new MemoryStream();
+        stream.Write(SealFormat.KeyMagic);
+        stream.WriteByte(SealFormat.Version);
+        stream.WriteByte((byte)idBytes.Length);
+        stream.Write(idBytes);
+        stream.Write(wrapped);
+        return stream.ToArray();
     }
 
     private async ValueTask<byte[]> UnwrapAsync(string scope, string keyPath, CancellationToken cancellationToken)
