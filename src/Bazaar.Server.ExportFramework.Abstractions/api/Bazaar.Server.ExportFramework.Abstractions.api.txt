@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.ExportFramework.ExportErrorCodes.ArchiveBomb
 F:Bazaar.Server.ExportFramework.ExportErrorCodes.ArchiveInvalid
 F:Bazaar.Server.ExportFramework.ExportErrorCodes.AuditUnavailable
@@ -92,6 +92,8 @@ M:Bazaar.Server.ExportFramework.ExportScope.GetHashCode()
 M:Bazaar.Server.ExportFramework.ExportScope.IsWellFormed()
 M:Bazaar.Server.ExportFramework.ExportScope.ToString()
 M:Bazaar.Server.ExportFramework.ExportScope.TryGetKind(Bazaar.Server.ExportFramework.ExportScopeKinds&)
+M:Bazaar.Server.ExportFramework.IBundleManifestSigner.IsAvailableAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.ExportFramework.IBundleManifestSigner.SignManifestAsync(System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
 M:Bazaar.Server.ExportFramework.IExportAccessPolicy.CanExportAsync(Cdax.Core.Principal,Bazaar.Server.ExportFramework.ExportScope,System.Threading.CancellationToken)
 M:Bazaar.Server.ExportFramework.IExportDataSource.ReadAsync(System.String,Bazaar.Server.ExportFramework.ExportScope,System.Threading.CancellationToken)
 M:Bazaar.Server.ExportFramework.IExportFileStore.CreateAsync(System.Guid,System.String,System.Threading.CancellationToken)
@@ -108,6 +110,17 @@ M:Bazaar.Server.ExportFramework.IExportRunStore.ListFinishedBeforeAsync(System.D
 M:Bazaar.Server.ExportFramework.IExportRunStore.SaveAsync(Bazaar.Server.ExportFramework.ExportRunRecord,System.Threading.CancellationToken)
 M:Bazaar.Server.ExportFramework.ISnapshotSigner.SignAsync(System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
 M:Bazaar.Server.ExportFramework.ISnapshotSigner.VerifyAsync(System.ReadOnlyMemory`1[System.Byte],System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
+M:Bazaar.Server.ExportFramework.ManifestSignatureResult.#ctor(System.Boolean,System.Byte[],System.Byte[],System.String)
+M:Bazaar.Server.ExportFramework.ManifestSignatureResult.Deconstruct(System.Boolean&,System.Byte[]&,System.Byte[]&,System.String&)
+M:Bazaar.Server.ExportFramework.ManifestSignatureResult.Equals(Bazaar.Server.ExportFramework.ManifestSignatureResult)
+M:Bazaar.Server.ExportFramework.ManifestSignatureResult.Equals(System.Object)
+M:Bazaar.Server.ExportFramework.ManifestSignatureResult.Failed(System.String)
+M:Bazaar.Server.ExportFramework.ManifestSignatureResult.GetHashCode()
+M:Bazaar.Server.ExportFramework.ManifestSignatureResult.Success(System.Byte[],System.Byte[])
+M:Bazaar.Server.ExportFramework.ManifestSignatureResult.ToString()
+M:Bazaar.Server.ExportFramework.NullBundleManifestSigner.#ctor()
+M:Bazaar.Server.ExportFramework.NullBundleManifestSigner.IsAvailableAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.ExportFramework.NullBundleManifestSigner.SignManifestAsync(System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
 M:Bazaar.Server.ExportFramework.NullSnapshotSigner.#ctor()
 M:Bazaar.Server.ExportFramework.NullSnapshotSigner.SignAsync(System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
 M:Bazaar.Server.ExportFramework.NullSnapshotSigner.VerifyAsync(System.ReadOnlyMemory`1[System.Byte],System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
@@ -183,6 +196,11 @@ P:Bazaar.Server.ExportFramework.IExportProvider.FormatVersion
 P:Bazaar.Server.ExportFramework.IExportProvider.Id
 P:Bazaar.Server.ExportFramework.IExportProvider.SupportedScopes
 P:Bazaar.Server.ExportFramework.IExportProvider.SupportsRoundTrip
+P:Bazaar.Server.ExportFramework.ManifestSignatureResult.ErrorCode
+P:Bazaar.Server.ExportFramework.ManifestSignatureResult.Ok
+P:Bazaar.Server.ExportFramework.ManifestSignatureResult.PublicKey
+P:Bazaar.Server.ExportFramework.ManifestSignatureResult.Signature
+P:Bazaar.Server.ExportFramework.NullBundleManifestSigner.Instance
 P:Bazaar.Server.ExportFramework.NullSnapshotSigner.Instance
 P:Bazaar.Server.ExportFramework.RoundTripToken.ExpiresAt
 P:Bazaar.Server.ExportFramework.RoundTripToken.IssuedAt
@@ -208,6 +226,7 @@ T:Bazaar.Server.ExportFramework.ExportRunState
 T:Bazaar.Server.ExportFramework.ExportScope
 T:Bazaar.Server.ExportFramework.ExportScopeKinds
 T:Bazaar.Server.ExportFramework.ExportScopeNames
+T:Bazaar.Server.ExportFramework.IBundleManifestSigner
 T:Bazaar.Server.ExportFramework.IExportAccessPolicy
 T:Bazaar.Server.ExportFramework.IExportDataSource
 T:Bazaar.Server.ExportFramework.IExportFileStore
@@ -216,6 +235,8 @@ T:Bazaar.Server.ExportFramework.IExportProviderSelfTest
 T:Bazaar.Server.ExportFramework.IExportRegistry
 T:Bazaar.Server.ExportFramework.IExportRunStore
 T:Bazaar.Server.ExportFramework.ISnapshotSigner
+T:Bazaar.Server.ExportFramework.ManifestSignatureResult
+T:Bazaar.Server.ExportFramework.NullBundleManifestSigner
 T:Bazaar.Server.ExportFramework.NullSnapshotSigner
 T:Bazaar.Server.ExportFramework.RoundTripToken
 T:Bazaar.Server.ExportFramework.RoundTripTokenCodec

@@ -1,3 +1,4 @@
+using Bazaar.Server.Portability.Personal;
 using Bazaar.Server.Setup.FirstRun;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -27,6 +28,8 @@ public static class InterruptsPostgresServiceCollectionExtensions
             sp.GetRequiredService<InterruptStackService>()));
         services.TryAddSingleton<IInterruptStackService>(sp => sp.GetRequiredService<InterruptStackService>());
         services.TryAddSingleton<IInterruptStackReader>(sp => sp.GetRequiredService<InterruptStackService>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPersonalFieldContributor, InterruptPersonalFieldContributor>(sp =>
+            new InterruptPersonalFieldContributor(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IInterruptReasonCipher>())));
         return services;
     }
 }

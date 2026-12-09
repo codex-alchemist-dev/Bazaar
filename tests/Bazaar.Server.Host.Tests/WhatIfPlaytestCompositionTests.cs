@@ -44,7 +44,7 @@ public sealed class WhatIfPlaytestCompositionTests
     }
 
     [Fact]
-    public void The_host_graph_resolves_the_postgres_stores_and_fails_closed_on_the_unbound_ports()
+    public async Task The_host_graph_resolves_the_postgres_stores_and_fails_closed_on_the_unbound_ports()
     {
         const string dbEnv = "BAZAAR_HOST_WHATIF_TEST_DB";
         const string tokenEnv = "BAZAAR_HOST_WHATIF_TEST_TOKEN";
@@ -71,11 +71,17 @@ public sealed class WhatIfPlaytestCompositionTests
             Assert.IsType<Bazaar.Server.WhatIf.Host.TimeMachineForkSource>(host.Services.GetRequiredService<IWhatIfForkSource>());
             Assert.IsType<Bazaar.Server.WhatIf.Host.GcWhatIfReportSink>(host.Services.GetRequiredService<IWhatIfReportSink>());
 
-            // The engine and the runner are built only once their unbound ports are bound by a host; until then they refuse by name.
-            var engine = Assert.Throws<PartUnavailableException>(() => host.Services.GetRequiredService<WhatIfEngine>());
-            Assert.Contains("ISandboxRunner", engine.Message, StringComparison.Ordinal);
-            var runner = Assert.Throws<InvalidOperationException>(() => host.Services.GetRequiredService<IPlaytestRunner>());
-            Assert.Contains("IEngineHeadlessHost", runner.Message, StringComparison.Ordinal);
+            // The sandbox VM runner is bound (doc 26 "What If sandbox flow"), so the engine builds. The quota is the Postgres ledger. The VM host and
+            // push gate degrade by name until a coding-harness binding and a ref pusher exist; they never run on the server.
+            Assert.IsType<PostgresSandboxQuota>(host.Services.GetRequiredService<ISandboxQuota>());
+            Assert.NotNull(host.Services.GetRequiredService<WhatIfEngine>());
+            var vmHost = await Assert.ThrowsAsync<PartUnavailableException>(() => host.Services.GetRequiredService<ISandboxVmHost>()
+                .ProvisionAsync(new SandboxVmSpec(Guid.NewGuid(), "a", Guid.NewGuid(), SandboxEgress.Denied), TestContext.Current.CancellationToken));
+            Assert.Contains("ISandboxHarness", vmHost.Part.Missing);
+
+            // Playtest's guest provider is the VM one, but no build source is bound yet, so its stand-in attests nothing and every run is rejected by profile.
+            var playtestHost = host.Services.GetRequiredService<IEngineHeadlessHost>();
+            Assert.False(playtestHost.RequiredProfile.Satisfies(HostProfile.Required));
         }
         finally
         {

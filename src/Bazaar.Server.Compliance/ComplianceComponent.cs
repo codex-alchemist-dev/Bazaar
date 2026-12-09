@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -37,6 +38,9 @@ public sealed class ComplianceComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton<ISettingContribution, ComplianceSettingContribution>();
+        // The Settings pane lists nothing a module has not declared (fail closed). The owner reads and writes these four.
+        services.AddClientVisibleSettings("compliance.dsr.due_days", "compliance.reports.overlay_dir");
+        services.AddClientWritableSettings("compliance.dsr.due_days", "compliance.reports.overlay_dir");
         services.TryAddSingleton(TimeProvider.System);
 
         // Fail-closed defaults. A host that composes a real adapter or registry registers it first, or replaces these.

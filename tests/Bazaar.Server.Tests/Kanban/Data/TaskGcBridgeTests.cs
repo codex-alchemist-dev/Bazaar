@@ -80,7 +80,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board.ProjectId, board.GcId, TaskState.Ready);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: NewWriter());
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, gcLog: NewWriter());
 
         var result = await service.TransitionAsync(task, TaskState.InProgress, _owner, "starting work", 1, Ct);
 
@@ -102,7 +102,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
         var agent = Guid.CreateVersion7();
         var actor = new TaskActor(TaskActorKind.Agent, agent);
         var task = await AddTaskAsync(board.ProjectId, board.GcId, TaskState.Ready, agent);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: NewWriter());
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, gcLog: NewWriter());
 
         var first = await service.TransitionAsync(task, TaskState.InProgress, actor, "start", 1, Ct);
         Assert.Equal(TransitionStatus.Applied, first.Status);
@@ -132,7 +132,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
         var blocker = await AddTaskAsync(board.ProjectId, board.GcId, TaskState.Ready);
         var blocked = await AddTaskAsync(board.ProjectId, board.GcId, TaskState.Ready);
         var backlog = await AddTaskAsync(board.ProjectId, board.GcId, TaskState.Backlog);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: NewWriter());
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, gcLog: NewWriter());
         await service.AddBlockerAsync(blocked, blocker, _owner, Ct);
         var before = (await SystemLinesAsync(board.GcId)).Count;
 
@@ -155,7 +155,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
         var projectId = Guid.CreateVersion7();
         var blocker = await AddTaskAsync(projectId, blockerBoard.GcId, TaskState.Review);
         var dependent = await AddTaskAsync(projectId, dependentGc.GcId, TaskState.Backlog);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: NewWriter());
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, gcLog: NewWriter());
         await service.AddBlockerAsync(dependent, blocker, _owner, Ct);
 
         await service.TransitionAsync(blocker, TaskState.Done, _owner, "shipped", 1, Ct);
@@ -174,7 +174,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board.ProjectId, board.GcId, TaskState.Ready);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
         var result = await service.TransitionAsync(task, TaskState.InProgress, _owner, "start", 1, Ct);
 
@@ -194,7 +194,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
             await archive.ExecuteNonQueryAsync(Ct);
         }
 
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: NewWriter());
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, gcLog: NewWriter());
         var result = await service.TransitionAsync(task, TaskState.InProgress, _owner, "start", 1, Ct);
 
         Assert.Equal(TransitionStatus.Applied, result.Status);
@@ -208,7 +208,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (gcId, messageId) = await db.CreateGcWithMessageAsync();
         var projectId = Guid.CreateVersion7();
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: NewWriter());
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, gcLog: NewWriter());
 
         var result = await service.CreateFromMessageAsync(projectId, gcId, messageId, "Follow up on this", _owner, Ct);
 
@@ -232,7 +232,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
     {
         SkipWithoutDatabase();
         var (gcId, messageId) = await db.CreateGcWithMessageAsync();
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: NewWriter());
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, gcLog: NewWriter());
 
         var imported = await service.CreateFromMessageAsync(Guid.CreateVersion7(), gcId, messageId, "Imported card", _owner, "job-7", Ct);
         var plain = await service.CreateFromMessageAsync(Guid.CreateVersion7(), gcId, messageId, "Plain card", _owner, Ct);
@@ -252,7 +252,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
         var (messageGc, messageId) = await db.CreateGcWithMessageAsync();
         var (otherGc, _) = await db.CreateGcWithMessageAsync();
         var projectId = Guid.CreateVersion7();
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: NewWriter());
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, gcLog: NewWriter());
 
         var result = await service.CreateFromMessageAsync(projectId, otherGc, messageId, "Wrong GC", _owner, Ct);
 
@@ -269,7 +269,7 @@ public sealed class TaskGcBridgeTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (gcId, _) = await db.CreateGcWithMessageAsync();
         var projectId = Guid.CreateVersion7();
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: NewWriter());
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, gcLog: NewWriter());
 
         var result = await service.CreateFromMessageAsync(projectId, gcId, Guid.CreateVersion7(), "Ghost", _owner, Ct);
 

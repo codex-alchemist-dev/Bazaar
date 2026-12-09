@@ -18,7 +18,7 @@ public sealed class DeadlineScanTests(KanbanDb db) : IClassFixture<KanbanDb>
     // PostgreSQL stores timestamptz at microsecond resolution; round-trip assertions need the same precision.
     private static DateTimeOffset Micros(DateTimeOffset value) => new(value.Ticks / 10 * 10, value.Offset);
 
-    private DeadlineScanHandler NewHandler() => RyuseiFudaPostgresFactory.CreateDeadlineScanHandler(db.DataSource, new DeadlineScanOptions());
+    private DeadlineScanHandler NewHandler() => RyuseiFudaPostgresFactory.CreateDeadlineScanHandler(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new DeadlineScanOptions());
 
     private async Task<Guid> AddTaskAsync(TaskState state, DateTimeOffset? dueAt)
     {
@@ -46,14 +46,14 @@ public sealed class DeadlineScanTests(KanbanDb db) : IClassFixture<KanbanDb>
     private async Task<List<string>> DuePassedPayloadsAsync(Guid taskId)
     {
         await using var cmd = db.DataSource.CreateCommand(
-            "SELECT payload->>'due_at' FROM task_events WHERE task_id = $1 AND kind = $2 ORDER BY seq");
+            "SELECT due_at FROM task_events WHERE task_id = $1 AND kind = $2 ORDER BY seq");
         cmd.Parameters.AddWithValue(taskId);
         cmd.Parameters.AddWithValue(TaskEventKinds.DuePassed);
         var payloads = new List<string>();
         await using var reader = await cmd.ExecuteReaderAsync(Ct);
         while (await reader.ReadAsync(Ct))
         {
-            payloads.Add(reader.GetString(0));
+            payloads.Add(reader.GetFieldValue<DateTimeOffset>(0).ToString("O", System.Globalization.CultureInfo.InvariantCulture));
         }
 
         return payloads;
@@ -150,7 +150,7 @@ public sealed class DeadlineScanTests(KanbanDb db) : IClassFixture<KanbanDb>
     public async Task Hard_mode_is_refused_rather_than_silently_run_as_notify()
     {
         SkipWithoutDatabase();
-        var handler = RyuseiFudaPostgresFactory.CreateDeadlineScanHandler(db.DataSource, new DeadlineScanOptions { Mode = DeadlineMode.Hard });
+        var handler = RyuseiFudaPostgresFactory.CreateDeadlineScanHandler(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new DeadlineScanOptions { Mode = DeadlineMode.Hard });
 
         await Assert.ThrowsAsync<NotSupportedException>(() => handler.ScanAsync(Ct));
     }

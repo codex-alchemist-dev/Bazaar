@@ -1,4 +1,5 @@
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Gc.Read;
 using Npgsql;
 
@@ -8,7 +9,7 @@ namespace Bazaar.RyuseiFuda.Postgres;
 /// The Postgres <see cref="IRyuseiEventSource"/>: the <c>gc_event</c> and <c>task_events</c> reads behind the event listener, and
 /// its own <c>LISTEN</c> connection (the GC wake source listens only to <c>gc</c>).
 /// </summary>
-public sealed class PgRyuseiEventSource(NpgsqlDataSource dataSource) : IRyuseiEventSource
+public sealed class PgRyuseiEventSource(NpgsqlDataSource dataSource, IColumnSealer sealer) : IRyuseiEventSource
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<RyuseiGcEventRow>> ReadGcEventsAsync(Guid gcId, long afterSeq, long throughSeq, CancellationToken ct)
@@ -55,7 +56,7 @@ public sealed class PgRyuseiEventSource(NpgsqlDataSource dataSource) : IRyuseiEv
     public async Task<RyuseiTaskEventRow?> ReadTaskEventAsync(long seq, CancellationToken ct)
     {
         await using var cmd = dataSource.CreateCommand("""
-            SELECT e.kind, e.task_id, t.project_id, e.payload::text
+            SELECT e.kind, e.task_id, t.project_id, e.payload::text, e.payload_ct, e.payload_nonce, e.payload_key_id
             FROM task_events AS e
             JOIN tasks AS t ON t.id = e.task_id
             WHERE e.seq = @seq
@@ -67,7 +68,10 @@ public sealed class PgRyuseiEventSource(NpgsqlDataSource dataSource) : IRyuseiEv
             return null;
         }
 
-        return new RyuseiTaskEventRow(reader.GetString(0), reader.GetGuid(1), reader.GetGuid(2), reader.GetString(3));
+        var taskId = reader.GetGuid(1);
+        return new RyuseiTaskEventRow(
+            reader.GetString(0), taskId, reader.GetGuid(2),
+            await TaskEventRepository.ReadPayloadAsync(sealer, reader, 3, 4, seq, taskId, ct).ConfigureAwait(false));
     }
 
     /// <inheritdoc />
