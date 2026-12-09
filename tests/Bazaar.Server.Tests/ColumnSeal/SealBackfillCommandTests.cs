@@ -419,7 +419,8 @@ public sealed class SealBackfillCommandTests(SealBackfillDb db) : IClassFixture<
         var clean = await RunAsync(services, "verify --table task_events");
         Assert.Equal(0, clean.Exit);
         Assert.Contains("verify: clean", clean.Output, StringComparison.Ordinal);
-        Assert.Contains("sampled 1", clean.Output, StringComparison.Ordinal);
+        // The database is shared by the tests of this class, so earlier tests may have sealed more rows: at least this run's row was opened.
+        Assert.Matches(@"sampled [1-9]\d*,", clean.Output);
 
         await using (var disable = db.DataSource.CreateCommand("ALTER TABLE ryusei_fire DISABLE TRIGGER ryusei_fire_append_only"))
             await disable.ExecuteNonQueryAsync(Ct);

@@ -43,6 +43,10 @@ public sealed class PgOutboundMailStore(NpgsqlDataSource dataSource, IColumnSeal
         RETURNING message_id
         """;
 
+    // One key's enqueue and sent/failed transitions take this lock first, so they queue behind each other instead of taking the message,
+    // outbound and mailbox row locks in crossing orders (a racing submission and a finishing send of the same key deadlocked, 40P01).
+    private const string _keyLockSql = "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))";
+
     private const string _existingSql = "SELECT message_id, status FROM mail_outbound WHERE idempotency_key = $1";
 
     private const string _claimSql = """
@@ -138,6 +142,7 @@ public sealed class PgOutboundMailStore(NpgsqlDataSource dataSource, IColumnSeal
 
         await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await LockKeyAsync(conn, tx, mail.Mail.Key, ct).ConfigureAwait(false);
 
         await using (var message = new NpgsqlCommand(_insertMessageSql, conn, tx))
         {
@@ -243,6 +248,7 @@ public sealed class PgOutboundMailStore(NpgsqlDataSource dataSource, IColumnSeal
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await LockKeyAsync(conn, tx, key, ct).ConfigureAwait(false);
 
         Guid messageId;
         await using (var row = new NpgsqlCommand(_sentRowSql, conn, tx))
@@ -300,6 +306,7 @@ public sealed class PgOutboundMailStore(NpgsqlDataSource dataSource, IColumnSeal
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await LockKeyAsync(conn, tx, key, ct).ConfigureAwait(false);
         Guid? messageId = null;
         await using (var row = new NpgsqlCommand(_failRowSql, conn, tx))
         {
@@ -366,6 +373,13 @@ public sealed class PgOutboundMailStore(NpgsqlDataSource dataSource, IColumnSeal
         return await reader.ReadAsync(ct).ConfigureAwait(false)
             ? new QueuedOutbound(reader.GetGuid(0), ParseStatus(reader.GetString(1)), Duplicate: true)
             : throw new InvalidOperationException("The outbound message was neither stored nor found.");
+    }
+
+    private static async Task LockKeyAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string key, CancellationToken ct)
+    {
+        await using var cmd = new NpgsqlCommand(_keyLockSql, conn, tx);
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = key });
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
     private IColumnSealer RequireSealer() =>
