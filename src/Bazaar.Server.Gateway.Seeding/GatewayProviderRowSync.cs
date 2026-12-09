@@ -4,8 +4,9 @@ using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Postgres;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Gateway.Seeding;
 
 /// <summary>
 /// Writes the config-defined gateway providers (FreeLLMAPI, the owner's Anthropic key) into <c>gw_provider</c> at start. They
