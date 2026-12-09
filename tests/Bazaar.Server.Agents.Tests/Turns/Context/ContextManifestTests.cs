@@ -41,7 +41,7 @@ public class ContextManifestTests
 
         var sections = root.GetProperty("sections").EnumerateArray().ToList();
         Assert.Equal(
-            ["System", "Memory", "TaskState", "Vault", "GcBackread", "Inbox"],
+            ["System", "Memory", "TaskState", "Vault", "GcBackread", "Inbox", "PermissionSnapshot"],
             sections.Select(s => s.GetProperty("section").GetString()));
 
         var memory = sections[1].GetProperty("items").EnumerateArray().Single();

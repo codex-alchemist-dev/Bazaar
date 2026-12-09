@@ -54,7 +54,7 @@ public sealed class FirstRunSeedEndToEndTests
         Assert.Equal(2, await FirstRunDatabase.ScalarAsync<long>(db.DataSource, "SELECT count(*) FROM gc_member", ct));
         Assert.All(audit.Entries, entry => Assert.Equal("setup.firstrun.seeded", entry.Kind));
         Assert.DoesNotContain(audit.Entries, entry => entry.Payload.Contains(_canary, StringComparison.Ordinal));
-        Assert.DoesNotContain(first.Message ?? "", _canary, StringComparison.Ordinal);
+        Assert.DoesNotContain(_canary, first.Message ?? "", StringComparison.Ordinal);
     }
 
     [Fact]

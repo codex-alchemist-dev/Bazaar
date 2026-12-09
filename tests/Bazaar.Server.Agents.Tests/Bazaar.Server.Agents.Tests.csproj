@@ -15,5 +15,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Agents\Bazaar.Server.Agents.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Agents.Abstractions\Bazaar.Server.Agents.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Testing.Kit\Bazaar.Testing.Kit.csproj" />
   </ItemGroup>
 </Project>

@@ -37,6 +37,15 @@ public sealed class HostMigrationsTests
         Assert.Contains(source.Load("credential_broker"), f => f.Name == "rotation_candidate");
     }
 
+    [Fact]
+    public void The_optional_wag_grant_detail_migration_is_in_the_host_source()
+    {
+        var source = HostMigrations.Source();
+
+        Assert.Contains("credential_broker_wag_postgres", source.Namespaces());
+        Assert.Contains(source.Load("credential_broker_wag_postgres"), f => f.Name.Contains("wag_grant_detail", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("hardware_probe", 2)]
     [InlineData("resource_ledger", 3)]
@@ -170,7 +179,7 @@ public sealed class HostMigrationsTests
     }
 
     [Fact]
-    public void Constellation_namespace_holds_0001_from_the_server_and_0002_to_0004_from_the_constellation_module()
+    public void Constellation_namespace_holds_0001_from_the_server_and_0002_to_0005_from_the_constellation_module()
     {
         var files = HostMigrations.Source().Load("constellation");
 
@@ -178,7 +187,8 @@ public sealed class HostMigrationsTests
         Assert.Contains(files, f => f.Version == 2 && f.Name == "memory_doc_id");
         Assert.Contains(files, f => f.Version == 3 && f.Name == "memory_read_log");
         Assert.Contains(files, f => f.Version == 4 && f.Name == "memory_spool");
-        Assert.Equal(4, files.Count);
+        Assert.Contains(files, f => f.Version == 5 && f.Name == "memory_spool_seal");
+        Assert.Equal(5, files.Count);
     }
 
     [Fact]

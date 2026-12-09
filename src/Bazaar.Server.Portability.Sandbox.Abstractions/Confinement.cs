@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Bazaar.Server.Enforcement;
 
 namespace Bazaar.Server.Portability.Sandbox;
 
@@ -54,4 +55,11 @@ public interface IParserConfinement
 
     /// <summary>Builds the launch plan for one child. Must not start the process.</summary>
     ConfinementPlan Prepare(ConfinementLimits limits, LaunchCommand command);
+
+    /// <summary>
+    /// The enforcement report for one instance kind (doc 50 section 2.1). A provider that does not report gets an all-None report.
+    /// A provider overrides this and reports only what a start-time probe has verified.
+    /// </summary>
+    EnforcementReport GetEnforcementReport(string instanceKind) =>
+        EnforcementReport.Unreported(Name, instanceKind);
 }

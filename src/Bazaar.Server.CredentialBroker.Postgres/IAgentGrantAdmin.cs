@@ -11,9 +11,9 @@ public interface IAgentGrantAdmin
 {
     /// <summary>
     /// Registers the grant, replacing the agent's active one for the service (the old row is kept, retired). Refuses owner-class
-    /// credential kinds, an empty approval id, and malformed repositories or permissions with <see cref="ArgumentException"/>.
+    /// credential kinds, an empty approval id, and malformed repositories or permissions with <see cref="ArgumentException"/>. Returns the id of the new grant row.
     /// </summary>
-    Task GrantAsync(string agentId, string service, AgentGrant grant, Guid approvalId, CancellationToken ct = default);
+    Task<Guid> GrantAsync(string agentId, string service, AgentGrant grant, Guid approvalId, CancellationToken ct = default);
 
     /// <summary>Retires the agent's active grant for the service. Returns false when there was none.</summary>
     Task<bool> RevokeGrantAsync(string agentId, string service, Guid approvalId, CancellationToken ct = default);

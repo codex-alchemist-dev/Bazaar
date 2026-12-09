@@ -23,4 +23,7 @@ public enum ContextSection
 
     /// <summary>What woke the agent, verbatim. Not budgeted.</summary>
     Inbox,
+
+    /// <summary>The server-authored permission snapshot (doc 17). Appended after the history, only when it changed. Not budgeted.</summary>
+    PermissionSnapshot,
 }

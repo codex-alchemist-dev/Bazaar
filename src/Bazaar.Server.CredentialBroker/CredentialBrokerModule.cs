@@ -52,7 +52,8 @@ public static class CredentialBrokerModule
                     sp.GetRequiredService<IAgentStateReader>(),
                     new BrokerAuditor(sp.GetRequiredService<IAuditLog>(), sp.GetRequiredService<TimeProvider>()),
                     sp.GetRequiredService<TimeProvider>(),
-                    sp.GetServices<ILeaseObserver>()),
+                    sp.GetServices<ILeaseObserver>(),
+                    sp.GetServices<IBrokerLeaseKindHandler>()),
             part => new UnavailableCredentialBroker(part));
 
         services.TryAddSingletonOrUnavailable<ICredentialRotationService>(

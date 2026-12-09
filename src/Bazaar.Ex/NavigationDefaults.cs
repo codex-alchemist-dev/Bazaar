@@ -13,6 +13,7 @@ public static class NavigationDefaults
     public const string RyuseiBoardCreateCommandId = "ryusei.board.create";
     public const string RyuseiBoardPinCommandId = "ryusei.board.pin";
     public const string RyuseiBoardEdgeCommandId = "ryusei.board.edge";
+    public const string RyuseiCriteriaOpenCommandId = "ryusei.criteria.open";
     public const string UnreadCommandId = "nav.unread";
     public const string SettingsCommandId = "nav.settings";
     public const string ConstellationCommandId = "nav.constellation";
@@ -32,6 +33,8 @@ public static class NavigationDefaults
         new MnemonicAssignment(RyuseiBoardPinCommandId, "Pin card to board", "pincard", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource, Alias: true),
         new MnemonicAssignment(RyuseiBoardEdgeCommandId, "Board dependency edge", "boardedge", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
         new MnemonicAssignment(RyuseiBoardEdgeCommandId, "Board dependency edge", "blocks", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource, Alias: true),
+        new MnemonicAssignment(RyuseiCriteriaOpenCommandId, "Acceptance criteria", "criteria", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
+        new MnemonicAssignment(RyuseiCriteriaOpenCommandId, "Acceptance criteria", "accept", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource, Alias: true),
         new MnemonicAssignment(UnreadCommandId, "Unread", "unread", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
         new MnemonicAssignment(SettingsCommandId, "Settings", "settings", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
         new MnemonicAssignment(ConstellationCommandId, "Constellation", "constellation", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),

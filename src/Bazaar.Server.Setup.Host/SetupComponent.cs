@@ -125,7 +125,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         }
 
         services.AddSingleton<ISetupStep>(sp => new InstallSettingsStep(
-            sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ISetupSettingCatalog>()));
+            sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ISetupSettingCatalog>(), BazaarSetupNaming.Options.MailBackends));
         services.AddSingleton<ISetupStep>(sp => new GatewaySourcesStep(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetService<IModelSourceCatalogue>() ?? BazaarSetupNaming.ModelSources));
         // The setup host composes the gateway feature, so it composes the gateway's Postgres stores too and never runs them in memory.
         services.AddBazaarGatewayPostgres();

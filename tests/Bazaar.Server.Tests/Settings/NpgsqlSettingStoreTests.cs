@@ -97,7 +97,7 @@ public sealed class NpgsqlSettingStoreTests(SettingsDb db) : IClassFixture<Setti
         Assert.Equal(SettingWriteOutcome.Accepted, entry.Outcome);
         Assert.Equal("20", entry.OldValueJson);
         Assert.Equal("30", entry.NewValueJson);
-        Assert.Equal("operator:dom", await UpdatedByAsync(ds, "host.shutdown_timeout_seconds"));
+        Assert.Equal("user:operator-dom", await UpdatedByAsync(ds, "host.shutdown_timeout_seconds"));
     }
 
     [Fact]

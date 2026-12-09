@@ -113,4 +113,53 @@ public sealed class ComponentEnabledWiringTests
         Assert.DoesNotContain(disabled, d => d.ServiceType == typeof(IKodoFreezeListener));
         Assert.DoesNotContain(disabled, d => d.ServiceType == typeof(IIncidentStore));
     }
+
+    private static int WagHandlerCount(IServiceCollection services) =>
+        services.Count(d => d.ServiceType == typeof(Bazaar.Server.CredentialBroker.IBrokerLeaseKindHandler) && d.ImplementationFactory is not null);
+
+    private static ServiceCollection ComposeWag(string? moduleEnabled, string? optionEnabled)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
+            ["Bazaar:DevAuth:Enabled"] = "true",
+            ["Bazaar:DevAuth:TokenSecret"] = "dev-secret-for-graph-test",
+            ["Cdax:Modules:" + Bazaar.Server.CredentialBroker.Wag.CredentialBrokerWagComponent.ModuleId + ":Enabled"] = moduleEnabled,
+            ["Bazaar:Wag:Enabled"] = optionEnabled,
+        };
+        var services = new ServiceCollection();
+        services.AddBazaarHostApplication(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
+        return services;
+    }
+
+    [Fact]
+    public void The_wag_modules_ship_off_and_the_host_offers_no_wag_lease_kind_or_grant_detail_seam()
+    {
+        Assert.False(Bazaar.Server.CredentialBroker.Wag.CredentialBrokerWagComponent.ManifestDefinition.EnabledByDefault);
+        Assert.False(Bazaar.Server.CredentialBroker.Wag.Postgres.CredentialBrokerWagPostgresComponent.ManifestDefinition.EnabledByDefault);
+
+        var off = ComposeWag(null, null);
+        Assert.Equal(0, WagHandlerCount(off));
+        Assert.DoesNotContain(off, d => d.ServiceType == typeof(Bazaar.Server.CredentialBroker.Grants.IGrantDetailWriter));
+        Assert.DoesNotContain(off, d => d.ServiceType == typeof(Bazaar.Server.CredentialBroker.Wag.IWagGrantStore));
+    }
+
+    [Fact]
+    public void The_module_switched_on_without_the_option_still_offers_no_wag_lease_kind()
+    {
+        var on = ComposeWag("true", "false");
+
+        Assert.Equal(0, WagHandlerCount(on));
+        Assert.DoesNotContain(on, d => d.ServiceType == typeof(Bazaar.Server.CredentialBroker.Grants.IGrantDetailWriter));
+    }
+
+    [Fact]
+    public void The_wag_lease_kind_and_grant_detail_seam_appear_only_with_the_module_and_the_option_both_on()
+    {
+        var on = ComposeWag("true", "true");
+
+        Assert.Equal(1, WagHandlerCount(on));
+        Assert.Single(on, d => d.ServiceType == typeof(Bazaar.Server.CredentialBroker.Grants.IGrantDetailWriter));
+        Assert.Contains(on, d => d.ServiceType == typeof(Bazaar.Server.CredentialBroker.Wag.IWagGrantStore));
+    }
 }

@@ -81,6 +81,10 @@ public sealed class PostgresSeamTests
     /// <summary>One host: the real stores over the test database, the router as the store's KEK, the real scope-key class.</summary>
     private sealed class Host
     {
+        // One sealer for every Host of the class, so a second Host (a restarted process) opens what the first sealed.
+        private static readonly Bazaar.Server.ColumnSeal.ColumnSealer _sealer = new(new Bazaar.Server.ColumnSeal.InMemoryColumnDekStore(
+            Bazaar.Server.Identity.Kek.FileKekProvider.Open(Path.Combine(Path.GetTempPath(), "seam-seal-" + Guid.NewGuid().ToString("N"), "kek.bin"))));
+
         public FakeOpener Opener { get; }
 
         public ScopeKekRouter Router { get; }
@@ -96,7 +100,9 @@ public sealed class PostgresSeamTests
         public Host(NpgsqlDataSource dataSource, FakeOpener opener, byte[] fileKey)
         {
             Opener = opener;
-            Log = new PostgresRotationCandidateLog(dataSource, TimeProvider.System);
+            Log = new PostgresRotationCandidateLog(
+                dataSource, TimeProvider.System,
+                _sealer);
             Router = new ScopeKekRouter(new TestKek(FakeOpener.IdOf("file"), (byte[])fileKey.Clone()), "file", Opener, Log);
             Target = new ScopeKekRotationTarget(Router, Opener, "dpapi");
             Secrets = Store(dataSource, Router);
@@ -194,11 +200,18 @@ public sealed class PostgresSeamTests
         Assert.True(await host.Rotation.TestCallAsync(id, Ct));
         await host.Rotation.RetireOldAsync(id, Ct);
 
-        await using var cmd = db.DataSource.CreateCommand("SELECT state, detail FROM broker_rotation_candidate");
-        await using var reader = await cmd.ExecuteReaderAsync(Ct);
-        Assert.True(await reader.ReadAsync(Ct));
-        Assert.Equal(("activated", "dpapi"), (reader.GetString(0), reader.GetString(1)));
-        Assert.False(await reader.ReadAsync(Ct));
+        // The note is sealed at rest (doc 63 section 9), so the log opens it; the plain column holds nothing.
+        await using (var cmd = db.DataSource.CreateCommand("SELECT state, detail, detail_ct IS NOT NULL FROM broker_rotation_candidate"))
+        await using (var reader = await cmd.ExecuteReaderAsync(Ct))
+        {
+            Assert.True(await reader.ReadAsync(Ct));
+            Assert.Equal(("activated", true), (reader.GetString(0), reader.GetBoolean(2)));
+            Assert.True(reader.IsDBNull(1));
+            Assert.False(await reader.ReadAsync(Ct));
+        }
+
+        var activated = await host.Log.GetLatestActivatedAsync("secret-scope-key", Ct);
+        Assert.Equal("dpapi", activated?.Detail);
         Assert.Equal("secret-one", await host.ReadAsync("a.one"));
     }
 }
