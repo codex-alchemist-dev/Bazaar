@@ -45,6 +45,14 @@ public interface IHireGate
     /// <exception cref="ArgumentException">The request is invalid.</exception>
     Task<HireVoteState> RequestAsync(HireRequest request, CancellationToken ct);
 
+    /// <summary>
+    /// The owner adds the agent directly (owner, 2026-12-10, PROPOSED in docs 45 and 25): marks the template released with the
+    /// <see cref="MembershipDecision.OwnerApproved"/> decision, with no vote. An open vote for it is withdrawn. A hire still grants no
+    /// tool. The caller must be an owner-authenticated surface; this method cannot check who the owner is.
+    /// </summary>
+    /// <exception cref="ArgumentException">The template id or the owner id is blank.</exception>
+    Task<HireVoteState> ReleaseByOwnerAsync(string templateId, string ownerId, CancellationToken ct);
+
     /// <summary>True only when the template's latest hire vote passed. No record means false.</summary>
     Task<bool> IsReleasedAsync(string templateId, CancellationToken ct);
 }

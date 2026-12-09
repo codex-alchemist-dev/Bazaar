@@ -21,6 +21,15 @@ public interface ITalentPool
     Task<TemplateStanding> ProposeHireAsync(string templateId, int version, Guid gcId, string proposerId, DateTimeOffset deadline, CancellationToken ct);
 
     /// <summary>
+    /// The owner adds the agent directly, with no vote (owner, 2026-12-10, PROPOSED in docs 45 and 25): releases the version as
+    /// owner-approved, then creates the agent. A tool grant still needs its own Tier 2 approval. Callers must be owner-authenticated
+    /// surfaces (setup, the owner's own routes); an agent tool must never call this.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The template version does not exist.</exception>
+    /// <exception cref="InstantiationRefusedException">A model is off the whitelist, or a tool grant lacks Tier 2 approval.</exception>
+    Task<string> HireByOwnerAsync(string templateId, int version, string ownerId, CancellationToken ct);
+
+    /// <summary>
     /// Creates a new agent from a released template through the Soul system and returns the new agent id.
     /// </summary>
     /// <exception cref="InstantiationRefusedException">Not released, a model is off the whitelist, or a tool grant lacks Tier 2 approval.</exception>
