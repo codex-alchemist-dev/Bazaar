@@ -7,6 +7,22 @@ public class GitHubProviderUiTests
     private static readonly GitHubProviderUi _ui = new();
 
     [Fact]
+    public void An_enterprise_web_address_builds_the_links()
+    {
+        var ui = new GitHubProviderUi(new GitHubProviderUiOptions { WebBase = "https://ghe.example.org/git/" });
+
+        Assert.Equal(new Uri("https://ghe.example.org/git/acme/widgets/pull/7"), ui.PrWebUrl("acme/widgets", 7));
+        Assert.Equal(new Uri("https://ghe.example.org/git/acme/widgets/commit/abcdef1"), ui.CommitWebUrl("acme/widgets", "ABCDEF1"));
+    }
+
+    [Theory]
+    [InlineData("ghe.example.org")]
+    [InlineData("ftp://ghe.example.org")]
+    [InlineData("https://ghe.example.org/?x=1")]
+    public void A_bad_web_address_fails_when_the_ui_is_built(string webBase) =>
+        Assert.Throws<ArgumentException>(() => new GitHubProviderUi(new GitHubProviderUiOptions { WebBase = webBase }));
+
+    [Fact]
     public void Identity_is_github()
     {
         Assert.Equal("github", _ui.ProviderId);

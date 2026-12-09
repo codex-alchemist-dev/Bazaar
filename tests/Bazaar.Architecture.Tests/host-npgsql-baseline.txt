@@ -1,8 +1,2 @@
 # Shrink-only host guard: host source files that still name Npgsql (docs/design/04 rule 1: Bazaar.Server.Host may not reference Npgsql). Remove a line when the file stops offending.
-src/Bazaar.Server.Host/Bazaar.Server.Host.csproj
-src/Bazaar.Server.Host/Components/Audit/AuditComponent.cs
-src/Bazaar.Server.Host/Composition/GatewayCompositionExtensions.cs
-src/Bazaar.Server.Host/Composition/RemoteAuthCompositionExtensions.cs
-src/Bazaar.Server.Host/Startup/DatabaseConnection.cs
-src/Bazaar.Server.Host/Startup/InstanceLock.cs
-src/Bazaar.Server.Host/Startup/KekSubcommand.cs
+# Empty since 2026-12-09 (0B.2): host start-up goes through the pre-module data source port (BAZAAR-COMPONENTS 3.4, PROPOSED) and the Postgres code lives in Bazaar.Host.Database.Postgres.

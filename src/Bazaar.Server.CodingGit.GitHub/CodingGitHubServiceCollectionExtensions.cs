@@ -3,6 +3,7 @@ using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Workspace;
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Vault.Git;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,14 +23,12 @@ public static class CodingGitHubServiceCollectionExtensions
     /// <see cref="IHostPushPort"/>. Every registration is TryAdd, so a host registration made first wins; dependencies resolve lazily.
     /// </summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="configuration">The host configuration the harness reads (<c>Coding:Workspace:*</c>).</param>
+    /// <param name="configuration">The host configuration the harness reads (<c>Coding:Workspace:*</c>; the pull request web address is <c>Bazaar:GitHub:WebBaseAddress</c>).</param>
     /// <param name="workspaceRootOf">Returns the root the host GitWorkspace was configured with, at resolution time.</param>
-    /// <param name="gitHubWebBase">The GitHub web address used to build pull request URLs.</param>
     public static IServiceCollection AddBazaarCodingGitHub(
         this IServiceCollection services,
         IConfiguration configuration,
-        Func<IServiceProvider, string> workspaceRootOf,
-        string gitHubWebBase)
+        Func<IServiceProvider, string> workspaceRootOf)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
@@ -82,7 +81,7 @@ public static class CodingGitHubServiceCollectionExtensions
                 workspaceRootOf(sp),
                 sp.GetRequiredService<IForgeRegistry>(),
                 sp.GetRequiredService<ICodingRepoDirectory>(),
-                gitHubWebBase),
+                GitHubEndpointSettings.ParseWebBaseAddress(configuration[GitHubEndpointSettings.WebBaseAddressKey]).AbsoluteUri),
             part => new UnavailableHostPushPort(part));
 
         return services;

@@ -223,6 +223,18 @@ public sealed class GitHubPagesSinkTests
     }
 
     [Fact]
+    public async Task A_configured_api_root_receives_the_request()
+    {
+        var handler = new Handler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });
+        using var http = new HttpClient(handler);
+        var target = new GitHubPagesOptions("acme/status", "main", "docs", "https://ghe.example.org/api/v3/");
+
+        await new GitHubContentsHttpClient(http).PutFileAsync(target, "docs/a.json", new byte[] { 1 }, null, "msg", _secret, _ct);
+
+        Assert.Equal("https://ghe.example.org/api/v3/repos/acme/status/contents/docs/a.json", Assert.Single(handler.Seen).Item1.RequestUri!.AbsoluteUri);
+    }
+
+    [Fact]
     public async Task The_http_client_sends_a_bearer_put_with_base64_content_and_the_existing_blob_id()
     {
         var handler = new Handler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });

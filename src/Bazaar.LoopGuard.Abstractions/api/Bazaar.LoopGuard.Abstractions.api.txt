@@ -1,0 +1,18 @@
+api-version: 1.0.0
+M:Bazaar.LoopGuard.Abstractions.ILoopTripHandler.HandleAsync(Bazaar.LoopGuard.Abstractions.LoopTrip,System.Threading.CancellationToken)
+M:Bazaar.LoopGuard.Abstractions.ILoopTripObserver.ObserveAsync(Bazaar.LoopGuard.Abstractions.LoopTrip,System.Threading.CancellationToken)
+M:Bazaar.LoopGuard.Abstractions.IPsychWardGate.AdmitAsync(Bazaar.LoopGuard.Abstractions.LoopTrip,System.Threading.CancellationToken)
+M:Bazaar.LoopGuard.Abstractions.LoopTrip.#ctor(System.Guid,System.String,System.String,System.Collections.Generic.IReadOnlyList`1[System.Guid])
+M:Bazaar.LoopGuard.Abstractions.LoopTrip.Deconstruct(System.Guid&,System.String&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.Guid]&)
+M:Bazaar.LoopGuard.Abstractions.LoopTrip.Equals(Bazaar.LoopGuard.Abstractions.LoopTrip)
+M:Bazaar.LoopGuard.Abstractions.LoopTrip.Equals(System.Object)
+M:Bazaar.LoopGuard.Abstractions.LoopTrip.GetHashCode()
+M:Bazaar.LoopGuard.Abstractions.LoopTrip.ToString()
+P:Bazaar.LoopGuard.Abstractions.LoopTrip.AgentIds
+P:Bazaar.LoopGuard.Abstractions.LoopTrip.GcId
+P:Bazaar.LoopGuard.Abstractions.LoopTrip.Kind
+P:Bazaar.LoopGuard.Abstractions.LoopTrip.Reason
+T:Bazaar.LoopGuard.Abstractions.ILoopTripHandler
+T:Bazaar.LoopGuard.Abstractions.ILoopTripObserver
+T:Bazaar.LoopGuard.Abstractions.IPsychWardGate
+T:Bazaar.LoopGuard.Abstractions.LoopTrip

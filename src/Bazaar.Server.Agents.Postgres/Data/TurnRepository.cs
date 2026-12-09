@@ -1,11 +1,23 @@
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Npgsql;
 
 namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>SQL-first access to <c>turn</c> (doc 06, "Turn loop").</summary>
-public sealed class TurnRepository(NpgsqlDataSource dataSource) : ITurnStore
+public sealed class TurnRepository(NpgsqlDataSource dataSource, IColumnSealer sealer) : ITurnStore
 {
+    /// <summary>The seal context of a context manifest (doc 63 section 9, class A): bound to the table, column and the turn's id, so a value cannot be moved.</summary>
+    public static ColumnSealContext ContextFor(Guid turnId) =>
+        new("turn", "context_manifest", turnId.ToString("D"), "agent-turn");
+
+    /// <summary>How the privileged backfill seals manifests written before migration agent_turns/0005.</summary>
+    public static CompositeColumnBackfillSpec BackfillSpec { get; } = new(
+        "turn", ["turn_id"], "context_manifest", "context_manifest_ct", "context_manifest_nonce", "context_manifest_key_id",
+        [],
+        (key, _) => new ColumnSealContext("turn", "context_manifest", key[0], "agent-turn"));
+
     /// <summary>Starts a turn in <see cref="TurnStatus.Running"/>. Returns its id.</summary>
     public async Task<Guid> StartAsync(TurnStart turn, CancellationToken ct = default)
     {
@@ -15,18 +27,24 @@ public sealed class TurnRepository(NpgsqlDataSource dataSource) : ITurnStore
         if ((turn.ParentTurnId is null) != (turn.Depth == 0))
             throw new ArgumentException("A turn has a parent if and only if its depth is above zero.", nameof(turn));
 
+        // The id is chosen here, not by the column default, because it is the row key of the manifest's seal context.
+        var turnId = Guid.CreateVersion7();
+        var sealedManifest = await SealedJson.SealAsync(sealer, turn.ManifestJson, ContextFor(turnId), ct).ConfigureAwait(false);
         await using var cmd = dataSource.CreateCommand("""
-            INSERT INTO turn (agent_id, session_id, role, parent_turn_id, depth, wake_reason, context_manifest)
-            VALUES (@agent_id, @session_id, @role, @parent_turn_id, @depth, @wake_reason, @manifest::jsonb)
+            INSERT INTO turn (turn_id, agent_id, session_id, role, parent_turn_id, depth, wake_reason,
+                              context_manifest, context_manifest_ct, context_manifest_nonce, context_manifest_key_id)
+            VALUES (@turn_id, @agent_id, @session_id, @role, @parent_turn_id, @depth, @wake_reason,
+                    NULL, @context_manifest_ct, @context_manifest_nonce, @context_manifest_key_id)
             RETURNING turn_id
             """);
+        cmd.Parameters.AddWithValue("turn_id", turnId);
         cmd.Parameters.AddWithValue("agent_id", turn.AgentId);
         cmd.Parameters.AddWithValue("session_id", turn.SessionId);
         cmd.Parameters.AddWithValue("role", AgentSql.ToDb(turn.Role));
         cmd.Parameters.AddWithValue("parent_turn_id", AgentSql.Nullable(turn.ParentTurnId));
         cmd.Parameters.AddWithValue("depth", turn.Depth);
         cmd.Parameters.AddWithValue("wake_reason", turn.WakeReason);
-        cmd.Parameters.Add(new NpgsqlParameter("manifest", turn.ManifestJson));
+        SealedJson.AddParameters(cmd.Parameters, "context_manifest", sealedManifest);
         return (Guid)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
     }
 
@@ -49,12 +67,14 @@ public sealed class TurnRepository(NpgsqlDataSource dataSource) : ITurnStore
     public async Task<bool> SetContextManifestAsync(Guid turnId, string manifestJson, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(manifestJson);
+        var sealedManifest = await SealedJson.SealAsync(sealer, manifestJson, ContextFor(turnId), ct).ConfigureAwait(false);
         await using var cmd = dataSource.CreateCommand("""
-            UPDATE turn SET context_manifest = @manifest::jsonb
+            UPDATE turn SET context_manifest = NULL, context_manifest_ct = @context_manifest_ct,
+                            context_manifest_nonce = @context_manifest_nonce, context_manifest_key_id = @context_manifest_key_id
             WHERE turn_id = @turn_id AND status = 'running'
             """);
         cmd.Parameters.AddWithValue("turn_id", turnId);
-        cmd.Parameters.Add(AgentSql.Jsonb("manifest", manifestJson));
+        SealedJson.AddParameters(cmd.Parameters, "context_manifest", sealedManifest);
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
@@ -63,7 +83,7 @@ public sealed class TurnRepository(NpgsqlDataSource dataSource) : ITurnStore
         await using var cmd = dataSource.CreateCommand($"{_selectSql} WHERE turn_id = @turn_id");
         cmd.Parameters.AddWithValue("turn_id", turnId);
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false) ? Read(reader) : null;
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? await ReadAsync(reader, ct).ConfigureAwait(false) : null;
     }
 
     /// <summary>Turns still marked running for an agent. Crash recovery reads these (doc 06).</summary>
@@ -74,17 +94,17 @@ public sealed class TurnRepository(NpgsqlDataSource dataSource) : ITurnStore
         var result = new List<TurnRecord>();
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
-            result.Add(Read(reader));
+            result.Add(await ReadAsync(reader, ct).ConfigureAwait(false));
         return result;
     }
 
     private const string _selectSql = """
         SELECT turn_id, agent_id, session_id, role, parent_turn_id, depth, wake_reason, status, started_at, ended_at,
-               context_manifest::text
+               context_manifest::text, context_manifest_ct, context_manifest_nonce, context_manifest_key_id
         FROM turn
         """;
 
-    private static TurnRecord Read(NpgsqlDataReader r) => new(
+    private async Task<TurnRecord> ReadAsync(NpgsqlDataReader r, CancellationToken ct) => new(
         r.GetGuid(0),
         r.GetGuid(1),
         r.GetGuid(2),
@@ -95,5 +115,5 @@ public sealed class TurnRepository(NpgsqlDataSource dataSource) : ITurnStore
         AgentSql.FromDb<TurnStatus>(r.GetString(7)),
         r.GetFieldValue<DateTimeOffset>(8),
         r.IsDBNull(9) ? null : r.GetFieldValue<DateTimeOffset>(9),
-        r.GetString(10));
+        await SealedJson.ReadAsync(sealer, r, 10, 11, ContextFor(r.GetGuid(0)), ct).ConfigureAwait(false) ?? "{}");
 }

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.Gateway.Compliance\Bazaar.Server.Gateway.Compliance.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Compliance\Bazaar.Server.Compliance.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Retention\Bazaar.Server.Retention.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,5 @@
 using Bazaar.OfflineSync;
+using Bazaar.Server.OfflineSync.Rules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -25,7 +26,7 @@ public static class OfflineSyncModule
         services.TryAddSingleton<IOfflineClock, SystemOfflineClock>();
         services.TryAddSingleton<IOfflineWriteScopeFactory>(sp => new UnavailableOfflineWriteScopeFactory(OfflineSyncDegradation.Report(sp, "write-scope")));
         services.TryAddSingleton<OfflineSyncProcessor>(static sp => new OfflineSyncProcessor(
-            sp.GetServices<IOfflineMergeRule>(),
+            OfflineMergeRuleSources.ResolveAll(sp),
             sp.GetRequiredService<IOfflineSyncStore>(),
             sp.GetRequiredService<IOfflineMergeAudit>(),
             sp.GetRequiredService<IOfflineClock>(),

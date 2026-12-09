@@ -6,6 +6,15 @@ namespace Bazaar.Client.GitGui.Github;
 /// </summary>
 public sealed class GitHubProviderUi : IGitProviderUi
 {
+    private readonly string _webBase;
+
+    /// <summary>Builds the UI for github.com, or for an Enterprise Server when <paramref name="options"/> sets one.</summary>
+    /// <exception cref="ArgumentException">The web address is not an absolute http or https address.</exception>
+    public GitHubProviderUi(GitHubProviderUiOptions? options = null)
+    {
+        _webBase = GitHubLinkRules.NormaliseWebBase((options ?? new GitHubProviderUiOptions()).WebBase);
+    }
+
     /// <inheritdoc />
     public string ProviderId => "github";
 
@@ -35,8 +44,8 @@ public sealed class GitHubProviderUi : IGitProviderUi
     };
 
     /// <inheritdoc />
-    public Uri? PrWebUrl(string repoFullName, long number) => GitHubLinkRules.PrPage(repoFullName, number);
+    public Uri? PrWebUrl(string repoFullName, long number) => GitHubLinkRules.PrPage(_webBase, repoFullName, number);
 
     /// <inheritdoc />
-    public Uri? CommitWebUrl(string repoFullName, string sha) => GitHubLinkRules.CommitPage(repoFullName, sha);
+    public Uri? CommitWebUrl(string repoFullName, string sha) => GitHubLinkRules.CommitPage(_webBase, repoFullName, sha);
 }

@@ -24,7 +24,6 @@ vm.display.captures_per_minute
 vm.display.enabled
 vm.display.guest_capture_timeout_s
 vm.display.input_batches_per_minute
-vm.egress.allowlist_change_approval
 vm.exec.default_timeout_min
 vm.exec.max_concurrent
 vm.exec.max_timeout_h
@@ -367,7 +366,6 @@ pipeline.sweep.enabled
 playtest.capture_interval_s
 playtest.capture_interval_seconds
 playtest.hosted_vision
-portability.export.allow_plaintext_personal
 portability.export.encrypt_bundle
 portability.export.include_derived
 portability.export.part_bytes

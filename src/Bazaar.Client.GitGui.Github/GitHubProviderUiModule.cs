@@ -8,4 +8,8 @@ public static class GitHubProviderUiModule
 
     /// <summary>The provider UIs this module contributes, in registration order.</summary>
     public static IReadOnlyList<IGitProviderUi> ProviderUis { get; } = [Instance];
+
+    /// <summary>The provider UI for a GitHub Enterprise Server, validated from <paramref name="options"/>.</summary>
+    /// <exception cref="ArgumentException">The web address is not acceptable.</exception>
+    public static IReadOnlyList<IGitProviderUi> ProviderUisFor(GitHubProviderUiOptions options) => [new GitHubProviderUi(options)];
 }

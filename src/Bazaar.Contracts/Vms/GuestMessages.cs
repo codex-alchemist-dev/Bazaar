@@ -165,6 +165,40 @@ public sealed record ResolveRealPath(string Path) : GuestMessage;
 /// <param name="Error">Set only when the path was refused outright (absolute or <c>..</c>); null otherwise.</param>
 public sealed record ResolveRealPathResult(string Path, string? RealPath = null, string? Error = null) : GuestMessage;
 
+/// <summary>
+/// Host asks for every regular file under an absolute guest directory, with SHA-256, one page at a time (protocol version 4, doc 16
+/// "tree operations"). Directories, links and special files are never listed or followed.
+/// </summary>
+/// <param name="Dir">Absolute guest directory, resolved against the guest's allowed roots (a root itself is allowed).</param>
+/// <param name="After">Empty for the first page, else the last <see cref="GuestTreeEntry.Path"/> of the previous page.</param>
+public sealed record ListTree(string Dir, string After = "") : GuestMessage;
+
+/// <summary>One regular file in a <see cref="ListTreeResult"/>.</summary>
+/// <param name="Path">Path relative to the listed directory, <c>/</c> separators, safe root-relative rules.</param>
+/// <param name="Size">Byte length of the file.</param>
+/// <param name="Sha256">Lower-case hex SHA-256 of the file, read by the guest.</param>
+public sealed record GuestTreeEntry(string Path, long Size, string Sha256);
+
+/// <summary>Guest answer to a <see cref="ListTree"/>.</summary>
+/// <param name="Dir">Directory from the ListTree.</param>
+/// <param name="Entries">Entries of this page in ordinal order of path; empty when <paramref name="Error"/> is set.</param>
+/// <param name="More">True when the walk has entries left after this page.</param>
+/// <param name="Error">Why the tree could not be listed; null on success.</param>
+public sealed record ListTreeResult(string Dir, IReadOnlyList<GuestTreeEntry> Entries, bool More = false, string? Error = null) : GuestMessage;
+
+/// <summary>
+/// Host asks the guest to remove an absolute directory and everything in it (protocol version 4). A link inside the tree is removed
+/// itself, never followed. The directory must lie strictly inside an allowed root. A missing directory is not an error.
+/// </summary>
+/// <param name="Dir">Absolute guest directory.</param>
+public sealed record DeleteTree(string Dir) : GuestMessage;
+
+/// <summary>Guest answer to a <see cref="DeleteTree"/>.</summary>
+/// <param name="Dir">Directory from the DeleteTree.</param>
+/// <param name="Ok">True when the directory is gone (or was never there).</param>
+/// <param name="Error">Why not; null when <paramref name="Ok"/> is true.</param>
+public sealed record DeleteTreeResult(string Dir, bool Ok, string? Error = null) : GuestMessage;
+
 /// <summary>Reason codes carried in <see cref="ExecError.Code"/>.</summary>
 public static class ExecRefusalCodes
 {

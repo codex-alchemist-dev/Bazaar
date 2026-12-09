@@ -71,7 +71,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
 
         var consumed = Approved(NewPending(Guid.NewGuid()) with
         {
@@ -102,7 +102,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
 
         Assert.Null(await store.GetAsync(Guid.NewGuid(), Ct));
     }
@@ -112,7 +112,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
         var pending = NewPending(Guid.NewGuid());
 
         await store.InsertAsync(pending, Ct);
@@ -129,7 +129,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
         var pending = NewPending(Guid.NewGuid());
         await store.InsertAsync(pending, Ct);
 
@@ -151,7 +151,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
         var missing = NewPending(Guid.NewGuid());
 
         Assert.False(await store.TryReplaceAsync(missing.Id, ApprovalStatus.Pending, Approved(missing, 1), Ct));
@@ -163,7 +163,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
         var pending = NewPending(Guid.NewGuid());
         await store.InsertAsync(pending, Ct);
 
@@ -183,7 +183,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
         var pending = NewPending(Guid.NewGuid());
         await store.InsertAsync(pending, Ct);
 
@@ -200,7 +200,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
         var pending = NewPending(Guid.NewGuid());
         await store.InsertAsync(pending, Ct);
 
@@ -215,7 +215,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
         var bad = NewPending(Guid.NewGuid()) with { ArgsHash = new byte[31] };
 
         var ex = await Assert.ThrowsAsync<PostgresException>(() => store.InsertAsync(bad, Ct));
@@ -227,7 +227,7 @@ public sealed class PostgresApprovalStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresApprovalStore(db.DataSource);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
         var older = NewPending(Guid.NewGuid());
         var newer = NewPending(Guid.NewGuid()) with { RequestedAt = _t0.AddMinutes(1) };
         var decided = Approved(NewPending(Guid.NewGuid()), signatureSeed: 1);

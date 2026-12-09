@@ -1,6 +1,9 @@
 using System.Collections.Immutable;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.Security.Taint;
 using Npgsql;
 
@@ -11,11 +14,41 @@ namespace Bazaar.Server.Security.Approvals.Db;
 /// stores rows and makes every status change a compare-and-set. Works under the runtime role (<c>bazaar_app</c>): it
 /// needs INSERT, SELECT and UPDATE, never DELETE.
 /// </summary>
-public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource) : IApprovalStore, IPendingApprovalLister
+/// <remarks>
+/// <c>payload</c> and <c>target</c> are sealed (doc 63 section 9, class A; migration approval/0001): a written row holds them as
+/// AES-256-GCM ciphertext and leaves the plain columns NULL, and a row from before that migration reads as plain text until the
+/// privileged backfill seals it. The seal is bound to the approval id and the asking agent, so a moved row fails closed. The
+/// <paramref name="sealer"/> may be null only for a read-only listing process that holds no key (the Kodo TUI): it cannot write, and a
+/// sealed payload or target reads as a marker instead of text.
+/// </remarks>
+public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource, IColumnSealer? sealer) : IApprovalStore, IPendingApprovalLister
 {
+    /// <summary>What a read-only store without a key returns in place of a sealed payload.</summary>
+    public const string SealedPayloadMarker = "{}";
+
+    /// <summary>What a read-only store without a key returns in place of a sealed target.</summary>
+    public const string SealedTargetMarker = "[sealed]";
+
     private const string _columns =
         "id, agent_id, session_id, tool, target, args_hash, payload::text, taint_sources::text, status, requested_at, " +
-        "expires_at, decided_by, device_id, decided_at, signature, consumed_at";
+        "expires_at, decided_by, device_id, decided_at, signature, consumed_at, " +
+        "payload_ct, payload_nonce, payload_key_id, target_ct, target_nonce, target_key_id";
+
+    /// <summary>The seal context of a payload or target: bound to the table, column, the approval id and the asking agent, so a value cannot be moved.</summary>
+    public static ColumnSealContext ContextFor(string column, Guid id, string agentId) =>
+        new("approval", column, id.ToString("D"), "approval:" + agentId);
+
+    /// <summary>How the privileged backfill seals payloads written before migration approval/0001. The key is the uuid <c>id</c>, so it is a composite spec of one column.</summary>
+    public static CompositeColumnBackfillSpec PayloadBackfillSpec { get; } = new(
+        "approval", ["id"], "payload", "payload_ct", "payload_nonce", "payload_key_id",
+        ["agent_id"],
+        (key, extras) => new ColumnSealContext("approval", "payload", key[0], "approval:" + extras[0]));
+
+    /// <summary>How the privileged backfill seals targets written before migration approval/0001.</summary>
+    public static CompositeColumnBackfillSpec TargetBackfillSpec { get; } = new(
+        "approval", ["id"], "target", "target_ct", "target_nonce", "target_key_id",
+        ["agent_id"],
+        (key, extras) => new ColumnSealContext("approval", "target", key[0], "approval:" + extras[0]));
 
     /// <inheritdoc />
     public async Task InsertAsync(ApprovalRequest request, CancellationToken ct = default)
@@ -24,9 +57,10 @@ public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource) : IApprov
 
         await using var cmd = dataSource.CreateCommand(
             "INSERT INTO approval (id, agent_id, session_id, tool, target, args_hash, payload, taint_sources, status, " +
-            "requested_at, expires_at, decided_by, device_id, decided_at, signature, consumed_at) " +
-            "VALUES ($1, $2, $3, $4, $5, $6, CAST($7 AS jsonb), CAST($8 AS jsonb), $9, $10, $11, $12, $13, $14, $15, $16)");
-        AddParameters(cmd, request, ToSql(request.Status));
+            "requested_at, expires_at, decided_by, device_id, decided_at, signature, consumed_at, " +
+            "payload_ct, payload_nonce, payload_key_id, target_ct, target_nonce, target_key_id) " +
+            "VALUES ($1, $2, $3, $4, $5, $6, CAST($7 AS jsonb), CAST($8 AS jsonb), $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)");
+        await AddParametersAsync(cmd, request, ToSql(request.Status), ct).ConfigureAwait(false);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
@@ -36,7 +70,7 @@ public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource) : IApprov
         await using var cmd = dataSource.CreateCommand($"SELECT {_columns} FROM approval WHERE id = $1");
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false) ? Map(reader) : null;
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? await MapAsync(reader, ct).ConfigureAwait(false) : null;
     }
 
     /// <inheritdoc />
@@ -50,7 +84,7 @@ public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource) : IApprov
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            rows.Add(Map(reader));
+            rows.Add(await MapAsync(reader, ct).ConfigureAwait(false));
         }
 
         return rows;
@@ -72,23 +106,30 @@ public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource) : IApprov
         await using var cmd = dataSource.CreateCommand(
             "UPDATE approval SET agent_id = $2, session_id = $3, tool = $4, target = $5, args_hash = $6, " +
             "payload = CAST($7 AS jsonb), taint_sources = CAST($8 AS jsonb), status = $9, requested_at = $10, " +
-            "expires_at = $11, decided_by = $12, device_id = $13, decided_at = $14, signature = $15, consumed_at = $16 " +
-            "WHERE id = $1 AND status = $17");
-        AddParameters(cmd, updated, ToSql(updated.Status));
+            "expires_at = $11, decided_by = $12, device_id = $13, decided_at = $14, signature = $15, consumed_at = $16, " +
+            "payload_ct = $17, payload_nonce = $18, payload_key_id = $19, target_ct = $20, target_nonce = $21, target_key_id = $22 " +
+            "WHERE id = $1 AND status = $23");
+        await AddParametersAsync(cmd, updated, ToSql(updated.Status), ct).ConfigureAwait(false);
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = ToSql(expected) });
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
-    /// <summary>Binds one row to the INSERT/UPDATE parameter list ($1 id ... $16 consumed_at).</summary>
-    private static void AddParameters(NpgsqlCommand cmd, ApprovalRequest r, string status)
+    /// <summary>Binds one row to the INSERT/UPDATE parameter list ($1 id ... $16 consumed_at, $17 to $22 the sealed payload and target).</summary>
+    private async Task AddParametersAsync(NpgsqlCommand cmd, ApprovalRequest r, string status, CancellationToken ct)
     {
+        var activeSealer = sealer ?? throw new InvalidOperationException("This approval store has no column sealer and is read-only.");
+        var sealedPayload = await activeSealer.SealAsync(Encoding.UTF8.GetBytes(r.PayloadJson), ContextFor("payload", r.Id, r.AgentId), ct).ConfigureAwait(false);
+        SealedColumnValue? sealedTarget = r.Target is null
+            ? null
+            : await activeSealer.SealAsync(Encoding.UTF8.GetBytes(r.Target), ContextFor("target", r.Id, r.AgentId), ct).ConfigureAwait(false);
+
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = r.Id });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = r.AgentId });
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = r.SessionId });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = r.Tool });
-        cmd.Parameters.Add(new NpgsqlParameter<string?> { TypedValue = r.Target });
+        cmd.Parameters.Add(new NpgsqlParameter<string?> { TypedValue = null });
         cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = r.ArgsHash });
-        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = r.PayloadJson });
+        cmd.Parameters.Add(new NpgsqlParameter<string?> { TypedValue = null });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = SerializeTaint(r.TaintSources) });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = status });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = TruncateToMicroseconds(r.RequestedAt) });
@@ -98,16 +139,60 @@ public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource) : IApprov
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset?> { TypedValue = r.DecidedAt is { } d ? TruncateToMicroseconds(d) : null });
         cmd.Parameters.Add(new NpgsqlParameter<byte[]?> { TypedValue = r.Signature });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset?> { TypedValue = r.ConsumedAt is { } c ? TruncateToMicroseconds(c) : null });
+        cmd.Parameters.Add(new NpgsqlParameter<byte[]?> { TypedValue = sealedPayload.Ciphertext.ToArray() });
+        cmd.Parameters.Add(new NpgsqlParameter<byte[]?> { TypedValue = sealedPayload.Nonce.ToArray() });
+        cmd.Parameters.Add(new NpgsqlParameter<Guid?> { TypedValue = sealedPayload.KeyId });
+        cmd.Parameters.Add(new NpgsqlParameter<byte[]?> { TypedValue = sealedTarget?.Ciphertext.ToArray() });
+        cmd.Parameters.Add(new NpgsqlParameter<byte[]?> { TypedValue = sealedTarget?.Nonce.ToArray() });
+        cmd.Parameters.Add(new NpgsqlParameter<Guid?> { TypedValue = sealedTarget?.KeyId });
     }
 
-    private static ApprovalRequest Map(NpgsqlDataReader reader) => new(
+    private async Task<ApprovalRequest> MapAsync(NpgsqlDataReader reader, CancellationToken ct)
+    {
+        var id = reader.GetFieldValue<Guid>(0);
+        var agentId = reader.GetString(1);
+        string payload;
+        if (reader.IsDBNull(16))
+        {
+            // A row from before the seal migration, until the backfill seals it.
+            payload = reader.GetString(6);
+        }
+        else if (sealer is null)
+        {
+            payload = SealedPayloadMarker;
+        }
+        else
+        {
+            var value = new SealedColumnValue(reader.GetFieldValue<byte[]>(16), reader.GetFieldValue<byte[]>(17), reader.GetGuid(18));
+            payload = Encoding.UTF8.GetString(await sealer.OpenAsync(value, ContextFor("payload", id, agentId), ct).ConfigureAwait(false));
+        }
+
+        string? target;
+        if (reader.IsDBNull(19))
+        {
+            target = reader.IsDBNull(4) ? null : reader.GetString(4);
+        }
+        else if (sealer is null)
+        {
+            target = SealedTargetMarker;
+        }
+        else
+        {
+            var value = new SealedColumnValue(reader.GetFieldValue<byte[]>(19), reader.GetFieldValue<byte[]>(20), reader.GetGuid(21));
+            target = Encoding.UTF8.GetString(await sealer.OpenAsync(value, ContextFor("target", id, agentId), ct).ConfigureAwait(false));
+        }
+
+        return Map(reader, payload, target);
+    }
+
+    private static ApprovalRequest Map(NpgsqlDataReader reader, string payload, string? target) => new(
         Id: reader.GetFieldValue<Guid>(0),
         AgentId: reader.GetString(1),
         SessionId: reader.GetFieldValue<Guid>(2),
         Tool: reader.GetString(3),
-        Target: reader.IsDBNull(4) ? null : reader.GetString(4),
+        Target: target,
         ArgsHash: reader.GetFieldValue<byte[]>(5),
-        PayloadJson: reader.GetString(6),
+        PayloadJson: payload,
         TaintSources: DeserializeTaint(reader.GetString(7)),
         Status: FromSql(reader.GetString(8)),
         RequestedAt: reader.GetFieldValue<DateTimeOffset>(9),

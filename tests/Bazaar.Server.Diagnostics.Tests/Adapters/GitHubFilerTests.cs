@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Cdax.Telemetry.Grouping;
 using Bazaar.Server.Diagnostics.Adapters;
+using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.Diagnostics.Tests.Adapters;
 
@@ -43,6 +44,23 @@ public sealed class GitHubFilerTests
         using var doc = JsonDocument.Parse(call.Body);
         Assert.Equal("T", doc.RootElement.GetProperty("title").GetString());
         Assert.Contains("bazaar-crash-fp", doc.RootElement.GetProperty("body").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_configured_enterprise_root_receives_the_request()
+    {
+        var handler = new StubHandler(_ => (HttpStatusCode.Created, "{\"number\":1}"));
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection([new KeyValuePair<string, string?>(DiagnosticsModule.GitHubApiBaseAddressKey, "https://ghe.example.org/api/v3")])
+            .Build();
+        var filer = new GitHubCrashIssueFiler(
+            new HttpClient(handler) { BaseAddress = DiagnosticsModule.GitHubApiBaseAddress(config) },
+            new Token(),
+            new CrashFilingOptions { IssueRepo = "codex/bazaar" });
+
+        await filer.CreateIssueAsync(new IssueText("T", "B"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("/api/v3/repos/codex/bazaar/issues", Assert.Single(handler.Calls).Path);
     }
 
     [Fact]

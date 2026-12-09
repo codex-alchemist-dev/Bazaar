@@ -1,4 +1,5 @@
 using Bazaar.Server.Identity.Leases;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -10,14 +11,16 @@ public static class GitHubAppServiceCollectionExtensions
     /// <summary>
     /// Registers the JWT signer, the installation-token client, <see cref="GitHubAppTokenMinter"/> and <see cref="HostPushTokenProvider"/>
     /// (TryAdd). The minter also needs <see cref="IGitHubAppKeyStore"/> and <see cref="IGitHubLeaseScope"/>; they are resolved lazily,
-    /// so a host without them starts and fails closed when a token is requested.
+    /// so a host without them starts and fails closed when a token is requested. The API root comes from <see cref="GitHubEndpointSettings.ApiBaseAddressKey"/>.
     /// </summary>
     public static IServiceCollection AddBazaarGitHubAppTokens(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => new GitHubAppJwtSigner(sp.GetRequiredService<TimeProvider>()));
-        services.TryAddSingleton<IGitHubInstallationTokenClient>(_ => new HttpGitHubInstallationTokenClient(new SocketsHttpHandler()));
+        services.TryAddSingleton<IGitHubInstallationTokenClient>(sp => new HttpGitHubInstallationTokenClient(
+            new SocketsHttpHandler(),
+            GitHubEndpointSettings.ParseApiBaseAddress(sp.GetService<IConfiguration>()?[GitHubEndpointSettings.ApiBaseAddressKey])));
         services.TryAddSingleton(sp => new GitHubAppTokenMinter(
             sp.GetRequiredService<IGitHubAppKeyStore>(),
             sp.GetRequiredService<GitHubAppJwtSigner>(),

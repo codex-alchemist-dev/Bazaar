@@ -1,0 +1,17 @@
+api-version: 1.0.0
+M:Bazaar.Souls.Abstractions.ISoulBindingAdmin.BindAsync(System.Guid,System.Guid,System.String,System.Threading.CancellationToken)
+M:Bazaar.Souls.Abstractions.ISoulBindingAdmin.RetireAsync(System.Guid,System.String,System.Threading.CancellationToken)
+M:Bazaar.Souls.Abstractions.ISoulBindings.IsValidStampAsync(System.Guid,Bazaar.Souls.Abstractions.SoulRef,System.Threading.CancellationToken)
+M:Bazaar.Souls.Abstractions.ISoulBindings.ResolveAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Souls.Abstractions.SoulRef.#ctor(System.Guid,System.Int32)
+M:Bazaar.Souls.Abstractions.SoulRef.Deconstruct(System.Guid&,System.Int32&)
+M:Bazaar.Souls.Abstractions.SoulRef.Equals(Bazaar.Souls.Abstractions.SoulRef)
+M:Bazaar.Souls.Abstractions.SoulRef.Equals(System.Object)
+M:Bazaar.Souls.Abstractions.SoulRef.GetHashCode()
+M:Bazaar.Souls.Abstractions.SoulRef.ToString()
+P:Bazaar.Souls.Abstractions.SoulRef.IsValid
+P:Bazaar.Souls.Abstractions.SoulRef.SoulId
+P:Bazaar.Souls.Abstractions.SoulRef.Version
+T:Bazaar.Souls.Abstractions.ISoulBindingAdmin
+T:Bazaar.Souls.Abstractions.ISoulBindings
+T:Bazaar.Souls.Abstractions.SoulRef

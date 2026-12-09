@@ -142,6 +142,40 @@ Status: PROPOSED. Nothing here is DECIDED, and no DECIDED text above is changed.
 - **What stays in the host.** Only platform routes: status, the web admin page, the update feed, sign-in and its WebAuthn registration, `whoami` and sign-out, the wire transports and wire discovery, and the setup endpoint. Each is listed by name in the architecture test; adding a name needs a docs change.
 - **Enforced.** A test fails when `Program.cs` calls a `Map*` method that is not on the platform list (baseline to zero), and a test per sample module proves a disabled module answers 404 for its routes.
 
+### 3.3 Host subcommand contribution (PROPOSED, 2026-12-09, weekly audit M5, owner acceptance pending)
+
+Status: PROPOSED. Nothing here is DECIDED, and no DECIDED text above is changed. It closes the M5 leftover `Startup/MemoryGraphSubcommand.cs` (and its siblings): operator commands such as `memory-graph doc-ids` and `kek rewrap` hold feature logic, but the host has no port to hand them to, so they sit in `Bazaar.Server.Host` (section 3.1, doc 04 rule 1, CLAUDE.md: the host holds no feature code).
+
+- **The port.** `IHostSubcommand` in a neutral abstractions project (`Bazaar.Host.Subcommands.Abstractions`, no feature types): `string Name { get; }`, `string Summary { get; }` and `Task<int> RunAsync(HostSubcommandContext context, string[] args, CancellationToken ct)`. The context carries only the output `TextWriter`, the host configuration (`IConfiguration`, the same sources the service reads) and the pre-module data source port of section 3.4. The return value is the process exit code (0 success, 1 refused or failed).
+- **Who implements it.** A component implements it next to `ICdaxModule`, in its own project, and the host finds it through the distribution list it already loads (`HostComponents.All.OfType<IHostSubcommand>()`), like `IHostBootstrap` (section 3.1). The host names no feature type.
+- **When it runs.** Before the service provider exists, so a subcommand builds what it needs itself from the context. The host matches `args[0]` to `Name` (case-insensitive) and calls `RunAsync` with the rest of the arguments. It never starts the service for a subcommand. An unknown first argument is not a subcommand, and the host starts normally.
+- **Enablement.** A subcommand of a component that is switched off in the install set is not offered: the host answers with one line naming the component, exit code 1. Kernel subcommands (`migrate`, `db`, `volume`, `storage`) stay in the host until a later change moves them; this section moves only feature subcommands.
+- **Failure.** A subcommand that throws is caught by the host, which prints one line with the subcommand name and exit code 1. It never prints exception text that could carry a connection string.
+- **What it does not do.** It adds no hook to `Cdax.Core`, it is not an interactive shell, and it does not give a subcommand the service provider.
+- **Enforced.** A test fails when `Program.cs` names a subcommand class from a feature namespace, and a sample subcommand test proves dispatch, the unknown-name path and the switched-off path.
+
+### 3.4 Pre-module data source port (PROPOSED, 2026-12-09, weekly audit M5, owner acceptance pending)
+
+Status: PROPOSED. Nothing here is DECIDED, and no DECIDED text above is changed. It is the part of doc 04's migration wave 3 and 4 that the host start-up steps need: doc 03 steps 3 and 4 (instance lock, schema check) and the operator subcommands run before any module loads, so they cannot take `IDatabase` from DI, and today they name `Npgsql` directly (`DatabaseConnection`, `InstanceLock`, `KekSubcommand`, the audit component, the shared `NpgsqlDataSource` registration; doc 04 rule 1 forbids `Npgsql` in `Bazaar.Server.Host`).
+
+- **The port.** `IHostDatabaseProvider` in a neutral abstractions project (`Bazaar.Host.Database.Abstractions`, no provider package): `ValueTask<DbDataSource> OpenDataSourceAsync(string connectionString, CancellationToken ct)` (builds the pooled source without connecting) and `IInstanceLock CreateInstanceLock(DbDataSource dataSource, InstanceLockOptions options)`. `IInstanceLock` and its status enum move into the same project. Both use the ADO.NET base types of doc 04 (`DbDataSource`), never a provider type.
+- **Who implements it.** The database provider module. For Postgres that is a component in a Postgres project (`Bazaar.Host.Database.Postgres`) that owns the `Npgsql` reference, the advisory-lock instance lock and its watchdog. The host finds it through the distribution list (`HostComponents.All.OfType<IHostDatabaseProvider>()`); with none present the host reports "no database provider" through the status port and refuses to start in the same way it refuses an unreachable database (doc 04 rule 4).
+- **Shared data source.** The host's `DatabaseConnection` keeps resolving the secret reference once, but builds the source through the port and holds it as `DbDataSource`. The provider component also registers `NpgsqlDataSource` (an alias of that same instance) for the `*.Postgres` store projects, which may name `Npgsql` (doc 04 rule 1). The host registers no provider type.
+- **Subcommands that need the database** (`memory-graph`, `kek rewrap`) receive the port through `HostSubcommandContext` (section 3.3) and go through it; their SQL stays in their own `*.Postgres` project.
+- **The audit component** is a module, not host code: it moves to the audit module's project and takes the data source from the provider component.
+- **Failure.** A provider that cannot open a source throws the existing start-up refusal types (exit code and one log line as today). No behaviour change otherwise.
+- **Enforced.** `host-npgsql-baseline.txt` goes to zero (doc 04 rule 1, architecture test), and a contract test per provider proves the instance lock is exclusive and released on dispose.
+
+### 3.5 The core project holds no code (PROPOSED, 2026-12-09, weekly audit M5, owner acceptance pending)
+
+Status: PROPOSED. Nothing here is DECIDED, and no DECIDED text above is changed. It closes the last M5 leaks in `Bazaar.Server` (core): doc 85 and DECISIONS-LOG round 39 say the core references only Abstractions, `Bazaar.Contracts` and `Cdax.Core`, and CLAUDE.md says `Bazaar.Server` must not gain feature code.
+
+- **Provider reference.** `Bazaar.Server` drops its reference to `Bazaar.Server.Providers`. It uses no type from it. A project that needs the provider implementations references them itself.
+- **Host options.** `BazaarHostOptions`, its validator, its start log and `AddBazaarHostOptions` are host-bootstrap facts (the database secret reference, the data root, the status listener), not core. They move to a neutral project `Bazaar.Host.Options` that references no feature and no provider. The namespace stays `Bazaar.Server.Hosting` and the public names stay, so the move costs no source changes. `Bazaar.Server` keeps a project reference to it so that consumers which reach it through `Bazaar.Server` keep building.
+- **AssemblyMarker.** The placeholder type in `Bazaar.Server` is deleted; nothing references it.
+- **What stays.** `Bazaar.Server` stays as an umbrella project: it holds no source file, only references to Abstractions projects that many projects reach through it. Dropping the umbrella (44 project references) is a later mechanical change.
+- **Enforced.** `core-reference-baseline.txt` goes to zero, and a test fails when `Bazaar.Server` contains a source file.
+
 ## 4. Contracts and dependencies
 
 - A component references another component only through its contract assembly (`<Name>.Abstractions`) or through `Bazaar.Contracts`. A reference to another component's implementation project is a rule violation (section 6).

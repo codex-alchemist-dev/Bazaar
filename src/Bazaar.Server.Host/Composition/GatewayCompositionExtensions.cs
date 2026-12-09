@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Grants;
 using Bazaar.Server.Gateway;
@@ -15,6 +16,7 @@ using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Gateway.Secrets;
+using Bazaar.Server.Gateway.Seeding;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.Usage;
 using Bazaar.Server.Host.Startup;
@@ -28,7 +30,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -51,15 +52,12 @@ public static class GatewayCompositionExtensions
 
     /// <summary>
     /// Registers the gateway pipeline and its database-backed stores. Needs <c>AddBazaarHostOptions</c>, <c>AddBazaarSecrets</c>
-    /// and <c>AddBazaarHostRuntime</c> to have run first, because the shared <see cref="NpgsqlDataSource"/> comes from
+    /// and <c>AddBazaarHostRuntime</c> to have run first, because the shared <see cref="DbDataSource"/> comes from
     /// <see cref="DatabaseConnection"/>.
     /// </summary>
     public static IServiceCollection AddBazaarGateway(this IServiceCollection services)
     {
-        // Shared pool. DatabaseConnection resolves the secret once and builds the data source without connecting.
-        services.TryAddSingleton<NpgsqlDataSource>(sp =>
-            sp.GetRequiredService<DatabaseConnection>().GetAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult());
-
+        // The shared pool is the host's DbDataSource; the database provider component exposes it to the gateway stores under their own provider type.
         // The FreeLLMAPI options, validation, key check, diagnostics and HTTP client are registered by FreeLlmApiComponent.
         // TODO(component): the sidecar's hosted service must start before the FreeLLMAPI component's startup key check, so a managed sidecar has written the unified key first.
         services.AddBazaarFreeLlmApiSidecar();
@@ -71,13 +69,7 @@ public static class GatewayCompositionExtensions
         // in-memory store is only a fallback for hosts without a settings store; this host always composes one.
         services.TryAddSingleton<IClaudeCodeAcknowledgementStore>(sp =>
             new SettingsClaudeCodeAcknowledgementStore(sp.GetRequiredService<Cdax.Settings.ISettingStore>()));
-        services.AddHostedService<GatewayProviderRowSync>();
-        services.AddHostedService<DevAgentPolicySeed>();
-        services.TryAddSingleton<IClaudeSourceDirectory, GatewayClaudeSourceDirectory>();
-        services.TryAddSingleton<IDefaultAgentPolicyStore, GatewayDefaultAgentPolicyStore>();
         services.AddFirstRunGatewayRoutes();
-        services.AddSingleton<IAgentDefaultPolicyGrant, AgentDefaultPolicyGrantAdapter>();
-        services.AddSingleton<IAgentPolicyPresence, AgentPolicyPresenceAdapter>();
         services.AddBazaarAgentGrantRepair();
 
         services.TryAddSingleton(new BreakerOptions());
