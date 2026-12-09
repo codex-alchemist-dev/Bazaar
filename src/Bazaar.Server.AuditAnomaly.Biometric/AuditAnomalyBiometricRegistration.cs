@@ -16,6 +16,8 @@ public static class AuditAnomalyBiometricRegistration
         ArgumentNullException.ThrowIfNull(services);
         Type[] needs = [typeof(IBiometricAssertionVerifier), typeof(IUndoAssertionSource)];
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<AmbientUndoAssertionSource>();
+        services.TryAddSingleton<IUndoAssertionSource>(sp => sp.GetRequiredService<AmbientUndoAssertionSource>());
         services.AddDegradationNeed("audit-anomaly-biometric", "undo-check", needs);
         services.Replace(ServiceDescriptor.Singleton<IBiometricCheck>(sp =>
             sp.Missing("audit-anomaly-biometric", "undo-check", needs) is { } degraded

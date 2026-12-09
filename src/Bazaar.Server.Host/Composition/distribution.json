@@ -123,6 +123,7 @@
     { "type": "Bazaar.Search.PgFts.PgFtsSearchComponent", "assembly": "Bazaar.Search.PgFts" },
     // Backup provider modules (doc 33, "Provider modules [PROPOSED]"): offsite targets and the base-backup engine.
     { "type": "Bazaar.Server.Components.Backup.Restic.ResticBackupComponent", "assembly": "Bazaar.Server.Components.Backup.Restic" },
+    { "type": "Bazaar.Server.OwnerRecovery.OwnerRecoveryComponent", "assembly": "Bazaar.Server.OwnerRecovery" },
     { "type": "Bazaar.Server.Components.Backup.DirectoryTarget.DirectoryBackupComponent", "assembly": "Bazaar.Server.Components.Backup.DirectoryTarget" },
     { "type": "Bazaar.Server.Components.Backup.PgBasebackup.PgBasebackupComponent", "assembly": "Bazaar.Server.Components.Backup.PgBasebackup" },
     { "type": "Bazaar.Server.Components.Backup.Http.BackupHttpComponent", "assembly": "Bazaar.Server.Components.Backup.Http" },
@@ -350,6 +351,7 @@
     { "type": "Bazaar.Server.ResourceLedger.ResourceLedgerComponent", "assembly": "Bazaar.Server.ResourceLedger" },
     { "type": "Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresComponent", "assembly": "Bazaar.Server.ResourceLedger.Postgres" },
     { "type": "Bazaar.Server.CredentialBroker.CredentialBrokerComponent", "assembly": "Bazaar.Server.CredentialBroker" },
+    { "type": "Bazaar.Server.CredentialBroker.Rotation.CredentialBrokerRotationComponent", "assembly": "Bazaar.Server.CredentialBroker.Rotation" },
     { "type": "Bazaar.Server.CredentialBroker.Postgres.CredentialBrokerPostgresComponent", "assembly": "Bazaar.Server.CredentialBroker.Postgres" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Postgres.VmEgressPostgresComponent", "assembly": "Bazaar.Server.VmEgress.Postgres" },

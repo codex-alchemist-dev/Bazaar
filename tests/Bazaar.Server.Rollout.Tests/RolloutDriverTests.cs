@@ -1,3 +1,4 @@
+using Bazaar.Release.Sbom;
 using Bazaar.Server.Rollout;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -17,8 +18,52 @@ public class RolloutDriverTests
     private readonly FakeAudit _audit = new();
     private readonly FakeResumeGate _gate = new();
 
-    private RolloutDriver Driver(RolloutOptions? options = null, bool signals = true, bool gate = true) =>
-        new(_store, options ?? new RolloutOptions(), _time, NullLogger<RolloutDriver>.Instance, signals ? _signals : null, _alerts, _audit, gate ? _gate : null);
+    private sealed class FakePromotionGate(PromotionVerdict verdict) : IReleasePromotionGate
+    {
+        public List<string> Rings { get; } = [];
+
+        public ValueTask<PromotionVerdict> CheckAsync(string version, string ring, CancellationToken cancellationToken = default)
+        {
+            Rings.Add(ring);
+            return ValueTask.FromResult(verdict);
+        }
+    }
+
+    private RolloutDriver Driver(RolloutOptions? options = null, bool signals = true, bool gate = true, IReleasePromotionGate? promotion = null) =>
+        new(_store, options ?? new RolloutOptions(), _time, NullLogger<RolloutDriver>.Instance, signals ? _signals : null, _alerts, _audit, gate ? _gate : null, promotion);
+
+    [Fact]
+    public async Task A_critical_vulnerability_in_the_sbom_holds_the_build_in_canary_even_when_healthy_and_for_the_owner_too()
+    {
+        PreviousBuild();
+        HealthyEverywhere();
+        var block = new FakePromotionGate(new PromotionVerdict(false, "critical_vulnerability", ["CVE-1"]));
+        RolloutDriver driver = Driver(promotion: block);
+        Assert.True((await driver.ProposeAsync(_version, "stable", "owner", Ct)).Applied);
+        Assert.True((await driver.StartAsync(_id, "owner", Ct)).Applied);
+        _time.Advance(TimeSpan.FromHours(25));
+
+        Assert.Equal(RolloutOutcomes.HeldSecurity, (await driver.EvaluateAsync(_id, Ct)).Outcome);
+        RolloutResult owner = await driver.AdvanceAsync(_id, "owner", "override_try", Ct);
+
+        Assert.Equal("canary", _store.Row(_id).Ring);
+        Assert.Equal("sbom_gate_holds", owner.Detail);
+        Assert.Equal(["canary", "canary"], block.Rings);
+    }
+
+    [Fact]
+    public async Task A_clean_sbom_lets_the_build_advance_past_canary()
+    {
+        PreviousBuild();
+        HealthyEverywhere();
+        RolloutDriver driver = Driver(promotion: new FakePromotionGate(new PromotionVerdict(true, "clean", [])));
+        Assert.True((await driver.ProposeAsync(_version, "stable", "owner", Ct)).Applied);
+        Assert.True((await driver.StartAsync(_id, "owner", Ct)).Applied);
+        _time.Advance(TimeSpan.FromHours(25));
+
+        Assert.Equal(RolloutOutcomes.Advanced, (await driver.EvaluateAsync(_id, Ct)).Outcome);
+        Assert.Equal("early", _store.Row(_id).Ring);
+    }
 
     private async Task<RolloutDriver> RollingAsync(RolloutOptions? options = null)
     {
