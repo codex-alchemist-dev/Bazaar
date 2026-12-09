@@ -35,4 +35,8 @@ namespace Bazaar.Contracts.Vms;
 [JsonSerializable(typeof(ListFilesResult))]
 [JsonSerializable(typeof(ResolveRealPath))]
 [JsonSerializable(typeof(ResolveRealPathResult))]
+[JsonSerializable(typeof(ListTree))]
+[JsonSerializable(typeof(ListTreeResult))]
+[JsonSerializable(typeof(DeleteTree))]
+[JsonSerializable(typeof(DeleteTreeResult))]
 public sealed partial class GuestJsonContext : JsonSerializerContext;

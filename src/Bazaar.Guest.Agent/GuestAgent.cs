@@ -20,6 +20,7 @@ public sealed class GuestAgent
     private readonly PathGuard _paths;
     private readonly FileTransfer _files;
     private readonly WorkspaceFileOps _workspace;
+    private readonly TreeOps _trees;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, ExecSession> _execs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IPtySession> _ptys = new(StringComparer.Ordinal);
@@ -42,6 +43,7 @@ public sealed class GuestAgent
         _paths = new PathGuard(options.AllowedRoots);
         _files = new FileTransfer(_paths, _log);
         _workspace = new WorkspaceFileOps(_paths, _log);
+        _trees = new TreeOps(_paths, _log);
     }
 
     /// <summary>Runs until the host closes the channel or a protocol error closes it. Returns the exit code.</summary>
@@ -136,6 +138,12 @@ public sealed class GuestAgent
                 return true;
             case ResolveRealPath resolve:
                 await _workspace.ResolveAsync(resolve, _outbound, ct);
+                return true;
+            case ListTree listTree:
+                await _trees.ListAsync(listTree, _outbound, ct);
+                return true;
+            case DeleteTree deleteTree:
+                await _trees.DeleteAsync(deleteTree, _outbound, ct);
                 return true;
             case PtyOpen open:
                 OpenPty(open);

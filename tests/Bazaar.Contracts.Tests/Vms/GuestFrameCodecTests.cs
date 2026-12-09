@@ -61,6 +61,40 @@ public class GuestFrameCodecTests
         { new ResolveRealPathResult("a", null, null), "resolveRealPathResult" },
     };
 
+    public static TheoryData<GuestMessage, string> VersionFourTags() =>
+    new()
+    {
+        { new ListTree("/d", ""), "listTree" },
+        { new ListTreeResult("/d", [], false, null), "listTreeResult" },
+        { new DeleteTree("/d"), "deleteTree" },
+        { new DeleteTreeResult("/d", true, null), "deleteTreeResult" },
+    };
+
+    [Theory]
+    [MemberData(nameof(VersionFourTags))]
+    public void Version_four_messages_use_their_tag(GuestMessage message, string tag)
+    {
+        var frame = Frame(message);
+
+        Assert.Equal(4, frame[4]);
+        Assert.Equal(tag, Encoding.ASCII.GetString(frame, 6, frame[5]));
+    }
+
+    [Fact]
+    public async Task List_tree_result_round_trips_entries_and_the_more_flag()
+    {
+        await using var stream = new MemoryStream();
+        var entries = new[] { new GuestTreeEntry("a/b", 7, new string('a', 64)) };
+        await GuestFrameCodec.WriteAsync(stream, new ListTreeResult("/d", entries, true, null), _ct);
+
+        stream.Position = 0;
+        var result = Assert.IsType<ListTreeResult>(await GuestFrameCodec.ReadAsync(stream, _ct));
+        Assert.Equal("/d", result.Dir);
+        Assert.Equal(entries, result.Entries);
+        Assert.True(result.More);
+        Assert.Null(result.Error);
+    }
+
     [Theory]
     [MemberData(nameof(VersionThreeTags))]
     public void Version_three_messages_use_their_tag(GuestMessage message, string tag)
@@ -251,7 +285,7 @@ public class GuestFrameCodecTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(4)]
+    [InlineData(5)]
     [InlineData(255)]
     public async Task Rejects_unknown_version(int version)
     {

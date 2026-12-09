@@ -27,6 +27,9 @@ public enum MountGuestFailure
 
     /// <summary>The caller's arguments are not valid (for example a hash that is not 64 hex digits).</summary>
     InvalidArgument,
+
+    /// <summary>The guest agent predates the protocol version the call needs (tree operations need version 4).</summary>
+    GuestTooOld,
 }
 
 /// <summary>A guest operation failed. The message is built here from fixed text plus cleaned guest text, never raw guest output.</summary>
@@ -60,11 +63,10 @@ public sealed class UnavailableGuestChannelProvider : IGuestChannelProvider
 /// Mapped: <c>PutFile</c> and <c>GetFile</c> map one to one onto the guest's hash-checked file messages.
 /// </para>
 /// <para>
-/// Not offered, and failing closed with <see cref="NotSupportedException"/>: <see cref="ListFilesAsync"/> (the guest's listing is one
-/// directory, names and sizes only, relative to the worktree root; the port needs a recursive list with SHA-256 for an absolute guest
-/// path) and <see cref="DeleteDirectoryAsync"/> (the guest deletes one file under the worktree root, never a directory, and not an absolute
-/// path). No wire message is added here. Until the guest protocol gains them, a Soul attach cannot copy the cookie profile in and the
-/// manager rolls it back; the workspace mount does not use the channel.
+/// <see cref="ListFilesAsync"/> and <see cref="DeleteDirectoryAsync"/> map onto the guest's tree operations (protocol version 4:
+/// <c>ListTree</c>, paged, regular files only with SHA-256, and <c>DeleteTree</c>). The listing stops with
+/// <see cref="MountGuestFailure.SizeLimit"/> past <see cref="ProfileLimits.MaxFiles"/>; a guest that predates version 4 fails with
+/// <see cref="MountGuestFailure.GuestTooOld"/> and a Soul attach rolls back; the workspace mount does not use the channel.
 /// </para>
 /// <para>
 /// Guest paths are never taken on trust. Each path must be a well-formed absolute path for the VM's own OS (read from the store, never
@@ -137,15 +139,41 @@ public sealed class GuestChannelMountAdapter : IMountGuestChannel
         await RunAsync(t => channel.GetFileAsync(guestPath, capped, t), "read the file", ct).ConfigureAwait(false);
     }
 
-    public Task<IReadOnlyList<GuestFileInfo>> ListFilesAsync(Guid vmId, string guestDirectory, CancellationToken ct) =>
-        throw new NotSupportedException(
-            "The guest protocol has no recursive file listing with SHA-256 for an absolute guest path, so the cookie profile cannot be read back. "
-            + "No wire message was added; the guest protocol needs one first.");
+    public async Task<IReadOnlyList<GuestFileInfo>> ListFilesAsync(Guid vmId, string guestDirectory, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(guestDirectory);
+        await CheckPathAsync(vmId, guestDirectory, write: false, ct).ConfigureAwait(false);
+        var channel = await RequireChannelAsync(vmId, ct).ConfigureAwait(false);
+        var limit = _options.ProfileLimits.MaxFiles;
+        var all = new List<GuestFileInfo>();
+        var after = string.Empty;
+        while (true)
+        {
+            GuestTreePage? page = null;
+            var cursor = after;
+            await RunAsync(async t => page = await channel.ListTreeAsync(guestDirectory, cursor, t).ConfigureAwait(false), "list the directory", ct)
+                .ConfigureAwait(false);
+            foreach (var file in page!.Files)
+            {
+                if (all.Count >= limit)
+                    throw new MountGuestChannelException(MountGuestFailure.SizeLimit, $"The directory holds more than {limit} files.");
+                all.Add(new GuestFileInfo(file.Path, file.Size, file.Sha256));
+            }
 
-    public Task DeleteDirectoryAsync(Guid vmId, string guestDirectory, CancellationToken ct) =>
-        throw new NotSupportedException(
-            "The guest protocol deletes one file under the worktree root only, never a directory or an absolute path, so the guest profile copy "
-            + "cannot be removed. No wire message was added; the guest protocol needs one first.");
+            if (!page.More)
+                return all;
+            // The channel checked that a page with More is not empty and sorts after the cursor, so this always moves forward.
+            after = page.Files[^1].Path;
+        }
+    }
+
+    public async Task DeleteDirectoryAsync(Guid vmId, string guestDirectory, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(guestDirectory);
+        await CheckPathAsync(vmId, guestDirectory, write: true, ct).ConfigureAwait(false);
+        var channel = await RequireChannelAsync(vmId, ct).ConfigureAwait(false);
+        await RunAsync(t => channel.DeleteTreeAsync(guestDirectory, t), "remove the directory", ct).ConfigureAwait(false);
+    }
 
     private async Task CheckPathAsync(Guid vmId, string guestPath, bool write, CancellationToken ct)
     {
@@ -197,6 +225,10 @@ public sealed class GuestChannelMountAdapter : IMountGuestChannel
         catch (GuestFileException ex)
         {
             throw new MountGuestChannelException(MountGuestFailure.GuestRefused, $"The guest could not {what}: {SafeText.Clean(ex.Message)}", ex);
+        }
+        catch (NotSupportedException ex)
+        {
+            throw new MountGuestChannelException(MountGuestFailure.GuestTooOld, $"The guest agent cannot {what}: {SafeText.Clean(ex.Message)}", ex);
         }
         catch (GuestChannelException ex)
         {
