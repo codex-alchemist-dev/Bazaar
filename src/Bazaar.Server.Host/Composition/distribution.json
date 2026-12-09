@@ -108,6 +108,8 @@
     { "type": "Bazaar.Server.AuditAnomaly.Biometric.AuditAnomalyBiometricComponent", "assembly": "Bazaar.Server.AuditAnomaly.Biometric" },
     { "type": "Bazaar.Server.AuditAnomaly.Http.AuditAnomalyHttpComponent", "assembly": "Bazaar.Server.AuditAnomaly.Http" },
     { "type": "Bazaar.Server.AuditAnomaly.Alerts.AuditAnomalyAlertsComponent", "assembly": "Bazaar.Server.AuditAnomaly.Alerts" },
+    { "type": "Bazaar.Server.AuditAnomaly.Jobs.AuditAnomalyJobsComponent", "assembly": "Bazaar.Server.AuditAnomaly.Jobs" },
+    { "type": "Bazaar.Server.AuditAnomaly.Scope.AuditAnomalyScopeComponent", "assembly": "Bazaar.Server.AuditAnomaly.Scope" },
     { "type": "Bazaar.Server.AuditAnomaly.KillSwitch.AuditAnomalyKillSwitchComponent", "assembly": "Bazaar.Server.AuditAnomaly.KillSwitch" },
     { "type": "Bazaar.Server.StatusIncidents.StatusIncidentsComponent", "assembly": "Bazaar.Server.StatusIncidents" },
     { "type": "Bazaar.Server.StatusIncidents.Sink.FileSystem.FileSystemSinkComponent", "assembly": "Bazaar.Server.StatusIncidents.Sink.FileSystem" },
