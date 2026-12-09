@@ -13,7 +13,7 @@ It does not hold server code, client UI, feature logic or a module authoring kit
 ## 2. Boundaries
 
 - References `Bazaar.Contracts` only. No `Bazaar.Server*`, no `Bazaar.Client.*`, no implementation project, no NuGet package. An architecture test enforces this (`SdkSurfaceTests`).
-- Targets `net10.0;net11.0` (CLAUDE.md day-zero rule). `Bazaar.Contracts` multi-targets the same set so the SDK builds against it.
+- Targets `net11.0` (current stable) and, once its SDK exists, `net12.0` (preview), per the CLAUDE.md day-zero rule (owner, 2026-11-30: .NET 10 is no longer a target). `Bazaar.Contracts` multi-targets the same set so the SDK builds against it. [PROPOSED correction, 2026-12-10; the owner chose "fix to the day-zero rule" on the decision card of 2026-12-09; the earlier text said `net10.0;net11.0`.]
 - AGPL-3.0-only (owner, 2026-11-13).
 - JSON over WebSocket only (doc 02, spike S6). Other transports and codecs are separate optional modules (doc 90) and plug in through `ISdkTransport` and `IWireCodec`.
 
