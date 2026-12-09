@@ -1,5 +1,5 @@
 ; Bazaar wire payloads for the CBOR codec, protocol 1.4 (RFC 8610).
-; Schema hash sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125.
+; Schema hash sha256:020178ff89be4850a11a79de315cbc108e145e415659026a9fc30b02bf1de414.
 ; Map keys are text. Absent keys mean null or the default. Readers ignore unknown keys. Generated; do not edit.
 
 envelope = {
@@ -55,6 +55,7 @@ float32-array = #6.85(bstr)
 ; hive.grant.revoke = hive-grant-change-request
 ; hive.grant.set = hive-grant-change-request
 ; lagged = lagged
+; memory.context = memory-context-request
 ; pane.frame = pane-frame
 ; ping = ping
 ; pong = pong
@@ -78,7 +79,7 @@ float32-array = #6.85(bstr)
 ; unsubscribe = unsubscribe
 ; welcome = welcome
 
-payload = editor-create-reply / editor-create-request / editor-open-reply / editor-open-request / editor-save-reply / editor-save-request / coworker-escalate-request / coworker-escalate-result / engine-grant-verify-reply / engine-grant-verify-request / engine-relay-request-frame / engine-relay-result-frame / pr-hunks-reply / pr-hunks-request / pr-list-reply / pr-list-request / pr-merge-reply / pr-merge-request / pr-review-reply / pr-review-request / pr-summary-reply / pr-summary-request / cluster-glyph / focus-request / graph-lod-frame / graph-snapshot / layout-frame / tile-frame / tile-key / viewport-request / hive-grant-change-reply / hive-grant-change-request / kanban-assign-reply / kanban-assign-request / kanban-board-create-reply / kanban-board-create-request / kanban-board-request / kanban-board-snapshot / kanban-card-create-reply / kanban-card-create-request / kanban-criteria-add-reply / kanban-criteria-add-request / kanban-criteria-list-reply / kanban-criteria-list-request / kanban-edge-reply / kanban-edge-request / kanban-move-reply / kanban-move-request / release-manifest / roadmap-board-snapshot / ryusei-trigger-change-reply / ryusei-trigger-change-request / ryusei-trigger-list-reply / ryusei-trigger-list-request / replay-fork-request / replay-fork-result / replay-frame-request / replay-frame-result / replay-frame-wire / replay-message-wire / replay-reputation-part / replay-reputation-wire / replay-soul-wire / replay-souls-part / replay-task-wire / replay-tasks-part / replay-vault-part / replay-vault-wire / erasure-erase-reply / erasure-erase-request / gc-archive / gc-archive-result / gc-edit / gc-history / gc-list-item / gc-list-reply / gc-list-request / gc-member-add / gc-member-remove / gc-page / gc-react / gc-react-result / gc-reactions-reply / gc-reactions-request / gc-read / gc-send / gc-send-result / gc-typing / gc-typing-result / gc-unarchive / hello / lagged / pane-frame / ping / pong / presence-snapshot / presence-snapshot-request / presence-typing / presence-update / resync / stream-revoked / subscribe / subscribe-result / ui-changed / ui-get / ui-profile / unsubscribe / welcome / wire-error / wire-gc-message / wire-gc-reaction / wire-mention-span / wire-reaction-group
+payload = editor-create-reply / editor-create-request / editor-open-reply / editor-open-request / editor-save-reply / editor-save-request / coworker-escalate-request / coworker-escalate-result / engine-grant-verify-reply / engine-grant-verify-request / engine-relay-request-frame / engine-relay-result-frame / pr-hunks-reply / pr-hunks-request / pr-list-reply / pr-list-request / pr-merge-reply / pr-merge-request / pr-review-reply / pr-review-request / pr-summary-reply / pr-summary-request / cluster-glyph / focus-request / graph-lod-frame / graph-snapshot / layout-frame / tile-frame / tile-key / viewport-request / hive-grant-change-reply / hive-grant-change-request / kanban-assign-reply / kanban-assign-request / kanban-board-create-reply / kanban-board-create-request / kanban-board-request / kanban-board-snapshot / kanban-card-create-reply / kanban-card-create-request / kanban-criteria-add-reply / kanban-criteria-add-request / kanban-criteria-list-reply / kanban-criteria-list-request / kanban-edge-reply / kanban-edge-request / kanban-move-reply / kanban-move-request / memory-context-request / memory-context-result / release-manifest / roadmap-board-snapshot / ryusei-trigger-change-reply / ryusei-trigger-change-request / ryusei-trigger-list-reply / ryusei-trigger-list-request / replay-fork-request / replay-fork-result / replay-frame-request / replay-frame-result / replay-frame-wire / replay-message-wire / replay-reputation-part / replay-reputation-wire / replay-soul-wire / replay-souls-part / replay-task-wire / replay-tasks-part / replay-vault-part / replay-vault-wire / erasure-erase-reply / erasure-erase-request / gc-archive / gc-archive-result / gc-edit / gc-history / gc-list-item / gc-list-reply / gc-list-request / gc-member-add / gc-member-remove / gc-page / gc-react / gc-react-result / gc-reactions-reply / gc-reactions-request / gc-read / gc-send / gc-send-result / gc-typing / gc-typing-result / gc-unarchive / hello / lagged / pane-frame / ping / pong / presence-snapshot / presence-snapshot-request / presence-typing / presence-update / resync / stream-revoked / subscribe / subscribe-result / ui-changed / ui-get / ui-profile / unsubscribe / welcome / wire-error / wire-gc-message / wire-gc-reaction / wire-mention-span / wire-reaction-group
 
 editor-create-reply = {
   revision: tstr,  ; 1
@@ -527,6 +528,43 @@ kanban-move-request = {
   toState: tstr,  ; 3
   expectedRevision: int,  ; 4
   ? reason: tstr,  ; 5
+  * tstr => any
+}
+memory-context-hit-dto = {
+  docId: tstr,  ; 1
+  ? noteId: tstr,  ; 2
+  title: tstr,  ; 3
+  scope: tstr,  ; 4
+  ? tier: tstr,  ; 5
+  kind: tstr,  ; 6
+  origin: tstr,  ; 7
+  bodyExcerpt: tstr,  ; 8
+  labelled: bool,  ; 9
+  score: float64,  ; 10
+  hop: -2147483648..2147483647,  ; 11
+  ? viaNoteId: tstr,  ; 12
+  ? version: int,  ; 13
+  isHistory: bool,  ; 14
+  ? supersededBy: tstr,  ; 15
+  * tstr => any
+}
+memory-context-request = {
+  agentId: tstr,  ; 1
+  queryText: tstr,  ; 2
+  ? projectScope: tstr,  ; 3
+  tokenBudget: -2147483648..2147483647,  ; 4
+  maxHits: -2147483648..2147483647,  ; 5
+  ? alreadyInContext: [* tstr],  ; 6
+  ? includeHistory: bool,  ; 7
+  * tstr => any
+}
+memory-context-result = {
+  hits: [* memory-context-hit-dto],  ; 1
+  lexicalOnly: bool,  ; 2
+  ? lexicalOnlyReason: tstr,  ; 3
+  tokensUsed: -2147483648..2147483647,  ; 4
+  truncated: bool,  ; 5
+  auditId: tstr,  ; 6
   * tstr => any
 }
 release-artifact = {

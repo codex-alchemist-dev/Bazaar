@@ -1,6 +1,6 @@
 {
   "protocol": { "major": 1, "minor": 4 },
-  "hash": "sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125",
+  "hash": "sha256:020178ff89be4850a11a79de315cbc108e145e415659026a9fc30b02bf1de414",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -37,6 +37,7 @@
     { "type": "hive.grant.revoke", "payload": "Bazaar.Contracts.Hive.HiveGrantChangeRequest" },
     { "type": "hive.grant.set", "payload": "Bazaar.Contracts.Hive.HiveGrantChangeRequest" },
     { "type": "lagged", "payload": "Bazaar.Contracts.Wire.Lagged" },
+    { "type": "memory.context", "payload": "Bazaar.Contracts.Memory.MemoryContextRequest" },
     { "type": "pane.frame", "payload": "Bazaar.Contracts.Wire.PaneFrame" },
     { "type": "ping", "payload": "Bazaar.Contracts.Wire.Ping" },
     { "type": "pong", "payload": "Bazaar.Contracts.Wire.Pong" },
@@ -851,6 +852,54 @@
         { "n": 3, "name": "toState", "type": "string", "nullable": false, "default": false },
         { "n": 4, "name": "expectedRevision", "type": "int64", "nullable": false, "default": false },
         { "n": 5, "name": "reason", "type": "string", "nullable": true, "default": true }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Memory.MemoryContextHitDto",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "docId", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "noteId", "type": "string", "nullable": true, "default": false },
+        { "n": 3, "name": "title", "type": "string", "nullable": false, "default": false },
+        { "n": 4, "name": "scope", "type": "string", "nullable": false, "default": false },
+        { "n": 5, "name": "tier", "type": "string", "nullable": true, "default": false },
+        { "n": 6, "name": "kind", "type": "string", "nullable": false, "default": false },
+        { "n": 7, "name": "origin", "type": "string", "nullable": false, "default": false },
+        { "n": 8, "name": "bodyExcerpt", "type": "string", "nullable": false, "default": false },
+        { "n": 9, "name": "labelled", "type": "bool", "nullable": false, "default": false },
+        { "n": 10, "name": "score", "type": "float64", "nullable": false, "default": false },
+        { "n": 11, "name": "hop", "type": "int32", "nullable": false, "default": false },
+        { "n": 12, "name": "viaNoteId", "type": "string", "nullable": true, "default": false },
+        { "n": 13, "name": "version", "type": "int64", "nullable": true, "default": false },
+        { "n": 14, "name": "isHistory", "type": "bool", "nullable": false, "default": false },
+        { "n": 15, "name": "supersededBy", "type": "string", "nullable": true, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Memory.MemoryContextRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "agentId", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "queryText", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "projectScope", "type": "string", "nullable": true, "default": false },
+        { "n": 4, "name": "tokenBudget", "type": "int32", "nullable": false, "default": false },
+        { "n": 5, "name": "maxHits", "type": "int32", "nullable": false, "default": false },
+        { "n": 6, "name": "alreadyInContext", "type": "list<string>", "nullable": true, "default": false },
+        { "n": 7, "name": "includeHistory", "type": "bool", "nullable": false, "default": true }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Memory.MemoryContextResult",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "hits", "type": "list<ref:Bazaar.Contracts.Memory.MemoryContextHitDto>", "nullable": false, "default": false },
+        { "n": 2, "name": "lexicalOnly", "type": "bool", "nullable": false, "default": false },
+        { "n": 3, "name": "lexicalOnlyReason", "type": "string", "nullable": true, "default": false },
+        { "n": 4, "name": "tokensUsed", "type": "int32", "nullable": false, "default": false },
+        { "n": 5, "name": "truncated", "type": "bool", "nullable": false, "default": false },
+        { "n": 6, "name": "auditId", "type": "string", "nullable": false, "default": false }
       ]
     },
     {

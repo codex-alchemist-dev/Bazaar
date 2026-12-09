@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:020178ff89be4850a11a79de315cbc108e145e415659026a9fc30b02bf1de414. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 4 },
-  "x-schemaHash": "sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125",
+  "x-schemaHash": "sha256:020178ff89be4850a11a79de315cbc108e145e415659026a9fc30b02bf1de414",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -40,6 +40,7 @@
     "hive.grant.revoke": { "$ref": "#/$defs/Bazaar.Contracts.Hive.HiveGrantChangeRequest" },
     "hive.grant.set": { "$ref": "#/$defs/Bazaar.Contracts.Hive.HiveGrantChangeRequest" },
     "lagged": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Lagged" },
+    "memory.context": { "$ref": "#/$defs/Bazaar.Contracts.Memory.MemoryContextRequest" },
     "pane.frame": { "$ref": "#/$defs/Bazaar.Contracts.Wire.PaneFrame" },
     "ping": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Ping" },
     "pong": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Pong" },
@@ -763,6 +764,55 @@
         "reason": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
       },
       "required": ["projectId", "cardId", "toState", "expectedRevision"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Memory.MemoryContextHitDto": {
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string" },
+        "noteId": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "title": { "type": "string" },
+        "scope": { "type": "string" },
+        "tier": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "kind": { "type": "string" },
+        "origin": { "type": "string" },
+        "bodyExcerpt": { "type": "string" },
+        "labelled": { "type": "boolean" },
+        "score": { "type": "number" },
+        "hop": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "viaNoteId": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "version": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] },
+        "isHistory": { "type": "boolean" },
+        "supersededBy": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["docId", "title", "scope", "kind", "origin", "bodyExcerpt", "labelled", "score", "hop", "isHistory"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Memory.MemoryContextRequest": {
+      "type": "object",
+      "properties": {
+        "agentId": { "type": "string" },
+        "queryText": { "type": "string" },
+        "projectScope": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "tokenBudget": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "maxHits": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "alreadyInContext": { "anyOf": [ { "type": "array", "items": { "type": "string" } }, { "type": "null" } ] },
+        "includeHistory": { "type": "boolean" }
+      },
+      "required": ["agentId", "queryText", "tokenBudget", "maxHits"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Memory.MemoryContextResult": {
+      "type": "object",
+      "properties": {
+        "hits": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Memory.MemoryContextHitDto" } },
+        "lexicalOnly": { "type": "boolean" },
+        "lexicalOnlyReason": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "tokensUsed": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "truncated": { "type": "boolean" },
+        "auditId": { "type": "string" }
+      },
+      "required": ["hits", "lexicalOnly", "tokensUsed", "truncated", "auditId"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Releases.ReleaseArtifact": {

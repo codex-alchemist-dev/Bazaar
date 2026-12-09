@@ -6,6 +6,7 @@ using Bazaar.Contracts.GitHub;
 using Bazaar.Contracts.Graph;
 using Bazaar.Contracts.Hive;
 using Bazaar.Contracts.Kanban;
+using Bazaar.Contracts.Memory;
 using Bazaar.Contracts.Releases;
 using Bazaar.Contracts.Roadmap;
 using Bazaar.Contracts.Ryusei;
@@ -228,6 +229,10 @@ public static class PayloadSamples
             [Objective("o2", null)],
             ["a", "b"],
             [new RoadmapDocumentErrorDto("x.md", "owner", "missing")])),
+        Of(null, new MemoryContextRequest("ada", "retry policy", "atlas", 1500, 8, ["01JC0000000000000000000000"], IncludeHistory: true), WireTypes.MemoryContext),
+        Of(null, new MemoryContextResult(
+            [new MemoryContextHitDto(_gc.ToString("D"), "01JC0000000000000000000001", "Retry policy", "private", "T2", "semantic", "agent:ada", "Retry three times.", false, 0.0164, 0, null, 3, false, null)],
+            LexicalOnly: true, LexicalOnlyReason: "profile_none", TokensUsed: 11, Truncated: false, AuditId: "0196a6f0-0000-7000-8000-000000000009")),
         Of(null, new LayoutFrame(2, 9, "focus", new float[] { 0f, 1.5f, -2.25f, 1e-6f, float.MaxValue, 3f })),
         Of("empty", new LayoutFrame(2, 9, "", ReadOnlyMemory<float>.Empty)),
         Of(null, new FocusRequest("view-1", "node-1")),
