@@ -362,6 +362,9 @@
     <Project Path="src/Bazaar.Server.Compliance.Abstractions/Bazaar.Server.Compliance.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Compliance.Http/Bazaar.Server.Compliance.Http.csproj" />
     <Project Path="src/Bazaar.Server.Compliance.Postgres/Bazaar.Server.Compliance.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Compliance.Export/Bazaar.Server.Compliance.Export.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Personal/Bazaar.Server.Portability.Personal.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Personal.Postgres/Bazaar.Server.Portability.Personal.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Modules.Abstractions/Bazaar.Server.Modules.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Modules/Bazaar.Server.Modules.csproj" />
     <Project Path="src/Bazaar.Diagnostics/Bazaar.Diagnostics.csproj" />
@@ -1143,6 +1146,7 @@
     <Project Path="tests/Bazaar.Server.Compliance.Tests/Bazaar.Server.Compliance.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Compliance.Http.Tests/Bazaar.Server.Compliance.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Compliance.Postgres.Tests/Bazaar.Server.Compliance.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Portability.Personal.Tests/Bazaar.Server.Portability.Personal.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Modules.Tests/Bazaar.Server.Modules.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Tests/Bazaar.Server.DataVolume.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Linux.Tests/Bazaar.Server.DataVolume.Linux.Tests.csproj" />
