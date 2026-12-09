@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.CodingEdit.EditFormat.LineAnchored
 F:Bazaar.Server.CodingEdit.EditFormat.SearchReplace
 F:Bazaar.Server.CodingEdit.EditFormat.WholeFile
-F:Bazaar.Server.CodingEdit.EditFormat.value__
 F:Bazaar.Server.CodingEdit.EditFormatSetting.Default
 F:Bazaar.Server.CodingEdit.EditFormatSetting.Key
 F:Bazaar.Server.CodingEdit.EditRejectReason.AmbiguousMatch
@@ -15,7 +14,6 @@ F:Bazaar.Server.CodingEdit.EditRejectReason.NotRead
 F:Bazaar.Server.CodingEdit.EditRejectReason.NotText
 F:Bazaar.Server.CodingEdit.EditRejectReason.PathEscape
 F:Bazaar.Server.CodingEdit.EditRejectReason.WriteFailed
-F:Bazaar.Server.CodingEdit.EditRejectReason.value__
 F:Bazaar.Server.CodingEdit.IEditTool.CapabilityClassName
 M:Bazaar.Server.CodingEdit.ContentHash.IsSha256Hex(System.String)
 M:Bazaar.Server.CodingEdit.ContentHash.Sha256Hex(System.ReadOnlySpan`1[System.Byte])

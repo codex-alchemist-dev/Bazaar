@@ -5,7 +5,6 @@ F:Bazaar.Client.Annotation.AnnotationFailure.Rejected
 F:Bazaar.Client.Annotation.AnnotationFailure.Render
 F:Bazaar.Client.Annotation.AnnotationFailure.TooLarge
 F:Bazaar.Client.Annotation.AnnotationFailure.Unavailable
-F:Bazaar.Client.Annotation.AnnotationFailure.value__
 F:Bazaar.Client.Annotation.AnnotationOptions.DefaultRetryDelay
 M:Bazaar.Client.Annotation.AnnotationDocument.#ctor(Bazaar.Client.Annotation.AnnotationOptions)
 M:Bazaar.Client.Annotation.AnnotationDocument.TryAddStroke(System.Collections.Generic.IReadOnlyList`1[Bazaar.Client.Annotation.NormPoint])

@@ -1,17 +1,14 @@
 api-version: 1.0.0
 F:Bazaar.Server.Mirror.MirrorDirection.Avoid
 F:Bazaar.Server.Mirror.MirrorDirection.Prefer
-F:Bazaar.Server.Mirror.MirrorDirection.value__
 F:Bazaar.Server.Mirror.MirrorModelSource.Local
 F:Bazaar.Server.Mirror.MirrorModelSource.OperatorApprovedHosted
-F:Bazaar.Server.Mirror.MirrorModelSource.value__
 F:Bazaar.Server.Mirror.MirrorSignalKind.CardAccepted
 F:Bazaar.Server.Mirror.MirrorSignalKind.CardRejected
 F:Bazaar.Server.Mirror.MirrorSignalKind.CouncilTieBreak
 F:Bazaar.Server.Mirror.MirrorSignalKind.OwnerEdit
 F:Bazaar.Server.Mirror.MirrorSignalKind.PreferenceStatement
 F:Bazaar.Server.Mirror.MirrorSignalKind.ReviewComment
-F:Bazaar.Server.Mirror.MirrorSignalKind.value__
 M:Bazaar.Server.Mirror.IMirrorCipher.OpenAsync(Bazaar.Server.Mirror.SealedMirrorValue,System.Byte[],System.Threading.CancellationToken)
 M:Bazaar.Server.Mirror.IMirrorCipher.SealAsync(System.String,System.Byte[],System.Threading.CancellationToken)
 M:Bazaar.Server.Mirror.IMirrorFeed.CardDecidedAsync(System.String,System.Boolean,System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.Threading.CancellationToken)

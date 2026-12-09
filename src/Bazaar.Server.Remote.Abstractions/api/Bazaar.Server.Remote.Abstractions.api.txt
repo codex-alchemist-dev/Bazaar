@@ -3,17 +3,14 @@ F:Bazaar.Server.Components.Remote.PersonSuspensionOutcome.Done
 F:Bazaar.Server.Components.Remote.PersonSuspensionOutcome.NoChange
 F:Bazaar.Server.Components.Remote.PersonSuspensionOutcome.NotAllowed
 F:Bazaar.Server.Components.Remote.PersonSuspensionOutcome.NotFound
-F:Bazaar.Server.Components.Remote.PersonSuspensionOutcome.value__
 F:Bazaar.Server.Components.Remote.TokenIssueFailure.DeviceAlreadyExists
 F:Bazaar.Server.Components.Remote.TokenIssueFailure.InvalidDevice
 F:Bazaar.Server.Components.Remote.TokenIssueFailure.PersonNotActive
-F:Bazaar.Server.Components.Remote.TokenIssueFailure.value__
 F:Bazaar.Server.Components.Remote.TokenRefreshFailure.DeviceRevoked
 F:Bazaar.Server.Components.Remote.TokenRefreshFailure.ExpiredCredential
 F:Bazaar.Server.Components.Remote.TokenRefreshFailure.PersonNotActive
 F:Bazaar.Server.Components.Remote.TokenRefreshFailure.ReuseDetected
 F:Bazaar.Server.Components.Remote.TokenRefreshFailure.UnknownCredential
-F:Bazaar.Server.Components.Remote.TokenRefreshFailure.value__
 M:Bazaar.Server.Components.Remote.AccessTokenIssuerUnavailableException.#ctor(System.Exception)
 M:Bazaar.Server.Components.Remote.DeviceDirectoryEntry.#ctor(Bazaar.Server.Components.Remote.DeviceRecord,System.DateTimeOffset)
 M:Bazaar.Server.Components.Remote.DeviceDirectoryEntry.Deconstruct(Bazaar.Server.Components.Remote.DeviceRecord&,System.DateTimeOffset&)

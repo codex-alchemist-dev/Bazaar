@@ -4,7 +4,6 @@ F:Bazaar.Release.Sbom.AdvisorySeverity.High
 F:Bazaar.Release.Sbom.AdvisorySeverity.Low
 F:Bazaar.Release.Sbom.AdvisorySeverity.Medium
 F:Bazaar.Release.Sbom.AdvisorySeverity.Unknown
-F:Bazaar.Release.Sbom.AdvisorySeverity.value__
 M:Bazaar.Release.Sbom.Advisory.#ctor(System.String,Bazaar.Release.Sbom.AdvisorySeverity,System.String,System.String,System.String)
 M:Bazaar.Release.Sbom.Advisory.Deconstruct(System.String&,Bazaar.Release.Sbom.AdvisorySeverity&,System.String&,System.String&,System.String&)
 M:Bazaar.Release.Sbom.Advisory.Equals(Bazaar.Release.Sbom.Advisory)

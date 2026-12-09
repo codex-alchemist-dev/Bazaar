@@ -8,15 +8,12 @@ F:Bazaar.Server.GcMetadata.DmAccessOutcome.NotAllowed
 F:Bazaar.Server.GcMetadata.DmAccessOutcome.NotPending
 F:Bazaar.Server.GcMetadata.DmAccessOutcome.Requested
 F:Bazaar.Server.GcMetadata.DmAccessOutcome.Revoked
-F:Bazaar.Server.GcMetadata.DmAccessOutcome.value__
 F:Bazaar.Server.GcMetadata.DmApprovers.Owner
 F:Bazaar.Server.GcMetadata.DmApprovers.OwnerOrDmMember
-F:Bazaar.Server.GcMetadata.DmApprovers.value__
 F:Bazaar.Server.GcMetadata.DmReadBasis.Grant
 F:Bazaar.Server.GcMetadata.DmReadBasis.Member
 F:Bazaar.Server.GcMetadata.DmReadBasis.None
 F:Bazaar.Server.GcMetadata.DmReadBasis.Owner
-F:Bazaar.Server.GcMetadata.DmReadBasis.value__
 F:Bazaar.Server.GcMetadata.GcMetadataKeys.Kind
 F:Bazaar.Server.GcMetadata.GcMetadataKeys.Project
 F:Bazaar.Server.GcMetadata.GcMetadataKeys.Status

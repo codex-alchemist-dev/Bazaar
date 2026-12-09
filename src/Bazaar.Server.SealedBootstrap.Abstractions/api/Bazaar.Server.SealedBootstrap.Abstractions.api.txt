@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Server.SealedBootstrap.SealedBootstrapImportResult.AlreadyImported
 F:Bazaar.Server.SealedBootstrap.SealedBootstrapImportResult.Imported
-F:Bazaar.Server.SealedBootstrap.SealedBootstrapImportResult.value__
 M:Bazaar.Server.SealedBootstrap.FileIdentity.#ctor(System.UInt64,System.UInt64,System.UInt64,System.Boolean)
 M:Bazaar.Server.SealedBootstrap.FileIdentity.Deconstruct(System.UInt64&,System.UInt64&,System.UInt64&,System.Boolean&)
 M:Bazaar.Server.SealedBootstrap.FileIdentity.Equals(Bazaar.Server.SealedBootstrap.FileIdentity)

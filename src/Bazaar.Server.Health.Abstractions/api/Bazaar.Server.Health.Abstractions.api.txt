@@ -9,7 +9,6 @@ F:Bazaar.Server.Health.HealthMetricNames.Reverts
 F:Bazaar.Server.Health.HealthMetricNames.VoteReversals
 F:Bazaar.Server.Health.HealthReasonKind.BuildFailureStreak
 F:Bazaar.Server.Health.HealthReasonKind.CoverageDrop
-F:Bazaar.Server.Health.HealthReasonKind.value__
 F:Bazaar.Server.Health.HealthReportKinds.Analyzer
 F:Bazaar.Server.Health.HealthReportKinds.Coverage
 F:Bazaar.Server.Health.HealthReportKinds.PackageAudit
@@ -19,7 +18,6 @@ F:Bazaar.Server.Health.HealthSettings.MetricsRawRetentionDays
 F:Bazaar.Server.Health.HealthStatus.Alert
 F:Bazaar.Server.Health.HealthStatus.Healthy
 F:Bazaar.Server.Health.HealthStatus.NoData
-F:Bazaar.Server.Health.HealthStatus.value__
 F:Bazaar.Server.Health.Metrics.MetricNames.CiRunsPassed
 F:Bazaar.Server.Health.Metrics.MetricNames.CiRunsTotal
 F:Bazaar.Server.Health.Metrics.MetricNames.CoverageLinePercent
@@ -29,7 +27,6 @@ F:Bazaar.Server.Health.MoraleSignals.VoteReversals
 F:Bazaar.Server.Health.ProjectHealthStatus.Alert
 F:Bazaar.Server.Health.ProjectHealthStatus.Healthy
 F:Bazaar.Server.Health.ProjectHealthStatus.NoData
-F:Bazaar.Server.Health.ProjectHealthStatus.value__
 F:Bazaar.Server.Health.RawRetention.DefaultDays
 F:Bazaar.Server.Health.RawRetention.MaxDays
 F:Bazaar.Server.Health.RawRetention.MinDays
@@ -37,7 +34,6 @@ F:Bazaar.Server.Health.TrendDirection.Falling
 F:Bazaar.Server.Health.TrendDirection.Flat
 F:Bazaar.Server.Health.TrendDirection.Rising
 F:Bazaar.Server.Health.TrendDirection.Unknown
-F:Bazaar.Server.Health.TrendDirection.value__
 M:Bazaar.Server.Health.AnalyzerReportFact.#ctor(System.String,System.String,System.String)
 M:Bazaar.Server.Health.AnalyzerReportFact.Deconstruct(System.String&,System.String&,System.String&)
 M:Bazaar.Server.Health.AnalyzerReportFact.Equals(Bazaar.Server.Health.AnalyzerReportFact)

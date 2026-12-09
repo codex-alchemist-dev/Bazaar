@@ -8,7 +8,6 @@ F:Bazaar.Server.WebAdmin.AdminArea.Modules
 F:Bazaar.Server.WebAdmin.AdminArea.Overview
 F:Bazaar.Server.WebAdmin.AdminArea.Privacy
 F:Bazaar.Server.WebAdmin.AdminArea.Roles
-F:Bazaar.Server.WebAdmin.AdminArea.value__
 F:Bazaar.Server.WebAdmin.AdminAuditKinds.CatalogueRefresh
 F:Bazaar.Server.WebAdmin.AdminAuditKinds.Denied
 F:Bazaar.Server.WebAdmin.AdminAuditKinds.Read
@@ -19,7 +18,6 @@ F:Bazaar.Server.WebAdmin.AdminAuditKinds.SignOut
 F:Bazaar.Server.WebAdmin.AdminDecision.Allowed
 F:Bazaar.Server.WebAdmin.AdminDecision.Forbidden
 F:Bazaar.Server.WebAdmin.AdminDecision.Unauthenticated
-F:Bazaar.Server.WebAdmin.AdminDecision.value__
 F:Bazaar.Server.WebAdmin.AdminSessionOptions.MaxAbsolute
 F:Bazaar.Server.WebAdmin.AdminSessionOptions.MaxSliding
 F:Bazaar.Server.WebAdmin.AdminStatusFile.FileName

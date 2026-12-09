@@ -15,13 +15,11 @@ F:Bazaar.Wire.Abstractions.WireNegotiator.SubprotocolPrefix
 F:Bazaar.Wire.Abstractions.WireNetworkEventKind.Handover
 F:Bazaar.Wire.Abstractions.WireNetworkEventKind.Resumed
 F:Bazaar.Wire.Abstractions.WireNetworkEventKind.Suspended
-F:Bazaar.Wire.Abstractions.WireNetworkEventKind.value__
 F:Bazaar.Wire.Abstractions.WirePreface.HeaderBytes
 F:Bazaar.Wire.Abstractions.WirePreface.Magic0
 F:Bazaar.Wire.Abstractions.WirePreface.Magic1
 F:Bazaar.Wire.Abstractions.WireReconnectReason.StreamCut
 F:Bazaar.Wire.Abstractions.WireReconnectReason.StreamFailed
-F:Bazaar.Wire.Abstractions.WireReconnectReason.value__
 F:Bazaar.Wire.Abstractions.WireTransportsEnabledOptions.SettingKey
 M:Bazaar.Wire.Abstractions.IAcceptingWireTransportListener.StartAsync(System.Threading.CancellationToken)
 M:Bazaar.Wire.Abstractions.IAcceptingWireTransportListener.StopAsync(System.Threading.CancellationToken)

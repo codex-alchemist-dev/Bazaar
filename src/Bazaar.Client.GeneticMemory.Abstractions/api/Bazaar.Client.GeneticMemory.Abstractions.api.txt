@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Client.GeneticMemory.GmtReviewerRole.Architect
 F:Bazaar.Client.GeneticMemory.GmtReviewerRole.Owner
-F:Bazaar.Client.GeneticMemory.GmtReviewerRole.value__
 M:Bazaar.Client.GeneticMemory.GmtDecisionResult.#ctor(System.Boolean,System.String)
 M:Bazaar.Client.GeneticMemory.GmtDecisionResult.Deconstruct(System.Boolean&,System.String&)
 M:Bazaar.Client.GeneticMemory.GmtDecisionResult.Equals(Bazaar.Client.GeneticMemory.GmtDecisionResult)

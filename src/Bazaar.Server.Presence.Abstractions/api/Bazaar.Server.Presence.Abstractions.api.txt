@@ -6,7 +6,6 @@ F:Bazaar.Server.Presence.Abstractions.ActivityEventKind.KanbanWait
 F:Bazaar.Server.Presence.Abstractions.ActivityEventKind.QuotaThrottle
 F:Bazaar.Server.Presence.Abstractions.ActivityEventKind.Turn
 F:Bazaar.Server.Presence.Abstractions.ActivityEventKind.Ward
-F:Bazaar.Server.Presence.Abstractions.ActivityEventKind.value__
 F:Bazaar.Server.Presence.Abstractions.PresenceRow.MaxLabelLength
 F:Bazaar.Server.Presence.Abstractions.PresenceRow.UnknownLabel
 M:Bazaar.Server.Presence.Abstractions.ActivityEvent.#ctor(System.Guid,System.DateTimeOffset,Bazaar.Server.Presence.Abstractions.ActivityEventKind)

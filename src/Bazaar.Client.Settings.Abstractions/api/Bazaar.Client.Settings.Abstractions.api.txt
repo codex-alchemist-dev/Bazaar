@@ -2,7 +2,6 @@ api-version: 1.0.0
 E:Bazaar.Client.Settings.IClientSettings.Changed
 F:Bazaar.Client.Settings.ClientDensity.Comfortable
 F:Bazaar.Client.Settings.ClientDensity.Compact
-F:Bazaar.Client.Settings.ClientDensity.value__
 F:Bazaar.Client.Settings.ClientDensitySettings.Default
 F:Bazaar.Client.Settings.ClientDensitySettings.Key
 F:Bazaar.Client.Settings.ClientDensitySettings.Values

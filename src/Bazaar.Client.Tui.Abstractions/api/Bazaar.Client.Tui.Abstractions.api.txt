@@ -6,7 +6,6 @@ F:Bazaar.Client.Tui.PlainReason.None
 F:Bazaar.Client.Tui.PlainReason.OutputRedirected
 F:Bazaar.Client.Tui.PlainReason.PlainFlag
 F:Bazaar.Client.Tui.PlainReason.ScreenReaderFlag
-F:Bazaar.Client.Tui.PlainReason.value__
 F:Bazaar.Client.Tui.TerminalKeyKind.Backspace
 F:Bazaar.Client.Tui.TerminalKeyKind.Cancel
 F:Bazaar.Client.Tui.TerminalKeyKind.Character
@@ -18,14 +17,11 @@ F:Bazaar.Client.Tui.TerminalKeyKind.Left
 F:Bazaar.Client.Tui.TerminalKeyKind.Right
 F:Bazaar.Client.Tui.TerminalKeyKind.Tab
 F:Bazaar.Client.Tui.TerminalKeyKind.Up
-F:Bazaar.Client.Tui.TerminalKeyKind.value__
 F:Bazaar.Client.Tui.TuiMessageKind.Error
 F:Bazaar.Client.Tui.TuiMessageKind.Info
 F:Bazaar.Client.Tui.TuiMessageKind.Warning
-F:Bazaar.Client.Tui.TuiMessageKind.value__
 F:Bazaar.Client.Tui.TuiMode.FullScreen
 F:Bazaar.Client.Tui.TuiMode.Plain
-F:Bazaar.Client.Tui.TuiMode.value__
 M:Bazaar.Client.Tui.IPromptWidgets.PickMany(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String])
 M:Bazaar.Client.Tui.IPromptWidgets.PickOne(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String)
 M:Bazaar.Client.Tui.IPromptWidgets.SecretEntry(System.String)

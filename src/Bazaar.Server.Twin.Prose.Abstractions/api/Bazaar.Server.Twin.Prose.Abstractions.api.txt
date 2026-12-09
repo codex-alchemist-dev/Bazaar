@@ -3,12 +3,10 @@ F:Bazaar.Server.Twin.Prose.TwinProseOutcome.NoFacts
 F:Bazaar.Server.Twin.Prose.TwinProseOutcome.NoValidSentences
 F:Bazaar.Server.Twin.Prose.TwinProseOutcome.ReaderFailed
 F:Bazaar.Server.Twin.Prose.TwinProseOutcome.Written
-F:Bazaar.Server.Twin.Prose.TwinProseOutcome.value__
 F:Bazaar.Server.Twin.Prose.TwinTrust.AgentVerified
 F:Bazaar.Server.Twin.Prose.TwinTrust.OwnerPromoted
 F:Bazaar.Server.Twin.Prose.TwinTrust.Quarantined
 F:Bazaar.Server.Twin.Prose.TwinTrust.UntrustedDerived
-F:Bazaar.Server.Twin.Prose.TwinTrust.value__
 M:Bazaar.Server.Twin.Prose.DraftSentence.#ctor(System.String,System.String)
 M:Bazaar.Server.Twin.Prose.DraftSentence.Deconstruct(System.String&,System.String&)
 M:Bazaar.Server.Twin.Prose.DraftSentence.Equals(Bazaar.Server.Twin.Prose.DraftSentence)

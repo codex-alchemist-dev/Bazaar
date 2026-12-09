@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.Setup.Probes.SetupSchemaState.Ahead
 F:Bazaar.Server.Setup.Probes.SetupSchemaState.Behind
 F:Bazaar.Server.Setup.Probes.SetupSchemaState.Current
-F:Bazaar.Server.Setup.Probes.SetupSchemaState.value__
 M:Bazaar.Server.Setup.Probes.IHostFacts.DirectoryExists(System.String)
 M:Bazaar.Server.Setup.Probes.IHostFacts.IsMarkedReadOnly(System.String)
 M:Bazaar.Server.Setup.Probes.IHostFacts.ListeningTcpPorts()

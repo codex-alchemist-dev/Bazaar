@@ -1,17 +1,14 @@
 api-version: 1.0.0
 F:Bazaar.Server.ArchiveSync.DriftPolicy.Flag
 F:Bazaar.Server.ArchiveSync.DriftPolicy.Ignore
-F:Bazaar.Server.ArchiveSync.DriftPolicy.value__
 F:Bazaar.Server.ArchiveSync.SyncActionKind.Delete
 F:Bazaar.Server.ArchiveSync.SyncActionKind.FlagDrift
 F:Bazaar.Server.ArchiveSync.SyncActionKind.ReportExtra
 F:Bazaar.Server.ArchiveSync.SyncActionKind.ReportRetentionBeyondWindow
 F:Bazaar.Server.ArchiveSync.SyncActionKind.Upload
-F:Bazaar.Server.ArchiveSync.SyncActionKind.value__
 F:Bazaar.Server.ArchiveSync.SyncHealthLevel.Amber
 F:Bazaar.Server.ArchiveSync.SyncHealthLevel.Green
 F:Bazaar.Server.ArchiveSync.SyncHealthLevel.Red
-F:Bazaar.Server.ArchiveSync.SyncHealthLevel.value__
 M:Bazaar.Server.ArchiveSync.ArchiveDrift.#ctor(System.String,System.String,System.String,System.String,System.String)
 M:Bazaar.Server.ArchiveSync.ArchiveDrift.Deconstruct(System.String&,System.String&,System.String&,System.String&,System.String&)
 M:Bazaar.Server.ArchiveSync.ArchiveDrift.Equals(Bazaar.Server.ArchiveSync.ArchiveDrift)

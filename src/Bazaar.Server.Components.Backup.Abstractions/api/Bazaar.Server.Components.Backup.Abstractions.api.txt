@@ -4,7 +4,6 @@ F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.Directory
 F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.None
 F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.ResticB2
 F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.ResticS3
-F:Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind.value__
 M:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.#ctor(Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind,System.String,System.String,System.String,System.Boolean,System.String,System.String)
 M:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.Deconstruct(Bazaar.Server.Components.Backup.Offsite.OffsiteTargetKind&,System.String&,System.String&,System.String&,System.Boolean&,System.String&,System.String&)
 M:Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings.Equals(Bazaar.Server.Components.Backup.Offsite.BackupOffsiteSettings)

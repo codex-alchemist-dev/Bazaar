@@ -8,11 +8,9 @@ F:Bazaar.Server.Verification.GateCheckKind.TestCount
 F:Bazaar.Server.Verification.GateCheckKind.TestEdits
 F:Bazaar.Server.Verification.GateCheckKind.Timeouts
 F:Bazaar.Server.Verification.GateCheckKind.UiChange
-F:Bazaar.Server.Verification.GateCheckKind.value__
 F:Bazaar.Server.Verification.GateSeverity.Fail
 F:Bazaar.Server.Verification.GateSeverity.Pass
 F:Bazaar.Server.Verification.GateSeverity.Warning
-F:Bazaar.Server.Verification.GateSeverity.value__
 M:Bazaar.Server.Verification.CloneCredential.#ctor(System.String,System.String,System.String)
 M:Bazaar.Server.Verification.CloneCredential.Deconstruct(System.String&,System.String&,System.String&)
 M:Bazaar.Server.Verification.CloneCredential.Equals(Bazaar.Server.Verification.CloneCredential)
