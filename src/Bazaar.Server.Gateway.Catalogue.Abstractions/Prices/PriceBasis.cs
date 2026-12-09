@@ -59,3 +59,27 @@ public static class PriceStaleDays
         return days;
     }
 }
+
+/// <summary>
+/// The stale-days value in force right now (<c>usage.price_stale_days</c>, doc 23). A calculator reads <see cref="Current"/> for each
+/// basis, so a change made at run time reaches it without a restart. The value is always 1 or more.
+/// </summary>
+public interface IPriceStaleDaysSource
+{
+    /// <summary>Days a price's confirmed-on date stays fresh.</summary>
+    int Current { get; }
+}
+
+/// <summary>A fixed <see cref="IPriceStaleDaysSource"/>, for a host with no settings store.</summary>
+public sealed class FixedPriceStaleDays : IPriceStaleDaysSource
+{
+    /// <summary>Builds it. Throws when <paramref name="days"/> is below 1.</summary>
+    public FixedPriceStaleDays(int days)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(days, 1);
+        Current = days;
+    }
+
+    /// <inheritdoc />
+    public int Current { get; }
+}

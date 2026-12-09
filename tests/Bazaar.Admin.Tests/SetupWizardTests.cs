@@ -39,6 +39,8 @@ public sealed class SetupWizardTests
         "",                 // models: other source (default: none)
         "",                 // models: default preset (default: free-lane)
         "",                 // email: turn on external email (default: no; the back end and scam-mail questions are then skipped)
+        "",                 // alert tiers: change them (default: no)
+        "",                 // owner recovery quorum: change it (default: no)
         "",                 // remote access: cloudflared tunnel (default: no)
         "",                 // remote access: tunnel kind (skipped)
         "",                 // remote access: tunnel host name (skipped)

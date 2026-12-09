@@ -63,7 +63,7 @@ public class SectionFGuardTests
     /// (core is a named host, decision 2026-11-29).
     /// </summary>
     internal static readonly string[] NamedHostProjects =
-        ["Bazaar.Server", "Bazaar.Server.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin"];
+        ["Bazaar.Server.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin"];
 
     /// <summary>
     /// Feature projects that are exempt from the Abstractions rule, each with its reason. Keep this list short and reasoned; a
@@ -102,12 +102,18 @@ public class SectionFGuardTests
         project.Contains(".Module.", StringComparison.Ordinal)
         || ProviderSuffixes.Contains(project.Split('.')[^1], StringComparer.Ordinal);
 
+    /// <summary>
+    /// Platform libraries the host references directly (wire contracts, SDK, host options). They are shared contracts and plumbing, not
+    /// composed features, so the feature rules do not apply (BAZAAR-COMPONENTS section 3.5, PROPOSED).
+    /// </summary>
+    internal static readonly string[] PlatformLibraries = ["Bazaar.Contracts", "Bazaar.Sdk", "Bazaar.Host.Options"];
+
     /// <summary>Project names the host references that live in src (names only).</summary>
     internal static IEnumerable<string> HostComposedProjects(IEnumerable<string> hostReferenceNames, IEnumerable<string> srcProjectNames)
     {
         var src = srcProjectNames.ToHashSet(StringComparer.Ordinal);
         return hostReferenceNames
-            .Where(n => src.Contains(n) && !n.EndsWith(".Abstractions", StringComparison.Ordinal))
+            .Where(n => src.Contains(n) && !n.EndsWith(".Abstractions", StringComparison.Ordinal) && !PlatformLibraries.Contains(n, StringComparer.Ordinal))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal);
     }
@@ -250,7 +256,7 @@ public class SectionFGuardTests
         var names = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Lonely", "Bazaar.OfflineSync.Abstractions" };
         Assert.Equal(["Bazaar.Server.Lonely"], MissingAbstractions(["Bazaar.Server.Lonely"], names));
         Assert.Empty(MissingAbstractions(["Bazaar.Server.OfflineSync"], names));
-        Assert.Equal(["Bazaar.Lonely"], MissingAbstractions(["Bazaar.Seeded", "Bazaar.Lonely", "Bazaar.Server", "Bazaar.Store.Postgres", "Bazaar.Store.Module.Fido2"], names).ToArray());
+        Assert.Equal(["Bazaar.Lonely"], MissingAbstractions(["Bazaar.Seeded", "Bazaar.Lonely", "Bazaar.Store.Postgres", "Bazaar.Store.Module.Fido2"], names).ToArray());
         // A part shares its feature's Abstractions when that project exists; it needs no reference to it.
         var partNames = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Seeded.Part", "Bazaar.Seeded.Loose" };
         Assert.Empty(MissingAbstractions(["Bazaar.Seeded.Part", "Bazaar.Seeded.Loose"], partNames));

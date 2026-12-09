@@ -17,7 +17,7 @@ public sealed class ScamMailStepTests
         ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", ""];
 
     private static string[] Answers(params string[] emailAndScamMail) =>
-        [.. _beforeEmail, .. emailAndScamMail, "", "", "", "", ""];
+        [.. _beforeEmail, .. emailAndScamMail, "", "", "", "", "", ""];
 
     private static async Task<(SetupWizardResult Result, ScriptedWizardPrompter Prompter)> RunAsync(params string[] emailAndScamMail)
     {

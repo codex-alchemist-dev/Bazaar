@@ -15,7 +15,7 @@ public sealed class ModelSourcesStepTests
 
     /// <summary>The answers up to the modules step, then the four model-source answers, then the email answer, the alert tiers answer, then the three remote-access answers and the hash.</summary>
     private static string[] Answers(params string[] models) =>
-        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", .. models, "", "", "", "", "", ""];
+        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", .. models, "", "", "", "", "", "", ""];
 
     private static WizardQuestion Question(string id) =>
         ModelSourcesStep.Create().Questions.Single(question => question.Id == id);
