@@ -1,5 +1,5 @@
-using Cdax.Setup;
 using Bazaar.Server.Setup.Postgres;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Postgres.Tests;

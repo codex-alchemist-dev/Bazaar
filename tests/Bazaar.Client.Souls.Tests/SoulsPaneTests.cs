@@ -19,7 +19,7 @@ public sealed class SoulsPaneTests
     private static readonly Guid _agent = Guid.Parse("7a1c2e4f-0000-4000-8000-00000000a001");
     private static readonly Guid _soul = Guid.Parse("7a1c2e4f-0000-4000-8000-00000000b001");
 
-    private const string ProfileJson =
+    private const string _profileJson =
         """{"soul_id":"7a1c2e4f-0000-4000-8000-00000000b001","name":"Claude","role":"Developer","model_badge":"Haiku 5.5","versions":[{"version":1,"parent_version":null,"charter_sha256":"aa","preferences_json":"{}","content_sha256":"bb","author":"owner","reason":"first","decision_ref":null,"created_at":"2026-11-22T00:00:00+00:00"}]}""";
 
     private static PaneDescriptor Descriptor(string model) => new(PaneKinds.Souls, "Soul profiles", "", JsonElement.Parse(model));
@@ -69,7 +69,7 @@ public sealed class SoulsPaneTests
     [Fact]
     public void Without_an_agent_in_the_model_the_pane_asks_for_one()
     {
-        var pane = new SoulsPaneViewModel(Descriptor("{}"), Answering(HttpStatusCode.OK, ProfileJson));
+        var pane = new SoulsPaneViewModel(Descriptor("{}"), Answering(HttpStatusCode.OK, _profileJson));
 
         Assert.Null(pane.AgentId);
         Assert.Equal(SoulsPaneViewModel.NoAgentText, pane.Notice);
@@ -78,7 +78,7 @@ public sealed class SoulsPaneTests
     [Fact]
     public async Task A_known_agent_shows_its_profile_card()
     {
-        var pane = new SoulsPaneViewModel(DescriptorForAgent(), Answering(HttpStatusCode.OK, ProfileJson));
+        var pane = new SoulsPaneViewModel(DescriptorForAgent(), Answering(HttpStatusCode.OK, _profileJson));
 
         await pane.LoadAsync(TestContext.Current.CancellationToken);
 
@@ -127,7 +127,7 @@ public sealed class SoulsPaneTests
     [AvaloniaFact]
     public async Task The_view_shows_the_profile_card_once_it_loads()
     {
-        var registry = PaneRegistry.Compose([new SoulsPaneModule()], new PaneModuleContext().With(Answering(HttpStatusCode.OK, ProfileJson)));
+        var registry = PaneRegistry.Compose([new SoulsPaneModule()], new PaneModuleContext().With(Answering(HttpStatusCode.OK, _profileJson)));
         var pane = Assert.IsType<SoulsPaneViewModel>(registry.Create(DescriptorForAgent()));
         await pane.LoadAsync(TestContext.Current.CancellationToken);
         Assert.True(registry.TryBuildView(pane, out var view));

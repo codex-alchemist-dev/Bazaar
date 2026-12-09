@@ -21,7 +21,7 @@ public sealed class CodingGitGitHubComponent : ICdaxModule
         SoftDependsOn: ["coding-workspace", "git", "github"],
         Provides: ["coding-git:provider:github"],
         Description: "Git engine, push port and repo sources for the coding harness over the git and GitHub modules.",
-        Tags: ["coding","git","github","provider"]);
+        Tags: ["coding", "git", "github", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

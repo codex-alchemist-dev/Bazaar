@@ -1,5 +1,5 @@
-using Bazaar.Server.WebAdmin;
 using Bazaar.Degradation;
+using Bazaar.Server.WebAdmin;
 using Cdax.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

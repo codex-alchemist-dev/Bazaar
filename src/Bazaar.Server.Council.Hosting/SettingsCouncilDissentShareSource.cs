@@ -1,5 +1,5 @@
-using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council;
+using Bazaar.Server.Council.Service;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Council.Hosting;

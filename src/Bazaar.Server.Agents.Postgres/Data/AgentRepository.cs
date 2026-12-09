@@ -77,7 +77,7 @@ public sealed class AgentRepository(
         cmd.Parameters.AddWithValue("from", AgentSql.ToDb(fromState));
         cmd.Parameters.AddWithValue("to", AgentSql.ToDb(toState));
         var changed = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
-        if (changed && toState ==AgentState.Retired && lifecycleObserver is not null)
+        if (changed && toState == AgentState.Retired && lifecycleObserver is not null)
             await lifecycleObserver.AgentRetiredAsync(agentId, ct).ConfigureAwait(false);
         return changed;
     }

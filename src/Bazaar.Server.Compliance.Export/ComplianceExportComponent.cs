@@ -1,5 +1,5 @@
-using Bazaar.Server.Settings;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Settings;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;

@@ -8,7 +8,7 @@ namespace Bazaar.Architecture.Tests;
 /// </summary>
 public class ModuleServerReferenceTests
 {
-    private static readonly HashSet<string> NamedHosts = new(StringComparer.Ordinal)
+    private static readonly HashSet<string> _namedHosts = new(StringComparer.Ordinal)
         { "Bazaar.Server", "Bazaar.Server.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin" };
 
     private const string _baselineFile = "tests/Bazaar.Architecture.Tests/module-server-reference-baseline.txt";
@@ -73,7 +73,7 @@ public class ModuleServerReferenceTests
         var graph = AllProjectGraph();
         var offenders = new List<string>();
 
-        foreach (var project in graph.Keys.Where(k => k.StartsWith("Bazaar.", StringComparison.Ordinal) && !NamedHosts.Contains(k)).Order(StringComparer.Ordinal))
+        foreach (var project in graph.Keys.Where(k => k.StartsWith("Bazaar.", StringComparison.Ordinal) && !_namedHosts.Contains(k)).Order(StringComparer.Ordinal))
         {
             var chain = ReachChain(graph, project, "Bazaar.Server");
             if (chain is not null)
@@ -114,7 +114,7 @@ public class ModuleServerReferenceTests
         {
             var current = queue.Dequeue();
             // A named host is a composition root: paths through it are its own business, so the search does not expand it.
-            if (current != from && NamedHosts.Contains(current)) continue;
+            if (current != from && _namedHosts.Contains(current)) continue;
             if (!graph.TryGetValue(current, out var next)) continue;
             foreach (var n in next)
             {

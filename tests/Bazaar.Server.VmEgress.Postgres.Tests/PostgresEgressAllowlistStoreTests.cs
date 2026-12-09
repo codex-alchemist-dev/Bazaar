@@ -1,5 +1,5 @@
-using System.Net;
 using System.Collections.Immutable;
+using System.Net;
 using Npgsql;
 
 namespace Bazaar.Server.VmEgress.Postgres.Tests;

@@ -1,6 +1,6 @@
+using Bazaar.Server.Council;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
-using Bazaar.Server.Council;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;

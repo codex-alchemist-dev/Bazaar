@@ -1,7 +1,7 @@
-using Cdax.Setup;
 using System.Text.Json;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Postgres.Tests;

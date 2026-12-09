@@ -1,6 +1,6 @@
 using Bazaar.Server.VmMounts.Abstractions;
-using Bazaar.Server.VmTransport;
 using Bazaar.Server.Vms.HyperV.PowerShell;
+using Bazaar.Server.VmTransport;
 
 namespace Bazaar.Server.Vms.HyperV.Tests;
 

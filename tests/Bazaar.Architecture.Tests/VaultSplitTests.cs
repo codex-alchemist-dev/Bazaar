@@ -6,26 +6,26 @@ namespace Bazaar.Architecture.Tests;
 /// </summary>
 public class VaultSplitTests
 {
-    private const string VaultProject = "Bazaar.Server.Vault";
-    private const string VaultGitProject = "Bazaar.Server.Vault.Git";
+    private const string _vaultProject = "Bazaar.Server.Vault";
+    private const string _vaultGitProject = "Bazaar.Server.Vault.Git";
 
     [Fact]
     public void Neutral_vault_references_no_git_engine()
     {
-        var csproj = RepoPaths.ProjectFile(VaultProject);
-        Assert.DoesNotContain(VaultGitProject, ArchitectureRules.ProjectReferenceNames(csproj));
+        var csproj = RepoPaths.ProjectFile(_vaultProject);
+        Assert.DoesNotContain(_vaultGitProject, ArchitectureRules.ProjectReferenceNames(csproj));
         Assert.DoesNotContain("LibGit2Sharp", XmlPackageNames(csproj));
     }
 
     [Fact]
     public void Vault_git_provider_references_only_neutral_contracts_and_kernel()
     {
-        var csproj = RepoPaths.ProjectFile(VaultGitProject);
+        var csproj = RepoPaths.ProjectFile(_vaultGitProject);
         var references = ArchitectureRules.ProjectReferenceNames(csproj).ToArray();
         Assert.All(references, name => Assert.True(
             ModuleNeutralityTests.IsNeutralReference(name),
-            $"{VaultGitProject} may reference only neutral contracts and Cdax kernel projects, found {name}."));
-        Assert.DoesNotContain(VaultProject, references);
+            $"{_vaultGitProject} may reference only neutral contracts and Cdax kernel projects, found {name}."));
+        Assert.DoesNotContain(_vaultProject, references);
     }
 
     private static IEnumerable<string> XmlPackageNames(string csproj) =>

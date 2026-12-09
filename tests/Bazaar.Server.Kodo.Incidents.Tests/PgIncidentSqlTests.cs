@@ -1,5 +1,5 @@
-using Cdax.Database;
 using Bazaar.Server.Kodo.Incidents.Postgres;
+using Cdax.Database;
 
 namespace Bazaar.Server.Kodo.Incidents.Tests;
 

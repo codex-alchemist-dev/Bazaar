@@ -1,9 +1,9 @@
-using Bazaar.Server.Compliance;
 using System.Security.Cryptography;
+using Bazaar.Server.Compliance;
 using Bazaar.Server.Compliance.Export;
 using Bazaar.Server.ExportFramework;
-using Bazaar.Server.Portability.Verifier;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Portability.Verifier;
 using Bazaar.Server.Security.Audit;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;

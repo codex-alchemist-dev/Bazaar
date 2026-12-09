@@ -8,7 +8,7 @@ namespace Bazaar.Server.VmEgress.Tests;
 public class EgressStartGuardTests
 {
     private static readonly Guid _agentId = new("6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b");
-    private const string SecretDetail = "nonce=super-secret-value C:\\bazaar\\keys";
+    private const string _secretDetail = "nonce=super-secret-value C:\\bazaar\\keys";
 
     private sealed class FakePolicy : IEgressPolicy
     {
@@ -120,7 +120,7 @@ public class EgressStartGuardTests
     public async Task Throwing_isolation_provider_refuses_without_calling_the_policy()
     {
         var policy = new FakePolicy();
-        var isolation = new FakeIsolation("hyperv", _ => throw new InvalidOperationException(SecretDetail));
+        var isolation = new FakeIsolation("hyperv", _ => throw new InvalidOperationException(_secretDetail));
         var guard = Guard(policy, null, isolation);
 
         var reason = await guard.CheckAsync(Vm("hyperv"), TestContext.Current.CancellationToken);
@@ -188,7 +188,7 @@ public class EgressStartGuardTests
     [Fact]
     public async Task Policy_exception_refuses_with_the_type_name_and_never_the_message()
     {
-        var policy = new FakePolicy { Throw = new InvalidOperationException(SecretDetail) };
+        var policy = new FakePolicy { Throw = new InvalidOperationException(_secretDetail) };
         var guard = Guard(policy);
 
         var reason = await guard.CheckAsync(Vm(), TestContext.Current.CancellationToken);
@@ -200,7 +200,7 @@ public class EgressStartGuardTests
     [Fact]
     public async Task Lifecycle_style_caller_gets_a_refusal_not_an_exception_when_the_policy_throws()
     {
-        var policy = new FakePolicy { Throw = new IOException(SecretDetail) };
+        var policy = new FakePolicy { Throw = new IOException(_secretDetail) };
         var guard = Guard(policy);
 
         // The lifecycle service only stops a start on a non-null reason and never catches a throw from the guard. So the policy failure

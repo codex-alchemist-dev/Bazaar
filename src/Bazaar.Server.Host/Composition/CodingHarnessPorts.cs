@@ -5,9 +5,9 @@ using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Subagents;
-using Microsoft.Extensions.DependencyInjection;
 using Bazaar.Server.WebAdmin;
 using Cdax.Status;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 

@@ -27,6 +27,6 @@ public sealed class SubagentsComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-    services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest);
     }
 }

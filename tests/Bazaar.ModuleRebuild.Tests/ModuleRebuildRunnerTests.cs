@@ -68,7 +68,7 @@ public sealed class ModuleRebuildRunnerTests
         public string? Refusal() => refusal;
     }
 
-    private static readonly RebuildRequest Job = new("b1", 3, ["core", "a"]);
+    private static readonly RebuildRequest _job = new("b1", 3, ["core", "a"]);
 
     [Fact]
     public async Task Idle_when_nothing_is_queued()
@@ -80,7 +80,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task Server_swaps_then_clients_rebuild_and_the_job_succeeds()
     {
-        var q = new Jobs(Job);
+        var q = new Jobs(_job);
         var apply = new Apply(true);
         var clients = new Clients(true);
         var run = new ModuleRebuildRunner(q, new Producer(), apply, clients);
@@ -93,7 +93,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task Frozen_by_an_incident_builds_nothing_and_fails_the_job_with_the_code()
     {
-        var q = new Jobs(Job);
+        var q = new Jobs(_job);
         var producer = new Producer();
         var apply = new Apply(true);
         var run = new ModuleRebuildRunner(q, producer, apply, new Clients(true), new Gate(ModuleRebuildRunner.FrozenCode));
@@ -106,7 +106,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task Failed_swap_leaves_the_clients_alone()
     {
-        var q = new Jobs(Job);
+        var q = new Jobs(_job);
         var clients = new Clients(true);
         var run = new ModuleRebuildRunner(q, new Producer(), new Apply(false), clients);
 
@@ -118,7 +118,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task Client_failure_after_the_swap_is_reported_as_failed_but_says_the_server_swapped()
     {
-        var q = new Jobs(Job);
+        var q = new Jobs(_job);
         var run = new ModuleRebuildRunner(q, new Producer(), new Apply(true), new Clients(false));
 
         Assert.Equal(RebuildPass.Failed, await run.RunOnceAsync(TestContext.Current.CancellationToken));
@@ -128,7 +128,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task A_throwing_port_ends_the_job_as_failed()
     {
-        var q = new Jobs(Job);
+        var q = new Jobs(_job);
         var run = new ModuleRebuildRunner(q, new ThrowingProducer(), new Apply(true), new Clients(true));
         Assert.Equal(RebuildPass.Failed, await run.RunOnceAsync(TestContext.Current.CancellationToken));
         Assert.False(q.Done!.Value.Ok);
@@ -143,7 +143,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task Pending_approval_puts_the_job_back_in_the_queue_and_builds_nothing()
     {
-        var q = new Jobs(Job, canRelease: true);
+        var q = new Jobs(_job, canRelease: true);
         var producer = new Producer();
         var apply = new Apply(true);
         var clients = new Clients(true);
@@ -158,7 +158,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task Pending_approval_with_a_source_that_cannot_requeue_fails_the_job_closed()
     {
-        var q = new Jobs(Job);
+        var q = new Jobs(_job);
         var producer = new Producer();
         var run = new ModuleRebuildRunner(q, producer, new Apply(true), new Clients(true), null, new Approval(RebuildApproval.Pending));
 
@@ -170,7 +170,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task A_denied_approval_fails_the_job_and_builds_nothing()
     {
-        var q = new Jobs(Job, canRelease: true);
+        var q = new Jobs(_job, canRelease: true);
         var producer = new Producer();
         var run = new ModuleRebuildRunner(q, producer, new Apply(true), new Clients(true), null, new Approval(RebuildApproval.Denied));
 
@@ -183,7 +183,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task With_the_owners_approval_the_rebuild_runs_through()
     {
-        var q = new Jobs(Job);
+        var q = new Jobs(_job);
         var run = new ModuleRebuildRunner(q, new Producer(), new Apply(true), new Clients(true), null, new Approval(RebuildApproval.Approved));
 
         Assert.Equal(RebuildPass.Succeeded, await run.RunOnceAsync(TestContext.Current.CancellationToken));
@@ -240,7 +240,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task A_long_run_heartbeats_the_claim_while_it_builds_and_still_succeeds()
     {
-        var q = new LeasedJobs(Job, holdsLease: true);
+        var q = new LeasedJobs(_job, holdsLease: true);
         var run = new ModuleRebuildRunner(q, new SlowProducer(TimeSpan.FromMilliseconds(400)), new Apply(true), new Clients(true), heartbeatInterval: TimeSpan.FromMilliseconds(30));
 
         Assert.Equal(RebuildPass.Succeeded, await run.RunOnceAsync(TestContext.Current.CancellationToken));
@@ -251,7 +251,7 @@ public sealed class ModuleRebuildRunnerTests
     [Fact]
     public async Task A_lost_lease_stops_the_build_and_ends_the_job_failed_with_the_reason()
     {
-        var q = new LeasedJobs(Job, holdsLease: false);
+        var q = new LeasedJobs(_job, holdsLease: false);
         var producer = new SlowProducer(TimeSpan.FromMinutes(5));
         var apply = new Apply(true);
         var run = new ModuleRebuildRunner(q, producer, apply, new Clients(true), heartbeatInterval: TimeSpan.FromMilliseconds(30));

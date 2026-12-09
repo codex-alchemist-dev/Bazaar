@@ -19,11 +19,11 @@ namespace Bazaar.Server.VmMounts.Recovery;
 /// </summary>
 public sealed class VmMountsRecoveryComponent : ICdaxModule
 {
-    private const string ManifestId = "vm-mounts-recovery";
+    private const string _manifestId = "vm-mounts-recovery";
 
     /// <summary>The manifest, available without an instance.</summary>
     public static ComponentManifest ManifestDefinition { get; } = new(
-        Id: ManifestId,
+        Id: _manifestId,
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
@@ -45,12 +45,12 @@ public sealed class VmMountsRecoveryComponent : ICdaxModule
         services.TryAddSingleton(TimeProvider.System);
         Type[] needs = [typeof(IScopedMountStore), typeof(IAgentVmDirectory), typeof(IMountManager), typeof(IAuditLog)];
         services.TryAddSingletonOrNull<MountRecoveryPass>(
-            ManifestId,
+            _manifestId,
             "pass",
             needs,
             sp => ActivatorUtilities.CreateInstance<MountRecoveryPass>(sp));
         services.AddHostedServiceOrIdle(
-            ManifestId,
+            _manifestId,
             "service",
             needs,
             sp => new MountRecoveryService(

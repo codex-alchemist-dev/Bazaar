@@ -1,10 +1,10 @@
-using BreakerState = Cdax.Kodo.Probes.BreakerState;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Fakes;
 using Bazaar.Server.Gateway.Health;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
+using BreakerState = Cdax.Kodo.Probes.BreakerState;
 
 namespace Bazaar.Server.Tests.Gateway.Pipeline;
 

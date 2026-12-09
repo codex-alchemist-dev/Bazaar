@@ -1,5 +1,5 @@
-using Bazaar.Setup.Naming;
 using System.Collections.Concurrent;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.FirstRun;

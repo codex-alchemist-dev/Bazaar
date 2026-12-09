@@ -1,3 +1,1 @@
-using Bazaar.Wire.Generators;
-
-[assembly: GenerateWireCodec("protobuf")]
+[assembly: Bazaar.Wire.Generators.GenerateWireCodec("protobuf")]

@@ -52,7 +52,7 @@ public sealed class ComposedComponentsTests
     public void The_host_distribution_lists_the_setup_component_and_the_graph_orders_it(string id)
     {
         var component = Assert.Single(HostComponents.All, c => c.Manifest.Id == id);
-                Assert.Contains(id, ComponentGraph.Order(HostComponents.All.Select(c => c.Manifest)).Select(m => m.Id));
+        Assert.Contains(id, ComponentGraph.Order(HostComponents.All.Select(c => c.Manifest)).Select(m => m.Id));
     }
 
     [Theory]

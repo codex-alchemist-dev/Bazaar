@@ -11,11 +11,11 @@ namespace Bazaar.Server.VmEgress;
 /// </summary>
 public sealed class EgressStartGuard : IVmStartGuard
 {
-    private const string NoProxyReason = "No egress proxy address is configured, so egress cannot be enforced for this VM.";
-    private const string BlockedReason = "Egress is blocked for this agent (kill switch).";
-    private const string ApprovalPendingReason = "Egress for this VM waits for the owner to approve its destinations.";
-    private const string ApprovalDeniedReason = "The owner did not approve the egress destinations for this VM.";
-    private const string InvalidReason = "The egress rules for this VM are invalid, so egress cannot be enforced.";
+    private const string _noProxyReason = "No egress proxy address is configured, so egress cannot be enforced for this VM.";
+    private const string _blockedReason = "Egress is blocked for this agent (kill switch).";
+    private const string _approvalPendingReason = "Egress for this VM waits for the owner to approve its destinations.";
+    private const string _approvalDeniedReason = "The owner did not approve the egress destinations for this VM.";
+    private const string _invalidReason = "The egress rules for this VM are invalid, so egress cannot be enforced.";
 
     private readonly IEgressPolicy _policy;
     private readonly VmEgressOptions _options;
@@ -73,7 +73,7 @@ public sealed class EgressStartGuard : IVmStartGuard
 
         if (!IPAddress.TryParse(_options.ProxyAddress, out var proxyAddress))
         {
-            return NoProxyReason;
+            return _noProxyReason;
         }
 
         try
@@ -82,10 +82,10 @@ public sealed class EgressStartGuard : IVmStartGuard
             return result.Outcome switch
             {
                 EgressApplyOutcome.Applied => null,
-                EgressApplyOutcome.Blocked => BlockedReason,
-                EgressApplyOutcome.ApprovalPending => ApprovalPendingReason,
-                EgressApplyOutcome.ApprovalDenied => ApprovalDeniedReason,
-                EgressApplyOutcome.Invalid => InvalidReason,
+                EgressApplyOutcome.Blocked => _blockedReason,
+                EgressApplyOutcome.ApprovalPending => _approvalPendingReason,
+                EgressApplyOutcome.ApprovalDenied => _approvalDeniedReason,
+                EgressApplyOutcome.Invalid => _invalidReason,
                 _ => $"Egress could not be enforced for this VM ({result.Outcome}).",
             };
         }

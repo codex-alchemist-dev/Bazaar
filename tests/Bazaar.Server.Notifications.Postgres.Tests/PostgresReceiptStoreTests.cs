@@ -1,6 +1,6 @@
+using Bazaar.Testing.Postgres;
 using Cdax.Notifications;
 using Microsoft.Extensions.DependencyInjection;
-using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Notifications.Postgres.Tests;
 

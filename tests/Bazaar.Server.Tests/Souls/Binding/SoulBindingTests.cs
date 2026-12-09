@@ -6,11 +6,11 @@ using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
-using Cdax.Kodo.Modules;
 using Bazaar.Server.Souls;
 using Bazaar.Server.Souls.Postgres;
 using Bazaar.Server.Tests.Gc;
 using Bazaar.Souls.Abstractions;
+using Cdax.Kodo.Modules;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 

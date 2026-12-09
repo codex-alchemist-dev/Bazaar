@@ -1,4 +1,3 @@
-using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -6,6 +5,7 @@ using System.Text.Json;
 using Bazaar.Constellation.Http;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Graph;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Gc.Read;

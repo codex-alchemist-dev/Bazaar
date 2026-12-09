@@ -15,7 +15,7 @@ namespace Bazaar.Server.CodingGit.GitHub;
 public static class CodingGitHubServiceCollectionExtensions
 {
     /// <summary>The module id, used for the degraded-part report.</summary>
-    private const string Module = "coding-git-github";
+    private const string _module = "coding-git-github";
 
     /// <summary>
     /// Binds the coding git ports to the GitHub workspace: the repository directory over <c>Coding:Workspace:Repos</c>, the repository source and the
@@ -40,7 +40,7 @@ public static class CodingGitHubServiceCollectionExtensions
         // Every consumer of the git directory already treats it as optional (null means "use Coding:Workspace:Repos"), so it is null
         // when the workspace module's options are not there.
         services.TryAddSingletonOrNull<IGitRepositoryDirectory>(
-            Module,
+            _module,
             "repo-directory",
             [typeof(CodingWorkspaceOptions)],
             sp => new CodingWorkspaceRepoDirectory(sp.GetRequiredService<CodingWorkspaceOptions>()));
@@ -53,7 +53,7 @@ public static class CodingGitHubServiceCollectionExtensions
         // The workspace is optional for its consumers: null when the git module's provider is not installed, and the engine and
         // push port below then answer "unavailable" instead of running a git operation.
         services.TryAddSingletonOrNull(
-            Module,
+            _module,
             "git-workspace",
             [typeof(IGitProvider), typeof(GitWorkspaceOptions)],
             sp => new GitWorkspace(
@@ -62,7 +62,7 @@ public static class CodingGitHubServiceCollectionExtensions
                 sp.GetService<IWorkShareLayout>() is { } layout ? new WorkShareLayoutRootResolver(layout) : null));
 
         services.TryAddSingletonOrUnavailable<ICodingGitEngine>(
-            Module,
+            _module,
             "git-engine",
             [typeof(GitWorkspace), typeof(IGitProvider), typeof(ICodingRepoDirectory)],
             sp => new GitWorkspaceCodingGitEngine(
@@ -73,7 +73,7 @@ public static class CodingGitHubServiceCollectionExtensions
             part => new UnavailableCodingGitEngine(part));
 
         services.TryAddSingletonOrUnavailable<IHostPushPort>(
-            Module,
+            _module,
             "host-push",
             [typeof(GitWorkspace), typeof(IGitProvider), typeof(IForgeRegistry), typeof(ICodingRepoDirectory)],
             sp => new GitWorkspaceHostPushPort(

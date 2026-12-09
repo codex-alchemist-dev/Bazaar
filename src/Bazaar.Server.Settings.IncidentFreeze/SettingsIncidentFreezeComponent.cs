@@ -40,10 +40,10 @@ public sealed class SettingsIncidentFreezeComponent : ICdaxModule
             return;
         }
 
-        services.AddSingleton(sp => new SettingIncidentFreeze(() => sp.GetService<IncidentOptions>()?.ConfigAllowlist ?? EmptySet));
+        services.AddSingleton(sp => new SettingIncidentFreeze(() => sp.GetService<IncidentOptions>()?.ConfigAllowlist ?? _emptySet));
         services.AddSingleton<IKodoFreezeListener>(sp => sp.GetRequiredService<SettingIncidentFreeze>());
         services.AddSingleton<ISettingWriteGate>(sp => sp.GetRequiredService<SettingIncidentFreeze>());
     }
 
-    private static readonly IReadOnlySet<string> EmptySet = new HashSet<string>(StringComparer.Ordinal);
+    private static readonly IReadOnlySet<string> _emptySet = new HashSet<string>(StringComparer.Ordinal);
 }

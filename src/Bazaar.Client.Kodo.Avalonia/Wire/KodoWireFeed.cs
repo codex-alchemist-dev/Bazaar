@@ -1,6 +1,6 @@
 using Bazaar.Client.Abstractions.Server;
-using Bazaar.Client.Kodo.Live;
 using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Client.Kodo.Live;
 using Bazaar.Contracts.Wire;
 
 namespace Bazaar.Client.Kodo.Wire;

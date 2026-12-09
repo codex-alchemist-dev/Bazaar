@@ -1,8 +1,8 @@
-using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Skimmer.Digest;
 using Bazaar.Server.Skimmer.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;

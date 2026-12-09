@@ -1,5 +1,5 @@
-using Bazaar.Degradation;
 using System.Diagnostics;
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;

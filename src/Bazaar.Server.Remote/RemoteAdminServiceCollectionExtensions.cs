@@ -1,8 +1,8 @@
 using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Degradation;
 using Bazaar.Server.PrivacyAudit;
-using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.WebAdmin;
+using Bazaar.Server.Wire.Connection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

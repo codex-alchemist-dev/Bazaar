@@ -1,6 +1,6 @@
-using Cdax.Setup;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.FirstRun.Postgres.Tests;
 

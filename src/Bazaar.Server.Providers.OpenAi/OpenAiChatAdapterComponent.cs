@@ -1,7 +1,7 @@
 using Bazaar.Degradation;
 using Bazaar.Server.Gateway.Adapters;
-using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Catalogue;
+using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;

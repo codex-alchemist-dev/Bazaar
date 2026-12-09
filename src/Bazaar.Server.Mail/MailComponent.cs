@@ -1,7 +1,7 @@
-using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Mail.Inbound;
 using Bazaar.Server.Mail.Quarantine;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.ReaderSessions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;

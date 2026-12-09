@@ -36,14 +36,14 @@ public sealed class KillSwitchContainmentPort(IAgentStop agentStop, KillSwitchEn
         switch (target.Scope)
         {
             case ContainmentScope.Agent:
-            {
-                var agent = RequireId(target);
-                var release = releases.For(agent) ?? throw new InvalidOperationException("No signed release was presented for this agent.");
-                var result = await agentStop.ResumeAsync(agent, "audit-anomaly undo", release, ct).ConfigureAwait(false);
-                if (result.Outcome != ContainmentReleaseOutcome.Released)
-                    throw new InvalidOperationException("The kill switch did not accept the release.");
-                break;
-            }
+                {
+                    var agent = RequireId(target);
+                    var release = releases.For(agent) ?? throw new InvalidOperationException("No signed release was presented for this agent.");
+                    var result = await agentStop.ResumeAsync(agent, "audit-anomaly undo", release, ct).ConfigureAwait(false);
+                    if (result.Outcome != ContainmentReleaseOutcome.Released)
+                        throw new InvalidOperationException("The kill switch did not accept the release.");
+                    break;
+                }
 
             case ContainmentScope.Global:
                 await engine.ResumeGlobalAsync(Actor, "audit-anomaly undo", ct).ConfigureAwait(false);

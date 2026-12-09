@@ -1,6 +1,6 @@
-using Cdax.Kodo.Contracts;
 using Bazaar.Server.Kodo;
 using Bazaar.Server.WebAdmin;
+using Cdax.Kodo.Contracts;
 using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.OpsPorts.Tests;

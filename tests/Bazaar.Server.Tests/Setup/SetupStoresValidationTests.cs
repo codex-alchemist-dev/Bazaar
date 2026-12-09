@@ -1,7 +1,7 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
 

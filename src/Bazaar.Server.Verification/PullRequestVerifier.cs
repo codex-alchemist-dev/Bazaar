@@ -15,7 +15,7 @@ public sealed class PullRequestVerifier(
     VerificationOptions settings,
     TimeProvider clock) : IPullRequestVerifier
 {
-    private const string BuildTool = "build";
+    private const string _buildTool = "build";
 
     /// <inheritdoc />
     public async Task<PullRequestVerificationResult> VerifyAsync(PullRequestVerificationRequest request, CancellationToken ct = default)
@@ -79,7 +79,7 @@ public sealed class PullRequestVerifier(
             [.. flags.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
             clock.GetUtcNow(),
             verdict,
-            new Dictionary<string, int?>(StringComparer.Ordinal) { [BuildTool] = build is { TimedOut: false } ? build.ExitCode : null });
+            new Dictionary<string, int?>(StringComparer.Ordinal) { [_buildTool] = build is { TimedOut: false } ? build.ExitCode : null });
 
         // No recorded row, no verdict: a failed append propagates so the event is delivered again.
         await store.AppendAsync(record, ct).ConfigureAwait(false);

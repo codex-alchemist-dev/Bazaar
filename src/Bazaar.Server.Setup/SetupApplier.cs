@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Bazaar.Server.Security.Audit;
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup;
 

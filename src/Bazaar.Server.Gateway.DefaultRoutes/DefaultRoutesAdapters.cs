@@ -1,5 +1,5 @@
-using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Data;
+using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Souls.Presets;
 using Cdax.Settings;

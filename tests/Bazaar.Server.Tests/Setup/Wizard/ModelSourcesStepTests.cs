@@ -1,7 +1,7 @@
-using Bazaar.Setup.Naming;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup.Wizard;
