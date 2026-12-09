@@ -20,8 +20,8 @@ public sealed record LinuxGuestImageSpec(int Version, string GuestAgentVersion, 
 /// </summary>
 public static partial class LinuxGuestImageFiles
 {
-    /// <summary>The agent roots the image allows when the request names none: the Soul and workspace mounts, the guest profile folder (strictly inside <c>/var/lib/bazaar</c>), and the display directory (doc 59).</summary>
-    public static IReadOnlyList<string> DefaultRoots { get; } = ["/mnt/bazaar", "/var/lib/bazaar", "/run/bazaar/display"];
+    /// <summary>The agent roots the image allows when the request names none. The workspace mount is FIRST because the agent resolves relative paths against its first root (doc 17 "Guest ports bound by Bazaar.Server.Coding.GuestHost"); then the Soul mount, the guest profile folder (strictly inside <c>/var/lib/bazaar</c>), and the display directory (doc 59).</summary>
+    public static IReadOnlyList<string> DefaultRoots { get; } = ["/mnt/bazaar/workspace", "/mnt/bazaar/soul", "/var/lib/bazaar", "/run/bazaar/display"];
 
     /// <summary>Where the agent binary is installed.</summary>
     public const string AgentInstallPath = "/usr/local/lib/bazaar/bazaar-guest-agent";
