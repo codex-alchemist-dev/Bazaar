@@ -1,4 +1,5 @@
-using Bazaar.Server.CodingPermissions;
+using Bazaar.Server.Security.Approvals;
+using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 
 namespace Bazaar.Server.CodingPermissions.Tests;
@@ -44,6 +45,55 @@ public sealed class PermissionSnapshotProviderTests
         var reader = new ThrowingTaintReader();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => new PermissionSnapshotProvider(reader).ReadAsync(Guid.CreateVersion7(), Ct));
+    }
+
+    private sealed class FakeProbe(params string[] denied) : IToolPolicyEngine
+    {
+        public PolicyDecision Evaluate(DispatchContext context) => throw new InvalidOperationException("the snapshot must not evaluate");
+
+        public PolicyDecision Probe(DispatchContext context) =>
+            denied.Contains(context.Tool)
+                ? new PolicyDecision(PolicyOutcome.Deny, PolicyReason.TierDenied)
+                : new PolicyDecision(PolicyOutcome.Allow, PolicyReason.Autonomous);
+    }
+
+    private sealed class FakeGrants(params GrantedApproval[] rows) : IGrantedApprovalReader
+    {
+        public ValueTask<IReadOnlyList<GrantedApproval>> ListGrantedAsync(string agentId, DateTimeOffset now, CancellationToken ct = default) =>
+            ValueTask.FromResult<IReadOnlyList<GrantedApproval>>(rows);
+    }
+
+    [Fact]
+    public async Task The_snapshot_lists_the_tools_the_probe_refuses_and_the_live_approvals()
+    {
+        var registry = CapabilityRegistry.Create([
+            new ToolCapability("mail.send", ToolTier.OwnerApproves, CapabilityClass.Read, SessionRoles.Actor),
+            new ToolCapability("fs.read", ToolTier.Autonomous, CapabilityClass.Read, SessionRoles.Actor),
+        ]);
+        var expiry = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var provider = new PermissionSnapshotProvider(
+            new FakeTaintReader(TaintState.Soft),
+            registry,
+            new FakeProbe("fs.read"),
+            new FakeGrants(new GrantedApproval("mail.send", expiry)),
+            TimeProvider.System);
+
+        var snapshot = await provider.ReadAsync(Guid.CreateVersion7(), Ct);
+
+        Assert.NotNull(snapshot);
+        Assert.Equal(["fs.read"], snapshot.Withheld);
+        Assert.Equal("mail.send", Assert.Single(snapshot.Granted).Tool);
+    }
+
+    [Fact]
+    public async Task Without_a_registry_or_grant_reader_those_parts_are_empty_but_the_taint_still_shows()
+    {
+        var snapshot = await new PermissionSnapshotProvider(new FakeTaintReader(TaintState.Hard)).ReadAsync(Guid.CreateVersion7(), Ct);
+
+        Assert.NotNull(snapshot);
+        Assert.Equal(TaintState.Hard, snapshot.Taint);
+        Assert.Empty(snapshot.Withheld);
+        Assert.Empty(snapshot.Granted);
     }
 
     private sealed class ThrowingTaintReader : IAgentSessionTaintReader

@@ -67,6 +67,30 @@ public sealed class PostgresApprovalStoreTests
     }
 
     [Fact]
+    public async Task Granted_reader_lists_only_this_agents_approved_unexpired_unconsumed_rows()
+    {
+        SkipWithoutDatabase();
+        await using var db = await ApprovalTestDb.CreateAsync(Ct);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
+        var now = _t0.AddHours(1);
+
+        var live = Approved(NewPending(Guid.NewGuid()), signatureSeed: 1) with { Tool = "mail.send" };
+        var expired = Approved(NewPending(Guid.NewGuid()), signatureSeed: 2) with { Tool = "old.tool", ExpiresAt = now.AddMinutes(-1) };
+        var used = Approved(NewPending(Guid.NewGuid()), signatureSeed: 3) with { Tool = "used.tool", Status = ApprovalStatus.Consumed, ConsumedAt = now.AddMinutes(-5) };
+        var otherAgent = Approved(NewPending(Guid.NewGuid(), agentId: "agent:someone-else"), signatureSeed: 4) with { Tool = "other.tool" };
+        var pending = NewPending(Guid.NewGuid()) with { Tool = "pending.tool" };
+
+        foreach (var row in new[] { live, expired, used, otherAgent, pending })
+            await store.InsertAsync(row, Ct);
+
+        var granted = await store.ListGrantedAsync("agent:charles", now, Ct);
+
+        var only = Assert.Single(granted);
+        Assert.Equal("mail.send", only.Tool);
+        Assert.Equal(live.ExpiresAt, only.ExpiresAt);
+    }
+
+    [Fact]
     public async Task Insert_then_get_round_trips_every_field()
     {
         SkipWithoutDatabase();

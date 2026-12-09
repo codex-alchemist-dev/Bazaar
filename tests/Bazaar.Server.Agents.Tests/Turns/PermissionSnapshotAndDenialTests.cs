@@ -127,6 +127,27 @@ public sealed class PermissionSnapshotAndDenialTests
     }
 
     [Fact]
+    public void The_rendered_snapshot_lists_withheld_tools_and_live_approvals_by_name_and_expiry()
+    {
+        var text = PermissionSnapshotContextSource.Render(new PermissionSnapshot(
+            TaintState.Clean,
+            ["fs.read", "git.push"],
+            [new Bazaar.Server.Security.Approvals.GrantedApproval("mail.send", new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero))]));
+
+        Assert.Contains("Withheld tools: fs.read, git.push.", text);
+        Assert.Contains("Approved and not yet used: mail.send until 2026-12-10T00:00:00.0000000+00:00.", text);
+    }
+
+    [Fact]
+    public void An_empty_snapshot_says_none_for_both_parts()
+    {
+        var text = PermissionSnapshotContextSource.Render(new PermissionSnapshot(TaintState.Clean));
+
+        Assert.Contains("Withheld tools: none.", text);
+        Assert.Contains("Approved and not yet used: none.", text);
+    }
+
+    [Fact]
     public void The_snapshot_text_names_only_the_taint_level()
     {
         var text = PermissionSnapshotContextSource.Render(new PermissionSnapshot(TaintState.Hard));
