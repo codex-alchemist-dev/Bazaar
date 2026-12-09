@@ -105,6 +105,17 @@ public sealed class VaultComponent : ICdaxModule
             sp => sp.GetRequiredService<VaultWriter>(),
             part => new UnavailableVaultWriter(part));
         services.TryAddSingleton<IVaultPageReader>(_ => new VaultPageReader(repoPath));
+        // The seam offline sync's Vault commit rule lands a device's commit through (doc 56 section 8, item 3). Null without the git
+        // provider, so the rule is absent and Vault commits report ModuleUnavailable.
+        services.TryAddSingletonOrNull<IVaultOfflineMergeEngine>(
+            ManifestDefinition.Id,
+            "offline-merge",
+            [typeof(IGitProvider), typeof(IGitBranchWriter)],
+            sp => new VaultOfflineMergeEngine(
+                sp.GetRequiredService<VaultWriter>(),
+                sp.GetRequiredService<IGitProvider>(),
+                sp.GetRequiredService<IGitBranchWriter>(),
+                repoPath));
     }
 
     private static CompositeVaultCommitObserver? ComposeObservers(IServiceProvider sp)
