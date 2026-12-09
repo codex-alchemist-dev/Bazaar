@@ -1,4 +1,4 @@
-api-version: 1.2.0
+api-version: 1.3.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -410,7 +410,9 @@ M:Bazaar.Server.Agents.Turns.ToolDispatchRequest.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.ToolDispatchRequest.GetHashCode()
 M:Bazaar.Server.Agents.Turns.ToolDispatchRequest.ToString()
 M:Bazaar.Server.Agents.Turns.ToolDispatchResult.#ctor(Bazaar.Server.Agents.Turns.ToolDispatchOutcome,System.String,System.String,Bazaar.Server.Agents.Turns.ToolDenial)
+M:Bazaar.Server.Agents.Turns.ToolDispatchResult.#ctor(Bazaar.Server.Agents.Turns.ToolDispatchOutcome,System.String,System.String,Bazaar.Server.Agents.Turns.ToolDenial,System.String,System.String)
 M:Bazaar.Server.Agents.Turns.ToolDispatchResult.Deconstruct(Bazaar.Server.Agents.Turns.ToolDispatchOutcome&,System.String&,System.String&,Bazaar.Server.Agents.Turns.ToolDenial&)
+M:Bazaar.Server.Agents.Turns.ToolDispatchResult.Deconstruct(Bazaar.Server.Agents.Turns.ToolDispatchOutcome&,System.String&,System.String&,Bazaar.Server.Agents.Turns.ToolDenial&,System.String&,System.String&)
 M:Bazaar.Server.Agents.Turns.ToolDispatchResult.Equals(Bazaar.Server.Agents.Turns.ToolDispatchResult)
 M:Bazaar.Server.Agents.Turns.ToolDispatchResult.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.ToolDispatchResult.GetHashCode()
@@ -693,6 +695,8 @@ P:Bazaar.Server.Agents.Turns.ToolDispatchRequest.Idempotent
 P:Bazaar.Server.Agents.Turns.ToolDispatchRequest.Role
 P:Bazaar.Server.Agents.Turns.ToolDispatchRequest.SessionId
 P:Bazaar.Server.Agents.Turns.ToolDispatchRequest.TurnId
+P:Bazaar.Server.Agents.Turns.ToolDispatchResult.ApprovalArgsHash
+P:Bazaar.Server.Agents.Turns.ToolDispatchResult.ApprovalNote
 P:Bazaar.Server.Agents.Turns.ToolDispatchResult.Denial
 P:Bazaar.Server.Agents.Turns.ToolDispatchResult.Outcome
 P:Bazaar.Server.Agents.Turns.ToolDispatchResult.Reason
