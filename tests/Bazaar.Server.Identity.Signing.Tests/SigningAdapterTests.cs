@@ -66,6 +66,22 @@ public sealed class SigningAdapterTests : IDisposable
     public void Dispose() => _keys.Dispose();
 
     [Fact]
+    public async Task The_real_update_feed_signature_verifies_with_the_client_checker_and_the_pinned_public_key()
+    {
+        var digest = SHA256.HashData("a package"u8.ToArray());
+        var signed = await new UpdateFeedSigner(_keys).SignAsync(digest, Ct);
+        var info = await _keys.GetPublicKeyAsync(UpdateFeedSigner.Purpose, "test", Ct);
+        var checker = new Bazaar.Release.Sbom.EcdsaP256EnvelopeChecker(info.PublicKey);
+
+        Assert.Equal(info.Fingerprint, checker.KeyFingerprint);
+        Assert.Equal(signed.KeyFingerprint, checker.KeyFingerprint);
+        Assert.True(checker.Verify(digest, signed.Envelope));
+        Assert.False(checker.Verify(SHA256.HashData("another"u8.ToArray()), signed.Envelope));
+        // The Windows verifier in Bazaar.Updates takes the package itself and must agree with the same envelope.
+        Assert.True(new Bazaar.Updates.EcdsaEnvelopeSignatureVerifier(info.PublicKey).Verify("a package"u8, signed.Envelope));
+    }
+
+    [Fact]
     public async Task Status_signature_names_the_algorithm_and_key_and_verifies_with_the_published_key()
     {
         var signer = new StatusSnapshotSigner(_keys);

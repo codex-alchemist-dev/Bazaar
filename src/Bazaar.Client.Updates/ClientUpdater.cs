@@ -14,6 +14,7 @@ public sealed class ClientUpdater : IClientUpdater, IDisposable
     private readonly IClientUpdateEngine _adapter;
     private readonly IClientUpdateManifestSource _manifests;
     private readonly IUpdateSignatureVerifier _signatures;
+    private readonly IClientSbomCheck? _sbom;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private UpdateManifest? _manifest;
 
@@ -21,7 +22,8 @@ public sealed class ClientUpdater : IClientUpdater, IDisposable
         ClientUpdateOptions options,
         IClientUpdateEngine adapter,
         IClientUpdateManifestSource manifests,
-        IUpdateSignatureVerifier signatures)
+        IUpdateSignatureVerifier signatures,
+        IClientSbomCheck? sbom = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(adapter);
@@ -32,6 +34,7 @@ public sealed class ClientUpdater : IClientUpdater, IDisposable
         _adapter = adapter;
         _manifests = manifests;
         _signatures = signatures;
+        _sbom = sbom;
         State = new ClientUpdateState(ClientUpdatePhase.Idle, options.Channel);
     }
 
@@ -142,6 +145,18 @@ public sealed class ClientUpdater : IClientUpdater, IDisposable
             {
                 _manifest = null;
                 return Fail(current.Channel, current.InstalledVersion, ClientUpdateFailure.VerificationFailed, "The downloaded package failed hash or signature verification.", current.OfferedVersion);
+            }
+
+            if (_sbom is not null)
+            {
+                // The same pinned key that signed the package must have signed an SBOM bound to this very package (doc 49 section 3.3).
+                var name = Path.GetFileName(_manifest.PackageUrl.AbsolutePath);
+                var reason = await _sbom.VerifyAsync(_manifest.Version, name, _manifest.Sha256Hex, ct).ConfigureAwait(false);
+                if (reason is not null)
+                {
+                    _manifest = null;
+                    return Fail(current.Channel, current.InstalledVersion, ClientUpdateFailure.SbomRejected, "The release's signed SBOM was refused: " + reason, current.OfferedVersion);
+                }
             }
 
             return Set(ClientUpdatePhase.Ready, current.Channel, current.InstalledVersion, current.OfferedVersion, percent: 100);

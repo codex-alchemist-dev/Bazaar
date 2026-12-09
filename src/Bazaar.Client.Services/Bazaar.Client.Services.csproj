@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <RootNamespace>Bazaar.Client.Services</RootNamespace>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Abstractions\Bazaar.Client.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SignIn\Bazaar.Client.SignIn.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SignIn.Abstractions\Bazaar.Client.SignIn.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Distribution\Bazaar.Distribution.csproj" />
+  </ItemGroup>
+</Project>

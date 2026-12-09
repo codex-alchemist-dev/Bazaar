@@ -652,5 +652,5 @@ All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one cu
 | Decision | Detail | Docs |
 |---|---|---|
 | Identity holds the update signing key | Owner, on a decision card, 2026-12-09: Identity holds the update signing key, sealed under the KEK, and every signing needs owner device approval. Recorded from the coordinator's relay of the card; the owner's own words are still to be added. | 49 (3.3), 37, 14 |
-| One approval per publish | The approval unit is one publish (channel and version), not one signature. PROPOSED, owner name pending. | 49 (3.3) |
+| The existing rebuild approval is the gate | The approval unit is one rebuild (`IRebuildSigningApproval`, already built), not one signature and not a new provider. PROPOSED, owner name pending. | 49 (3.3), 46 |
 | Clients verify the signature and the SBOM against the pinned key | Linux updater, SPKI-pinned builds. PROPOSED, owner name pending. | 49 (3.3), 30, 37 |

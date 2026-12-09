@@ -17,7 +17,7 @@ namespace Bazaar.Server.SealedStorage.AuditAnchor;
 /// read from sealed storage would be circular, so a re-entrant call from the audit log's own start-up also falls back to the local anchor.
 /// </para>
 /// </summary>
-public sealed partial class AuditLogSealAnchor : ISealAnchor
+public sealed partial class AuditLogSealAnchor : ISealAnchor, IAsyncDisposable, IDisposable
 {
     /// <summary>Audit kind of a published point.</summary>
     public const string PublishKind = "seal.anchor.publish";
@@ -34,12 +34,17 @@ public sealed partial class AuditLogSealAnchor : ISealAnchor
     private readonly TimeProvider _time;
     private readonly AsyncLocal<bool> _resolving = new();
     private readonly object _gate = new();
+    private readonly AuditLogSealAnchorOptions _options;
+    private readonly Dictionary<string, ScopeState> _scopes = new(StringComparer.Ordinal);
+    private bool _disposed;
     private (IAuditLog Log, IAuditLogLookup Lookup)? _audit;
     private DateTimeOffset _retryAt = DateTimeOffset.MinValue;
 
     /// <summary>Creates the layered anchor. <paramref name="services"/> is read lazily for the audit log.</summary>
-    public AuditLogSealAnchor(ISealAnchor local, IServiceProvider services, ILogger<AuditLogSealAnchor> logger, TimeProvider? time = null)
+    public AuditLogSealAnchor(ISealAnchor local, IServiceProvider services, ILogger<AuditLogSealAnchor> logger, TimeProvider? time = null, AuditLogSealAnchorOptions? options = null)
     {
+        _options = options ?? new AuditLogSealAnchorOptions();
+        _options.Validate();
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -56,7 +61,7 @@ public sealed partial class AuditLogSealAnchor : ISealAnchor
     public async ValueTask<SealAnchorPoint?> GetAsync(string scope, CancellationToken cancellationToken)
     {
         var local = await _local.GetAsync(scope, cancellationToken).ConfigureAwait(false);
-        var remote = await TryAsync(async (_, lookup) => await ReadAsync(lookup, scope, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        var (_, remote) = await RunAsync<SealAnchorPoint?>(async (_, lookup) => await ReadAsync(lookup, scope, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         return remote is null || local is not null && local.Generation > remote.Generation ? local : remote;
     }
 
@@ -64,7 +69,173 @@ public sealed partial class AuditLogSealAnchor : ISealAnchor
     public async ValueTask PublishAsync(string scope, SealAnchorPoint point, CancellationToken cancellationToken)
     {
         await _local.PublishAsync(scope, point, cancellationToken).ConfigureAwait(false);
-        await TryAsync<object?>(async (log, lookup) =>
+        var window = _options.CoalesceWindow;
+        if (window == TimeSpan.Zero)
+        {
+            await AppendPublishAsync(scope, point, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        TimeSpan? dueIn = null;
+        var appendNow = false;
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                appendNow = true;
+            }
+            else
+            {
+                var state = StateFor(scope);
+                var now = _time.GetUtcNow();
+                var quietFor = now - state.LastAppendAt;
+                if (state.Pending is null && quietFor >= window)
+                {
+                    appendNow = true; // Leading edge: the first publish after a quiet window is on the chain at once.
+                    state.LastAppendAt = now;
+                }
+                else
+                {
+                    if (state.Pending is null || point.Generation > state.Pending.Generation)
+                    {
+                        state.Pending = point; // The newest point replaces the older pending one; it is never dropped.
+                    }
+
+                    if (state.Timer is null)
+                    {
+                        dueIn = TimeSpan.FromTicks(Math.Max(window.Ticks - quietFor.Ticks, TimeSpan.TicksPerMillisecond));
+                        state.Timer = _time.CreateTimer(_ => _ = FlushScopeAsync(scope), null, dueIn.Value, Timeout.InfiniteTimeSpan);
+                    }
+                }
+            }
+        }
+
+        if (appendNow && !await AppendPublishAsync(scope, point, cancellationToken).ConfigureAwait(false))
+        {
+            HoldForRetry(scope, point);
+        }
+    }
+
+    /// <summary>
+    /// Appends every pending point now, newest per scope. Called when the anchor is disposed (host shutdown) and by tests. A point whose
+    /// append fails stays pending and is retried on the timer.
+    /// </summary>
+    public async Task FlushAsync(CancellationToken cancellationToken = default)
+    {
+        string[] scopes;
+        lock (_gate)
+        {
+            scopes = [.. _scopes.Where(kv => kv.Value.Pending is not null).Select(kv => kv.Key)];
+        }
+
+        foreach (var scope in scopes)
+        {
+            await FlushScopeAsync(scope, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Flushes like <see cref="DisposeAsync"/>, for a container that is disposed synchronously.</summary>
+    public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+        }
+
+        try
+        {
+            await FlushAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                foreach (var state in _scopes.Values)
+                {
+                    state.Timer?.Dispose();
+                    state.Timer = null;
+                }
+            }
+        }
+    }
+
+    private async Task FlushScopeAsync(string scope, CancellationToken cancellationToken = default)
+    {
+        SealAnchorPoint? point;
+        lock (_gate)
+        {
+            if (!_scopes.TryGetValue(scope, out var state))
+            {
+                return;
+            }
+
+            state.Timer?.Dispose();
+            state.Timer = null;
+            point = state.Pending;
+            state.Pending = null;
+        }
+
+        if (point is null)
+        {
+            return;
+        }
+
+        if (await AppendPublishAsync(scope, point, cancellationToken).ConfigureAwait(false))
+        {
+            lock (_gate)
+            {
+                StateFor(scope).LastAppendAt = _time.GetUtcNow();
+            }
+        }
+        else
+        {
+            HoldForRetry(scope, point);
+        }
+    }
+
+    /// <summary>Keeps a point whose append failed and retries it later; an append never drops the newest point.</summary>
+    private void HoldForRetry(string scope, SealAnchorPoint point)
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            var state = StateFor(scope);
+            if (state.Pending is null || point.Generation > state.Pending.Generation)
+            {
+                state.Pending = point;
+            }
+
+            state.Timer ??= _time.CreateTimer(_ => _ = FlushScopeAsync(scope), null, RetryAfter + TimeSpan.FromMilliseconds(1), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private ScopeState StateFor(string scope)
+    {
+        if (!_scopes.TryGetValue(scope, out var state))
+        {
+            state = new ScopeState();
+            _scopes[scope] = state;
+        }
+
+        return state;
+    }
+
+    /// <summary>Appends one publish row unless the chain already holds this generation or newer. False when the audit log is not usable now.</summary>
+    private async Task<bool> AppendPublishAsync(string scope, SealAnchorPoint point, CancellationToken cancellationToken)
+    {
+        var (ok, _) = await RunAsync<object?>(async (log, lookup) =>
         {
             var current = await ReadAsync(lookup, scope, cancellationToken).ConfigureAwait(false);
             if (current is not null && current.Generation >= point.Generation)
@@ -81,13 +252,23 @@ public sealed partial class AuditLogSealAnchor : ISealAnchor
             await log.AppendAsync(new AuditEntry(_time.GetUtcNow(), _actor, PublishKind, payload.ToJsonString()), cancellationToken).ConfigureAwait(false);
             return null;
         }, cancellationToken).ConfigureAwait(false);
+        return ok;
     }
 
     /// <inheritdoc />
     public async ValueTask ClearAsync(string scope, CancellationToken cancellationToken)
     {
         await _local.ClearAsync(scope, cancellationToken).ConfigureAwait(false);
-        await TryAsync<object?>(async (log, lookup) =>
+        lock (_gate)
+        {
+            // The scope is gone: a pending point for it would only re-announce a scope that was shredded.
+            if (_scopes.Remove(scope, out var state))
+            {
+                state.Timer?.Dispose();
+            }
+        }
+
+        await RunAsync<object?>(async (log, lookup) =>
         {
             if (await lookup.FindLatestAsync(_kinds, "scope", scope, cancellationToken).ConfigureAwait(false) is not { Kind: PublishKind })
             {
@@ -114,26 +295,26 @@ public sealed partial class AuditLogSealAnchor : ISealAnchor
         return new SealAnchorPoint(generation, hash);
     }
 
-    /// <summary>Runs one audit-leg step. Returns <c>default</c> when the audit log is not usable right now; never throws for that.</summary>
-    private async Task<T?> TryAsync<T>(Func<IAuditLog, IAuditLogLookup, Task<T?>> step, CancellationToken cancellationToken)
+    /// <summary>Runs one audit-leg step. <c>Ok</c> is false when the audit log is not usable right now; this never throws for that.</summary>
+    private async Task<(bool Ok, T? Value)> RunAsync<T>(Func<IAuditLog, IAuditLogLookup, Task<T?>> step, CancellationToken cancellationToken)
     {
         if (_time.GetUtcNow() < _retryAt || ResolveAudit() is not { } audit)
         {
-            return default;
+            return (false, default);
         }
 
         try
         {
             var result = await step(audit.Log, audit.Lookup).ConfigureAwait(false);
             AuditReachable = true;
-            return result;
+            return (true, result);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             AuditReachable = false;
             _retryAt = _time.GetUtcNow() + RetryAfter;
             LogAuditUnavailable(ex.GetType().Name);
-            return default;
+            return (false, default);
         }
     }
 
@@ -182,4 +363,13 @@ public sealed partial class AuditLogSealAnchor : ISealAnchor
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The audit log is not reachable for the sealed-storage anchor ({Reason}); the local anchor answers alone until it is.")]
     private partial void LogAuditUnavailable(string reason);
+
+    private sealed class ScopeState
+    {
+        public DateTimeOffset LastAppendAt { get; set; } = DateTimeOffset.MinValue;
+
+        public SealAnchorPoint? Pending { get; set; }
+
+        public ITimer? Timer { get; set; }
+    }
 }
