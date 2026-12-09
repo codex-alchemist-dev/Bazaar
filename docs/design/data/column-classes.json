@@ -287,6 +287,24 @@
         "content_ct",
         "content_nonce"
       ]
+    },
+    {
+      "table": "kodo_incident",
+      "column": "body",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "kodo_incident_journal",
+      "column": "detail",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "what_if_quota_grant",
+      "column": "branch",
+      "class": "C",
+      "sealed": false
     }
   ]
 }
