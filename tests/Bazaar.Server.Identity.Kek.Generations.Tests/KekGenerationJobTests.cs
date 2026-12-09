@@ -174,6 +174,35 @@ public sealed class KekGenerationJobTests : IDisposable
     }
 
     [Fact]
+    public async Task A_busy_store_is_a_deferral_not_a_blocker_and_keeps_the_generation_until_it_is_not_busy()
+    {
+        using var provider = await ThreeGenerationsAsync();
+        _time.Advance(TimeSpan.FromDays(31));
+        var id = Guid.NewGuid();
+        var good = new GuidStore([new KekWrapRecord(id, await WrapUnderAsync(provider, 2, id), id.ToByteArray())]);
+        var busy = new BusyStore { Busy = true };
+        var job = Maintenance(provider, [good], keyed: [busy]);
+
+        var rewrap = await job.RewrapAsync(Ct);
+        Assert.Equal(KekGenerationJobStatus.Completed, rewrap.Status);
+        Assert.Empty(rewrap.BlockedStores);
+        Assert.Equal(nameof(BusyStore), Assert.Single(rewrap.Deferred).Name);
+        Assert.True(await OpensUnderAsync(provider, 3, good.Rows[0])); // the other stores still ran.
+
+        var cleanup = await job.CleanupAsync(Ct);
+        Assert.Equal(KekGenerationJobStatus.Completed, cleanup.Status);
+        Assert.Contains(provider.Generations, g => g.Generation == 2);
+        Assert.Contains("deferred", cleanup.Generations.Single(g => g.Generation == 2).Detail, StringComparison.Ordinal);
+        Assert.Contains(nameof(BusyStore), Assert.Single(cleanup.Deferred).Name, StringComparison.Ordinal);
+        Assert.DoesNotContain(_audit.Records, r => r.Kind == KekGenerationRetirement.DeletedAuditKind);
+
+        busy.Busy = false;
+        var later = await job.CleanupAsync(Ct);
+        Assert.Empty(later.Deferred);
+        Assert.DoesNotContain(provider.Generations, g => g.Generation == 2);
+    }
+
+    [Fact]
     public async Task Without_a_retained_generation_nothing_runs_and_nothing_is_audited()
     {
         using var fresh = await OpenAsync();
@@ -267,12 +296,12 @@ public sealed class KekGenerationJobTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddSingleton<IMarker, MarkerImpl>();
-        var catalog = new KekWrapConsumerCatalog(services);
+        var catalog = new KekWrapConsumerCatalog(services, [new("test-consumer", typeof(IUnwrapped).FullName!, null, "no store")]);
         using var sp = services.BuildServiceProvider();
 
         Assert.Empty(catalog.Installed(sp));
-        services.AddSingleton<Bazaar.Server.DataVolume.IDataVolumeGuard>(_ => throw new InvalidOperationException("cannot open"));
-        Assert.Contains(catalog.Installed(sp), c => c.Name == "data-volume");
+        services.AddSingleton<IUnwrapped>(_ => throw new InvalidOperationException("cannot open"));
+        Assert.Contains(catalog.Installed(sp), c => c.Name == "test-consumer");
     }
 
     private static IConfiguration Config(string hours) =>
@@ -356,7 +385,20 @@ public sealed class KekGenerationJobTests : IDisposable
             Task.FromResult(false);
     }
 
+    private sealed class BusyStore : IKekGenerationKeyedRewrapStore
+    {
+        public bool Busy { get; set; }
+
+        public Task<IReadOnlyList<KekKeyedWrapRecord>> ListLiveWrapsAsync(string? afterKey, int limit, CancellationToken ct) =>
+            Busy ? throw new KekRewrapBusyException("in use") : Task.FromResult<IReadOnlyList<KekKeyedWrapRecord>>([]);
+
+        public Task<bool> ReplaceWrapAsync(string key, ReadOnlyMemory<byte> expected, ReadOnlyMemory<byte> replacement, string kekId, CancellationToken ct) =>
+            Task.FromResult(false);
+    }
+
     private interface IMarker;
+
+    private interface IUnwrapped;
 
     private sealed class MarkerImpl : IMarker;
 }

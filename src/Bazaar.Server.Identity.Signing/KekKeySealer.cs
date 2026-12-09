@@ -1,6 +1,4 @@
-using System.Buffers.Binary;
 using System.Security.Cryptography;
-using System.Text;
 using Bazaar.Server.Identity.Kek;
 using Cdax.Identity.Signing;
 
@@ -16,39 +14,22 @@ public sealed class KekKeySealer(IKekProvider kek) : IKeySealer
     /// <inheritdoc />
     public async ValueTask<byte[]> SealAsync(ReadOnlyMemory<byte> plaintext, ReadOnlyMemory<byte> associatedData, CancellationToken ct)
     {
-        var id = Encoding.UTF8.GetBytes(kek.KekId);
-        if (id.Length is 0 or > ushort.MaxValue)
-        {
-            throw new CryptographicException("The KEK id is empty or too long.");
-        }
-
+        var kekId = kek.KekId;
         var wrapped = await kek.WrapAsync(plaintext, associatedData, ct).ConfigureAwait(false);
-        var output = new byte[2 + id.Length + wrapped.Length];
-        BinaryPrimitives.WriteUInt16BigEndian(output, (ushort)id.Length);
-        id.CopyTo(output, 2);
-        wrapped.CopyTo(output, 2 + id.Length);
-        return output;
+        return KekSealedValue.Compose(kekId, wrapped);
     }
 
     /// <inheritdoc />
     public async ValueTask<byte[]> UnsealAsync(ReadOnlyMemory<byte> sealedValue, ReadOnlyMemory<byte> associatedData, CancellationToken ct)
     {
-        var span = sealedValue.Span;
-        if (span.Length < 3)
-        {
-            throw new CryptographicException("Sealed value is too short.");
-        }
-
-        var idLength = BinaryPrimitives.ReadUInt16BigEndian(span);
-        if (idLength == 0 || span.Length < 2 + idLength)
+        if (!KekSealedValue.TryParse(sealedValue, out var keyId, out var wrappedPart))
         {
             throw new CryptographicException("Sealed value is malformed.");
         }
 
-        var keyId = Encoding.UTF8.GetString(span.Slice(2, idLength));
         try
         {
-            return await kek.UnwrapAsync(keyId, sealedValue[(2 + idLength)..], associatedData, ct).ConfigureAwait(false);
+            return await kek.UnwrapAsync(keyId, wrappedPart, associatedData, ct).ConfigureAwait(false);
         }
         catch (KekUnwrapException)
         {

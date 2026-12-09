@@ -102,7 +102,7 @@ public sealed class KekGenerationMaintenanceFactory(IServiceProvider services, K
         return new KekGenerationMaintenance(
             versioned,
             [.. services.GetServices<IKekRewrapStore>()],
-            [.. services.GetServices<IKekKeyedRewrapStore>()],
+            [.. services.GetServices<IKekKeyedRewrapStore>().Concat(services.GetServices<IKekGenerationKeyedRewrapStore>())],
             audit,
             () => [.. catalog.Installed(services).Select(c => new KekBlockedStore(c.Name, "no re-wrap store: " + c.Reason))],
             services.GetService<TimeProvider>() ?? TimeProvider.System,

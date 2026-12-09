@@ -13,7 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Settings.Composition\Bazaar.Settings.Composition.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.BackupPolicy\Bazaar.Server.BackupPolicy.csproj" />
-    <ProjectReference Include="..\..\src\Bazaar.Server\Bazaar.Server.csproj" />
+    <ProjectReference Include="..\..\external\Module.Settings\src\Cdax.Settings\Cdax.Settings.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Constellation.Abstractions\Bazaar.Constellation.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.BackupPolicy.Abstractions\Bazaar.Server.BackupPolicy.Abstractions.csproj" />
   </ItemGroup>
 </Project>

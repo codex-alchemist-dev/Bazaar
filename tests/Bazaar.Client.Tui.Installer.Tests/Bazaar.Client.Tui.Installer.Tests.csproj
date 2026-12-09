@@ -19,5 +19,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Tui.Abstractions\Bazaar.Client.Tui.Abstractions.csproj" />
     <!-- RegistrySetupSettingCatalog.Known is the real catalog, so the conformance test hashes the real plan. -->
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Host\Bazaar.Server.Setup.Host.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Tui.InstallerHost\Bazaar.Client.Tui.InstallerHost.csproj" />
   </ItemGroup>
 </Project>

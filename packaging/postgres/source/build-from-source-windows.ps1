@@ -156,7 +156,7 @@ $sumLines = Get-ChildItem $dest -Recurse -File | Where-Object { $_.Name -ne 'SHA
 }
 Write-LfFile (Join-Path $dest 'SHA256SUMS') $sumLines
 
-foreach ($required in 'bin\postgres.exe', 'bin\initdb.exe', 'bin\pg_ctl.exe', 'lib\vector.dll', 'share\extension\vector.control') {
+foreach ($required in 'bin\postgres.exe', 'bin\initdb.exe', 'bin\pg_ctl.exe', 'bin\pg_controldata.exe', 'lib\vector.dll', 'share\extension\vector.control') {
     if (-not (Test-Path (Join-Path $dest $required))) { throw "bundle is missing $required" }
 }
 Write-Host "Bundle staged at $dest (PostgreSQL $pgVersion, pgvector $pgvector, source build)."

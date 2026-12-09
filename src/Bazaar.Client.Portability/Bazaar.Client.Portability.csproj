@@ -6,13 +6,13 @@
     <RootNamespace>Bazaar.Client.Portability</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Server.Portability\Bazaar.Server.Portability.csproj" />
+  </ItemGroup>
+  <ItemGroup>
   </ItemGroup>
   <ItemGroup>
     <Using Include="Bazaar.Server.Portability" />
-  </ItemGroup>
-  <ItemGroup>
     <Using Include="Cdax.Portability" />
+    <ProjectReference Include="..\Bazaar.Server.Portability.Abstractions\Bazaar.Server.Portability.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
   </ItemGroup>
 </Project>

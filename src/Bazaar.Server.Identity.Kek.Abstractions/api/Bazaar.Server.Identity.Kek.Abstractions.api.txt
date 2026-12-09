@@ -58,6 +58,8 @@ M:Bazaar.Server.Identity.Kek.KekOptions.Equals(Bazaar.Server.Identity.Kek.KekOpt
 M:Bazaar.Server.Identity.Kek.KekOptions.Equals(System.Object)
 M:Bazaar.Server.Identity.Kek.KekOptions.GetHashCode()
 M:Bazaar.Server.Identity.Kek.KekOptions.ToString()
+M:Bazaar.Server.Identity.Kek.KekRewrapBusyException.#ctor(System.String)
+M:Bazaar.Server.Identity.Kek.KekRewrapBusyException.#ctor(System.String,System.Exception)
 M:Bazaar.Server.Identity.Kek.KekUnwrapException.#ctor(System.String)
 M:Bazaar.Server.Identity.Kek.KekUnwrapException.#ctor(System.String,System.Exception)
 M:Bazaar.Server.Identity.Kek.KekWrapRecord.#ctor(System.Guid,System.Byte[],System.Byte[])
@@ -102,6 +104,7 @@ P:Bazaar.Server.Identity.Kek.SoulDekRecord.Wrapped
 T:Bazaar.Server.Identity.Kek.IKekAuditSink
 T:Bazaar.Server.Identity.Kek.IKekCustodyAuditSink
 T:Bazaar.Server.Identity.Kek.IKekCustodyCheck
+T:Bazaar.Server.Identity.Kek.IKekGenerationKeyedRewrapStore
 T:Bazaar.Server.Identity.Kek.IKekKeyedRewrapStore
 T:Bazaar.Server.Identity.Kek.IKekKeyring
 T:Bazaar.Server.Identity.Kek.IKekProvider
@@ -117,6 +120,7 @@ T:Bazaar.Server.Identity.Kek.KekKeyringMode
 T:Bazaar.Server.Identity.Kek.KekKeyringProbe
 T:Bazaar.Server.Identity.Kek.KekMissingException
 T:Bazaar.Server.Identity.Kek.KekOptions
+T:Bazaar.Server.Identity.Kek.KekRewrapBusyException
 T:Bazaar.Server.Identity.Kek.KekUnwrapException
 T:Bazaar.Server.Identity.Kek.KekWrapCheck
 T:Bazaar.Server.Identity.Kek.KekWrapRecord

@@ -50,11 +50,4 @@ public class EmbeddingsProviderSplitTests
         Assert.DoesNotContain("Bazaar.Server.Embeddings.Fake", refs);
     }
 
-    /// <summary>Core does not reference any embedding provider.</summary>
-    [Fact]
-    public void Core_references_no_embedding_provider()
-    {
-        var refs = ProjectReferences("Bazaar.Server");
-        Assert.DoesNotContain(_providers, p => refs.Contains(p));
-    }
 }

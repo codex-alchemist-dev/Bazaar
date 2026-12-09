@@ -22,30 +22,30 @@ public sealed class KekWrapConsumerCatalog
 {
     /// <summary>The consumers known to hold wraps without a re-wrap store.</summary>
     public static IReadOnlyList<KekWrapConsumer> Known { get; } =
-    [
-        new("column-dek", "Bazaar.Server.ColumnSeal.IColumnDekStore", ["Bazaar.Server.ColumnSeal.Postgres.PostgresColumnDekStore"],
-            "the column DEK store keeps wraps with their own kek_id and has no IKekRewrapStore"),
-        new("sealed-storage", "Bazaar.Server.SealedStorage.ISealedStore", null,
-            "SealedScopeRewrapStore needs the host stopped and a (from, to) pair, so it is not a registered store; use the kek rewrap command"),
-        new("data-volume", "Bazaar.Server.DataVolume.IDataVolumeGuard", null,
-            "the data volume descriptor wraps the volume key on the boot root and has no IKekRewrapStore"),
-        new("signing-key-wrapper", "Bazaar.Server.Identity.Signing.ISigningKeyWrapper", ["Bazaar.Server.SignIn.Tokens.SigningKeyKekWrapper"],
-            "signing-key wraps outside the secret store have no IKekRewrapStore"),
-        new("signing-key-sealer", "Cdax.Identity.Signing.IKeySealer", ["Bazaar.Server.Identity.Signing.KekKeySealer"],
-            "sealed signing-key bytes have no IKekRewrapStore"),
-    ];
+    [];
 
     private readonly IServiceCollection _services;
+    private readonly IReadOnlyList<KekWrapConsumer> _known;
 
     /// <summary>Reads the registrations of <paramref name="services"/> when asked, so modules composed after this one are seen.</summary>
-    public KekWrapConsumerCatalog(IServiceCollection services) => _services = services ?? throw new ArgumentNullException(nameof(services));
+    public KekWrapConsumerCatalog(IServiceCollection services)
+        : this(services, Known)
+    {
+    }
+
+    /// <summary>As above for a given list of consumers (tests, and installs that add a consumer of their own).</summary>
+    public KekWrapConsumerCatalog(IServiceCollection services, IReadOnlyList<KekWrapConsumer> known)
+    {
+        _services = services ?? throw new ArgumentNullException(nameof(services));
+        _known = known ?? throw new ArgumentNullException(nameof(known));
+    }
 
     /// <summary>The known consumers that are installed (a consumer that cannot be resolved counts as installed).</summary>
     public IReadOnlyList<KekWrapConsumer> Installed(IServiceProvider provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
         var present = new List<KekWrapConsumer>();
-        foreach (var consumer in Known)
+        foreach (var consumer in _known)
         {
             var descriptor = _services.LastOrDefault(d => string.Equals(d.ServiceType.FullName, consumer.ServiceType, StringComparison.Ordinal));
             if (descriptor is null)
