@@ -279,6 +279,15 @@ Other modules (the density governor, the screen tools of doc 59) need to know an
 - `IVmControl`: `SaveAsync(vmId)` and `StopAsync(vmId, Graceful | Force)`, both through `VmLifecycleService`, so the transition table and the per-VM lock apply. A refused request is a result (`VmControlOutcome`), a backend failure is an exception.
 The host registers the directory always and the control port only when a VM backend is configured. A different, older `IAgentVmDirectory` exists in `Bazaar.Server.AgentSafety.Containment` (it returns the module's own records, retired included, to the agent pauser); the two are in different namespaces and the older one is unchanged.
 
+### Sandbox VM port [PROPOSED, 2026-12-09; owner name pending]
+What If (doc 26 section 3) and Playtest (doc 26 section 7) need a VM that holds no secrets, reaches no network and mounts nothing of the company. Doc 16 already names this as a profile on the same two images (not a third VM). Proposed: `Bazaar.Server.Vms.Abstractions` gains one port, implemented by `Bazaar.Server.Vms`:
+- `ISandboxVmProvisioner.ProvisionAsync(SandboxVmRequest(SandboxId, Os))` returns a `SandboxVmResult`: the `SandboxVmInfo(VmId, SandboxId, Os)` of a VM that is Running, or a `VmProvisionFailure` (no golden image, no backend, refused, backend failed, start refused). `RetireAsync(vmId)` stops and retires it. Both are idempotent: provisioning a sandbox id that already has a live VM of that OS returns it, and retiring an unknown or retired VM succeeds.
+- **Identity.** A sandbox id is a fresh GUID that names no agent. It is stored in `environment_vm.agent_id` (that column has no foreign key), so the one-live-VM-per-id-and-OS index, the guest channel directory (`IGuestChannelDirectory.TryGetAsync(sandboxId, os)`), the start guards and the egress policy all apply unchanged. A principal with no allowlist is denied everywhere, so egress is denied by default; the start guard of "Egress start guard" refuses the start when it cannot confirm that.
+- **No secrets, no mounts.** The provisioner has no mount call and writes no `scoped_mount` row, and it never passes a Passport, a token or a soul folder. The attested profile is therefore a property of the port, not a flag a caller sets.
+- **Size.** From the `vm.windows.*` or `vm.linux.*` settings of the chosen OS; no new setting.
+- **Failure.** A failed or refused start leaves the row retired, never Running; a crash between create and retire leaves a Stopped row that the owner sees in the VM list. **OPEN, not built:** a reaper for stale sandbox VMs needs a marker column (`profile`) on `environment_vm`; until then the callers (What If runner, Playtest provider) retire in a `finally`.
+- `Bazaar.Server.Vms.Abstractions` carries no reference to the VM module, so What If and Playtest depend on it only.
+
 ### Settings
 Registry owned by doc 03 [PROPOSED]. Changes are written to `audit_log` (doc 15).
 
