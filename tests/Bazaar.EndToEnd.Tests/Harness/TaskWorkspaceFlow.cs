@@ -19,7 +19,7 @@ public sealed class TaskWorkspaceFlow
 {
     public const string RepoId = "sample";
 
-    private TaskWorkspaceFlow(CodingTaskWorkspace workspace, CodingGitService service, CodingWorktreeRegistry registry, string root)
+    internal TaskWorkspaceFlow(CodingTaskWorkspace workspace, CodingGitService service, CodingWorktreeRegistry registry, string root)
     {
         Workspace = workspace;
         Service = service;
