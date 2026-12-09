@@ -83,6 +83,15 @@ public sealed class VmsComponent : ICdaxModule
                 sp.GetRequiredService<IVmProvisioningSettings>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System)
             : new NoBackendEnvironmentProvisioner());
+        // The sandbox VM port (doc 16 "Sandbox VM port", PROPOSED): no secrets, no mounts, egress denied by default.
+        services.TryAddSingleton<ISandboxVmProvisioner>(sp => sp.GetService<VmLifecycleService>() is { } lifecycle
+            ? new SandboxVmProvisioningService(
+                sp.GetRequiredService<IEnvironmentRepository>(),
+                sp.GetRequiredService<IEnvironmentRepository>(),
+                lifecycle,
+                sp.GetRequiredService<IVmProvisioningSettings>(),
+                sp.GetService<TimeProvider>() ?? TimeProvider.System)
+            : new NoBackendSandboxProvisioner());
         // Without a backend there is no lifecycle service, so retirement VM steps fail with a reason instead of the host failing to start.
         services.TryAddSingleton<IVmDiskRetirer>(sp => sp.GetService<VmLifecycleService>() is { } lifecycle
             ? new VmDiskRetirer(lifecycle, sp.GetService<IVmBackend>(), sp.GetService<IGoldenImageLookup>())
