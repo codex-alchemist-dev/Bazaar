@@ -427,9 +427,15 @@ public sealed class InterruptStackTests(InterruptDb db) : IClassFixture<Interrup
         VALUES (@id, @agent_id, 'owner', decode(repeat('ab', 20), 'hex'), decode(repeat('cd', 12), 'hex'), @key_id, @gc_id, 'active', now(), 1)
         """;
 
-    private sealed class FakeOwner(Guid? owner = null) : IFirstRunOwner
+    private sealed class FakeOwner : IFirstRunOwner
     {
-        private readonly Guid? _owner = owner ?? _companyOwner;
+        private readonly Guid? _owner;
+
+        /// <summary>The default company owner.</summary>
+        public FakeOwner() => _owner = _companyOwner;
+
+        /// <summary>An explicit owner; null means the install has no company owner yet.</summary>
+        public FakeOwner(Guid? owner) => _owner = owner;
 
         public Task<Guid?> GetOwnerPrincipalIdAsync(CancellationToken cancellationToken = default) => Task.FromResult(_owner);
     }

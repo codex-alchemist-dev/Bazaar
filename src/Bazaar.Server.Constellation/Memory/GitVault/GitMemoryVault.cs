@@ -130,7 +130,9 @@ public sealed class GitMemoryVault : IMemoryVault, IDisposable
         }
 
         var branch = $"agent/memory-{batch.AgentId}-{batch.Items[0].WriteId:N}";
-        var worktree = Path.Combine(_options.WorktreeRoot, branch.Replace('/', '-'));
+        // The directory (and so libgit2's worktree admin name under .git/worktrees) stays short: the branch already carries the agent id, and
+        // on Windows a long name pushes libgit2's paths past its limit ("path too long") under a deep data root.
+        var worktree = Path.Combine(_options.WorktreeRoot, $"mem-{batch.Items[0].WriteId:N}");
         var baseCommit = await _git.HeadAsync(_options.RepoPath, ct).ConfigureAwait(false);
 
         try
