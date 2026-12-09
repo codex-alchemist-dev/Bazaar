@@ -17,7 +17,9 @@ public sealed class KvmBackendTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static VmSpec Spec(VmOs os = VmOs.Linux) => new(os, 2, 4096, 60);
+    private static readonly Guid _agent = Guid.Parse("6b1f3c0e-2a4d-4c5b-9e8f-7a6b5c4d3e2f");
+
+    private static VmSpec Spec(VmOs os = VmOs.Linux) => new(os, 2, 4096, 60, AgentId: _agent);
 
     private async Task<VmHandle> NewVmAsync(KvmDomainState state)
     {
@@ -47,7 +49,7 @@ public sealed class KvmBackendTests
         Assert.Equal(VmBackendKeys.Kvm, vm.Backend);
         Assert.True(KvmNames.IsDomainName(vm.BackendRef));
         Assert.Equal(Path.Combine(_images, parent.Value.ToString("N") + ".qcow2"), _host.ParentDisk);
-        Assert.Equal<string>([$"disk:{vm.BackendRef}", $"define:{vm.BackendRef}"], _host.Calls);
+        Assert.Equal<string>([$"disk:{vm.BackendRef}", $"ensure-bridge:{KvmNames.Bridge(_agent)}", $"define:{vm.BackendRef}"], _host.Calls);
         Assert.Equal(VmOs.Linux, _host.Defined!.Os);
         Assert.Equal(2, _host.Defined.Vcpu);
         Assert.Equal(4096, _host.Defined.MemoryMb);
@@ -74,7 +76,7 @@ public sealed class KvmBackendTests
     public async Task Create_refuses_a_spec_that_cannot_boot(int vcpu, int memoryMb)
     {
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
-            () => _backend.CreateChildAsync(new ImageVersionId(Guid.NewGuid()), new VmSpec(VmOs.Linux, vcpu, memoryMb, 60), Ct));
+            () => _backend.CreateChildAsync(new ImageVersionId(Guid.NewGuid()), new VmSpec(VmOs.Linux, vcpu, memoryMb, 60, AgentId: _agent), Ct));
         Assert.Empty(_host.Calls);
     }
 
@@ -88,6 +90,68 @@ public sealed class KvmBackendTests
 
         Assert.Equal("boom", ex.Message);
         Assert.Contains(_host.Calls, c => c.StartsWith("remove:", StringComparison.Ordinal) && c.EndsWith(":True", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_nic_is_one_tap_on_the_agents_bridge_and_the_handle_records_the_tap()
+    {
+        var vm = await _backend.CreateChildAsync(new ImageVersionId(Guid.NewGuid()), Spec(), Ct);
+
+        var bridge = KvmNames.Bridge(_agent);
+        var tap = KvmNames.Tap(vm.VmId);
+        Assert.Equal(tap, vm.GuestInterface);
+        Assert.Equal(bridge, _host.Defined!.Bridge);
+        Assert.Equal(tap, _host.Defined.Tap);
+        Assert.Equal(bridge, _host.DomainBridges[vm.BackendRef]);
+    }
+
+    [Fact]
+    public async Task A_bridge_that_cannot_be_made_fails_closed_before_any_domain_is_defined()
+    {
+        _host.FailEnsureBridge = new InvalidOperationException("no bridge");
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _backend.CreateChildAsync(new ImageVersionId(Guid.NewGuid()), Spec(), Ct));
+
+        Assert.Equal("no bridge", ex.Message);
+        Assert.DoesNotContain(_host.Calls, c => c.StartsWith("define:", StringComparison.Ordinal));
+        Assert.Null(_host.Defined);
+        Assert.Contains(_host.Calls, c => c.StartsWith("remove:", StringComparison.Ordinal) && c.EndsWith(":True", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_linux_vm_without_an_agent_is_refused_before_touching_the_host()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _backend.CreateChildAsync(new ImageVersionId(Guid.NewGuid()), new VmSpec(VmOs.Linux, 2, 4096, 60), Ct));
+
+        Assert.Empty(_host.Calls);
+    }
+
+    [Fact]
+    public async Task Retiring_the_last_vm_on_an_agents_bridge_removes_the_bridge()
+    {
+        var vm = await _backend.CreateChildAsync(new ImageVersionId(Guid.NewGuid()), Spec(), Ct);
+        var bridge = KvmNames.Bridge(_agent);
+
+        await _backend.RetireAsync(vm, Ct);
+
+        Assert.Contains($"remove-bridge:{bridge}", _host.Calls);
+        Assert.DoesNotContain(bridge, _host.Bridges);
+    }
+
+    [Fact]
+    public async Task Retiring_one_vm_keeps_the_bridge_while_another_vm_of_the_agent_uses_it()
+    {
+        var first = await _backend.CreateChildAsync(new ImageVersionId(Guid.NewGuid()), Spec(), Ct);
+        var second = await _backend.CreateChildAsync(new ImageVersionId(Guid.NewGuid()), Spec(), Ct);
+        var bridge = KvmNames.Bridge(_agent);
+
+        await _backend.RetireAsync(first, Ct);
+        Assert.Contains(bridge, _host.Bridges);
+
+        await _backend.RetireAsync(second, Ct);
+        Assert.DoesNotContain(bridge, _host.Bridges);
     }
 
     [Fact]
@@ -181,7 +245,7 @@ public sealed class KvmBackendTests
 
         await _backend.RetireAsync(running, Ct);
 
-        Assert.Equal<string>([$"stop-force:{running.BackendRef}", $"remove:{running.BackendRef}:True"], _host.Calls);
+        Assert.Equal<string>([$"stop-force:{running.BackendRef}", $"remove:{running.BackendRef}:True", $"remove-bridge:{KvmNames.Bridge(_agent)}"], _host.Calls);
         Assert.Equal(VmState.Absent, await _backend.GetStateAsync(running, Ct));
     }
 

@@ -62,23 +62,35 @@ public sealed class KvmBackend : IVmBackend, IVmProvider
             throw new ArgumentOutOfRangeException(nameof(spec), "A VM needs at least 512 MB of memory.");
         }
 
+        // A Linux VM's NIC sits on its agent's bridge, so the agent is required. Without it the bridge cannot be named: fail closed.
+        if (spec.Os == VmOs.Linux && spec.AgentId is not { } agentId)
+        {
+            throw new InvalidOperationException("A KVM Linux VM needs its agent id to place its NIC on the agent's bridge.");
+        }
+
         var id = Guid.CreateVersion7();
         var name = KvmNames.Domain(id);
+        var tap = KvmNames.Tap(id);
+        var bridge = spec.Os == VmOs.Linux ? KvmNames.Bridge(spec.AgentId!.Value) : null;
         var parentDisk = _parents.ResolveParentDisk(parent);
 
         var diskPath = await _host.CreateBackedDiskAsync(name, parentDisk, ct).ConfigureAwait(false);
         try
         {
-            await _host.DefineAsync(new KvmDomainDefinition(name, spec.Os, spec.Vcpu, spec.MemoryMb, diskPath), ct).ConfigureAwait(false);
+            if (bridge is not null)
+                await _host.EnsureBridgeAsync(bridge, ct).ConfigureAwait(false);
+            await _host.DefineAsync(new KvmDomainDefinition(name, spec.Os, spec.Vcpu, spec.MemoryMb, diskPath, bridge, tap), ct).ConfigureAwait(false);
         }
         catch
         {
             // The disk exists but no domain owns it. Remove it so a failed create leaves nothing behind. The original error is the one to report.
             await TryRemoveAsync(name).ConfigureAwait(false);
+            if (bridge is not null)
+                await TryRemoveBridgeAsync(bridge).ConfigureAwait(false);
             throw;
         }
 
-        return new VmHandle(id, name, VmBackendKeys.Kvm);
+        return new VmHandle(id, name, VmBackendKeys.Kvm, tap);
     }
 
     /// <inheritdoc />
@@ -140,7 +152,11 @@ public sealed class KvmBackend : IVmBackend, IVmProvider
             await _host.StopAsync(vm.BackendRef, force: true, ct).ConfigureAwait(false);
         }
 
+        // The bridge is looked up before the domain goes, because the domain is the only record of which bridge it used.
+        var bridge = await _host.GetBridgeAsync(vm.BackendRef, ct).ConfigureAwait(false);
         await _host.RemoveAsync(vm.BackendRef, deleteDisk: true, ct).ConfigureAwait(false);
+        if (bridge is not null)
+            await _host.RemoveBridgeIfUnusedAsync(bridge, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -183,6 +199,18 @@ public sealed class KvmBackend : IVmBackend, IVmProvider
         if (!KvmNames.IsDomainName(vm.BackendRef))
         {
             throw new ArgumentException("The backend ref is not a KVM domain name this provider created.", nameof(vm));
+        }
+    }
+
+    private async Task TryRemoveBridgeAsync(string bridge)
+    {
+        try
+        {
+            await _host.RemoveBridgeIfUnusedAsync(bridge, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Best effort, as for the domain. A bridge left behind is removed when the agent's next VM is retired.
         }
     }
 

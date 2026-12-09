@@ -31,7 +31,7 @@ public sealed class VmContainmentPauserTests
             return Task.FromResult(true);
         }
 
-        public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct)
+        public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, string? guestInterface = null, CancellationToken ct = default)
         {
             if (!Vms.TryGetValue(vmId, out var vm))
             {

@@ -89,6 +89,11 @@ internal sealed class CredentialRotationService(
         {
             candidate = await cls.RewrapAsync(ct).ConfigureAwait(false);
         }
+        catch (RotationWaitingForUploadException e)
+        {
+            // Not a failure of the old key: it stays active and the owner is asked for a new one. No last-rotated time is recorded.
+            return await FailAsync(cls.Name, RotationOutcome.WaitingForUpload, "rewrap", "waiting for upload: " + e.Message + "; the old key stays active", ct).ConfigureAwait(false);
+        }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             return await FailAsync(cls.Name, e is PartUnavailableException ? RotationOutcome.Unavailable : RotationOutcome.Failed, "rewrap", e.GetType().Name, ct).ConfigureAwait(false);
