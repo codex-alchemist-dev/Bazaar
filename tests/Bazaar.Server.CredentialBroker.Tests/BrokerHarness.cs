@@ -21,7 +21,7 @@ internal sealed class BrokerHarness
     public CredentialId GitHubCredential { get; } = new(Guid.NewGuid());
     public ICredentialBroker Broker { get; }
 
-    public BrokerHarness(CredentialBrokerOptions? options = null)
+    public BrokerHarness(CredentialBrokerOptions? options = null, IEnumerable<IBrokerLeaseKindHandler>? extraHandlers = null)
     {
         foreach (var agent in new[] { Agent, Other })
         {
@@ -47,7 +47,8 @@ internal sealed class BrokerHarness
             State,
             new BrokerAuditor(Audit, Time),
             Time,
-            []);
+            [],
+            extraHandlers);
     }
 
     public static BrokerLeaseRequest GitHub(string agent = Agent, TimeSpan? ttl = null, string[]? repos = null, Dictionary<string, string>? permissions = null) =>

@@ -191,6 +191,14 @@ public interface IToolAvailability { bool IsAvailable(string toolName); }   // "
 public interface IToolRegistrar { void Register(ToolSpec spec, ITool tool, Func<bool>? available = null); }
 ```
 
+**`ToolSpec` additions [PROPOSED, 2026-12-10, owner pending] (deferred discovery, examples, response format).** Optional members with defaults, so existing registrations compile unchanged. Taken from Anthropic's tool-use guidance (tool search, input examples, concise/detailed responses); no code is taken.
+- `bool Deferred = false`. A deferred tool is not in the definitions sent with each model request. The model finds it with `tool_search`, a `ReadOnly` tool registered by this module that returns the matching `ToolSpec` names, descriptions and schemas for tools the caller may see. After a search the matched definitions are appended to that session's tool list as a suffix, so the cached prefix does not change. A deferred tool that has not been searched in the session is refused with a typed denial `NotLoaded` (a new `ToolDenial` value); it still passes every other check in section 6.4, including the surface and availability gates, so deferral never widens access. Search results are filtered by the same `Check` as `Enabled`.
+- `IReadOnlyList<string> InputExamples` (at most 3 JSON examples per tool). Each is validated against `ParametersJsonSchema` at registration; a tool with an invalid example is refused. Examples are shown with the definition and are never executed.
+- `ResponseFormat` (`Fixed` default, or `ConciseDetailed`). A tool that opts in gets an optional `response_format` argument (`concise` default, `detailed`); the module still enforces `toolregistry.tool_result.max_bytes` on the result either way.
+- `IReadOnlyDictionary<string, SinkKind> Sinks` (JSON pointer to `HighImpact` or `Content`; empty by default). Marks the parameters that doc 15 "Value labels" checks. A tool in a send, spend, push, merge, create-account, grant-scope, install-package or deploy capability class must mark every parameter that names a target or a command, or registration is refused.
+- **Order.** Definitions are sent in a fixed order (by name; `ToolCatalogue` already does this, doc 06) with the appended suffix after them, so a change in one tool's definition does not reorder the rest. Doc 06 owns the cache-stability rule; this section only forbids a registry that reorders by popularity or by time.
+- The SDK (doc 95) exposes the same members when a module registers a tool.
+
 ### 6.2 The four categories and how they map onto doc 15
 
 The category does not replace `CapabilityClass` or `ToolTier`. It is orthogonal: it decides which surfaces may offer a tool and which review gate applies. Registration validates that the combination is consistent, or the registrar throws at start.
@@ -257,6 +265,45 @@ public interface IToolLoopGuard
     LoopVerdict OnRound(Guid loopId, int round, bool modelProducedFinalAnswer);   // Continue | Finished | CapReached
 }
 ```
+
+### 6.4a Tool-hook chain and rule language [PROPOSED, 2026-12-10, owner pending]
+Section 6.4's `Check` has policy engine and availability stages but no place for a module, an operator or an agent to add its own check before or after a call. This section adds one, as a new module pair `Bazaar.Server.ToolHooks` and `.Abstractions` next to the registry. Nothing is built. The idea comes from Anthropic's Claude Code hooks and Google ADK callbacks (typed allow, deny, ask and modify decisions, and tiers of settings); no code is taken. The `Check` order of section 6.4 is unchanged, except that this chain runs after `IToolPolicyEngine` and before `IToolAvailability`, and again after the call returns.
+
+**What the chain may do.**
+```csharp
+// Bazaar.Server.ToolHooks.Abstractions
+public enum HookTier { Platform = 0, Company = 1, Agent = 2 }
+public enum HookVerdict { Allow, Ask, Deny, Modify, Note }          // Note: advisory only (the action critic, doc 15)
+public sealed record HookDecision(HookVerdict Verdict, string Reason, JsonElement? ModifiedArguments = null, JsonElement? RedactedResult = null);
+public interface IPreToolHook  { HookTier Tier { get; } ValueTask<HookDecision> OnCallAsync(HookCallContext ctx, CancellationToken ct); }
+public interface IPostToolHook { HookTier Tier { get; } ValueTask<HookDecision> OnResultAsync(HookResultContext ctx, CancellationToken ct); }
+// HookCallContext carries: tool name, capability class, tier, the policy engine's decision so far, arguments, ArgLabels (doc 15 "Value labels"), origin sets, session taint. No secrets, no ability to call tools.
+```
+**Tighten only.** The combined verdict is the most restrictive of the policy engine's decision and every hook's verdict, in the order `Deny` > `Ask` > `Modify` > `Allow`. Consequences, all of them rules and not settings:
+1. A hook cannot turn the policy engine's `Deny` or `RequireApproval` into `Allow`. `Allow` from a hook means "no objection".
+2. A lower tier cannot remove, reorder around or override a higher tier's hook. Tiers run Platform (shipped by modules and the install), then Company (the operator), then Agent (that agent's own configuration, set by the operator or owner, never by agent text), then registration order. The set of hooks is fixed at module load and by the settings registry; an agent cannot register one at run time.
+3. `Ask` becomes `RequireApproval` with the hook's reason on the approval card. It can add an approval where none was needed. It cannot remove one, and it does not create a new approval path (doc 15: no blanket approvals; merges stay Tier 2).
+4. `Modify` may only narrow. The rewritten arguments must still validate against `ParametersJsonSchema`, the whole policy engine runs again on them, and the new verdict must be at least as strict. The approval args hash is computed over the final arguments, so an approval given for the original arguments is void after a modify (doc 15 approval race). A post-call `Modify` may only redact or truncate a result and may add taint; it can never lower `ResultTaint`.
+5. A hook that throws, times out (`toolhooks.hook_timeout_ms`) or returns null is a `Deny` for that call, as for every other resolver (doc 15, fail closed). A hook module that is missing at start-up is a start-up failure for its tier, not a skipped stage.
+6. Every non-`Allow` verdict is audited with the hook id, tier and reason. A `Note` is recorded and shown, and changes nothing.
+
+**Built-in hooks that other docs add on top.** Value-label sink check (doc 15 "Value labels", Platform tier), origin-set check for browser tools (doc 59 section 5, Platform tier), the advisory action critic (doc 15 "Action critic", Platform tier, `Note` only). They are plain hooks with no privileges of their own.
+
+**Policy rule language.** Allow, deny and ask rules as data, in the settings registry, at install, company or agent scope:
+```
+{ "effect": "deny" | "ask" | "allow", "tool": "<glob over tool names>", "args": { "<json-pointer>": "<glob>" }, "labels": ["untrusted"] }
+```
+Glob matching only (no regular expressions, so evaluation is linear and bounded). Evaluation order is deny rules, then ask rules, then allow rules; the first match in a class wins. A rule is evaluated as one more `HookDecision` and obeys all six rules above, so an `allow` rule can never grant what the policy engine refuses or gates. `allow` rules matter only in `ask-all` mode below, where they are the listed exceptions.
+
+**Modes** (setting `toolhooks.mode`, install scope, changed with owner approval; may only tighten for an agent):
+- `normal` (default): rules apply on top of the section 6.4 checks.
+- `plan`: only `ReadOnly` and `DevObservability` tools run; every other category is denied. For planning turns and for a review-only agent.
+- `ask-all`: every call that is not a `ReadOnly` read-class call is `Ask` unless an `allow` rule lists it.
+There is deliberately no mode that skips approval, and nothing like a "bypass permissions" switch exists: that would contradict doc 15.
+
+Proposed keys (they join section 6.6's table with a registration when the module is built): `toolhooks.mode` (`normal` default, `plan`, `ask-all`; install scope, and agent scope may only tighten; owner approval for install scope); `toolhooks.rules` (the rule list above, empty by default; install, company and agent scope; owner approval; agent scope may add `deny` and `ask` rules, and only through the operator); `toolhooks.hook_timeout_ms` (int, default 2000, range 100 to 30000; no approval, because a longer value only delays a call and a timeout is a denial).
+
+Tests: a lower-tier `Allow` never overrides a higher-tier `Deny`; `Modify` re-runs the policy engine and voids a prior approval; an exception, a timeout and a null each deny; the rule language with `ask-all` cannot reach an action the policy engine denies; a missing hook module fails start-up. Kodo health: the module reports the count of hooks per tier and of denials by hook (section 6.8 pattern).
 
 ### 6.5 Data (migration namespace `tool-registry`)
 
@@ -558,3 +605,5 @@ Each is its own project or file group and its own PR, with a `Docs section this 
 11. **Doc 54 moderation.** Confirm that SchemaRegistry's `IModerationQueue` should be the shared queue for the Soul Marketplace once doc 54 is read.
 12. **Migration namespace spelling.** Component ids contain hyphens (`tool-registry`); confirm whether the namespace folder and schema use underscores (`tool_registry`), as this doc assumes.
 13. **Doc 48 permission classes.** Add "external tool exposure" as a class, or treat `ExternallyExposed` as part of the existing "UI pane, background job" family? Default: add a class.
+14. **Tool-hook chain, PROPOSED 2026-12-10.** Accept section 6.4a and its tighten-only rules, with `Modify` limited to narrowing? Default: yes.
+15. **`ToolSpec` additions, PROPOSED 2026-12-10.** Accept `Deferred`, `InputExamples` and `ResponseFormat` as optional members (section 6.1)? They change the manifest record, so they are the owner's call. Default: yes.

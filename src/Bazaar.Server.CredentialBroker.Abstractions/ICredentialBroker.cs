@@ -3,14 +3,21 @@ using Bazaar.Server.Identity;
 
 namespace Bazaar.Server.CredentialBroker;
 
-/// <summary>What a lease gives the agent (doc 48 section 10): a narrowed GitHub App token, or a cookie injected at the proxy.</summary>
-public enum BrokerLeaseKind
+/// <summary>
+/// What a lease gives the agent (doc 48 section 10, lease-kind registry): an id string, served by one <see cref="IBrokerLeaseKindHandler"/>.
+/// The two built kinds are the named constants. A module adds a kind by registering a handler with its own id.
+/// </summary>
+/// <param name="Id">The kind id. It is the text written to the audit entry, so it never changes once shipped.</param>
+public readonly record struct BrokerLeaseKind(string Id)
 {
     /// <summary>A GitHub App installation token narrowed to exactly one repository. The value stays host-side and never enters a VM.</summary>
-    GitHubRepositoryToken,
+    public static BrokerLeaseKind GitHubRepositoryToken { get; } = new("GitHubRepositoryToken");
 
     /// <summary>A reference to a cookie the proxy injects. The cookie value never enters the lease, the VM or the agent.</summary>
-    InjectedCookie,
+    public static BrokerLeaseKind InjectedCookie { get; } = new("InjectedCookie");
+
+    /// <summary>The id, which is what the audit entry records.</summary>
+    public override string ToString() => Id ?? string.Empty;
 }
 
 /// <summary>Why the broker refused. Typed, so a caller can tell an over-wide request from an outage.</summary>

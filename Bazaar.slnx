@@ -743,6 +743,7 @@
     <Project Path="src/Bazaar.Server.Portability.Verifier/Bazaar.Server.Portability.Verifier.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Withdrawal/Bazaar.Server.Portability.Withdrawal.csproj" />
     <Project Path="src/Bazaar.Verify/Bazaar.Verify.csproj" />
+    <Project Path="src/Bazaar.Server.Enforcement.Abstractions/Bazaar.Server.Enforcement.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox.Abstractions/Bazaar.Server.Portability.Sandbox.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox/Bazaar.Server.Portability.Sandbox.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox.Linux/Bazaar.Server.Portability.Sandbox.Linux.csproj" />
@@ -843,6 +844,9 @@
     <Project Path="src/Bazaar.Server.CredentialBroker.Postgres/Bazaar.Server.CredentialBroker.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.CredentialBroker.Rotation.Postgres/Bazaar.Server.CredentialBroker.Rotation.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.CredentialBroker.Grants/Bazaar.Server.CredentialBroker.Grants.csproj" />
+    <Project Path="src/Bazaar.Server.CredentialBroker.Wag.Abstractions/Bazaar.Server.CredentialBroker.Wag.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.CredentialBroker.Wag/Bazaar.Server.CredentialBroker.Wag.csproj" />
+    <Project Path="src/Bazaar.Server.CredentialBroker.Wag.Postgres/Bazaar.Server.CredentialBroker.Wag.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Abstractions/Bazaar.Server.VmEgress.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress/Bazaar.Server.VmEgress.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Abstractions/Bazaar.Server.VmMounts.Abstractions.csproj" />
@@ -1078,6 +1082,7 @@
     <Project Path="src/Bazaar.Server.ProgramLogs.Abstractions/Bazaar.Server.ProgramLogs.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ProgramLogs/Bazaar.Server.ProgramLogs.csproj" />
     <Project Path="src/Bazaar.Testing/Bazaar.Testing.csproj" />
+    <Project Path="src/Bazaar.Testing.Kit/Bazaar.Testing.Kit.csproj" />
     <Project Path="src/Bazaar.Guest.Pointer/Bazaar.Guest.Pointer.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay.Abstractions/Bazaar.Server.VmDisplay.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay/Bazaar.Server.VmDisplay.csproj" />
@@ -1637,6 +1642,10 @@
     <Project Path="tests/Bazaar.Server.CredentialBroker.Postgres.Tests/Bazaar.Server.CredentialBroker.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Rotation.Postgres.Tests/Bazaar.Server.CredentialBroker.Rotation.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Grants.Tests/Bazaar.Server.CredentialBroker.Grants.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.Tests/Bazaar.Server.CredentialBroker.Wag.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.Postgres.Tests/Bazaar.Server.CredentialBroker.Wag.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.FakeAs/Bazaar.Server.CredentialBroker.Wag.FakeAs.csproj" />
+    <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.FakeAs.Tests/Bazaar.Server.CredentialBroker.Wag.FakeAs.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Tests/Bazaar.Server.VmEgress.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Postgres.Tests/Bazaar.Server.VmEgress.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Updates.Tests/Bazaar.Client.Updates.Tests.csproj" />
@@ -1656,6 +1665,7 @@
     <Project Path="tests/Bazaar.Server.VmMounts.Probes.Tests/Bazaar.Server.VmMounts.Probes.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmMounts.Recovery.Tests/Bazaar.Server.VmMounts.Recovery.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmGuestNonce.Postgres.Tests/Bazaar.Server.VmGuestNonce.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Enforcement.Tests/Bazaar.Server.Enforcement.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.WindowsSandbox.Tests/Bazaar.Server.Vms.WindowsSandbox.Tests.csproj" />
     <Project Path="tests/Bazaar.Guest.Pointer.Tests/Bazaar.Guest.Pointer.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmDisplay.Tests/Bazaar.Server.VmDisplay.Tests.csproj" />
