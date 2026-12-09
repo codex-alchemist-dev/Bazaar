@@ -16,7 +16,7 @@ public sealed class PostgresPriceTableStore(NpgsqlDataSource dataSource) : IPric
     public async ValueTask<PriceTable?> LoadAsync(CancellationToken ct)
     {
         await using var cmd = dataSource.CreateCommand(
-            "SELECT version, provider_id, model_id, valid_from, usd_per_mtok::text FROM price_table " +
+            "SELECT version, provider_id, model_id, valid_from, usd_per_mtok::text, source_url, confirmed_on FROM price_table " +
             "WHERE version = (SELECT version FROM price_table ORDER BY created_at DESC, version DESC LIMIT 1) " +
             "ORDER BY provider_id, model_id, valid_from");
         var entries = new List<PriceEntry>();
@@ -35,7 +35,9 @@ public sealed class PostgresPriceTableStore(NpgsqlDataSource dataSource) : IPric
                 root.GetProperty("output").GetDecimal(),
                 Optional(root, "cache_read"),
                 Optional(root, "cache_write_5m"),
-                Optional(root, "cache_write_1h")));
+                Optional(root, "cache_write_1h"),
+                reader.IsDBNull(5) ? null : reader.GetString(5),
+                reader.IsDBNull(6) ? null : DateOnly.FromDateTime(reader.GetDateTime(6))));
         }
 
         return version is null ? null : new PriceTable(version, entries);
@@ -50,7 +52,7 @@ public sealed class PostgresPriceTableStore(NpgsqlDataSource dataSource) : IPric
         foreach (var entry in table.Entries)
         {
             await using var cmd = new NpgsqlCommand(
-                "INSERT INTO price_table (version, provider_id, model_id, valid_from, usd_per_mtok) VALUES ($1, $2, $3, $4, $5::jsonb) ON CONFLICT DO NOTHING",
+                "INSERT INTO price_table (version, provider_id, model_id, valid_from, usd_per_mtok, source_url, confirmed_on) VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7) ON CONFLICT DO NOTHING",
                 connection,
                 tx);
             cmd.Parameters.AddWithValue(table.Version);
@@ -58,6 +60,12 @@ public sealed class PostgresPriceTableStore(NpgsqlDataSource dataSource) : IPric
             cmd.Parameters.AddWithValue(entry.ModelId);
             cmd.Parameters.Add(new NpgsqlParameter { Value = entry.EffectiveFrom.ToDateTime(TimeOnly.MinValue), NpgsqlDbType = NpgsqlDbType.Date });
             cmd.Parameters.AddWithValue(Rates(entry));
+            cmd.Parameters.Add(new NpgsqlParameter { Value = (object?)entry.SourceUrl ?? DBNull.Value, NpgsqlDbType = NpgsqlDbType.Text });
+            cmd.Parameters.Add(new NpgsqlParameter
+            {
+                Value = entry.ConfirmedOn is { } confirmed ? confirmed.ToDateTime(TimeOnly.MinValue) : DBNull.Value,
+                NpgsqlDbType = NpgsqlDbType.Date,
+            });
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
 

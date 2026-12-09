@@ -90,6 +90,8 @@ public sealed class ObservatoryReadRouteTests : IAsyncLifetime
         Assert.Equal(["native", "pooled"], sections[1].GetProperty("items").EnumerateArray().Select(i => i.GetProperty("label").GetString()));
         Assert.Equal(["a1", "a2"], sections[2].GetProperty("items").EnumerateArray().Select(i => i.GetProperty("label").GetString()));
         Assert.Empty(sections[3].GetProperty("items").EnumerateArray());
+        Assert.Equal("estimate", card.GetProperty("costBasis").GetString());
+        Assert.Equal("no price provenance is available", card.GetProperty("costBasisReason").GetString());
     }
 
     [Fact]
@@ -115,6 +117,8 @@ public sealed class ObservatoryReadRouteTests : IAsyncLifetime
         Assert.Equal(0.02m, chip.GetProperty("costUsd").GetDecimal());
         Assert.False(chip.GetProperty("isEstimate").GetBoolean());
         Assert.False(chip.GetProperty("longPrompt").GetBoolean());
+        Assert.Equal("estimate", chip.GetProperty("costBasis").GetString());
+        Assert.Equal("no price provenance is available", chip.GetProperty("costBasisReason").GetString());
     }
 
     [Fact]

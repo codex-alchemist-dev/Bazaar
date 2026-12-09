@@ -1296,6 +1296,7 @@
     <Project Path="src/Bazaar.Server.DeviceEnrolment.Postgres/Bazaar.Server.DeviceEnrolment.Postgres.csproj" />
     <Project Path="src/Bazaar.Install.OwnerApproval/Bazaar.Install.OwnerApproval.csproj" />
     <Project Path="src/Bazaar.Install.Postgres/Bazaar.Install.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Identity.Kek.Generations/Bazaar.Server.Identity.Kek.Generations.csproj" />
     <Project Path="tests/Bazaar.Install.OwnerApproval.Tests/Bazaar.Install.OwnerApproval.Tests.csproj" />
     <Project Path="tests/Bazaar.Install.Postgres.Tests/Bazaar.Install.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Approvals.Http.Tests/Bazaar.Server.Approvals.Http.Tests.csproj" />
@@ -1546,6 +1547,7 @@
     <Project Path="tests/Bazaar.Server.Presence.Sources.Tests/Bazaar.Server.Presence.Sources.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Presence.Tests/Bazaar.Client.Presence.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.Catalogue.Tests/Bazaar.Server.Gateway.Catalogue.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Gateway.Catalogue.Postgres.Tests/Bazaar.Server.Gateway.Catalogue.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TalentPool.Http.Tests/Bazaar.Server.TalentPool.Http.Tests.csproj" />
 
     <Project Path="tests/Bazaar.Server.SchemaIdentity.Tests/Bazaar.Server.SchemaIdentity.Tests.csproj" />
@@ -1657,5 +1659,6 @@
     <Project Path="tests/Bazaar.Server.VmTransport.Vms.Tests/Bazaar.Server.VmTransport.Vms.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.HyperVSocket.Tests/Bazaar.Server.VmTransport.HyperVSocket.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Vsock.Tests/Bazaar.Server.VmTransport.Vsock.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Identity.Kek.Generations.Tests/Bazaar.Server.Identity.Kek.Generations.Tests.csproj" />
   </Folder>
 </Solution>

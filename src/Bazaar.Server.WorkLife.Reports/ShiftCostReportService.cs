@@ -45,11 +45,25 @@ public sealed class ShiftCostReportService(
             notes.Add("no cost calculator is registered, so every row is unpriced");
         }
 
+        var basis = prices is null ? null : new CostBasisCollector(prices);
+
         decimal? Price(UsageHourRow r) => prices?.Price(Synthetic(r));
 
         var inScope = request.AgentIds is { } ids
             ? ids.Distinct(StringComparer.OrdinalIgnoreCase).ToList()
             : scheduleById.Keys.Concat(rows.Select(r => r.AgentId)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (basis is not null)
+        {
+            var scope = inScope.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in rows.Where(r => scope.Contains(r.AgentId)))
+            {
+                if (Price(r) is not null)
+                {
+                    basis.Priced(Synthetic(r));
+                }
+            }
+        }
 
         var body = await BodyAsync(inScope, scheduleById, rows, Price, from, until, ct).ConfigureAwait(false);
         if (accepted is null)
@@ -94,7 +108,8 @@ public sealed class ShiftCostReportService(
             notes.Add("the usage_hour rollup has no rows in the window");
         }
 
-        return new ShiftCostReport(from, until, ShiftCostLabels.CostBasis, ShiftCostLabels.HourAttribution, isEmpty, notes, body, armReports, comparison);
+        var costBasis = basis?.Result() ?? new PriceBasisResult(PriceBasis.Estimate, "no price rows");
+        return new ShiftCostReport(from, until, costBasis.Label, ShiftCostLabels.HourAttribution, isEmpty, notes, body, armReports, comparison, costBasis.Reason);
     }
 
     private async ValueTask<ShiftCostBody> BodyAsync(
