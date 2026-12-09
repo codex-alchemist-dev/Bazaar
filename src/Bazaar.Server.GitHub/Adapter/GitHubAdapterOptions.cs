@@ -1,3 +1,6 @@
+using Bazaar.Server.Identity.GitHubApp;
+using Microsoft.Extensions.Configuration;
+
 namespace Bazaar.Server.GitHub.Adapter;
 
 /// <summary>
@@ -7,7 +10,23 @@ namespace Bazaar.Server.GitHub.Adapter;
 public sealed class GitHubAdapterOptions
 {
     /// <summary>GitHub REST root. Must be absolute https. GitHub Enterprise uses its own <c>/api/v3</c> root.</summary>
-    public Uri BaseAddress { get; init; } = new("https://api.github.com/");
+    public Uri BaseAddress { get; set; } = GitHubEndpointSettings.DefaultApiBaseAddress;
+
+    /// <summary>
+    /// Binds the options from <c>Bazaar:GitHub:Adapter</c>. When that section does not set <see cref="BaseAddress"/>, the shared
+    /// <see cref="GitHubEndpointSettings.ApiBaseAddressKey"/> setting applies, so one setting points every GitHub client at one root.
+    /// </summary>
+    /// <param name="configuration">The host configuration root, or null for the defaults.</param>
+    public static GitHubAdapterOptions FromConfiguration(IConfiguration? configuration)
+    {
+        var options = configuration?.GetSection("Bazaar:GitHub:Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions();
+        if (configuration is not null && string.IsNullOrWhiteSpace(configuration["Bazaar:GitHub:Adapter:BaseAddress"]))
+        {
+            options.BaseAddress = GitHubEndpointSettings.ParseApiBaseAddress(configuration[GitHubEndpointSettings.ApiBaseAddressKey]);
+        }
+
+        return options;
+    }
 
     /// <summary>Retries after the first attempt, for 5xx, transport failures and rate-limit waits. Default 3 (1s, 2s, 4s).</summary>
     public int MaxRetries { get; init; } = 3;

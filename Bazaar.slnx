@@ -313,7 +313,9 @@
     <Project Path="src/Bazaar.Server.Settings.IncidentFreeze/Bazaar.Server.Settings.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.InstalledModules.IncidentFreeze/Bazaar.Server.InstalledModules.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf.Postgres/Bazaar.Server.WhatIf.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.WhatIf.Host/Bazaar.Server.WhatIf.Host.csproj" />
     <Project Path="src/Bazaar.Server.Walkthrough.Postgres/Bazaar.Server.Walkthrough.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Playtest.Host/Bazaar.Server.Playtest.Host.csproj" />
     <Project Path="src/Bazaar.Server.Playtest.Postgres/Bazaar.Server.Playtest.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Org.Postgres/Bazaar.Server.Org.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.GeneticMemory.Postgres/Bazaar.Server.GeneticMemory.Postgres.csproj" />
@@ -779,6 +781,8 @@
     <Project Path="src/Bazaar.Server.Coding/Bazaar.Server.Coding.csproj" />
     <Project Path="src/Bazaar.Server.Vms.Abstractions/Bazaar.Server.Vms.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Vms/Bazaar.Server.Vms.csproj" />
+    <Project Path="src/Bazaar.Server.CredentialBroker.Abstractions/Bazaar.Server.CredentialBroker.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.CredentialBroker/Bazaar.Server.CredentialBroker.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Abstractions/Bazaar.Server.VmEgress.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress/Bazaar.Server.VmEgress.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Abstractions/Bazaar.Server.VmMounts.Abstractions.csproj" />
@@ -798,6 +802,7 @@
     <Project Path="src/Bazaar.Server.VmEgress.Enforcers/Bazaar.Server.VmEgress.Enforcers.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.HyperV/Bazaar.Server.VmEgress.HyperV.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Nftables/Bazaar.Server.VmEgress.Nftables.csproj" />
+    <Project Path="src/Bazaar.Server.VmEgress.Postgres/Bazaar.Server.VmEgress.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Providers/Bazaar.Server.VmMounts.Providers.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Linux/Bazaar.Server.VmMounts.Linux.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Windows/Bazaar.Server.VmMounts.Windows.csproj" />
@@ -1361,8 +1366,10 @@
     <Project Path="tests/Bazaar.Server.DevSandbox.Wasm.Wasmtime.Tests/Bazaar.Server.DevSandbox.Wasm.Wasmtime.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TimeMachine.Tests/Bazaar.Server.TimeMachine.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TimeMachine.Wire.Tests/Bazaar.Server.TimeMachine.Wire.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Playtest.Host.Tests/Bazaar.Server.Playtest.Host.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Playtest.Tests/Bazaar.Server.Playtest.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WhatIf.Tests/Bazaar.Server.WhatIf.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.WhatIf.Host.Tests/Bazaar.Server.WhatIf.Host.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constellation.AgentContext.Tests/Bazaar.Server.Constellation.AgentContext.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constellation.Tests/Bazaar.Server.Constellation.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GraphRetrieval.Tests/Bazaar.Server.GraphRetrieval.Tests.csproj" />
@@ -1527,7 +1534,9 @@
     <Project Path="tests/Bazaar.Client.Updater.Linux.Tests/Bazaar.Client.Updater.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Shell.Tests/Bazaar.Client.Shell.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.Tests/Bazaar.Server.Vms.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CredentialBroker.Tests/Bazaar.Server.CredentialBroker.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Tests/Bazaar.Server.VmEgress.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmEgress.Postgres.Tests/Bazaar.Server.VmEgress.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Updates.Tests/Bazaar.Client.Updates.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.DesktopChrome.Tests/Bazaar.Client.DesktopChrome.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.HyperV.Tests/Bazaar.Server.Vms.HyperV.Tests.csproj" />

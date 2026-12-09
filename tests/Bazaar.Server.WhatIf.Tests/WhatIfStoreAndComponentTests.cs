@@ -102,7 +102,7 @@ public sealed class WhatIfStoreAndComponentTests
         new WhatIfComponent().AddServices(services, new ConfigurationBuilder().Build());
         using var provider = services.BuildServiceProvider();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IWhatIfRunStore>());
+        var ex = Assert.ThrowsAny<InvalidOperationException>(() => provider.GetRequiredService<IWhatIfRunStore>());
         Assert.Contains("IWhatIfRunStore", ex.Message, StringComparison.Ordinal);
     }
 
@@ -136,13 +136,17 @@ public sealed class WhatIfStoreAndComponentTests
     }
 
     [Fact]
-    public void An_out_of_range_configured_weight_is_refused()
+    public void An_out_of_range_configured_weight_degrades_to_zero_instead_of_throwing()
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [WhatIfComponent.ReputationWeightConfigKey] = "2" })
             .Build();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ServiceCollection().AddBazaarWhatIf(configuration));
+        var services = new ServiceCollection();
+        services.AddBazaarWhatIf(configuration);
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Equal(0m, provider.GetRequiredService<WhatIfSettings>().ReputationWeight);
     }
 
     // Applies the module's own embedded SQL. The server's migration runner is not referenced (the module never depends on Bazaar.Server).

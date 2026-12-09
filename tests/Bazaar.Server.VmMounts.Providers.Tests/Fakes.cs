@@ -262,6 +262,26 @@ internal sealed class FakeGuestChannel : IGuestChannel
 
     public Task<string?> ResolveRealPathAsync(string relativePath, CancellationToken ct) => throw new NotSupportedException();
 
+    public Func<string, string, CancellationToken, Task<GuestTreePage>>? OnListTree { get; set; }
+
+    public Func<string, CancellationToken, Task>? OnDeleteTree { get; set; }
+
+    public List<(string Dir, string After)> TreeRequests { get; } = [];
+
+    public List<string> TreeDeletes { get; } = [];
+
+    public Task<GuestTreePage> ListTreeAsync(string guestDirectory, string after, CancellationToken ct)
+    {
+        TreeRequests.Add((guestDirectory, after));
+        return OnListTree is null ? throw new NotSupportedException() : OnListTree(guestDirectory, after, ct);
+    }
+
+    public Task DeleteTreeAsync(string guestDirectory, CancellationToken ct)
+    {
+        TreeDeletes.Add(guestDirectory);
+        return OnDeleteTree is null ? throw new NotSupportedException() : OnDeleteTree(guestDirectory, ct);
+    }
+
     public Task<IGuestPty> OpenPtyAsync(int cols, int rows, CancellationToken ct) => throw new NotSupportedException();
 }
 
