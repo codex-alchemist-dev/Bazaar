@@ -437,6 +437,8 @@ Design consequences:
 
 Built status: PARTLY BUILT. Legal hold create and release are built in `Bazaar.Erasure` (`ILegalHoldAdmin`, `LegalHoldService`): the owner's signature is checked through `IOwnerSignatureVerifier`, the signature binds the exact scope and reason (or the hold id), the signing device id is stored on the event, and the append-only event and its audit row commit in one transaction. Racing releases of one hold append one event. Biometrics layer on when they ship. Retention periods, soft delete and crypto-erase proofs are tracked in their own work.
 
+PROPOSED (owner chose this option on a decision card, 2026-12-09; pending the owner's typed confirmation): the proof signer contract is asynchronous and key-version pinned. The erasure path asks the Identity Service for the live signing key version first (`KeyId` names key and version), then signs the proof bytes with exactly that version, so the key id that is part of the signed bytes can never differ from the key that signed. A rotation between the two steps makes the sign call fail closed and the erasure retries with the new version. Verification stays a pure check against the public key for the named version. Where signer, subject-reference salt, backup window and the transactional audit log are all composed, the proof is required and a failure rolls the key destruction back; with any piece missing the erasure runs as before and the report names the missing piece.
+
 OPEN: erasure inside Vault history and git history (`33` Q6, C38). The owner has not decided this, and the options are encrypted personal notes or history rewrite. Needs counsel. The shipped default for Vault pages is the most protective option (no personal data in a Vault page without per-subject encryption), still to be designed in `18`.
 
 OPEN: whether key destruction counts as erasure under each jurisdiction (C01 (c)). Needs counsel.
@@ -573,6 +575,8 @@ Design consequences:
 - Privacy profiles: `privacy.profile` (`personal`, `company-global`) and overlays (`32` section 9). When more than one human member is present, the company-global profile applies. It is global, meaning no individual member can override a compliance setting that the owner set for the company.
 - Consent and notice for each new member are recorded in the audit chain (`32` section 9).
 - Legal review: every template, default and overlay needs counsel before public release. This is not legal advice.
+
+PROPOSED (owner chose these on decision cards, 2026-12-09; pending the owner's typed confirmation): (1) The instance id used in export bundle names and manifests is generated once at setup (a UUIDv7 stored in `privacy_settings.instance_id`, one row per instance) and never changes; the operator setting `compliance.export.instance_id` is only an override. (2) A person's data-subject export covers data sealed under that person's own key (`person_key`) only. Columns sealed under agent-scoped or GC-scoped keys (`column_dek`) are not part of the person's export, because they would expose other members' data or require guessing the owner; the access report states this exclusion. Widening it needs a new owner decision.
 
 OPEN: the list of jurisdictions for the first overlays and the wording of the generated reports. Needs counsel. The owner has not decided the list.
 
