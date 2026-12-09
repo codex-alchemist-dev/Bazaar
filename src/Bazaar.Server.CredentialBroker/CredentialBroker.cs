@@ -37,7 +37,7 @@ internal sealed class CredentialBroker(
     IEnumerable<IBrokerLeaseKindHandler>? extraHandlers = null) : ICredentialBroker
 {
     private readonly ILeaseObserver[] _observers = [.. observers];
-    private readonly BrokerLeaseKindRegistry _kinds = new([new GitHubRepositoryLeaseKindHandler(tokens), new CookieLeaseKindHandler(), .. extraHandlers ?? []]);
+    private readonly BrokerLeaseKindRegistry _kinds = new([new GitHubRepositoryLeaseKindHandler(tokens), new CookieLeaseKindHandler(), new InjectedHeaderLeaseKindHandler(), .. extraHandlers ?? []]);
     private int _clampsAudited;
 
     /// <inheritdoc />
