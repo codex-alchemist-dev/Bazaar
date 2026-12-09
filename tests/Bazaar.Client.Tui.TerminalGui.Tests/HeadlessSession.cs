@@ -14,6 +14,8 @@ internal sealed class HeadlessSession : IDisposable
 {
     private readonly Queue<Func<bool>> _steps = new();
     private readonly DateTime _deadline = DateTime.UtcNow.AddSeconds(30);
+    private readonly int _width;
+    private readonly int _height;
     private int _idle;
 
     /// <summary>True when the script ran out and the session was stopped for it, so the code under test never ended the run itself.</summary>
@@ -21,6 +23,8 @@ internal sealed class HeadlessSession : IDisposable
 
     public HeadlessSession(int width = 80, int height = 24)
     {
+        _width = width;
+        _height = height;
         Host = TerminalGuiHost.Start("ansi", new VirtualTimeProvider());
         Application.Driver!.SetScreenSize(width, height);
         Application.Iteration += OnIteration;
@@ -99,6 +103,13 @@ internal sealed class HeadlessSession : IDisposable
 
     private void OnIteration(object? sender, EventArgs<IApplication?> e)
     {
+        // The driver re-reads the real console size once the loop runs, so a test's fixed size is set again on every turn: the screen is
+        // the same 80 by 24 whatever terminal the run happens in.
+        if (Application.Driver is { } driver && (driver.Cols != _width || driver.Rows != _height))
+        {
+            driver.SetScreenSize(_width, _height);
+        }
+
         if (DateTime.UtcNow > _deadline)
         {
             // A step that waits for something that never comes must not hang the test run.
