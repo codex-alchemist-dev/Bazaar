@@ -22,7 +22,7 @@ public static class OwnerApprovalsPostgresServiceCollectionExtensions
     public static IServiceCollection AddBazaarOwnerApprovalsPostgres(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<IApprovalStore>(sp => new PostgresApprovalStore(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IColumnSealer>()));
+        services.TryAddSingleton<IApprovalStore>(sp => new PostgresApprovalStore(sp.GetRequiredService<NpgsqlDataSource>(), (IColumnSealer)sp.GetRequiredService(typeof(IColumnSealer))));
         return services;
     }
 }
