@@ -39,7 +39,8 @@ public sealed class UpdateFeedComponent : ICdaxModule
         var schema = configuration["Bazaar:UpdateFeed:SchemaVersion"] is { Length: > 0 } c ? c : "1";
         services.TryAddSingleton<IUpdateFeedPublisher>(sp =>
             sp.GetService<UpdateFeedLayout>() is { } layout
-                ? new UpdateFeedPublisher(layout, sp.GetService<IUpdateFeedSigner>() ?? new RefusingSigner(), min, max, schema)
+                ? new UpdateFeedPublisher(layout, sp.GetService<IUpdateFeedSigner>() ?? new RefusingSigner(), min, max, schema,
+                    sp.GetService<Bazaar.Release.Sbom.IReleaseSbomAttester>(), sp.GetService<Bazaar.Release.Sbom.ISignedSbomStore>())
                 : new RefusingPublisher());
     }
 }
