@@ -1,30 +1,24 @@
-using Bazaar.Server.Modules.Releases;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Bazaar.Server.Rollout.Tests;
 
 public class RolloutOfferFilterTests
 {
+    private static readonly string[] _ringWords = ["canary", "early", "broad"];
+
     private const string _version = "0.2.0";
     private const string _id = "stable:0.2.0";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private readonly FakeStore _store = new();
+    private readonly FakeMembership _membership = new();
 
-    private RolloutOfferFilter Filter(RolloutOptions? options = null) => new(_store, options ?? new RolloutOptions(), NullLogger<RolloutOfferFilter>.Instance);
+    private RolloutOfferFilter Filter(RolloutOptions? options = null) => new(_store, _membership, options ?? new RolloutOptions(), NullLogger<RolloutOfferFilter>.Instance);
 
     private async Task SeedAsync(string status, string ring)
     {
         string? reason = status == RolloutStatuses.Halted ? "halted:test" : null;
         await _store.TryInsertAsync(new RolloutRecord(_id, _version, "stable", ring, status, DateTimeOffset.UnixEpoch, reason, "{}", null, false, 1), Ct);
-    }
-
-    /// <summary>One install id inside the given percent, found by the same bucket rule the filter uses.</summary>
-    private static (string Inside, string Outside) Installs(int percent)
-    {
-        string inside = Enumerable.Range(0, 5000).Select(i => "install-" + i).First(id => RingBucket.IsInRing(id, percent));
-        string outside = Enumerable.Range(0, 5000).Select(i => "install-" + i).First(id => !RingBucket.IsInRing(id, percent));
-        return (inside, outside);
     }
 
     [Fact]
@@ -40,11 +34,14 @@ public class RolloutOfferFilterTests
     [Fact]
     public async Task A_rolling_build_goes_only_to_installs_inside_its_current_ring()
     {
-        await SeedAsync(RolloutStatuses.Rolling, "canary");
-        (string inside, string outside) = Installs(3);
+        await SeedAsync(RolloutStatuses.Rolling, "early");
+        _membership.Rings["a-canary"] = "canary";
+        _membership.Rings["an-early"] = "early";
+        _membership.Rings["a-broad"] = "broad";
 
-        Assert.Equal(new OfferDecision(true, OfferReasons.InRing), await Filter().DecideAsync(inside, "stable", _version, Ct));
-        Assert.Equal(new OfferDecision(false, OfferReasons.NotInRing), await Filter().DecideAsync(outside, "stable", _version, Ct));
+        Assert.Equal(new OfferDecision(true, OfferReasons.InRing), await Filter().DecideAsync("a-canary", "stable", _version, Ct));
+        Assert.Equal(new OfferDecision(true, OfferReasons.InRing), await Filter().DecideAsync("an-early", "stable", _version, Ct));
+        Assert.Equal(new OfferDecision(false, OfferReasons.NotInRing), await Filter().DecideAsync("a-broad", "stable", _version, Ct));
     }
 
     [Fact]
@@ -52,11 +49,10 @@ public class RolloutOfferFilterTests
     {
         RolloutOptions options = new() { CanaryInstalls = new HashSet<string>(["owner-pc"]), EarlyInstalls = new HashSet<string>(["friend-1"]) };
         await SeedAsync(RolloutStatuses.Rolling, "canary");
-        (_, string outside) = Installs(3);
-        Assert.NotEqual("owner-pc", outside);
+        _membership.Rings["friend-1"] = "broad";
 
         Assert.True((await Filter(options).DecideAsync("owner-pc", "stable", _version, Ct)).Offered);
-        Assert.False((await Filter(options).DecideAsync("friend-1", "stable", _version, Ct)).Offered || RingBucket.IsInRing("friend-1", 3));
+        Assert.False((await Filter(options).DecideAsync("friend-1", "stable", _version, Ct)).Offered);
 
         RolloutRecord row = _store.Row(_id);
         await _store.TryReplaceAsync(row with { Ring = "early" }, row.Revision, Ct);
@@ -89,5 +85,19 @@ public class RolloutOfferFilterTests
         _store.Down = false;
         Assert.False((await Filter().DecideAsync("", "stable", _version, Ct)).Offered);
         Assert.False((await Filter().DecideAsync("any", "alpha", _version, Ct)).Offered);
+    }
+
+    [Fact]
+    public void The_shipped_membership_is_kodos_assigner_one_ring_per_install_and_release()
+    {
+        KodoRingMembership membership = new(new RolloutOptions());
+        string[] installs = [.. Enumerable.Range(0, 4000).Select(i => "install-" + i)];
+
+        string[] rings = [.. installs.Select(i => membership.RingFor("stable:0.2.0", i))];
+
+        Assert.Equal(rings, installs.Select(i => membership.RingFor("stable:0.2.0", i)));
+        Assert.All(rings, r => Assert.Contains(r, _ringWords));
+        Assert.InRange(rings.Count(r => r == "canary"), 40, 220);
+        Assert.NotEqual(rings, installs.Select(i => membership.RingFor("stable:0.3.0", i)));
     }
 }

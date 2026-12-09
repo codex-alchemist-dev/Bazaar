@@ -39,7 +39,7 @@ internal sealed class FakeStore : IRolloutStore
     public ValueTask<IReadOnlyList<RolloutRecord>> ListNeedingAttentionAsync(CancellationToken cancellationToken)
     {
         Check();
-        return ValueTask.FromResult<IReadOnlyList<RolloutRecord>>([.. _rows.Values.Where(r => r.Status == RolloutStatuses.Rolling || (r.Status == RolloutStatuses.Halted && !r.HaltAlerted))]);
+        return ValueTask.FromResult<IReadOnlyList<RolloutRecord>>([.. _rows.Values.Where(r => r.Status == RolloutStatuses.Rolling || (r.Status == RolloutStatuses.Halted && (!r.HaltAlerted || r.RollbackPending)))]);
     }
 
     public ValueTask<IReadOnlyList<RolloutRecord>> ListByVersionAsync(string version, CancellationToken cancellationToken)
@@ -132,5 +132,27 @@ internal sealed class FakeResumeGate : IRingResumeGate
         return ValueTask.FromResult(Refusal is null
             ? new RingResumeResult(true, null, "appr-1", request.Decision.Digest)
             : new RingResumeResult(false, Refusal, null, request.Decision.Digest));
+    }
+}
+
+internal sealed class FakeMembership : IRingMembership
+{
+    internal Dictionary<string, string> Rings { get; } = new(StringComparer.Ordinal);
+
+    public string RingFor(string releaseId, string installId) => Rings.GetValueOrDefault(installId, "broad");
+}
+
+internal sealed class FakeRollback : IRolloutRollbackRequester
+{
+    internal List<RolloutRollbackRequest> Requests { get; } = [];
+
+    internal bool Accept { get; set; } = true;
+
+    internal bool Throw { get; set; }
+
+    public ValueTask<bool> RequestRollbackAsync(RolloutRollbackRequest request, CancellationToken cancellationToken)
+    {
+        Requests.Add(request);
+        return Throw ? throw new InvalidOperationException("down") : ValueTask.FromResult(Accept);
     }
 }
