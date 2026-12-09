@@ -358,6 +358,10 @@
     <Project Path="src/Bazaar.Server.MailDns/Bazaar.Server.MailDns.csproj" />
     <Project Path="src/Bazaar.Server.Privacy.Abstractions/Bazaar.Server.Privacy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Privacy/Bazaar.Server.Privacy.csproj" />
+    <Project Path="src/Bazaar.Server.Compliance/Bazaar.Server.Compliance.csproj" />
+    <Project Path="src/Bazaar.Server.Compliance.Abstractions/Bazaar.Server.Compliance.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Compliance.Http/Bazaar.Server.Compliance.Http.csproj" />
+    <Project Path="src/Bazaar.Server.Compliance.Postgres/Bazaar.Server.Compliance.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Modules.Abstractions/Bazaar.Server.Modules.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Modules/Bazaar.Server.Modules.csproj" />
     <Project Path="src/Bazaar.Diagnostics/Bazaar.Diagnostics.csproj" />
@@ -1136,6 +1140,9 @@
     <Project Path="tests/Bazaar.Server.MailPolicy.Tests/Bazaar.Server.MailPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailDns.Tests/Bazaar.Server.MailDns.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Privacy.Tests/Bazaar.Server.Privacy.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Compliance.Tests/Bazaar.Server.Compliance.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Compliance.Http.Tests/Bazaar.Server.Compliance.Http.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Compliance.Postgres.Tests/Bazaar.Server.Compliance.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Modules.Tests/Bazaar.Server.Modules.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Tests/Bazaar.Server.DataVolume.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Linux.Tests/Bazaar.Server.DataVolume.Linux.Tests.csproj" />
