@@ -208,6 +208,7 @@
     <Project Path="tests/Bazaar.Abstractions.Contracts.Tests/Bazaar.Abstractions.Contracts.Tests.csproj" />
     <Project Path="src/Bazaar.Wire.Codec.MemoryPack/Bazaar.Wire.Codec.MemoryPack.csproj" />
     <Project Path="tools/Bazaar.CodingBench.Cli/Bazaar.CodingBench.Cli.csproj" />
+    <Project Path="tools/Bazaar.VmImageBuild.Cli/Bazaar.VmImageBuild.Cli.csproj" />
     <Project Path="tools/Bazaar.Wire.Bench/Bazaar.Wire.Bench.csproj" />
     <Project Path="tools/Bazaar.Wire.Bench.Aot/Bazaar.Wire.Bench.Aot.csproj" />
     <Project Path="src/Bazaar.Server.Wire.Abstractions/Bazaar.Server.Wire.Abstractions.csproj" />
@@ -862,6 +863,8 @@
     <Project Path="src/Bazaar.Server.WhatIf.Abstractions/Bazaar.Server.WhatIf.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf/Bazaar.Server.WhatIf.csproj" />
     <Project Path="src/Bazaar.Server.Vms.Kvm/Bazaar.Server.Vms.Kvm.csproj" />
+    <Project Path="src/Bazaar.Server.VmImageBuild/Bazaar.Server.VmImageBuild.csproj" />
+    <Project Path="src/Bazaar.Server.VmImageBuild.Abstractions/Bazaar.Server.VmImageBuild.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CodingBench.Abstractions/Bazaar.Server.CodingBench.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CodingBench/Bazaar.Server.CodingBench.csproj" />
     <Project Path="src/Bazaar.Server.VmBench.Abstractions/Bazaar.Server.VmBench.Abstractions.csproj" />
@@ -1677,6 +1680,7 @@
     <Project Path="tests/Bazaar.Server.Vms.HyperV.Tests/Bazaar.Server.Vms.HyperV.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.HyperV.RealHostTests/Bazaar.Server.Vms.HyperV.RealHostTests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.Kvm.Tests/Bazaar.Server.Vms.Kvm.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmImageBuild.Tests/Bazaar.Server.VmImageBuild.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CodingBench.Tests/Bazaar.Server.CodingBench.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmBench.Tests/Bazaar.Server.VmBench.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmBench.Display.Tests/Bazaar.Server.VmBench.Display.Tests.csproj" />

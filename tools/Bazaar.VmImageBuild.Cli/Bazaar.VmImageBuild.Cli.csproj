@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Description>Builds one sealed Linux golden VM image with the guest agent baked in, or verifies one. Run by scripts/vm/build-linux-golden-image.sh; not shipped.</Description>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Bazaar.VmImageBuild.Cli</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.VmImageBuild\Bazaar.Server.VmImageBuild.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.VmImageBuild.Abstractions\Bazaar.Server.VmImageBuild.Abstractions.csproj" />
+  </ItemGroup>
+</Project>
