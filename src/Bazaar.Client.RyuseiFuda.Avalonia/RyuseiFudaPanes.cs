@@ -29,6 +29,7 @@ public static class RyuseiFudaPanes
         new RoadmapPaneModule(),
         new WorkdayPaneModule(),
         new KanbanBoardCommandsPaneModule(),
+        new KanbanCriteriaPaneModule(),
     ];
 
     /// <summary>

@@ -138,7 +138,15 @@ public static class FreeLlmApiSidecarState
             File.SetUnixFileMode(temp, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         }
 
-        File.Move(temp, path, overwrite: true);
+        // Replace swaps the content under the name even while a reader holds the file open; a Move over an open file is refused on Windows.
+        if (File.Exists(path))
+        {
+            File.Replace(temp, path, destinationBackupFileName: null);
+        }
+        else
+        {
+            File.Move(temp, path);
+        }
     }
 }
 

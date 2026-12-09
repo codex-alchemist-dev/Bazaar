@@ -24,7 +24,8 @@ public sealed class EgressDeciderPipeline(
     VmEgressOptions options,
     TimeProvider time,
     ISettingStore? settings = null,
-    IEgressApprovalTierSource? tiers = null)
+    IEgressApprovalTierSource? tiers = null,
+    IHostScopedCredentialSource? leases = null)
 {
     /// <summary>Decides one request. Never throws for a decider fault; throws <see cref="OperationCanceledException"/> only when <paramref name="ct"/> is cancelled.</summary>
     public async ValueTask<EgressVerdict> EvaluateAsync(string agentId, string host, int port, string? method, string? pathAndQuery, string? leaseId, CancellationToken ct)
@@ -45,7 +46,7 @@ public sealed class EgressDeciderPipeline(
         try
         {
             // One timer covers the taint read and the decision. A decider that ignores its token is still abandoned at the timer.
-            var (decision, hard) = await AskAsync(decider, taint, agentId, host, port, method, pathAndQuery, leaseId, work.Token)
+            var (decision, hard) = await AskAsync(decider, taint, leases, agentId, host, port, method, pathAndQuery, leaseId, work.Token)
                 .WaitAsync(timeout, time, ct).ConfigureAwait(false);
             switch (decision)
             {
@@ -81,9 +82,11 @@ public sealed class EgressDeciderPipeline(
     }
 
     private static async Task<(EgressDecision Decision, bool Hard)> AskAsync(
-        IEgressDecider decider, IEgressRequestTaintSource taint, string agentId, string host, int port, string? method, string? path, string? leaseId, CancellationToken ct)
+        IEgressDecider decider, IEgressRequestTaintSource taint, IHostScopedCredentialSource? leases, string agentId, string host, int port, string? method, string? path, string? leaseId, CancellationToken ct)
     {
         var hard = await taint.IsHardTaintedAsync(agentId, ct).ConfigureAwait(false);
+        // The lease the request would use, found without reading any secret. A failing lookup is a fault, so the request is refused.
+        leaseId ??= leases is null ? null : await leases.FindLeaseIdAsync(agentId, host, ct).ConfigureAwait(false);
         var request = new EgressDecisionRequest(agentId, host, port, host, method, path, hard, leaseId);
         return (await decider.DecideAsync(request, ct).ConfigureAwait(false), hard);
     }

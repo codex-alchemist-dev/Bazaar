@@ -72,4 +72,21 @@ public sealed class PostgresInFlightCallStoreTests
 
         Assert.True(await store.HasUnfinishedAsync(_callKey, Ct));
     }
+
+    [Fact]
+    public async Task A_hundred_calls_begin_and_complete_in_parallel_without_touching_each_other()
+    {
+        SkipWithoutDatabase();
+        await using var db = await ApprovalTestDb.CreateAsync(Ct);
+        var store = new PostgresInFlightCallStore(db.DataSource);
+        var keys = Enumerable.Range(0, 100).Select(i => $"turn-1:call-{i}").ToArray();
+
+        await Task.WhenAll(keys.Select(k => Task.Run(() => store.BeginAsync(k, Ct))));
+        Assert.All(await Task.WhenAll(keys.Select(k => store.HasUnfinishedAsync(k, Ct))), Assert.True);
+
+        // Complete every other call: each row changes alone.
+        await Task.WhenAll(keys.Where((_, i) => i % 2 == 0).Select(k => Task.Run(() => store.CompleteAsync(k, Ct))));
+        var open = await Task.WhenAll(keys.Select(k => store.HasUnfinishedAsync(k, Ct)));
+        Assert.Equal(Enumerable.Range(0, 100).Select(i => i % 2 == 1).ToArray(), open);
+    }
 }

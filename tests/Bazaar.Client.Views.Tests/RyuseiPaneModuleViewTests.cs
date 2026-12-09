@@ -80,6 +80,8 @@ public class RyuseiPaneModuleViewTests
 
         Control view = registry.CreateView(pane);
 
-        Assert.IsType<StackPanel>(view);
+        // The registry wraps the code-built body (a StackPanel) in the titled grid, the body in its second child.
+        Grid titled = Assert.IsType<Grid>(view);
+        Assert.IsType<StackPanel>(titled.Children[1]);
     }
 }

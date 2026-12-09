@@ -501,6 +501,9 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
     }
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<AcceptanceCriterion>> ListCriteriaForProjectAsync(Guid projectId, CancellationToken ct) => _criteria.ListForProjectAsync(projectId, ct);
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<AcceptanceCriterion>> ListCriteriaAsync(Guid taskId, CancellationToken ct) => _criteria.ListAsync(taskId, null, ct);
 
     /// <inheritdoc />

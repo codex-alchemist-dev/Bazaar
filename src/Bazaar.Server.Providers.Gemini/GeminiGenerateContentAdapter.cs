@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Adapters.Common;
+using Bazaar.Server.Providers.Common;
 
 namespace Bazaar.Server.Gateway.Adapters.Gemini;
 
@@ -216,6 +217,8 @@ public sealed class GeminiGenerateContentAdapter : IModelAdapter
         var message = Str(error, "message") ?? $"The provider returned HTTP {status}.";
         if (status != 429)
         {
+            if (ContextOverflowText.IsOverflow(status, message))
+                return new ModelEvent.Failure(ContextOverflowText.FailureCode, message);
             return new ModelEvent.Failure("provider_error", message);
         }
 

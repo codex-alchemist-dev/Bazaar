@@ -539,4 +539,15 @@ public class GeminiGenerateContentAdapterTests
 
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
+
+    [Fact]
+    public async Task A_400_that_says_the_input_exceeds_the_token_limit_is_a_context_overflow()
+    {
+        const string body = """{"error": {"code": 400, "message": "The input token count (1200000) exceeds the maximum number of tokens allowed (1048576).", "status": "INVALID_ARGUMENT"}}""";
+        var handler = new StubHandler((_, _) => Task.FromResult(Json(HttpStatusCode.BadRequest, body)));
+
+        var failure = Assert.IsType<ModelEvent.Failure>(Assert.Single(await RunAsync(handler)));
+
+        Assert.Equal("context_overflow", failure.Code);
+    }
 }

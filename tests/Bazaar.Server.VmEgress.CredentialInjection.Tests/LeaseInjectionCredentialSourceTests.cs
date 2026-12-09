@@ -21,7 +21,7 @@ public sealed class LeaseInjectionCredentialSourceTests
     public LeaseInjectionCredentialSourceTests() => _leases = new InMemoryCredentialLeaseStore(_time);
 
     private LeaseInjectionCredentialSource Source(bool leases = true, bool broker = true, bool secrets = true, bool taint = true) =>
-        new(leases ? _leases : null, broker ? _broker : null, secrets ? _secrets : null, taint ? _taint : null, _time);
+        new(() => leases ? _leases : null, () => broker ? _broker : null, () => secrets ? _secrets : null, () => taint ? _taint : null, _time);
 
     private async Task<(LeaseId Lease, CredentialId Cred)> IssueAsync(string shape = "bearer", string name = "", string hosts = "api.example.com", string agent = _agent, string? secret = _value, TimeSpan? ttl = null)
     {
@@ -192,6 +192,68 @@ public sealed class LeaseInjectionCredentialSourceTests
         var all = await Task.WhenAll(Enumerable.Range(0, 640).Select(_ => Task.Run(async () => await source.GetInjectionsAsync(_agent, CancellationToken.None))));
 
         Assert.All(all, r => Assert.Equal(_value, Assert.Single(r).Value));
+    }
+
+    [Fact]
+    public async Task A_host_scoped_lookup_reads_only_the_secrets_whose_host_set_names_the_host()
+    {
+        var (lease, _) = await IssueAsync(hosts: "api.example.com");
+        await IssueAsync(hosts: "other.example.com");
+        await IssueAsync(hosts: "third.example.com");
+
+        var got = Assert.Single(await Source().GetInjectionsForHostAsync(_agent, "api.example.com", CancellationToken.None));
+
+        Assert.Equal(lease.Value.ToString("N"), got.LeaseId);
+        Assert.Single(_secrets.Reads);
+        Assert.Empty(await Source().GetInjectionsForHostAsync(_agent, "nothing.example.com", CancellationToken.None));
+        Assert.Single(_secrets.Reads);
+    }
+
+    [Fact]
+    public async Task Finding_the_lease_id_reads_no_secret_and_is_null_for_an_unnamed_host()
+    {
+        var (lease, _) = await IssueAsync(hosts: "api.example.com");
+
+        Assert.Equal(lease.Value.ToString("N"), await Source().FindLeaseIdAsync(_agent, "api.example.com", CancellationToken.None));
+        Assert.Null(await Source().FindLeaseIdAsync(_agent, "evil.test", CancellationToken.None));
+        Assert.Null(await Source().FindLeaseIdAsync("agent-b", "api.example.com", CancellationToken.None));
+        Assert.Empty(_secrets.Reads);
+    }
+
+    [Fact]
+    public async Task At_ten_times_the_cap_unrelated_hosts_cause_no_secret_reads_at_all()
+    {
+        await IssueAsync(hosts: "api.example.com");
+        var source = Source();
+
+        var all = await Task.WhenAll(Enumerable.Range(0, 640).Select(i => Task.Run(async () => await source.GetInjectionsForHostAsync(_agent, $"h{i}.example.org", CancellationToken.None))));
+
+        Assert.All(all, Assert.Empty);
+        Assert.Empty(_secrets.Reads);
+    }
+
+    [Fact]
+    public async Task Building_the_source_from_the_container_resolves_no_other_part_until_it_is_used()
+    {
+        var services = new ServiceCollection();
+        var resolved = new List<string>();
+        services.AddSingleton<ICredentialBroker>(_ =>
+        {
+            resolved.Add("broker");
+            return _broker;
+        });
+        services.AddSingleton<ISecretStore>(_ =>
+        {
+            resolved.Add("secrets");
+            return _secrets;
+        });
+        services.AddBazaarVmEgressCredentialInjection();
+        using var sp = services.BuildServiceProvider();
+
+        var source = sp.GetRequiredService<IProxyCredentialSource>();
+
+        Assert.Empty(resolved);
+        Assert.Empty(await source.GetInjectionsAsync(_agent, CancellationToken.None));
     }
 
     private sealed class RecordingPolicy : ISecretPolicy

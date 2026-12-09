@@ -230,6 +230,8 @@ public sealed class LinuxPoolVmHost : IPoolVmHost, IPoolDevToolsPipes
             return;
         }
 
+        // Held before the kill: the exit continuation may unregister the set first, and the stop still has to see its FIFOs removed.
+        _pipes.TryGetValue(process.SessionId, out var pipeSet);
         running.KillTree();
         try
         {
@@ -242,6 +244,7 @@ public sealed class LinuxPoolVmHost : IPoolVmHost, IPoolDevToolsPipes
 
         _running.TryRemove(new KeyValuePair<string, IRunningProcess>(process.GuestProcessId, running));
         DisposePipe(process.SessionId);
+        pipeSet?.Dispose();
         await running.DisposeAsync().ConfigureAwait(false);
     }
 

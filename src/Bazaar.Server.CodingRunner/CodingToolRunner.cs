@@ -5,6 +5,7 @@ using System.Text.Json;
 using Bazaar.Contracts.Coding;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingPermissions;
+using Bazaar.Server.CodingRunner.ToolResults;
 
 namespace Bazaar.Server.CodingRunner;
 
@@ -32,6 +33,7 @@ public sealed class CodingToolRunner : ICodingToolRunner
     private readonly IWorktreeLocks _locks;
     private readonly CodingToolRunnerOptions _options;
     private readonly TimeProvider _time;
+    private readonly IToolResultSpiller? _spiller;
 
     /// <summary>Creates the runner. Handler names must be unique and non-blank.</summary>
     public CodingToolRunner(
@@ -39,8 +41,10 @@ public sealed class CodingToolRunner : ICodingToolRunner
         IToolCallRecorder recorder,
         IWorktreeLocks locks,
         CodingToolRunnerOptions? options = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        IToolResultSpiller? spiller = null)
     {
+        _spiller = spiller;
         ArgumentNullException.ThrowIfNull(handlers);
         ArgumentNullException.ThrowIfNull(recorder);
         ArgumentNullException.ThrowIfNull(locks);
@@ -190,7 +194,9 @@ public sealed class CodingToolRunner : ICodingToolRunner
             ToolCallStatus.TimedOut => CodingToolStatus.TimedOut,
             _ => CodingToolStatus.Unknown,
         };
-        return new CodingToolResult(status, output.Outcome.ExitCode, output.Output, CallId: scope.CallId, TraceFailed: done.TraceFailed);
+        // An over-size result becomes a preview and a spill path (doc 17). The call is already recorded; only what the model reads changes.
+        var text = _spiller is null ? output.Output : await _spiller.ApplyAsync(toolCall, scope.CallId, output.Output, cancellationToken).ConfigureAwait(false);
+        return new CodingToolResult(status, output.Outcome.ExitCode, text, CallId: scope.CallId, TraceFailed: done.TraceFailed);
     }
 
     private async ValueTask<IWorktreeLease?> AcquireAsync(string key, CancellationToken cancellationToken)

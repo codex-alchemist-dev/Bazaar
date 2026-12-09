@@ -18,10 +18,10 @@ public static class CredentialInjectionModule
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IProxyCredentialSource>(sp => new LeaseInjectionCredentialSource(
-            sp.GetService<ICredentialLeaseStore>(),
-            sp.GetService<ICredentialBroker>(),
-            sp.GetService<ISecretStore>(),
-            sp.GetService<IEgressRequestTaintSource>(),
+            () => sp.GetService<ICredentialLeaseStore>(),
+            () => sp.GetService<ICredentialBroker>(),
+            () => sp.GetService<ISecretStore>(),
+            () => sp.GetService<IEgressRequestTaintSource>(),
             sp.GetRequiredService<TimeProvider>()));
 
         var existing = services.LastOrDefault(d => d.ServiceType == typeof(ISecretPolicy));
