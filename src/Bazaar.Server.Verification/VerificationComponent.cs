@@ -27,9 +27,9 @@ public sealed class VerificationComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["coding-store", "kanban"],
+        SoftDependsOn: ["coding-store", "kanban", "verification-confined"],
         Provides: ["feature:verification"],
-        // The check run store (coding-store) records the verdicts; without it verification stays idle. Kanban receives the verdicts so acceptance
+        // verification-confined supplies the confined IProcessRunner, so it must register first. The check run store (coding-store) records the verdicts; without it verification stays idle. Kanban receives the verdicts so acceptance
         // criteria can pass (doc 12, Acceptance contract); without it nothing is reported.
         Description: "Server-run verification of pull requests: clean clone, build, rule checks, recorded as check runs.",
         Tags: ["coding", "verification"]);
