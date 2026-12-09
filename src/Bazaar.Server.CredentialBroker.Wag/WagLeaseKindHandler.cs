@@ -12,8 +12,7 @@ namespace Bazaar.Server.CredentialBroker.Wag;
 /// <see cref="MintAsync"/>: it is never returned, stored or logged. The access token is the lease's secret, held host-side only.
 /// </summary>
 /// <remarks>
-/// The base grant row of a WAG grant must be an OAuth credential. <see cref="IBrokerLeaseKindHandler.ValidateAgainstGrant"/> is synchronous, so
-/// the grant detail is read with a blocking wait; an in-memory store completes inline and a database read is one short query.
+/// The base grant row of a WAG grant must be an OAuth credential. The grant detail is read in <see cref="ValidateAgainstGrantAsync"/> (no blocking wait).
 /// </remarks>
 public sealed class WagLeaseKindHandler(
     IWagGrantStore grants,
@@ -55,8 +54,19 @@ public sealed class WagLeaseKindHandler(
         return null;
     }
 
+    /// <remarks>
+    /// The grant detail is in the module's own store and can only be read asynchronously, so this synchronous form checks the base row's kind and
+    /// then refuses <see cref="BrokerRefusal.Unavailable"/>: it never passes a request it could not check. The broker calls
+    /// <see cref="ValidateAgainstGrantAsync"/>.
+    /// </remarks>
     /// <inheritdoc />
-    public BrokerKindRefusal? ValidateAgainstGrant(BrokerLeaseRequest request, AgentGrant grant)
+    public BrokerKindRefusal? ValidateAgainstGrant(BrokerLeaseRequest request, AgentGrant grant) =>
+        grant.CredentialKind != CredentialKind.OAuth
+            ? new(BrokerRefusal.ExceedsGrant, "the grant is not an OAuth credential")
+            : new(BrokerRefusal.Unavailable, "the WAG grant detail needs the asynchronous check");
+
+    /// <inheritdoc />
+    public async Task<BrokerKindRefusal?> ValidateAgainstGrantAsync(BrokerLeaseRequest request, AgentGrant grant, CancellationToken ct = default)
     {
         if (grant.CredentialKind != CredentialKind.OAuth)
         {
@@ -66,7 +76,7 @@ public sealed class WagLeaseKindHandler(
         WagGrantDetail? detail;
         try
         {
-            detail = grants.GetAsync(request.AgentId, request.Service, CancellationToken.None).GetAwaiter().GetResult();
+            detail = await grants.GetAsync(request.AgentId, request.Service, ct).ConfigureAwait(false);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

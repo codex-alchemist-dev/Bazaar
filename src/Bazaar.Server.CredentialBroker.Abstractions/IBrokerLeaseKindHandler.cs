@@ -44,6 +44,14 @@ public interface IBrokerLeaseKindHandler
     /// <summary>Checks the request against the agent's grant. Returns a refusal, or null when the grant covers it.</summary>
     BrokerKindRefusal? ValidateAgainstGrant(BrokerLeaseRequest request, AgentGrant grant);
 
+    /// <summary>
+    /// Async form of <see cref="ValidateAgainstGrant"/>, for a kind whose grant detail lives in its own store. The broker calls this one. The default
+    /// runs the synchronous check, so a handler with nothing to await need not override it; a handler that overrides it keeps the synchronous method
+    /// as the same check for callers that cannot await.
+    /// </summary>
+    Task<BrokerKindRefusal?> ValidateAgainstGrantAsync(BrokerLeaseRequest request, AgentGrant grant, CancellationToken ct = default) =>
+        Task.FromResult(ValidateAgainstGrant(request, grant));
+
     /// <summary>Mints the lease's target and optional secret. Throws on failure (a <c>PartUnavailableException</c> means unavailable, anything else a mint failure).</summary>
     Task<BrokerMintResult> MintAsync(BrokerMintContext context, CancellationToken ct = default);
 }

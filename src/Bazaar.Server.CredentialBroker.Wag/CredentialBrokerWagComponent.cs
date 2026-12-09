@@ -1,5 +1,6 @@
 using Bazaar.Resilience;
 using Bazaar.Server.CredentialBroker;
+using Bazaar.Server.CredentialBroker.Grants;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
@@ -30,7 +31,7 @@ public sealed class CredentialBrokerWagComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["identity", "identity-signing", "audit", "credential-broker"],
+        SoftDependsOn: ["identity", "identity-signing", "audit", "credential-broker", "credential-broker-grants"],
         Provides: ["feature:credential-broker-wag"],
         EnabledByDefault: false,
         Description: "Optional Workload Authorization Grant issuer: signs a short ES256 JWT naming one agent through Identity's wag key, and does the RFC 7523 token request.",
@@ -68,6 +69,9 @@ public sealed class CredentialBrokerWagComponent : ICdaxModule
                 sp.GetRequiredService<IWagIssuer>(),
                 sp.GetRequiredService<IWagTokenClient>(),
                 sp.GetRequiredService<TimeProvider>()));
+
+            // The grant route's detail seam: with the Grants module installed, an owner-approved grant may carry WAG detail. Without it nothing resolves this.
+            services.AddSingleton<IGrantDetailWriter>(sp => new WagGrantDetailWriter(sp.GetRequiredService<IWagGrantStore>(), options.AllowLoopbackHttp));
         }
 
         services.AddModuleHealth(Manifest, ModuleProbe.Of(

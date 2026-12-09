@@ -37,6 +37,15 @@ public sealed class HostMigrationsTests
         Assert.Contains(source.Load("credential_broker"), f => f.Name == "rotation_candidate");
     }
 
+    [Fact]
+    public void The_optional_wag_grant_detail_migration_is_in_the_host_source()
+    {
+        var source = HostMigrations.Source();
+
+        Assert.Contains("credential_broker_wag_postgres", source.Namespaces());
+        Assert.Contains(source.Load("credential_broker_wag_postgres"), f => f.Name.Contains("wag_grant_detail", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("hardware_probe", 2)]
     [InlineData("resource_ledger", 3)]

@@ -49,7 +49,8 @@ public sealed class CredentialBrokerGrantsComponent : ICdaxModule
             Need<IOwnerKeyRegistry>(sp),
             sp.GetRequiredService<IAgentGrantAdmin>(),
             Need<IAuditLog>(sp),
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetServices<IGrantDetailWriter>()));
         services.AddSingleton<IModuleEndpoints, GrantEndpoints>();
     }
 
