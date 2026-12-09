@@ -17,7 +17,8 @@ public sealed class RepositoryAgentVmLookup(IEnvironmentVmReader reader) : IAgen
             r.Id,
             r.Os == VmOs.Windows ? GuestOs.Windows : GuestOs.Linux,
             r.BackendRef,
-            r.State == VmState.Retired))];
+            r.State == VmState.Retired,
+            r.GuestInterface))];
     }
 }
 

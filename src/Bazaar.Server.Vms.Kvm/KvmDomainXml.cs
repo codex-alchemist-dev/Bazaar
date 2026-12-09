@@ -7,7 +7,7 @@ namespace Bazaar.Server.Vms.Kvm;
 
 /// <summary>
 /// Builds the libvirt domain XML for a new headless, static-memory VM. Every value goes through <see cref="XmlWriter"/>, which
-/// escapes it, so a disk path cannot add elements or attributes. The document has no network interface, no graphics and no sound
+/// escapes it, so a disk path cannot add elements or attributes. The document has one host-only tap NIC, no graphics and no sound
 /// (egress is default deny), no serial console and no USB; the only host-facing channel is the virtio vsock device.
 /// </summary>
 public static class KvmDomainXml
@@ -99,6 +99,15 @@ public static class KvmDomainXml
             WriteEmpty(xml, "target", ("dev", "vda"), ("bus", "virtio"));
             xml.WriteEndElement();
 
+            // Exactly one NIC: a host-only tap on the agent's bridge (doc 16, "Guest interface"). The bridge has no uplink, so the guest's only
+            // network path is the egress proxy the nftables rules allow on this tap.
+            xml.WriteStartElement("interface");
+            xml.WriteAttributeString("type", "bridge");
+            WriteEmpty(xml, "source", ("bridge", domain.Bridge!));
+            WriteEmpty(xml, "target", ("dev", domain.Tap!));
+            WriteEmpty(xml, "model", ("type", "virtio"));
+            xml.WriteEndElement();
+
             xml.WriteStartElement("vsock");
             xml.WriteAttributeString("model", "virtio");
             WriteEmpty(xml, "cid", ("auto", "yes"));
@@ -141,6 +150,11 @@ public static class KvmDomainXml
         if (domain.Os != VmOs.Linux)
         {
             throw new ArgumentException($"Unknown guest OS '{domain.Os}'.", nameof(domain));
+        }
+
+        if (domain.Os == VmOs.Linux && (domain.Bridge is null || !KvmNames.IsBridgeName(domain.Bridge) || domain.Tap is null || !KvmNames.IsTapName(domain.Tap)))
+        {
+            throw new ArgumentException("A Linux domain needs its agent bridge and its tap name.", nameof(domain));
         }
 
         if (!KvmNames.IsDomainName(domain.Name))
