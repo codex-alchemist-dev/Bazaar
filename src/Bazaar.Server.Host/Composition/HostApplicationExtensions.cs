@@ -176,7 +176,6 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.TryAddSingleton<Bazaar.Server.IssueFiler.Sinks.GitHub.IIssueGitHubTokenSource, IssueFilerGitHubTokenSource>();
-        services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
         services.AddBazaarGateway();
         services.AddBazaarGatewayRetentionPostgres();
