@@ -46,10 +46,10 @@ public sealed class RyuseiTriggerWireHandlerTests(KanbanDb db) : IClassFixture<K
             _codec.EncodePayload(new RyuseiTriggerChangeRequest(triggerId))));
 
     private RyuseiTriggerWireHandler Pause() =>
-        new(RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource)), TimeProvider.System, RyuseiTriggerWireAction.Pause);
+        new(RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new PostgresAuditLog(db.DataSource)), TimeProvider.System, RyuseiTriggerWireAction.Pause);
 
     private RyuseiTriggerWireHandler Resume() =>
-        new(RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource)), TimeProvider.System, RyuseiTriggerWireAction.Resume);
+        new(RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new PostgresAuditLog(db.DataSource)), TimeProvider.System, RyuseiTriggerWireAction.Resume);
 
     private async Task InsertAgentAsync(Guid agentId)
     {
@@ -80,14 +80,14 @@ public sealed class RyuseiTriggerWireHandlerTests(KanbanDb db) : IClassFixture<K
             ChainDepth: 0);
         await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
         await using var tx = await conn.BeginTransactionAsync(Ct);
-        var row = await new RyuseiTriggerRepository(db.DataSource).InsertAsync(tx, trigger, Ct);
+        var row = await new RyuseiTriggerRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared).InsertAsync(tx, trigger, Ct);
         await tx.CommitAsync(Ct);
         return row;
     }
 
     private async Task<RyuseiTriggerState?> StateOfAsync(Guid triggerId)
     {
-        var stored = await new RyuseiTriggerRepository(db.DataSource).GetAsync(triggerId, Ct);
+        var stored = await new RyuseiTriggerRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared).GetAsync(triggerId, Ct);
         return stored?.State;
     }
 
@@ -160,6 +160,7 @@ public sealed class RyuseiTriggerWireRequestTests
 
     private static readonly RyuseiTriggerService _unused = RyuseiFudaPostgresFactory.CreateTriggerService(
         new NpgsqlDataSourceBuilder("Host=127.0.0.1;Database=unused").Build(),
+        Bazaar.Server.Tests.Souls.SoulDb.Shared,
         new Bazaar.Server.Security.Audit.Db.PostgresAuditLog(new NpgsqlDataSourceBuilder("Host=127.0.0.1;Database=unused").Build()));
 
     private sealed class FakeConnection(PrincipalRef principal) : IWireConnection

@@ -352,6 +352,7 @@ internal sealed class SealedScope : ISealedScope
         entered.ReleaseOsLock();
         Directory.Delete(_directory, recursive: true);
         await _store.Anchor.ClearAsync(Scope, cancellationToken).ConfigureAwait(false);
+        await _store.UnregisterScopeAsync(Scope, cancellationToken).ConfigureAwait(false);
         await _store.RecordAsync("seal.shred", Scope, null, "Scope shredded.", cancellationToken).ConfigureAwait(false);
         ZeroKeys();
     }

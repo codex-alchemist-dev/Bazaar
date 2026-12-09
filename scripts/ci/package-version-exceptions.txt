@@ -1,6 +1,6 @@
 # Packages allowed to differ between Bazaar and the module repos, one per line, with the reason.
 # Remove a line when the blocker is gone; check-package-versions.py then enforces one version again.
-xunit.v3.mtp-v2         Bazaar stays on 3.2.2: Avalonia.Headless.XUnit 12.2.0 fails at discovery on xunit.v3 4.0.3 (MissingMethodException). Module repos use 4.0.3.
+xunit.v3.mtp-v2         Bazaar stays on 3.2.2: Avalonia.Headless.XUnit 12.2.1 (rechecked 2026-12-09) still fails at discovery on xunit.v3 4.0.4 (MissingMethodException). Module repos use 4.0.4.
 xunit.v3.extensibility.core   same reason
 xunit.v3.assert         same reason
 Npgsql                  Database.Module.Postgres stays on 10.0.3 until its Docker tests run against Npgsql 11 (PR open).
