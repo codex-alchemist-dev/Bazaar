@@ -1025,7 +1025,7 @@ public sealed class Bazaar_Server_CredentialBroker_Abstractions_ApiContract : Mo
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.CredentialBroker.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(2, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(2, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.CredentialBroker.Abstractions");
 }
