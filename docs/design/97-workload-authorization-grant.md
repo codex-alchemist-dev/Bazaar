@@ -41,6 +41,18 @@ Everything is an optional module; the one broker core change is the kind registr
 6. **Guard rails.** Assertions are minted on demand and never stored. A refused token request surfaces the AS `error`, `error_description` and `error_uri` text only after secret-pattern scanning (doc 14), and "who must act" (administrator or platform) is shown to the owner. A per-AS cap on assertions per minute (`Bazaar:Wag:MaxAssertionsPerMinute`, default 30). Replay is the AS's job, but Bazaar never reuses a `jti`.
 7. **Interoperability and versions.** The module targets revision 02 and records the revision it implements in the audit entry. When a later revision changes the `typ`, claim names or the metadata value, the module adds the new form behind a setting and keeps the old one for one release. The two URNs and the media type are written as constants in one file.
 
+## Settings (all under `Bazaar:Wag`, module `Bazaar.Server.CredentialBroker.Wag`)
+| Key | Default | Range | Effect |
+|---|---|---|---|
+| `Enabled` | false | bool | Off: no `wag` key, no kind, no endpoint. |
+| `Issuer` | none | https URL, no query or fragment | `iss`. With none set the module refuses to mint. |
+| `AssertionSeconds` | 60 | 1 to 300 | Assertion lifetime; above the ceiling is refused, not clamped. |
+| `MaxAssertionsPerMinute` | 30 | 1 to 600 | Per AS; over the cap the request is refused with a typed reason. |
+| `IncludeNickname`, `IncludeRoles` | false | bool, set per AS grant | Owner choice 2026-12-09 (card): off by default, per-AS opt-in, audited when on. |
+| `PublishMetadata` | false | bool | Owner choice 2026-12-09 (card): paste-only by default; publication is an explicit opt-in. |
+
+Owner choices recorded 2026-12-09 on decision cards in the project thread (the tap, not typed words): build WAG (typed, "BUILD WAG when you have the time."), paste-only issuer keys, nickname and roles off by default. This doc stays PROPOSED, owner name pending.
+
 ## Degrades cleanly without it
 - Not installed or `Bazaar:Wag:Enabled` off (default): no `wag` signing purpose is created, no kind is offered, no endpoint exists, and a lease request for the kind is refused with the typed reason `Unavailable`. Nothing else in the broker, Identity or the gateway changes.
 - Installed but the signing service, the audit sink or the database is missing: the module refuses (fail closed). It never signs with another purpose's key.
