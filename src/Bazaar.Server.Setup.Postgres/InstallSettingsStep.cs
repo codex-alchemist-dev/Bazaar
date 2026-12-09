@@ -22,7 +22,7 @@ namespace Bazaar.Server.Setup.Postgres;
 /// Rollback restores each key this run changed to what it held before (or removes it when it had no row), but only while the stored
 /// value is still the one this run wrote.
 /// </remarks>
-public sealed class InstallSettingsStep(NpgsqlDataSource dataSource, ISetupSettingCatalog catalog) : ISetupStep
+public sealed class InstallSettingsStep(NpgsqlDataSource dataSource, ISetupSettingCatalog catalog, IReadOnlyList<string>? mailBackends = null) : ISetupStep
 {
     /// <summary>The step id written to the audit row.</summary>
     public const string StepId = "install.settings";
@@ -49,6 +49,9 @@ public sealed class InstallSettingsStep(NpgsqlDataSource dataSource, ISetupSetti
 
     private readonly NpgsqlDataSource _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
     private readonly ISetupSettingCatalog _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+
+    // The mail back ends the install names (SetupNamingOptions.MailBackends). Null takes the neutral default, which leaves out the built-in client.
+    private readonly IReadOnlyList<string>? _mailBackends = mailBackends;
 
     // What this run changed, by plan hash, for the rollback of the same apply. An apply holds the instance lock, so there is one at a time.
     private readonly ConcurrentDictionary<string, IReadOnlyList<Change>> _changed = new(StringComparer.Ordinal);
@@ -141,7 +144,7 @@ public sealed class InstallSettingsStep(NpgsqlDataSource dataSource, ISetupSetti
             return false;
         }
 
-        if (!SetupSettingProjection.IsEmailChoiceCoherent(plan))
+        if (!SetupSettingProjection.IsEmailChoiceCoherent(plan, _mailBackends))
         {
             // Defence in depth: the validator refuses this, but a step must not store an enabled mail with no back end.
             failure = "'email.backend' must name a back end exactly when email is enabled.";

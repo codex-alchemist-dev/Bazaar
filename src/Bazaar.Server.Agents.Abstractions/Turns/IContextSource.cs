@@ -29,4 +29,7 @@ public static class ContextSourceOrder
 
     /// <summary>The GC backread and trigger, after the charter.</summary>
     public const int GcBackread = 100;
+
+    /// <summary>The permission snapshot, after the GC backread (doc 17).</summary>
+    public const int PermissionSnapshot = 200;
 }

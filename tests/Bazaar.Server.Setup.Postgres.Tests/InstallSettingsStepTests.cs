@@ -51,7 +51,7 @@ public sealed class InstallSettingsStepTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await SetupDatabase.CreateAsync(ct);
 
-        var result = await Step(db.DataSource).ApplyAsync(Plan(channel: "latest-commit", port: 9000, scam: false), Context(), ct);
+        var result = await Step(db.DataSource).ApplyAsync(Plan(channel: "nightly", port: 9000, scam: false), Context(), ct);
 
         Assert.True(result.Succeeded, result.Message);
         var rows = await RowsAsync(db.DataSource, ct);
@@ -59,7 +59,7 @@ public sealed class InstallSettingsStepTests
         Assert.Equal("20", rows["host.shutdown_timeout_seconds"]);
         Assert.Equal("\"loopback\"", rows["host.status.bind"]);
         Assert.Equal("9000", rows["host.status.port"]);
-        Assert.Equal("\"latest_commit\"", rows["update.channel"]);
+        Assert.Equal("\"nightly\"", rows["update.channel"]);
         await using var by = db.DataSource.CreateCommand("SELECT DISTINCT updated_by FROM setting");
         Assert.Equal(_operator, await by.ExecuteScalarAsync(ct));
     }

@@ -212,7 +212,15 @@ public sealed class AttestationVerifier(WebAuthnOptions options)
             return null;
         }
 
-        using var ecdsa = ECDsa.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256, Q = new ECPoint { X = x, Y = y } });
-        return ecdsa.ExportSubjectPublicKeyInfo();
+        try
+        {
+            using var ecdsa = ECDsa.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256, Q = new ECPoint { X = x, Y = y } });
+            return ecdsa.ExportSubjectPublicKeyInfo();
+        }
+        catch (Exception ex) when (ex is CryptographicException or PlatformNotSupportedException)
+        {
+            // A point that is not on the curve: OpenSSL throws a CryptographicException, Windows CNG a PlatformNotSupportedException.
+            return null;
+        }
     }
 }

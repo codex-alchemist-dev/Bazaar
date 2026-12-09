@@ -1,5 +1,4 @@
 using Bazaar.Server.Data.Migrations;
-using Bazaar.Server.Security.Budgets.Postgres;
 using Cdax.Database;
 using Npgsql;
 
@@ -10,5 +9,5 @@ internal static class ServerMigrations
 {
     public static Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct) =>
         new MigrationRunner(dataSource).MigrateAsync(
-            new EmbeddedMigrationSource(typeof(PostgresTokenBudgetStore).Assembly), MigrateCommand.CurrentProvider(), ct);
+            new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), MigrateCommand.CurrentProvider(), ct);
 }

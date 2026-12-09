@@ -139,6 +139,7 @@ public sealed class KanbanTransitionTool(TaskService tasks) : IContextualTool
         TransitionOutcome.GateNotSatisfied => "gate_not_satisfied",
         TransitionOutcome.BlockersUnfinished => "blockers_unfinished",
         TransitionOutcome.InvalidReason => "invalid_reason",
+        TransitionOutcome.CriteriaUnpassed => "criteria_unpassed",
         _ => "unknown",
     };
 

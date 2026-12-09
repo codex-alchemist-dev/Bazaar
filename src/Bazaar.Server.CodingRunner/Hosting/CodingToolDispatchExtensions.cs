@@ -274,6 +274,11 @@ public static class CodingToolDispatchExtensions
             ? new CodingToolHandlerRegistration.UnavailableToolHandler(EditToolHandler.ToolName, ToolCapabilityClass.Read, writes: true, editGap)
             : new EditToolHandler(sp.GetRequiredService<EditToolRouter>(), _ => EditFormatSetting.Default, sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetService<ReadLedger>(), RequireReadBeforeOverwrite(sp.GetService<IConfiguration>())));
         services.AddSingleton<ICodingToolHandler>(sp => new PatchToolHandler(sp.GetRequiredService<IGuestWorktreeSource>()));
+        // Over-size results spill into the worktree with a preview (doc 17, tool-result pipeline); without the file source they stay inline.
+        services.TryAddSingleton<ToolResults.IToolResultSpiller>(sp => new ToolResults.WorktreeToolResultSpiller(
+            sp.GetRequiredService<IWorktreeFilesSource>(),
+            sp.GetRequiredService<ICodingToolHostContext>(),
+            ToolResults.ToolResultSpillOptions.From(sp.GetService<IConfiguration>())));
         services.AddBazaarCodingRunner();
 
         services.AddDegradationNeed("coding-runner", "tool-bridge", typeof(ISessionTaintStore));
@@ -285,6 +290,15 @@ public static class CodingToolDispatchExtensions
         return services;
     }
 
+    /// <summary>
+    /// The read-only tools that may run in parallel inside one model step (doc 17, tool-result pipeline). Only tools that never change a
+    /// worktree appear here; <c>shell</c>, <c>edit</c>, <c>patch</c> and the git writers are never listed.
+    /// </summary>
+    public static IReadOnlySet<string> ConcurrencySafeTools { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        ReadToolHandler.ToolName, ListToolHandler.ToolName, GlobToolHandler.ToolName, SearchToolHandler.ToolName,
+    };
+
     /// <summary>Setting key: refuse a whole-file overwrite of an existing file the agent has not read. Default true; false turns the rule off.</summary>
     public const string RequireReadKey = "Coding:Harness:RequireReadBeforeOverwrite";
 
@@ -295,6 +309,7 @@ public static class CodingToolDispatchExtensions
     internal static void AddOffer(IServiceCollection services, CodingToolOffer offer)
     {
         var name = offer.Capability.Name;
+        var concurrencySafe = ConcurrencySafeTools.Contains(name);
         // Without the session taint store the bridge cannot label the call's trust, so the tool fails closed instead of running.
         services.AddSingleton(sp => new ToolRegistration(
             name,
@@ -304,7 +319,8 @@ public static class CodingToolDispatchExtensions
                     name,
                     sp.GetRequiredService<ICodingToolRunner>(),
                     sp.GetRequiredService<ISessionTaintStore>(),
-                    sp.GetRequiredService<ICodingSessionWorktreeKeys>())));
+                    sp.GetRequiredService<ICodingSessionWorktreeKeys>()),
+            concurrencySafe));
         services.AddSingleton(offer.Capability);
         services.AddSingleton(new ModelToolDefinition(name, offer.Description, offer.ParametersJsonSchema));
     }

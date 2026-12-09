@@ -15,6 +15,27 @@ public sealed class ToolPolicyEngine(CapabilityRegistry registry, IRateBucketSto
     /// <inheritdoc />
     public PolicyDecision Evaluate(DispatchContext context)
     {
+        var decision = Decide(context);
+
+        if (decision.Outcome != PolicyOutcome.Allow || !_registry.TryGet(context.Tool, out var tool) || tool.Rate is null)
+        {
+            return decision;
+        }
+
+        var check = _rateBuckets.TryConsume(BucketKey(context), tool.Rate, context.Now);
+        return check.Allowed ? decision : new PolicyDecision(PolicyOutcome.Deny, PolicyReason.RateLimited);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Runs the same decision table as <see cref="Evaluate"/> and stops before the quota, so it counts nothing.</remarks>
+    public PolicyDecision Probe(DispatchContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return Decide(context);
+    }
+
+    private PolicyDecision Decide(DispatchContext context)
+    {
         ArgumentNullException.ThrowIfNull(context);
 
         if (string.IsNullOrWhiteSpace(context.AgentId) || string.IsNullOrWhiteSpace(context.Tool))
@@ -56,13 +77,7 @@ public sealed class ToolPolicyEngine(CapabilityRegistry registry, IRateBucketSto
             _ => new PolicyDecision(PolicyOutcome.Deny, PolicyReason.TierDenied),
         };
 
-        if (decision.Outcome != PolicyOutcome.Allow || tool.Rate is null)
-        {
-            return decision;
-        }
-
-        var check = _rateBuckets.TryConsume(BucketKey(context), tool.Rate, context.Now);
-        return check.Allowed ? decision : new PolicyDecision(PolicyOutcome.Deny, PolicyReason.RateLimited);
+        return decision;
     }
 
     /// <inheritdoc />

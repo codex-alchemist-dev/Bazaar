@@ -53,6 +53,10 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(TalentPoolPostgresManifest).Assembly),
         new ComponentMigrationSource(typeof(PostgresApplyResultStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresImportJobStore).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Rollout.Postgres.PgRolloutStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.VmEgress.Postgres.PostgresEgressAllowlistStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Notifications.Postgres.PostgresReceiptStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Install.Postgres.PostgresTrustedKeyStore).Assembly),
         new EmbeddedMigrationSource(typeof(Bazaar.Server.ExportFramework.ExportFrameworkComponent).Assembly),
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Narrative.NarrativeComponent).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.SignIn.WebAuthn.Credentials.PostgresPasskeyCredentialStore).Assembly),
@@ -115,6 +119,8 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(Bazaar.Server.SleepWake.SleepWakeComponent).Assembly),
         // Doc 48 section 10: the credential broker's tables (grants, revocations, rotation state and staged candidates) under Sql/components/credential_broker.
         new ComponentMigrationSource(typeof(Bazaar.Server.CredentialBroker.Postgres.PostgresRotationCandidateLog).Assembly),
+        // Doc 97 and doc 48 section 10 "Grant shape": the optional WAG grant detail table under Sql/components/credential_broker_wag_postgres (created even while the module is off; it holds nothing until a WAG grant is written).
+        new ComponentMigrationSource(typeof(Bazaar.Server.CredentialBroker.Wag.Postgres.PostgresWagGrantStore).Assembly),
         // Doc 48 section 12: data-subject requests (dsr_request) under Sql/compliance.
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Compliance.Postgres.PostgresDsrStore).Assembly),
         // Doc 48 section 12: one privacy_settings row per instance (the instance id) under Sql/instance_identity.

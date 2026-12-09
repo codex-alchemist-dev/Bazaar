@@ -29,12 +29,49 @@ public sealed class HostMigrationsTests
     }
 
     [Fact]
+    public void The_rollout_release_table_is_in_the_host_source_so_the_rollout_driver_finds_it()
+    {
+        var source = HostMigrations.Source();
+
+        Assert.Contains("rollout_postgres", source.Namespaces());
+        Assert.Contains(source.Load("rollout_postgres"), f => f.Name == "release_record");
+    }
+
+    [Fact]
+    public void Every_host_component_that_embeds_migrations_has_them_in_the_host_source()
+    {
+        // A module whose SQL ships in its assembly but is not listed in HostMigrations never gets its tables (the rollout store once failed this way).
+        var known = HostMigrations.Source().Namespaces().ToHashSet(StringComparer.Ordinal);
+        var pattern = new System.Text.RegularExpressions.Regex(@"\.Sql\.(?:components\.)?(?<ns>[^.]+)\.\d{4}_[^.]*\.sql$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        var missing = HostComponents.All
+            .Select(c => c.GetType().Assembly)
+            .Distinct()
+            .SelectMany(a => a.GetManifestResourceNames().Select(n => (Assembly: a.GetName().Name, Match: pattern.Match(n))))
+            .Where(x => x.Match.Success && !known.Contains(x.Match.Groups["ns"].Value))
+            .Select(x => x.Assembly + ": " + x.Match.Groups["ns"].Value)
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(missing.Count == 0, "Embedded migrations the host does not run:\n" + string.Join('\n', missing));
+    }
+
+    [Fact]
     public void The_credential_broker_tables_are_in_the_host_source_so_migrate_creates_them_before_the_rotation_router_reads_them()
     {
         var source = HostMigrations.Source();
 
         Assert.Contains("credential_broker", source.Namespaces());
         Assert.Contains(source.Load("credential_broker"), f => f.Name == "rotation_candidate");
+    }
+
+    [Fact]
+    public void The_optional_wag_grant_detail_migration_is_in_the_host_source()
+    {
+        var source = HostMigrations.Source();
+
+        Assert.Contains("credential_broker_wag_postgres", source.Namespaces());
+        Assert.Contains(source.Load("credential_broker_wag_postgres"), f => f.Name.Contains("wag_grant_detail", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -170,7 +207,7 @@ public sealed class HostMigrationsTests
     }
 
     [Fact]
-    public void Constellation_namespace_holds_0001_from_the_server_and_0002_to_0004_from_the_constellation_module()
+    public void Constellation_namespace_holds_0001_from_the_server_and_0002_to_0005_from_the_constellation_module()
     {
         var files = HostMigrations.Source().Load("constellation");
 
@@ -178,7 +215,8 @@ public sealed class HostMigrationsTests
         Assert.Contains(files, f => f.Version == 2 && f.Name == "memory_doc_id");
         Assert.Contains(files, f => f.Version == 3 && f.Name == "memory_read_log");
         Assert.Contains(files, f => f.Version == 4 && f.Name == "memory_spool");
-        Assert.Equal(4, files.Count);
+        Assert.Contains(files, f => f.Version == 5 && f.Name == "memory_spool_seal");
+        Assert.Equal(5, files.Count);
     }
 
     [Fact]

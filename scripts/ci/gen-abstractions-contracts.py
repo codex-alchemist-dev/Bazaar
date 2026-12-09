@@ -37,7 +37,7 @@ VERSIONS = {
     "Bazaar.Client.Abstractions": "1, 1, 0",
     "Bazaar.Client.Updater.Linux.Abstractions": "1, 1, 0",
     "Bazaar.Client.Updates.Abstractions": "1, 1, 0",
-    "Bazaar.Server.CredentialBroker.Abstractions": "2, 0, 0",
+    "Bazaar.Server.CredentialBroker.Abstractions": "2, 1, 0",
     "Bazaar.Server.CredentialBroker.Rotation.Abstractions": "1, 1, 0",
     "Bazaar.Server.Git.Abstractions": "1, 1, 0",
     "Bazaar.Server.Identity.Kek.Abstractions": "1, 1, 0",
@@ -47,6 +47,7 @@ VERSIONS = {
     "Bazaar.Server.Playtest.Abstractions": "1, 1, 0",
     "Bazaar.Server.WhatIf.Abstractions": "1, 1, 0",
     "Bazaar.Server.Compliance.Abstractions": "1, 1, 0",
+    "Bazaar.Server.Agents.Abstractions": "1, 1, 0",
 }
 
 

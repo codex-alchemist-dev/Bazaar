@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Adapters.Common;
+using Bazaar.Server.Providers.Common;
 
 namespace Bazaar.Server.Gateway.Adapters.Anthropic;
 
@@ -239,6 +240,12 @@ internal sealed class AnthropicStreamParser
         if (type == "rate_limit_error")
         {
             Fail(events, AnthropicErrors.IsSpendCap(message) ? "spend_capped" : "rate_limited", message);
+            return;
+        }
+
+        if (ContextOverflowText.IsOverflowInStream(message))
+        {
+            Fail(events, ContextOverflowText.FailureCode, message);
             return;
         }
 

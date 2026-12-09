@@ -8,7 +8,7 @@ namespace Bazaar.Server.VmEgress.Approvals.Security;
 /// sessions, doc 15 "Reads for modules"). Hard taint blocks egress growth (a Tier 2 action); soft taint does not. An agent with no
 /// active session is clean. Without a registered reader every call throws, so the gate denies.
 /// </summary>
-public sealed class AgentTaintReader(IAgentSessionTaintReader? sessions) : IEgressTaintReader
+public sealed class AgentTaintReader(IAgentSessionTaintReader? sessions) : IEgressTaintReader, IEgressRequestTaintSource
 {
     /// <inheritdoc />
     public async ValueTask<bool> IsHardTaintedAsync(string agentId, CancellationToken ct)

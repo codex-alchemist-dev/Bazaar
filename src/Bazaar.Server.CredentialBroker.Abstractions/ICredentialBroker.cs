@@ -16,6 +16,12 @@ public readonly record struct BrokerLeaseKind(string Id)
     /// <summary>A reference to a cookie the proxy injects. The cookie value never enters the lease, the VM or the agent.</summary>
     public static BrokerLeaseKind InjectedCookie { get; } = new("InjectedCookie");
 
+    /// <summary>
+    /// A reference to a header, Basic or cookie credential the proxy injects into plain HTTP requests (doc 14, PROPOSED). The shape, name and
+    /// host set are in <see cref="InjectedHeaderLease"/>. The value never enters the lease, the VM or the agent.
+    /// </summary>
+    public static BrokerLeaseKind InjectedHeader { get; } = new("InjectedHeader");
+
     /// <summary>The id, which is what the audit entry records.</summary>
     public override string ToString() => Id ?? string.Empty;
 }

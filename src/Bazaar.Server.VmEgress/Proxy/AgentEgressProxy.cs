@@ -26,6 +26,7 @@ public sealed class AgentEgressProxy : IAsyncDisposable
     private readonly VmEgressOptions _options;
     private readonly EgressAuditor _auditor;
     private readonly IReadOnlyList<IProxyRequestFilter> _filters;
+    private readonly EgressDeciderPipeline _decider;
     private readonly IHostResolver _resolver;
     private readonly IUpstreamConnector _connector;
     private readonly ILocalAddressSource _localAddresses;
@@ -48,8 +49,9 @@ public sealed class AgentEgressProxy : IAsyncDisposable
         Allowlist allowlist,
         VmEgressOptions options,
         EgressAuditor auditor,
-        IReadOnlyList<IProxyRequestFilter>? filters = null)
-        : this(agentId, listenAddress, port, allowlist, options, auditor, filters, new SystemHostResolver(), new SocketUpstreamConnector(), new SystemLocalAddressSource())
+        IReadOnlyList<IProxyRequestFilter>? filters = null,
+        EgressDeciderPipeline? decider = null)
+        : this(agentId, listenAddress, port, allowlist, options, auditor, filters, new SystemHostResolver(), new SocketUpstreamConnector(), new SystemLocalAddressSource(), decider)
     {
     }
 
@@ -63,7 +65,8 @@ public sealed class AgentEgressProxy : IAsyncDisposable
         IReadOnlyList<IProxyRequestFilter>? filters,
         IHostResolver resolver,
         IUpstreamConnector connector,
-        ILocalAddressSource localAddresses)
+        ILocalAddressSource localAddresses,
+        EgressDeciderPipeline? decider = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
         options.Validate();
@@ -74,6 +77,8 @@ public sealed class AgentEgressProxy : IAsyncDisposable
         _options = options;
         _auditor = auditor ?? throw new ArgumentNullException(nameof(auditor));
         _filters = filters ?? [];
+        // No pipeline means no decider: every request that passes the allowlist is then refused (fail closed, doc 16 WP9).
+        _decider = decider ?? new EgressDeciderPipeline(null, null, null, options, TimeProvider.System);
         _resolver = resolver;
         _connector = connector;
         _localAddresses = localAddresses ?? throw new ArgumentNullException(nameof(localAddresses));
@@ -298,7 +303,8 @@ public sealed class AgentEgressProxy : IAsyncDisposable
             return;
         }
 
-        var upstream = await AdmitAsync(client, host, port).ConfigureAwait(false);
+        var digest = string.Empty;
+        var upstream = await AdmitAsync(client, host, port, null, null, d => digest = d).ConfigureAwait(false);
         if (upstream is null)
         {
             return;
@@ -311,7 +317,7 @@ public sealed class AgentEgressProxy : IAsyncDisposable
                 return;
             }
 
-            await _auditor.AllowAsync(_agentId, host.Name, port).ConfigureAwait(false);
+            await _auditor.AllowAsync(_agentId, host.Name, port, EgressDecisionReasons.Allowed, digest).ConfigureAwait(false);
             await SendAllAsync(client, "HTTP/1.1 200 Connection Established\r\n\r\n"u8.ToArray(), _stop.Token).ConfigureAwait(false);
             if (host.IsIpLiteral)
             {
@@ -424,7 +430,8 @@ public sealed class AgentEgressProxy : IAsyncDisposable
             return;
         }
 
-        var upstream = await AdmitAsync(client, host, port).ConfigureAwait(false);
+        var digest = string.Empty;
+        var upstream = await AdmitAsync(client, host, port, head.Method, path, d => digest = d).ConfigureAwait(false);
         if (upstream is null)
         {
             return;
@@ -437,7 +444,7 @@ public sealed class AgentEgressProxy : IAsyncDisposable
                 return;
             }
 
-            await ForwardPlainAsync(client, upstream, head, host, port, path, leftover, bodyLength, lengths.Count == 1).ConfigureAwait(false);
+            await ForwardPlainAsync(client, upstream, head, host, port, path, leftover, bodyLength, lengths.Count == 1, digest).ConfigureAwait(false);
         }
         finally
         {
@@ -445,7 +452,7 @@ public sealed class AgentEgressProxy : IAsyncDisposable
         }
     }
 
-    private async Task ForwardPlainAsync(Socket client, Socket upstream, RequestHead head, HostName host, int port, string path, ReadOnlyMemory<byte> leftover, long bodyLength, bool hadLength)
+    private async Task ForwardPlainAsync(Socket client, Socket upstream, RequestHead head, HostName host, int port, string path, ReadOnlyMemory<byte> leftover, long bodyLength, bool hadLength, string digest)
     {
         var headers = head.Headers.Where(h => !_hopByHop.Contains(h.Key, StringComparer.OrdinalIgnoreCase)).ToList();
         var context = new ProxyRequestContext(_agentId, host.Name, port, head.Method, path, headers);
@@ -486,7 +493,7 @@ public sealed class AgentEgressProxy : IAsyncDisposable
         }
 
         text.Append("Connection: close\r\n\r\n");
-        await _auditor.AllowAsync(_agentId, host.Name, port).ConfigureAwait(false);
+        await _auditor.AllowAsync(_agentId, host.Name, port, EgressDecisionReasons.Allowed, digest).ConfigureAwait(false);
         await SendAllAsync(upstream, Encoding.UTF8.GetBytes(text.ToString()), _stop.Token).ConfigureAwait(false);
         if (!leftover.IsEmpty)
         {
@@ -500,13 +507,24 @@ public sealed class AgentEgressProxy : IAsyncDisposable
     /// The checks every request passes: allowlist, then resolution, then the address refusals on every answer, then a connect to
     /// the pinned address. Sends the error response and returns null when any step fails.
     /// </summary>
-    private async Task<Socket?> AdmitAsync(Socket client, HostName host, int port)
+    private async Task<Socket?> AdmitAsync(Socket client, HostName host, int port, string? method, string? path, Action<string> onDigest)
     {
         if (!Volatile.Read(ref _allowlist).IsAllowed(host, port))
         {
             await DenyAsync(client, 403, "Forbidden", host.Name, port, "not-allowlisted").ConfigureAwait(false);
             return null;
         }
+
+        // The allowlist is the floor. Only a destination on it reaches the decider, which can tighten and never widen.
+        var verdict = await _decider.EvaluateAsync(_agentId, host.Name, port, method, path, null, _stop.Token).ConfigureAwait(false);
+        if (!verdict.Allowed)
+        {
+            await _auditor.DenyAsync(_agentId, host.Name, port, verdict.Reason, verdict.Digest).ConfigureAwait(false);
+            await RespondAsync(client, 403, "Forbidden").ConfigureAwait(false);
+            return null;
+        }
+
+        onDigest(verdict.Digest);
 
         IReadOnlyList<IPAddress> addresses;
         if (host.Address is { } literal)
