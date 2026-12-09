@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <RootNamespace>Bazaar.Server.Identity.Kek.Rewrap</RootNamespace>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Abstractions\Bazaar.Server.Identity.Kek.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Postgres\Bazaar.Server.Identity.Kek.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Secrets.Postgres\Bazaar.Server.Secrets.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Audit.Postgres\Bazaar.Server.Audit.Postgres.csproj" />
+  </ItemGroup>
+</Project>

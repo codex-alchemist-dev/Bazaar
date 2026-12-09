@@ -1,20 +1,22 @@
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Secrets;
-using Npgsql;
+using System.Data.Common;
+using Bazaar.Host.Database;
 
 namespace Bazaar.Server.Host.Startup;
 
-/// <summary>Resolves the database secret reference once and shares one <see cref="NpgsqlDataSource"/> (doc 04). The connection string never reaches logs.</summary>
+/// <summary>Resolves the database secret reference once and shares one <see cref="DbDataSource"/>, built through the provider port (doc 04, BAZAAR-COMPONENTS 3.4). The connection string never reaches logs.</summary>
 // Asks the managed component first; External mode falls back to the secret reference.
 public sealed class DatabaseConnection(
     IOptions<BazaarHostOptions> options,
     ISecretResolver secrets,
-    Bazaar.Components.ManagedPostgres.IManagedPostgresConnectionProvider? managed = null) : IAsyncDisposable
+    IHostDatabaseProvider provider,
+    Bazaar.Components.ManagedPostgres.IManagedPostgresConnectionProvider? managed = null) : IHostDataSource, IAsyncDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private NpgsqlDataSource? _dataSource;
+    private DbDataSource? _dataSource;
 
-    public async ValueTask<NpgsqlDataSource> GetAsync(CancellationToken ct)
+    public async ValueTask<DbDataSource> GetAsync(CancellationToken ct)
     {
         if (_dataSource is not null)
         {
@@ -29,7 +31,7 @@ public sealed class DatabaseConnection(
                 // Managed mode starts the private cluster here, so the first connection waits for it. External mode returns null.
                 var connectionString = managed is null ? null : await managed.GetConnectionStringAsync(ct);
                 connectionString ??= await secrets.ResolveAsync(options.Value.DatabaseConnectionReference, ct);
-                _dataSource = NpgsqlDataSource.Create(connectionString);
+                _dataSource = provider.CreateDataSource(connectionString);
             }
 
             return _dataSource;

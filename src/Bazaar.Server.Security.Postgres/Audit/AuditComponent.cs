@@ -1,4 +1,3 @@
-using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Anchors;
@@ -10,11 +9,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
-namespace Bazaar.Server.Host.Components.Audit;
+namespace Bazaar.Server.Security.Audit.Components;
 
 /// <summary>
 /// The Postgres audit log (doc 15) as a Bazaar Component. Registers <see cref="IAuditLog"/> on the shared
-/// <see cref="NpgsqlDataSource"/>. It depends on no other component; the kernel's <c>DatabaseConnection</c> provides the data source.
+/// <see cref="NpgsqlDataSource"/>. It depends on no other component; the database provider component (<c>Bazaar.Host.Database.Postgres</c>) provides the data source.
 /// </summary>
 public sealed class AuditComponent : ICdaxModule
 {
@@ -34,7 +33,6 @@ public sealed class AuditComponent : ICdaxModule
         services.AddModuleHealth(Manifest,
             ModuleProbe.Resolves<IAuditLog>("audit-log"),
             ModuleProbe.Resolves<ITransactionalAuditLog>("transactional-audit-log"));
-        services.TryAddSingleton(sp => SharedDataSource(sp));
         services.TryAddSingleton<PostgresAuditLog>();
         services.TryAddSingleton<IAuditLog>(sp => sp.GetRequiredService<PostgresAuditLog>());
         services.TryAddSingleton<ITransactionalAuditLog>(sp => sp.GetRequiredService<PostgresAuditLog>());
@@ -43,11 +41,4 @@ public sealed class AuditComponent : ICdaxModule
         services.AddAuditAnchoring(configuration);
         services.AddAuditAnchoringPostgres(configuration);
     }
-
-    /// <summary>
-    /// The one <see cref="NpgsqlDataSource"/>. <see cref="DatabaseConnection"/> resolves the secret once and caches the source,
-    /// so this returns that same instance. The resolve is synchronous because the factory is; it runs once, at first use.
-    /// </summary>
-    private static NpgsqlDataSource SharedDataSource(IServiceProvider sp) =>
-        sp.GetRequiredService<DatabaseConnection>().GetAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
 }

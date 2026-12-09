@@ -13,7 +13,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" />
-    <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Distribution\Bazaar.Distribution.csproj" />
@@ -215,6 +214,11 @@
     <ProjectReference Include="..\Bazaar.Install\Bazaar.Install.csproj" />
     <ProjectReference Include="..\Bazaar.Host.Bootstrap.Abstractions\Bazaar.Host.Bootstrap.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Host.Endpoints.Abstractions\Bazaar.Host.Endpoints.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Host.Subcommands.Abstractions\Bazaar.Host.Subcommands.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Constellation.MemoryGraph.Postgres\Bazaar.Server.Constellation.MemoryGraph.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Rewrap.Postgres\Bazaar.Server.Identity.Kek.Rewrap.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Host.Database.Abstractions\Bazaar.Host.Database.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Host.Database.Postgres\Bazaar.Host.Database.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.InstalledModules.Component\Bazaar.InstalledModules.Component.csproj" />
     <ProjectReference Include="..\Bazaar.UpdateFeed\Bazaar.UpdateFeed.csproj" />
     <ProjectReference Include="..\Bazaar.UpdateFeed.Component\Bazaar.UpdateFeed.Component.csproj" />

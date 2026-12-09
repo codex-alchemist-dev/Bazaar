@@ -1,7 +1,9 @@
 {
   "program": "bazaar-server",
   "entries": [
-    { "type": "Bazaar.Server.Host.Components.Audit.AuditComponent", "assembly": "Bazaar.Server.Host" },
+    { "type": "Bazaar.Server.Constellation.MemoryGraph.MemoryGraphSubcommand", "assembly": "Bazaar.Server.Constellation.MemoryGraph.Postgres" },
+    { "type": "Bazaar.Host.Database.Postgres.PostgresDatabaseComponent", "assembly": "Bazaar.Host.Database.Postgres" },
+    { "type": "Bazaar.Server.Security.Audit.Components.AuditComponent", "assembly": "Bazaar.Server.Security.Postgres" },
     { "type": "Bazaar.Server.Tls.TlsComponent", "assembly": "Bazaar.Server.Tls" },
     { "type": "Bazaar.Server.Security.SecurityComponent", "assembly": "Bazaar.Server.Security" },
     { "type": "Bazaar.Server.ReadAudit.Npgsql.ReadAuditComponent", "assembly": "Bazaar.Server.ReadAudit.Npgsql" },

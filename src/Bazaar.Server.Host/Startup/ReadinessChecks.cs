@@ -1,3 +1,4 @@
+using Bazaar.Host.Database;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Status;
 

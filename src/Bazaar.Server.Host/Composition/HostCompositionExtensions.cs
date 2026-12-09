@@ -1,6 +1,7 @@
 using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Search;
+using Bazaar.Host.Database;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Recovery;
 using Bazaar.Server.BackupPolicy;
@@ -64,9 +65,10 @@ public static class HostCompositionExtensions
 
         services.AddBazaarManagedPostgres(configuration);
         services.TryAddSingleton<DatabaseConnection>();
+        services.TryAddSingleton<IHostDataSource>(sp => sp.GetRequiredService<DatabaseConnection>());
         // Module repositories take the shared data source; resolving it blocks once on the bootstrap secret read.
         services.TryAddSingleton(sp => sp.GetRequiredService<DatabaseConnection>().GetAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult());
-        services.TryAddSingleton<IInstanceLock, PostgresInstanceLock>();
+        services.TryAddSingleton<IInstanceLock>(sp => sp.GetRequiredService<IHostDatabaseProvider>().CreateInstanceLock(sp.GetRequiredService<IHostDataSource>()));
         services.TryAddSingleton<ISchemaGate, MigrationSchemaGate>();
         services.AddSetupVerificationSeams();
         services.AddSingleton<IReadinessCheck, DatabaseReadinessCheck>();

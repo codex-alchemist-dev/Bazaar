@@ -1,3 +1,4 @@
+using Bazaar.Host.Database;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 
