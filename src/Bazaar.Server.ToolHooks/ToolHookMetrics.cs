@@ -14,6 +14,27 @@ public sealed class ToolHookMetrics
         Interlocked.Increment(ref counters[(int)verdict]);
     }
 
+    private long _faults;
+    private long _lastFaultTick = long.MinValue;
+
+    /// <summary>Records a hook fault: it threw, timed out, returned null or returned an undefined verdict. The call was denied.</summary>
+    public void RecordFault(string hookId)
+    {
+        Record(hookId, HookVerdict.Deny);
+        Interlocked.Increment(ref _faults);
+        Interlocked.Exchange(ref _lastFaultTick, Environment.TickCount64);
+    }
+
+    /// <summary>Faults since start.</summary>
+    public long Faults => Interlocked.Read(ref _faults);
+
+    /// <summary>True when a hook faulted within the last <paramref name="window"/>.</summary>
+    public bool FaultedWithin(TimeSpan window)
+    {
+        var last = Interlocked.Read(ref _lastFaultTick);
+        return last != long.MinValue && Environment.TickCount64 - last < window.TotalMilliseconds;
+    }
+
     /// <summary>How many times a hook gave a verdict.</summary>
     public long Count(string hookId, HookVerdict verdict) =>
         _byHook.TryGetValue(hookId, out var counters) ? Interlocked.Read(ref counters[(int)verdict]) : 0;
@@ -24,8 +45,3 @@ public sealed class ToolHookMetrics
     /// <summary>The hook ids with at least one record.</summary>
     public IReadOnlyCollection<string> HookIds => _byHook.Keys.ToArray();
 }
-
-/// <summary>A module that needs its hook loaded declares it here. A chain built without the hook refuses to start (doc 80 6.4a rule 5).</summary>
-/// <param name="HookId">The hook's <see cref="IPreToolHook.Id"/> or <see cref="IPostToolHook.Id"/>.</param>
-/// <param name="Tier">The tier it must run in.</param>
-public sealed record HookRequirement(string HookId, HookTier Tier);

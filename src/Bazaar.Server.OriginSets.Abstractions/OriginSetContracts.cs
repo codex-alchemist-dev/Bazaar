@@ -1,0 +1,103 @@
+using Bazaar.Server.Browser.Abstractions;
+using Bazaar.Server.ToolHooks;
+
+namespace Bazaar.Server.OriginSets;
+
+/// <summary>The setting <c>browser.origin_sets.mode</c> (doc 59 section 5).</summary>
+public enum OriginSetMode
+{
+    /// <summary>No check. Does not loosen the hard-taint refusal or rule 3.</summary>
+    Off,
+
+    /// <summary>Records what would have been refused and blocks nothing. The shipped default.</summary>
+    Shadow,
+
+    /// <summary>Refuses (anonymous pool browsers) or asks (account profiles). Needs owner approval to set.</summary>
+    Enforce,
+}
+
+/// <summary>The setting <c>browser.origin_sets.account_cross_origin_write</c>. Anonymous pool browsers always refuse.</summary>
+public enum AccountCrossOriginWrite
+{
+    /// <summary>A per-action Tier 2 approval. The default.</summary>
+    Ask,
+
+    /// <summary>Refuse, as for an anonymous browser. The stricter value.</summary>
+    Refuse,
+}
+
+/// <summary>Whether a browser tool call hands page content to the model or sends data to a site.</summary>
+public enum BrowserActionKind
+{
+    /// <summary>Page text, DOM or screenshots reach the model: the domain joins the read set.</summary>
+    Read,
+
+    /// <summary>A form submit, a post, typing, or a navigation with data in the URL: the domain must be in the write set.</summary>
+    Write,
+}
+
+/// <summary>One classified browser tool call.</summary>
+/// <param name="SessionKey">The browser session the call belongs to.</param>
+/// <param name="Kind">Read or write.</param>
+/// <param name="Host">The host as the server resolved it from the request (for a read: the final host after redirects). Never taken from page text.</param>
+/// <param name="Profile">The profile class of the browser session.</param>
+public sealed record BrowserAction(string SessionKey, BrowserActionKind Kind, string Host, BrowserProfileClass Profile);
+
+/// <summary>
+/// Tells the hook which tool calls are browser actions. The browser module registers one; with none the hook has nothing to check. The call is
+/// classified before the tool runs (<paramref name="resultJson"/> null) and after it returned.
+/// </summary>
+public interface IBrowserToolClassifier
+{
+    /// <summary>The action, or null when the call is not a browser action.</summary>
+    BrowserAction? Classify(HookCallContext context, string? resultJson);
+}
+
+/// <summary>One session's sets, as a snapshot.</summary>
+/// <param name="Read">Registrable domains whose content reached the model.</param>
+/// <param name="Write">Registrable domains the session may send data to.</param>
+/// <param name="Overflowed">The session had more domains than the store holds; the read set must then be treated as containing an unknown domain.</param>
+public sealed record OriginSets(IReadOnlySet<string> Read, IReadOnlySet<string> Write, bool Overflowed);
+
+/// <summary>The per-session read and write sets. They live in the server, never the guest.</summary>
+public interface IOriginSetStore
+{
+    /// <summary>The session's sets; empty for a session never seen.</summary>
+    OriginSets GetSets(string sessionKey);
+
+    /// <summary>Adds a domain to the read set.</summary>
+    void AddRead(string sessionKey, string registrableDomain);
+
+    /// <summary>
+    /// Adds a domain to the write set: the domain the task was launched for, or one a Tier 2 approval or a site-allowlist vote result added for
+    /// writing. A login-free read allowlisting never calls this.
+    /// </summary>
+    void AddWrite(string sessionKey, string registrableDomain);
+
+    /// <summary>Drops a finished session.</summary>
+    void Forget(string sessionKey);
+}
+
+/// <summary>Turns a host into its registrable domain, the way the server resolves it from a request.</summary>
+public interface IRegistrableDomainResolver
+{
+    /// <summary>The registrable domain of <paramref name="host"/>, lowercased; the host itself for an IP address or a single label.</summary>
+    string Resolve(string host);
+}
+
+/// <summary>One finding. Domains only, no content.</summary>
+public sealed record OriginSetViolation(string AgentId, Guid SessionId, string BrowserSession, string WriteDomain, IReadOnlyList<string> UnrelatedReadDomains, OriginSetMode Mode, BrowserProfileClass Profile);
+
+/// <summary>Where findings go.</summary>
+public interface IOriginSetViolationSink
+{
+    /// <summary>Records a finding. A failure never changes the call's outcome.</summary>
+    ValueTask RecordAsync(OriginSetViolation violation, CancellationToken cancellationToken);
+}
+
+/// <summary>Reads the two settings.</summary>
+public interface IOriginSetOptionsSource
+{
+    /// <summary>The mode and the account-profile policy now.</summary>
+    ValueTask<(OriginSetMode Mode, AccountCrossOriginWrite Account)> GetAsync(CancellationToken cancellationToken);
+}

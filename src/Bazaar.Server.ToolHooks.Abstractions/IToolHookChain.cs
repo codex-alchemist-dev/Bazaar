@@ -38,3 +38,24 @@ public interface IToolHookChain
     /// <summary>Runs the after-hooks. A fault withholds the result.</summary>
     ValueTask<HookResultOutcome> EvaluateResultAsync(HookResultContext context, CancellationToken cancellationToken);
 }
+
+/// <summary>The plain-words text an approval card shows when a hook asked for the approval (doc 80 section 6.4a rule 3).</summary>
+public static class HookApprovalNote
+{
+    /// <summary>Longest note, in characters. Matches the card excerpt cap.</summary>
+    public const int MaxLength = 300;
+
+    /// <summary>Builds the note: which hook, in which tier, and its reason. Control characters are dropped and the length is capped, so a reason can never break the card.</summary>
+    public static string For(HookCallOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+        var text = $"Tool hook '{outcome.HookId}' ({outcome.Tier?.ToString().ToLowerInvariant() ?? "unknown"} tier) asks for your approval: {outcome.Reason}";
+        var clean = new string(text.Where(c => !char.IsControl(c)).ToArray());
+        return clean.Length <= MaxLength ? clean : clean[..MaxLength];
+    }
+}
+
+/// <summary>A module that needs its hook loaded declares it here. A chain built without the hook refuses to start (doc 80 6.4a rule 5).</summary>
+/// <param name="HookId">The hook's <see cref="IPreToolHook.Id"/> or <see cref="IPostToolHook.Id"/>.</param>
+/// <param name="Tier">The tier it must run in.</param>
+public sealed record HookRequirement(string HookId, HookTier Tier);

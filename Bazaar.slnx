@@ -864,6 +864,12 @@
     <Project Path="src/Bazaar.Server.VmEgress.Approvals.Abstractions/Bazaar.Server.VmEgress.Approvals.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Approvals/Bazaar.Server.VmEgress.Approvals.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Approvals.Security/Bazaar.Server.VmEgress.Approvals.Security.csproj" />
+    <Project Path="src/Bazaar.Server.ValueLabels.Abstractions/Bazaar.Server.ValueLabels.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.ValueLabels/Bazaar.Server.ValueLabels.csproj" />
+    <Project Path="tests/Bazaar.Server.ValueLabels.Tests/Bazaar.Server.ValueLabels.Tests.csproj" />
+    <Project Path="src/Bazaar.Server.OriginSets.Abstractions/Bazaar.Server.OriginSets.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.OriginSets/Bazaar.Server.OriginSets.csproj" />
+    <Project Path="tests/Bazaar.Server.OriginSets.Tests/Bazaar.Server.OriginSets.Tests.csproj" />
     <Project Path="src/Bazaar.Server.ToolHooks.Abstractions/Bazaar.Server.ToolHooks.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ToolHooks/Bazaar.Server.ToolHooks.csproj" />
     <Project Path="tests/Bazaar.Server.ToolHooks.Tests/Bazaar.Server.ToolHooks.Tests.csproj" />

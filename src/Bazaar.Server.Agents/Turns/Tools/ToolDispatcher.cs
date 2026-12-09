@@ -130,12 +130,9 @@ public sealed partial class ToolDispatcher(
         if (hooks is not null && decision.Outcome != PolicyOutcome.Deny)
         {
             var hookOutcome = await EvaluateHooksAsync(hooks, request, context, decision, cancellationToken);
-            switch (hookOutcome.Verdict)
+            if (hookOutcome.Verdict == HookVerdict.Deny)
             {
-                case HookVerdict.Deny:
-                    return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, HookReason(hookOutcome), cancellationToken, ToolDenialMapper.ForHook(hookOutcome.Verdict));
-                case HookVerdict.Ask:
-                    return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, HookReason(hookOutcome), cancellationToken, ToolDenialMapper.ForHook(hookOutcome.Verdict));
+                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, HookReason(hookOutcome), cancellationToken, ToolDenialMapper.ForHook(hookOutcome.Verdict));
             }
 
             if (hookOutcome.ModifiedArguments is { } narrowed)
@@ -163,6 +160,13 @@ public sealed partial class ToolDispatcher(
                 hookNote = $"hook_modified:{hookOutcome.ModifiedBy}:orig={argsHash[..12]}";
                 argsHash = HashArguments(args.GetRawText());
             }
+
+            // A hook Ask holds the call for approval. The approval is bound to the final arguments (after any narrowing), so one given for the
+            // original arguments never covers these (doc 80 section 6.4a rule 4), and the card shows the hook's reason.
+            if (hookOutcome.Verdict == HookVerdict.Ask)
+            {
+                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, HookReason(hookOutcome), cancellationToken, ToolDenialMapper.ForHook(hookOutcome.Verdict), ApprovalFor(context, HookApprovalNote.For(hookOutcome)));
+            }
         }
 
         switch (decision.Outcome)
@@ -171,7 +175,7 @@ public sealed partial class ToolDispatcher(
                 break;
 
             case PolicyOutcome.RequireApproval:
-                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, decision.Reason.ToString(), cancellationToken, ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason));
+                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, decision.Reason.ToString(), cancellationToken, ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason), ApprovalFor(context, null));
 
             case PolicyOutcome.Deny:
                 return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, decision.Reason.ToString(), cancellationToken, ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason));
@@ -329,10 +333,24 @@ public sealed partial class ToolDispatcher(
         ToolDispatchOutcome outcome,
         string reason,
         CancellationToken cancellationToken,
-        ToolDenial? denial = null)
+        ToolDenial? denial = null,
+        (string Hash, string? Note)? approval = null)
     {
         await WriteAuditAsync(request, argsHash, start, outcome, reason, cancellationToken);
-        return new ToolDispatchResult(outcome, Reason: reason, Denial: denial);
+        return new ToolDispatchResult(outcome, Reason: reason, Denial: denial, ApprovalArgsHash: approval?.Hash, ApprovalNote: approval?.Note);
+    }
+
+    /// <summary>The hex dispatch hash of the call as it would run, for the approval filer. Null when the arguments cannot be hashed canonically.</summary>
+    private static (string Hash, string? Note)? ApprovalFor(DispatchContext context, string? note)
+    {
+        try
+        {
+            return (Convert.ToHexStringLower(DispatchHash.Compute(context)), note);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     private async Task WriteAuditAsync(

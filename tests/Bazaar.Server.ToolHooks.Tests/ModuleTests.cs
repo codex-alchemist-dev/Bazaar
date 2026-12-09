@@ -1,5 +1,7 @@
 using Bazaar.Server.Security.Policy;
+using Cdax.Kodo.Modules;
 using Cdax.Settings;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.ToolHooks.Tests;
@@ -74,5 +76,59 @@ public class ModuleTests
         Assert.Equal(2, chain.HookCountsByTier[HookTier.Platform]);
         Assert.Equal(0, chain.HookCountsByTier[HookTier.Company]);
         Assert.Equal(1, chain.HookCountsByTier[HookTier.Agent]);
+    }
+
+    // ---- Kodo health (doc 80 section 6.8 pattern)
+
+    private static async Task<HealthResult> ReadinessAsync(IServiceProvider sp) =>
+        await sp.GetServices<IModuleHealth>().Single(h => h.ModuleId == "tool-hooks").ReadinessAsync(CancellationToken.None);
+
+    [Fact]
+    public async Task Health_warns_when_no_hook_is_loaded_passes_when_one_is_and_fails_after_a_fresh_hook_fault()
+    {
+        var services = new ServiceCollection();
+        new ToolHooksComponent().AddServices(services, new ConfigurationBuilder().Build());
+        await using var bare = services.BuildServiceProvider();
+        var warn = await ReadinessAsync(bare);
+        Assert.Equal(HealthStatus.Warn, warn.Status);
+        Assert.Contains("toolhooks.hooks_loaded", warn.Reason);
+
+        var withHook = new ServiceCollection();
+        new ToolHooksComponent().AddServices(withHook, new ConfigurationBuilder().Build());
+        var thrower = new FuncPreHook("bad", HookTier.Platform, _ => throw new InvalidOperationException());
+        withHook.AddSingleton<IPreToolHook>(thrower);
+        await using var sp = withHook.BuildServiceProvider();
+        // No settings store: the settings probe is not wired, so the roll-up stays at warn until a fault makes it fail.
+        Assert.Equal(HealthStatus.Warn, (await ReadinessAsync(sp)).Status);
+
+        await sp.GetRequiredService<IToolHookChain>().EvaluateCallAsync(T.Call(), CancellationToken.None);
+        var fail = await ReadinessAsync(sp);
+        Assert.Equal(HealthStatus.Fail, fail.Status);
+        Assert.Contains("toolhooks.hook_faults", fail.Reason);
+        Assert.DoesNotContain("InvalidOperation", fail.Reason);
+    }
+
+    [Fact]
+    public async Task Faults_are_counted_apart_from_ordinary_denials()
+    {
+        var chain = T.Chain([new FuncPreHook("deny", HookTier.Platform, _ => ValueTask.FromResult(HookDecision.Deny("no")))]);
+        await chain.EvaluateCallAsync(T.Call(), CancellationToken.None);
+        Assert.Equal(0, chain.Metrics.Faults);
+        Assert.False(chain.Metrics.FaultedWithin(TimeSpan.FromMinutes(5)));
+
+        var bad = T.Chain([new FuncPreHook("bad", HookTier.Platform, _ => ValueTask.FromResult<HookDecision>(null!))]);
+        await bad.EvaluateCallAsync(T.Call(), CancellationToken.None);
+        Assert.Equal(1, bad.Metrics.Faults);
+        Assert.True(bad.Metrics.FaultedWithin(TimeSpan.FromMinutes(5)));
+    }
+
+    [Fact]
+    public void The_approval_note_is_plain_capped_and_has_no_control_characters()
+    {
+        var outcome = new HookCallOutcome(HookVerdict.Ask, "line1\nline2\u0007" + new string('x', 1000), "h", HookTier.Agent);
+        var note = HookApprovalNote.For(outcome);
+        Assert.True(note.Length <= HookApprovalNote.MaxLength);
+        Assert.DoesNotContain('\n', note);
+        Assert.StartsWith("Tool hook 'h' (agent tier) asks for your approval: line1line2", note);
     }
 }
