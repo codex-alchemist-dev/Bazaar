@@ -3,7 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.Modules.Tests.Releases;
 
-/// <summary>Release candidate status transitions; Halt is terminal. Time comes from a fake TimeProvider.</summary>
+/// <summary>Release candidate status transitions; Halt stops everything except an approved Resume. Time comes from a fake TimeProvider.</summary>
 public sealed class ReleaseCandidateLifecycleTests
 {
     private static readonly DateTimeOffset _start = new(2026, 11, 13, 9, 0, 0, TimeSpan.Zero);
@@ -179,5 +179,37 @@ public sealed class ReleaseCandidateLifecycleTests
         Assert.Throws<ArgumentNullException>(() => new ReleaseCandidateLifecycle(null!));
         Assert.Throws<ArgumentNullException>(() => _lifecycle.Start(null!));
         Assert.Throws<ArgumentNullException>(() => _lifecycle.Propose("0.1.0", ReleaseChannel.Beta, null!));
+    }
+
+    [Fact]
+    public void Resume_returns_a_started_halted_candidate_to_rolling_in_the_same_ring_and_clears_the_reason()
+    {
+        var rolling = _lifecycle.Start(Propose());
+        var advanced = _lifecycle.ApplyGate(rolling, GateDecision.Continue);
+        var halted = _lifecycle.Halt(advanced, "gate");
+        _clock.Advance(TimeSpan.FromHours(1));
+
+        var resumed = _lifecycle.Resume(halted, hadStarted: true);
+
+        Assert.Equal(ReleaseCandidateStatus.Rolling, resumed.Status);
+        Assert.Equal(ReleaseRing.Early, resumed.Ring);
+        Assert.Null(resumed.HaltReason);
+        Assert.Equal(_start.AddHours(1), resumed.StatusChangedAt);
+    }
+
+    [Fact]
+    public void Resume_refuses_a_candidate_that_is_not_halted_or_never_started()
+    {
+        var rolling = _lifecycle.Start(Propose());
+        Assert.Throws<InvalidOperationException>(() => _lifecycle.Resume(rolling, hadStarted: true));
+        Assert.Throws<InvalidOperationException>(() => _lifecycle.Resume(_lifecycle.Halt(Propose(), "early stop"), hadStarted: false));
+    }
+
+    [Fact]
+    public void A_halted_version_still_cannot_be_proposed_again_after_a_resume_was_possible()
+    {
+        var halted = _lifecycle.Halt(_lifecycle.Start(Propose("0.3.0")), "gate");
+
+        Assert.Throws<InvalidOperationException>(() => _lifecycle.Propose("0.3.0", ReleaseChannel.Stable, [halted]));
     }
 }

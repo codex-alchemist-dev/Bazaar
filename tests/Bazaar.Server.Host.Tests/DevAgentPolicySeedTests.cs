@@ -1,6 +1,6 @@
 using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.FreeLlmApi;
-using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Gateway.Seeding;
 
 namespace Bazaar.Server.Host.Tests;
 

@@ -32,6 +32,7 @@ public static class PaneTitles
         ["bazaar.cold-archive"] = "Cold archive",
         ["bazaar.git-solar-system"] = "Solar system",
         ["bazaar.alerts"] = "Alerts",
+        ["bazaar.observatory"] = "Observatory",
         ["bazaar.settings"] = "Settings",
         ["bazaar.council"] = "Council",
         ["bazaar.presence"] = "Presence",

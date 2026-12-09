@@ -105,6 +105,82 @@ public sealed class GuestEditTests
         Assert.Equal(1, output.Outcome.ExitCode);
     }
 
+    private static (EditToolHandler Handler, FakeWire Wire, ReadLedger Ledger) WithExistingFile(bool requireRead = true)
+    {
+        var wire = new FakeWire();
+        wire.Files["/work/wt/a.txt"] = "old\n"u8.ToArray();
+        var target = new GuestWorktreeTarget(new Bazaar.Server.Coding.Workspace.InMemoryGuestChannel(), _root, wire);
+        var ledger = new ReadLedger();
+        var handler = new EditToolHandler(
+            new EditToolRouter([new WholeFileEditTool(), new LineAnchoredEditTool(), new SearchReplaceEditTool()], new EditMetrics()),
+            _ => EditFormat.WholeFile,
+            new Guests(target),
+            ledger,
+            requireRead);
+        return (handler, wire, ledger);
+    }
+
+    [Fact]
+    public async Task Overwriting_an_existing_file_that_was_never_read_is_refused_and_writes_nothing()
+    {
+        var (handler, wire, _) = WithExistingFile();
+
+        var output = await handler.ExecuteAsync(Edit("a.txt", "new\\n"), CancellationToken.None);
+
+        Assert.Equal(1, output.Outcome.ExitCode);
+        Assert.Contains("NotRead", output.Output, StringComparison.Ordinal);
+        Assert.Empty(wire.Puts);
+    }
+
+    [Fact]
+    public async Task Overwriting_a_file_after_reading_its_current_bytes_is_allowed_and_a_second_overwrite_needs_no_read()
+    {
+        var (handler, wire, ledger) = WithExistingFile();
+        ledger.Record("agent-ana", "wt", "a.txt", ContentHash.Sha256Hex("old\n"u8.ToArray()));
+
+        var first = await handler.ExecuteAsync(Edit("a.txt", "new\\n"), CancellationToken.None);
+        var second = await handler.ExecuteAsync(Edit("a.txt", "newer\\n"), CancellationToken.None);
+
+        Assert.Equal(0, first.Outcome.ExitCode);
+        Assert.Equal(0, second.Outcome.ExitCode);
+        Assert.Equal("newer\n"u8.ToArray(), wire.Files["/work/wt/a.txt"]);
+    }
+
+    [Fact]
+    public async Task Overwriting_a_file_that_changed_since_it_was_read_is_refused()
+    {
+        var (handler, wire, ledger) = WithExistingFile();
+        ledger.Record("agent-ana", "wt", "a.txt", ContentHash.Sha256Hex("older\n"u8.ToArray()));
+
+        var output = await handler.ExecuteAsync(Edit("a.txt", "new\\n"), CancellationToken.None);
+
+        Assert.Equal(1, output.Outcome.ExitCode);
+        Assert.Empty(wire.Puts);
+    }
+
+    [Fact]
+    public async Task The_prior_read_rule_can_be_turned_off_by_the_setting()
+    {
+        var (handler, wire, _) = WithExistingFile(requireRead: false);
+
+        var output = await handler.ExecuteAsync(Edit("a.txt", "new\\n"), CancellationToken.None);
+
+        Assert.Equal(0, output.Outcome.ExitCode);
+        Assert.Equal("new\n"u8.ToArray(), wire.Files["/work/wt/a.txt"]);
+    }
+
+    [Fact]
+    public async Task An_edit_by_another_agent_does_not_borrow_this_agents_read()
+    {
+        var (handler, wire, ledger) = WithExistingFile();
+        ledger.Record("agent-bob", "wt", "a.txt", ContentHash.Sha256Hex("old\n"u8.ToArray()));
+
+        var output = await handler.ExecuteAsync(Edit("a.txt", "new\\n"), CancellationToken.None);
+
+        Assert.Equal(1, output.Outcome.ExitCode);
+        Assert.Empty(wire.Puts);
+    }
+
     [Fact]
     public async Task The_adapter_maps_absolute_guest_paths_to_worktree_relative_wire_paths()
     {

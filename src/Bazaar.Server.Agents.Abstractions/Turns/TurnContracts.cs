@@ -104,6 +104,12 @@ public enum TurnEndReason
 
     /// <summary>The turn stopped because the agent's token budget (hourly, daily or weekly window) would be exceeded. Nothing further was sent.</summary>
     TokenBudget,
+
+    /// <summary>
+    /// The turn paused at a tool boundary because an interrupt frame took the agent (doc 24 section 3). The turn stays running,
+    /// keeps its inbox claims and its steps, and is re-entered with <see cref="ITurnResumer"/> when the frame pops. No lease is held.
+    /// </summary>
+    Suspended,
 }
 
 /// <summary>Result of running one turn loop, including subagent children (doc 06 WP5, WP8).</summary>
