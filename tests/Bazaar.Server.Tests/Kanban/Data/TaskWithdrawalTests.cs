@@ -55,7 +55,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, from);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
         var before = await ReadAsync(task);
 
         var status = await service.WithdrawAsync(task, TaskActor.SystemActor, _reason, Ct);
@@ -66,7 +66,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         Assert.Equal(before.Title, row.Title);
         Assert.Equal(before.Version + 1, row.Version);
         var transition = Assert.Single(
-            await new TaskEventRepository(db.DataSource).ListAsync(task, ct: Ct),
+            await new TaskEventRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared).ListAsync(task, ct: Ct),
             e => e.Kind == TaskEventKinds.Transitioned);
         using var payload = JsonDocument.Parse(transition.PayloadJson);
         Assert.Equal("withdrawn", payload.RootElement.GetProperty("to").GetString());
@@ -79,7 +79,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.InProgress);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
         Assert.Equal(TaskWithdrawalStatus.NotAuthorised,
             await service.WithdrawAsync(task, new TaskActor(TaskActorKind.Agent, Guid.CreateVersion7()), _reason, Ct));
@@ -94,7 +94,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Done);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
         Assert.Equal(TaskWithdrawalStatus.NotAuthorised, await service.WithdrawAsync(task, TaskActor.SystemActor, _reason, Ct));
         Assert.Equal(TaskState.Done, (await ReadAsync(task)).State);
@@ -109,7 +109,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Ready);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
         await service.WithdrawAsync(task, TaskActor.SystemActor, _reason, Ct);
         var version = (await ReadAsync(task)).Version;
 
@@ -126,7 +126,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Ready);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
         await service.WithdrawAsync(task, TaskActor.SystemActor, _reason, Ct);
         var version = (await ReadAsync(task)).Version;
 
@@ -142,7 +142,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Ready);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
         var result = await service.TransitionAsync(task, TaskState.Withdrawn, _owner, _reason, 1, Ct);
 
@@ -157,7 +157,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var blocker = await AddTaskAsync(board, TaskState.InProgress, "blocker");
         var dependent = await AddTaskAsync(board, TaskState.Ready, "dependent");
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
         await service.AddBlockerAsync(dependent, blocker, _owner, Ct);
         Assert.False((await service.CheckStartAsync(dependent, Ct)).Allowed);
 
@@ -179,7 +179,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         var kept = await AddTaskAsync(board, TaskState.Ready, "kept");
         var gone = await AddTaskAsync(board, TaskState.Backlog, "gone");
         var blocked = await AddTaskAsync(board, TaskState.Backlog, "blocked by gone");
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
         await service.AddBlockerAsync(blocked, gone, _owner, Ct);
         await service.WithdrawAsync(gone, TaskActor.SystemActor, _reason, Ct);
 

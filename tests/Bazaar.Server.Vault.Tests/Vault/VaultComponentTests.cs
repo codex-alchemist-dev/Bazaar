@@ -1,6 +1,7 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Postgres;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Vault;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -12,6 +13,16 @@ namespace Bazaar.Server.Tests.Vault;
 
 public class VaultComponentTests
 {
+    /// <summary>Stands in for the host's sealer so the Kanban stores resolve; the graph is built, never used.</summary>
+    private sealed class UnusedSealer : IColumnSealer
+    {
+        public ValueTask<SealedColumnValue> SealAsync(ReadOnlyMemory<byte> plaintext, ColumnSealContext context, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public ValueTask<byte[]> OpenAsync(SealedColumnValue sealedValue, ColumnSealContext context, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
     private sealed class MarkerComponent(string id) : ICdaxModule
     {
         public ComponentManifest Manifest { get; } = new(id, "0.1.0", ComponentKind.Feature, [], []);
@@ -53,6 +64,7 @@ public class VaultComponentTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
+        services.AddSingleton<IColumnSealer>(new UnusedSealer());
 
         services.AddCdaxModules(Config(), [new KanbanComponent(), new VaultComponent()]);
         // The task store is the Postgres provider's, registered by the host next to the component (docs/design/04, neutral module plus provider).

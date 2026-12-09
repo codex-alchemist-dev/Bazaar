@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.Server.ColumnSeal;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Postgres;
@@ -11,11 +12,11 @@ namespace Bazaar.RyuseiFuda.Postgres;
 /// task row with <c>SELECT ... FOR UPDATE</c>, re-checks the due-passed condition and the absence of a matching event in a new
 /// statement (which sees any event a concurrent scanner committed while this one waited), and only then appends the event.
 /// </summary>
-public sealed class PgKanbanDeadlineStore(NpgsqlDataSource dataSource) : IKanbanDeadlineStore
+public sealed class PgKanbanDeadlineStore(NpgsqlDataSource dataSource, IColumnSealer sealer) : IKanbanDeadlineStore
 {
     private readonly TaskDeadlineRepository _deadlines = new(dataSource);
     private readonly TaskRepository _tasks = new(dataSource);
-    private readonly TaskEventRepository _events = new(dataSource);
+    private readonly TaskEventRepository _events = new(dataSource, sealer);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<Guid>> ListCandidatesAsync(int batchSize, CancellationToken ct) =>

@@ -798,7 +798,9 @@ target_blocklist.platform
 target_blocklist.reason
 target_blocklist.target_ref
 task_events.actor
+task_events.from_state
 task_events.kind
+task_events.to_state
 task_gate_decisions.gate
 task_gate_decisions.outcome
 task_gate_decisions.reference

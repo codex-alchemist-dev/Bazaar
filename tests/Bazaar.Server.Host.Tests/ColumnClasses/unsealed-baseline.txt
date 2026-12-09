@@ -13,6 +13,5 @@ job.payload
 mail_message.auth_json
 mail_message.from_addr
 privacy_settings.contact
-task_events.payload
 tasks.title
 vault_docs.title
