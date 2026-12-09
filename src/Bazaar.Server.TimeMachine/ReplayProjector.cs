@@ -67,6 +67,7 @@ public sealed class ReplayProjector(
         var key = (gcId, viewer.Id, viewer.Kind, grant);
         var state = TakeCheckpoint(key, effective) ?? new FoldState();
         var after = state.Covered;
+        var from = grant.FromSeq ?? 0;
 
         var stop = false;
         while (!stop && after < effective)
@@ -81,6 +82,13 @@ public sealed class ReplayProjector(
                     stop = true;
                     break;
                 }
+
+                // Seq is gap-free (doc 01), and the reader filters nothing inside a grant. A skipped seq means a lost or hidden
+                // event, so the frame would show a state the company never had: fail loud. A grant that starts later (a DM access
+                // grant reads forward from its grant seq) may legitimately begin above the cursor.
+                var expected = Math.Max(after + 1, from);
+                if (e.Seq != expected)
+                    throw new ReplayGapException(gcId, expected, e.Seq);
 
                 after = e.Seq;
                 read++;
@@ -102,8 +110,15 @@ public sealed class ReplayProjector(
                 }
             }
 
-            if (read == 0)
+            // The head said more events exist up to the effective seq, so an empty page is a truncated log, unless the grant
+            // starts above where the fold would continue.
+            if (!stop && read == 0)
+            {
+                var expected = Math.Max(after + 1, from);
+                if (expected <= effective)
+                    throw new ReplayGapException(gcId, expected, null);
                 break;
+            }
         }
 
         // Only a fold that read every event up to the effective seq is a checkpoint; a stopped fold is not.

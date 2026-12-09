@@ -15,6 +15,7 @@ namespace Bazaar.Server.VmTransport;
 public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncDisposable
 {
     private const int _workspaceOpsProtocolVersion = 3;
+    private const int _treeOpsProtocolVersion = 4;
     private const int _copyBytes = 64 * 1024;
     private const int _ptyChunkBytes = 32 * 1024;
 
@@ -278,6 +279,29 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
     }
 
     /// <inheritdoc />
+    public async Task<GuestTreePage> ListTreeAsync(string guestDirectory, string after, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(guestDirectory);
+        ArgumentNullException.ThrowIfNull(after);
+        CheckTreeRequest(guestDirectory);
+        if (after.Length > GuestPathRules.MaxPathChars)
+        {
+            throw new ArgumentException($"The cursor is over the {GuestPathRules.MaxPathChars}-character limit.", nameof(after));
+        }
+
+        var reply = (ListTreeResult)await RoundTripAsync(PendingKind.ListTree, guestDirectory, new ListTree(guestDirectory, after), ct, after);
+        return new GuestTreePage([.. (reply.Entries ?? []).Select(e => new GuestTreeFile(e.Path, e.Size, e.Sha256))], reply.More);
+    }
+
+    /// <inheritdoc />
+    public async Task DeleteTreeAsync(string guestDirectory, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(guestDirectory);
+        CheckTreeRequest(guestDirectory);
+        await RoundTripAsync(PendingKind.DeleteTree, guestDirectory, new DeleteTree(guestDirectory), ct);
+    }
+
+    /// <inheritdoc />
     public async Task<string?> ResolveRealPathAsync(string relativePath, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(relativePath);
@@ -456,10 +480,25 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
         }
     }
 
+    private void CheckTreeRequest(string path)
+    {
+        if (path.Length > GuestPathRules.MaxPathChars)
+        {
+            throw new ArgumentException($"The path is over the {GuestPathRules.MaxPathChars}-character limit.", nameof(path));
+        }
+
+        if (ProtocolVersion < _treeOpsProtocolVersion)
+        {
+            throw new NotSupportedException(
+                $"The guest agent '{AgentVersion}' speaks guest protocol version {ProtocolVersion}; ListTree and DeleteTree need version {_treeOpsProtocolVersion}. Update the guest agent in the golden image.");
+        }
+    }
+
     /// <summary>One request and its single answer, serialised with the file transfers because the guest answers by path.</summary>
-    private async Task<GuestMessage> RoundTripAsync(PendingKind kind, string path, GuestMessage request, CancellationToken ct)
+    private async Task<GuestMessage> RoundTripAsync(PendingKind kind, string path, GuestMessage request, CancellationToken ct, string? cursor = null)
     {
         var pending = await BeginFileAsync(PendingFile.Request(kind, path), ct);
+        pending.Cursor = cursor;
         try
         {
             await SendAsync(request, ct);
@@ -714,6 +753,16 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
                 }
 
                 return CompleteRequest(PendingKind.List, listed.Dir, listed, listed.Error);
+            case ListTreeResult tree:
+                if (tree.Error is null && !ValidTreePage(tree))
+                {
+                    End(GuestChannelState.Faulted, "a ListTreeResult carried a missing entry list, an unsafe path, a malformed hash, a negative size or entries out of order.");
+                    return false;
+                }
+
+                return CompleteRequest(PendingKind.ListTree, tree.Dir, tree, tree.Error);
+            case DeleteTreeResult treeDeleted:
+                return CompleteRequest(PendingKind.DeleteTree, treeDeleted.Dir, treeDeleted, treeDeleted.Ok ? null : treeDeleted.Error ?? "the guest refused the delete");
             case ResolveRealPathResult resolved:
                 // Whatever the guest says, a real path that is not a safe root-relative path is treated as no path (fail closed).
                 if (resolved.RealPath is not null && !GuestPathRules.IsSafeRelative(resolved.RealPath, allowRoot: true))
@@ -997,6 +1046,35 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
         }
     }
 
+    private bool ValidTreePage(ListTreeResult tree)
+    {
+        if (tree.Entries is null || (tree.More && tree.Entries.Count == 0))
+        {
+            return false;
+        }
+
+        var after = CurrentFile(PendingKind.ListTree, tree.Dir)?.Cursor ?? string.Empty;
+        var previous = after;
+        foreach (var entry in tree.Entries)
+        {
+            if (entry is null
+                || !GuestPathRules.IsSafeRelative(entry.Path, allowRoot: false)
+                || entry.Size < 0
+                || !IsLowerHex64(entry.Sha256)
+                || string.CompareOrdinal(entry.Path, previous) <= 0)
+            {
+                return false;
+            }
+
+            previous = entry.Path;
+        }
+
+        return true;
+    }
+
+    private static bool IsLowerHex64(string? text) =>
+        text is { Length: 64 } && text.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
+
     private GuestChannelException EndedException() => new($"The guest channel is {State}: {EndReason}.");
 
     private enum PendingKind
@@ -1006,6 +1084,8 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
         Delete,
         List,
         Resolve,
+        ListTree,
+        DeleteTree,
     }
 
     /// <summary>One file transfer in flight. Only one runs at a time, because the guest answers by path and sends content inline.</summary>
@@ -1022,6 +1102,9 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
         }
 
         public PendingKind Kind { get; }
+
+        /// <summary>For a tree listing, the cursor the request carried, so the answer can be checked to continue after it.</summary>
+        public string? Cursor { get; set; }
 
         public string Path { get; }
 

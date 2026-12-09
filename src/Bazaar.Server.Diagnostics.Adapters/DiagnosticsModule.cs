@@ -2,6 +2,7 @@ using Bazaar.Contracts.Telemetry;
 using Bazaar.Diagnostics.Ingestion;
 using Bazaar.Erasure.Abstractions;
 using Bazaar.Resilience;
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Security.Audit;
 using Cdax.Telemetry.Redaction;
 using Microsoft.Extensions.Configuration;
@@ -56,11 +57,11 @@ public static class DiagnosticsModule
     /// <summary>The resilience client name of the crash issue filer (doc 05 "Outbound resilience").</summary>
     public const string CrashFilerClientName = "crash-filer";
 
-    /// <summary>The configuration key of the GitHub REST API root the crash filer files issues against (for example GitHub Enterprise Server's <c>/api/v3</c>).</summary>
-    public const string GitHubApiBaseAddressKey = "Bazaar:GitHub:ApiBaseAddress";
+    /// <summary>The configuration key of the GitHub REST API root the crash filer files issues against (for example GitHub Enterprise Server's <c>/api/v3</c>). Owned by the Identity module (<see cref="GitHubEndpointSettings"/>).</summary>
+    public const string GitHubApiBaseAddressKey = GitHubEndpointSettings.ApiBaseAddressKey;
 
     /// <summary>The API root used when <see cref="GitHubApiBaseAddressKey"/> is not set: github.com.</summary>
-    public static readonly Uri DefaultGitHubApiBaseAddress = new("https://api.github.com/");
+    public static Uri DefaultGitHubApiBaseAddress => GitHubEndpointSettings.DefaultApiBaseAddress;
 
     /// <summary>
     /// Reads the GitHub API root from configuration. Unset or empty uses <see cref="DefaultGitHubApiBaseAddress"/>. A value that is not an
@@ -69,18 +70,7 @@ public static class DiagnosticsModule
     public static Uri GitHubApiBaseAddress(IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        var value = configuration[GitHubApiBaseAddressKey];
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return DefaultGitHubApiBaseAddress;
-        }
-
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))
-        {
-            throw new InvalidOperationException($"{GitHubApiBaseAddressKey} must be an absolute http or https address.");
-        }
-
-        return uri;
+        return GitHubEndpointSettings.ParseApiBaseAddress(configuration[GitHubApiBaseAddressKey]);
     }
 
     private static HttpClient CreateGitHubClient(IServiceProvider sp, Uri baseAddress)

@@ -50,7 +50,7 @@ public static class GitHubRegistration
         ArgumentNullException.ThrowIfNull(configuration);
 
         var section = configuration.GetSection(ConfigurationSection);
-        services.TryAddSingleton(section.GetSection("Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions());
+        services.TryAddSingleton(GitHubAdapterOptions.FromConfiguration(configuration));
         // No database: the Unavailable stand-in (no rate window is kept; reads are not deferred locally). The Postgres provider
         // (Bazaar.Server.GitHub.Postgres) replaces it when a database exists.
         services.TryAddSingleton<IGitHubRateState>(sp => new UnavailableGitHubRateState(GitHubDegradation.Report(sp, "rate-state")));
@@ -95,7 +95,8 @@ public static class GitHubRegistration
         services.TryAddSingleton<Bazaar.Server.Verification.IVerificationCloneAuth>(sp => new GitHubVerificationCloneAuth(
             sp.GetService<Bazaar.Server.Identity.GitHubApp.IGitHubAppTokenPort>(),
             sp.GetRequiredService<GitHubVerificationOptions>(),
-            sp.GetRequiredService<GitHubIngressOptions>()));
+            sp.GetRequiredService<GitHubIngressOptions>(),
+            GitHubEndpointSettings.ParseWebBaseAddress(configuration[GitHubEndpointSettings.WebBaseAddressKey])));
         services.AddBazaarGitHubPrGc(configuration);
         // No-op defaults; the Postgres provider replaces them when a database exists.
         services.TryAddSingleton<IGitHubPrLookup, NoGitHubPrLookup>();

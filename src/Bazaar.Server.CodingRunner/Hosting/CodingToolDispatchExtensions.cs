@@ -6,6 +6,7 @@ using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.Security.Policy;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -271,7 +272,7 @@ public static class CodingToolDispatchExtensions
         // The edit format per agent is benchmark-driven (doc 17, Settings); until a model has a measured format, every agent gets the default.
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing("coding-runner", "edit", [typeof(EditToolRouter)]) is { } editGap
             ? new CodingToolHandlerRegistration.UnavailableToolHandler(EditToolHandler.ToolName, ToolCapabilityClass.Read, writes: true, editGap)
-            : new EditToolHandler(sp.GetRequiredService<EditToolRouter>(), _ => EditFormatSetting.Default, sp.GetRequiredService<IGuestWorktreeSource>()));
+            : new EditToolHandler(sp.GetRequiredService<EditToolRouter>(), _ => EditFormatSetting.Default, sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetService<ReadLedger>(), RequireReadBeforeOverwrite(sp.GetService<IConfiguration>())));
         services.AddSingleton<ICodingToolHandler>(sp => new PatchToolHandler(sp.GetRequiredService<IGuestWorktreeSource>()));
         services.AddBazaarCodingRunner();
 
@@ -283,6 +284,12 @@ public static class CodingToolDispatchExtensions
 
         return services;
     }
+
+    /// <summary>Setting key: refuse a whole-file overwrite of an existing file the agent has not read. Default true; false turns the rule off.</summary>
+    public const string RequireReadKey = "Coding:Harness:RequireReadBeforeOverwrite";
+
+    private static bool RequireReadBeforeOverwrite(IConfiguration? configuration) =>
+        !bool.TryParse(configuration?[RequireReadKey], out var value) || value;
 
     /// <summary>Registers one tool's dispatcher registration, policy capability and model definition. Used by the guest tool registration too.</summary>
     internal static void AddOffer(IServiceCollection services, CodingToolOffer offer)

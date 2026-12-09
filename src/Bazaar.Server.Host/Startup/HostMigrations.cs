@@ -110,5 +110,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(Bazaar.Server.ResourceLedger.ResourceLedgerComponent).Assembly),
         new EmbeddedMigrationSource(typeof(Bazaar.Server.ResourceLedger.Postgres.PostgresResourceLedger).Assembly),
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Watchdog.WatchdogComponent).Assembly),
-        new EmbeddedMigrationSource(typeof(Bazaar.Server.SleepWake.SleepWakeComponent).Assembly));
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.SleepWake.SleepWakeComponent).Assembly),
+        // Doc 48 section 12: data-subject requests (dsr_request) under Sql/compliance.
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Compliance.Postgres.PostgresDsrStore).Assembly));
 }

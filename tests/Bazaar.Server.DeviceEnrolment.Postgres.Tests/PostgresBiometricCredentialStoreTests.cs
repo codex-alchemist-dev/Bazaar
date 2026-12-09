@@ -80,4 +80,19 @@ public sealed class PostgresBiometricCredentialStoreTests
         Assert.True((await store.GetAsync(id, ct))!.Revoked);
         Assert.False(await store.AdvanceSignCountAsync(id, 10, 11, ct));
     }
+
+    [Fact]
+    public async Task Revoking_the_device_revokes_its_credential_at_once()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        var ct = TestContext.Current.CancellationToken;
+        var (store, _, device, id, db) = await SeedAsync(ct);
+        await using var _ = db;
+        Assert.False((await store.GetAsync(id, ct))!.Revoked);
+
+        await EnrolmentDb.Exec(db.DataSource, "UPDATE device SET revoked_at = $1 WHERE id = $2", ct, _now, device);
+
+        Assert.True((await store.GetAsync(id, ct))!.Revoked);
+        Assert.False(await store.AdvanceSignCountAsync(id, 10, 11, ct));
+    }
 }

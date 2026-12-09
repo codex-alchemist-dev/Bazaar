@@ -58,7 +58,8 @@ public class GuestPathRulesTests
         Assert.Equal(1, Version(new Heartbeat()));
         Assert.Equal(2, Version(new ExecError("e", "c", "m")));
         Assert.Equal(3, Version(new ListFiles("d")));
-        Assert.Equal(3, GuestFrameCodec.Version);
+        Assert.Equal(4, Version(new ListTree("/d")));
+        Assert.Equal(4, GuestFrameCodec.Version);
     }
 
     [Fact]
