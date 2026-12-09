@@ -66,6 +66,15 @@ public sealed class WireClient(
     /// <summary>Set once the client has stopped for good; null while it runs.</summary>
     public WireClientStopReason? Stopped { get; private set; }
 
+    /// <summary>True while a connection is open, so a feature can refuse offline work instead of queueing it.</summary>
+    public bool IsConnected
+    {
+        get
+        {
+            lock (_gate) return _connection is not null;
+        }
+    }
+
     /// <summary>Number of connections opened so far.</summary>
     public int ConnectionCount { get; private set; }
 

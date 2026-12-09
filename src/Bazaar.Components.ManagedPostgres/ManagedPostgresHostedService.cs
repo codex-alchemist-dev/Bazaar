@@ -65,13 +65,25 @@ public sealed class ManagedPostgresHostedService(
             var hasCluster = File.Exists(Path.Combine(paths.DataDirectory, "PG_VERSION"));
             if (dataVolumeGuards?.FirstOrDefault() is { } guard)
             {
-                await guard.VerifyAsync(cancellationToken);
+                var verification = await guard.VerifyAsync(cancellationToken);
                 guard.EnsureInsideDataRoot([paths.DataDirectory, Path.Combine(paths.DataDirectory, "pg_wal")]);
                 if (!hasCluster)
                 {
                     throw new DataVolumeRefusedException(
                         DataVolumeRefusal.NotInitialised,
                         $"No PostgreSQL cluster at '{paths.DataDirectory}'. The host does not create one at start; setup does (doc 63).");
+                }
+
+                // A marker with no identifier is an install from before the check; the next storage bootstrap fills it in.
+                if (verification.PostgresSystemIdentifier is { } recorded)
+                {
+                    var onDisk = await PgControlData.ReadSystemIdentifierAsync(runner, paths.Bin, paths.DataDirectory, cancellationToken);
+                    if (!string.Equals(recorded, onDisk, StringComparison.Ordinal))
+                    {
+                        throw new DataVolumeRefusedException(
+                            DataVolumeRefusal.IdentityMismatch,
+                            $"The PostgreSQL cluster at '{paths.DataDirectory}' is not the one setup recorded in the volume marker.");
+                    }
                 }
             }
 

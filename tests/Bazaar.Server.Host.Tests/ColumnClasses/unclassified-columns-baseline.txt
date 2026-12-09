@@ -282,6 +282,7 @@ engine_projects.gui_host_id
 engine_projects.root_path
 enrolment_challenge.nonce
 enrolment_code.code_hash
+entry_ref.media_type
 entry_ref.ref_id
 entry_ref.ref_kind
 environment_checkpoint.backend_ref
@@ -798,7 +799,9 @@ target_blocklist.platform
 target_blocklist.reason
 target_blocklist.target_ref
 task_events.actor
+task_events.from_state
 task_events.kind
+task_events.to_state
 task_gate_decisions.gate
 task_gate_decisions.outcome
 task_gate_decisions.reference

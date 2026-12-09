@@ -77,7 +77,7 @@ public static class DbSubcommand
     }
 
     /// <summary>The platform services of the maintenance commands. Windows keeps the password under DPAPI (registered by its provider); elsewhere it is AES-GCM encrypted under the store key.</summary>
-    private static ServiceProvider PlatformServices(ManagedPostgresOptions settings, IConfiguration configuration)
+    internal static ServiceProvider PlatformServices(ManagedPostgresOptions settings, IConfiguration configuration)
     {
         var services = new ServiceCollection();
         new ProvidersWindowsComponent().AddServices(services, configuration);

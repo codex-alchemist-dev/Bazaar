@@ -24,7 +24,7 @@ public sealed class AndroidSecretProtector : ISecretProtector
     public byte[] Protect(ReadOnlySpan<byte> plain)
     {
         var cipher = Cipher.GetInstance("AES/GCM/NoPadding")!;
-        cipher.Init(CipherMode.EncryptMode, GetOrCreateKey());
+        cipher.Init(Javax.Crypto.CipherMode.EncryptMode, GetOrCreateKey());
         var iv = cipher.GetIV()!;
         var body = cipher.DoFinal(plain.ToArray())!;
         var result = new byte[iv.Length + body.Length];
@@ -51,7 +51,7 @@ public sealed class AndroidSecretProtector : ISecretProtector
             }
 
             var cipher = Cipher.GetInstance("AES/GCM/NoPadding")!;
-            cipher.Init(CipherMode.DecryptMode, key, new GCMParameterSpec(TagBits, sealedBytes[..IvLength].ToArray()));
+            cipher.Init(Javax.Crypto.CipherMode.DecryptMode, key, new GCMParameterSpec(TagBits, sealedBytes[..IvLength].ToArray()));
             return cipher.DoFinal(sealedBytes[IvLength..].ToArray());
         }
         catch (Exception ex) when (ex is Java.Lang.Exception or CryptographicException)
