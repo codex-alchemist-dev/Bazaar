@@ -343,7 +343,7 @@ public sealed class SealBackfillCommandTests(SealBackfillDb db) : IClassFixture<
         var cli = await RunAsync(services, $"--table gc_event {_flags}");
         Assert.Equal(1, cli.Exit);
         Assert.Contains("has no seal backfill", cli.Output, StringComparison.Ordinal);
-        Assert.Equal(["task_events", "entry_ref", "ryusei_fire"], AppendOnlyBackfillAllowlist.All.Select(t => t.Table));
+        Assert.Equal(["task_events", "entry_ref", "ryusei_fire", "broker_revocation"], AppendOnlyBackfillAllowlist.All.Select(t => t.Table));
     }
 
     [Theory]
@@ -508,10 +508,12 @@ public sealed class SealBackfillCommandTests(SealBackfillDb db) : IClassFixture<
             new RyuseiColumnBackfill(),
             new Bazaar.Server.Community.Actions.CommunityColumnBackfill(),
             new GcColumnBackfill(),
+            new Bazaar.Server.OwnerRecovery.Postgres.OwnerRecoveryColumnBackfill(),
+            new Bazaar.Server.CredentialBroker.Postgres.CredentialBrokerColumnBackfill(),
         ]);
 
         Assert.Equal(
-            ["approval", "community_action", "entry_ref", "ryusei_fire", "ryusei_trigger", "soul_versions", "task_events", "turn", "turn_step"],
+            ["approval", "broker_revocation", "community_action", "entry_ref", "owner_recovery_event", "ryusei_fire", "ryusei_trigger", "soul_versions", "task_events", "turn", "turn_step"],
             registry.Names);
         Assert.Equal(2, registry.Find("approval")!.Count);
         Assert.Equal(["from_state", "to_state", "due_at"], TaskEventRepository.BackfillSpec.Derived!.Select(d => d.Column));

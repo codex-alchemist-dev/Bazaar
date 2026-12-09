@@ -18,7 +18,8 @@ public sealed class OwnerRecoveryPostgresComponent : ICdaxModule
         Id: "owner-recovery-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["remote", "device-enrolment-postgres"],
+        // column-seal: the case store seals owner_recovery_event.payload (doc 63 section 9), so it cannot run without the sealer.
+        DependsOn: ["remote", "device-enrolment-postgres", "column-seal"],
         Provides: ["provider:owner-recovery-postgres"],
         Description: "Postgres stores for owner recovery: cases with their audit events, backup-owner credentials and quorum, and the owner device revoker.",
         Tags: ["identity", "recovery", "provider", "data"]);

@@ -139,6 +139,7 @@ public sealed class OwnerRecoveryEndToEndTests
             builder.Services.AddSingleton<TimeProvider>(Time);
             builder.Services.AddSingleton<IConnectionAuthenticator>(auth);
             builder.Services.AddSingleton(Ds);
+            builder.Services.AddSingleton<Bazaar.Server.ColumnSeal.IColumnSealer>(new TestSealer());
             builder.Services.AddBazaarOwnerRecoveryPostgres();
             builder.Services.AddSingleton<IEnrolOwnerDirectory, PostgresEnrolOwnerDirectory>();
             builder.Services.AddSingleton<IRecoveryAlertSink>(new AlertsRecoveryAlertSink(Publisher));
