@@ -12,34 +12,55 @@ public sealed class DpapiKekProvider : AesGcmKekProvider
     /// <summary>Stable id stored with each wrap. A DPAPI wrap does not open under <see cref="FileKekProvider.Id"/> and the reverse.</summary>
     public const string Id = "dpapi-kek-v1";
 
-    private DpapiKekProvider(byte[] key)
-        : base(Id, key)
+    private DpapiKekProvider(byte[] key, IKekKeysetStore store, KekKeysetState? loaded, TimeProvider? time)
+        : base(Id, key, store, loaded, time)
     {
     }
 
     /// <summary>Opens the protected key file at <paramref name="keyPath"/>, creating it when absent and <paramref name="mode"/> allows it.</summary>
     /// <exception cref="KekMissingException">The file is missing or empty and <paramref name="mode"/> is <see cref="KekOpenMode.OpenExisting"/>.</exception>
+    /// <param name="time">The clock that stamps generations (doc 14, "Versioned KEK ids"); null means the system clock.</param>
     /// <exception cref="InvalidDataException">The file is not a DPAPI blob for this host, or does not hold a 32-byte key.</exception>
-    public static DpapiKekProvider Open(string keyPath, IKeyProtector protector, KekOpenMode mode = KekOpenMode.CreateIfMissing)
+    public static DpapiKekProvider Open(string keyPath, IKeyProtector protector, KekOpenMode mode = KekOpenMode.CreateIfMissing, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(protector);
-        var key = KekKeyFile.OpenOrCreate(
-            keyPath,
-            seal: plain => protector.Protect(plain),
-            open: stored =>
+        byte[] Open(byte[] stored)
+        {
+            try
             {
-                try
-                {
-                    return protector.Unprotect(stored);
-                }
-                catch (CryptographicException ex)
-                {
-                    throw new InvalidDataException(
-                        "The KEK file is not protected by this host's DPAPI. Re-wrap is needed before switching identity.kek_provider (doc 14).",
-                        ex);
-                }
-            },
-            mode);
-        return new DpapiKekProvider(key);
+                return protector.Unprotect(stored);
+            }
+            catch (CryptographicException ex)
+            {
+                throw new InvalidDataException(
+                    "The KEK file is not protected by this host's DPAPI. Re-wrap is needed before switching identity.kek_provider (doc 14).",
+                    ex);
+            }
+        }
+
+        var key = KekKeyFile.OpenOrCreate(keyPath, seal: plain => protector.Protect(plain), open: Open, mode);
+
+        // Later generations (doc 14, "Versioned KEK ids"): one blob per generation protected like the key file, plus a metadata file with the active pointer.
+        var store = new BlobKeysetStore(
+            BlobKeysetStore.MetadataPathFor(keyPath),
+            generation => BlobKeysetStore.BlobPathFor(keyPath, generation),
+            seal: plain => protector.Protect(plain),
+            open: Open);
+        KekKeysetState? loaded = null;
+        try
+        {
+            loaded = store.LoadAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            return new DpapiKekProvider(key, store, loaded, time);
+        }
+        catch
+        {
+            CryptographicOperations.ZeroMemory(key);
+            if (loaded is not null)
+            {
+                loaded.ClearKeys();
+            }
+
+            throw;
+        }
     }
 }
