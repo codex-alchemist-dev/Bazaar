@@ -180,6 +180,7 @@
     <Project Path="src/Bazaar.Host.Subcommands.Abstractions/Bazaar.Host.Subcommands.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.MemoryGraph.Postgres/Bazaar.Server.Constellation.MemoryGraph.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Identity.Kek.Rewrap.Postgres/Bazaar.Server.Identity.Kek.Rewrap.Postgres.csproj" />
+    <Project Path="src/Bazaar.Host.Options/Bazaar.Host.Options.csproj" />
     <Project Path="src/Bazaar.Host.Database.Abstractions/Bazaar.Host.Database.Abstractions.csproj" />
     <Project Path="src/Bazaar.Host.Database.Postgres/Bazaar.Host.Database.Postgres.csproj" />
     <Project Path="src/Bazaar.Install.Abstractions/Bazaar.Install.Abstractions.csproj" />
