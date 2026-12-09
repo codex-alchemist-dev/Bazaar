@@ -49,8 +49,35 @@ public sealed record BrowserAction(string SessionKey, BrowserActionKind Kind, st
 /// </summary>
 public interface IBrowserToolClassifier
 {
-    /// <summary>The action, or null when the call is not a browser action.</summary>
-    BrowserAction? Classify(HookCallContext context, string? resultJson);
+    /// <summary>The action, or null when the call is not a browser action. For a classifier that needs no I/O; the default answers null.</summary>
+    BrowserAction? Classify(HookCallContext context, string? resultJson) => null;
+
+    /// <summary>
+    /// The action, or null when the call is not a browser action. A classifier that must look something up (the agent's browser session, the
+    /// profile class, the page host) overrides this. The default calls <see cref="Classify"/>.
+    /// </summary>
+    ValueTask<BrowserAction?> ClassifyAsync(HookCallContext context, string? resultJson, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Classify(context, resultJson));
+}
+
+/// <summary>Names the host a classifier uses when the server cannot tell the page host.</summary>
+public static class BrowserHosts
+{
+    /// <summary>
+    /// A stand-in host for a read or a write whose real host the server cannot resolve. It is never in a write set, so a read of it counts as an
+    /// unrelated read domain and a write to it is a cross-origin write: unknown fails toward the stricter outcome (doc 59 section 5).
+    /// </summary>
+    public const string Unknown = "unknown.invalid";
+}
+
+/// <summary>
+/// Gives the host of the page a browser session is showing, from the browser itself (not from page text). The browser module registers one.
+/// Without one the classifier uses <see cref="BrowserHosts.Unknown"/>.
+/// </summary>
+public interface IBrowserPageHostSource
+{
+    /// <summary>The current page host of the session, or null when it cannot be read.</summary>
+    ValueTask<string?> GetHostAsync(string browserSessionId, CancellationToken cancellationToken);
 }
 
 /// <summary>One session's sets, as a snapshot.</summary>

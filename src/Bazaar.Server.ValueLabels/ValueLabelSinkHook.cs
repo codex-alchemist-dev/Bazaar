@@ -13,14 +13,16 @@ namespace Bazaar.Server.ValueLabels;
 /// <remarks>
 /// High impact means every leaf argument of a send, spend, push, merge, create-account, grant-scope, install-package or deploy tool, plus any
 /// path a <see cref="SinkSpec"/> adds, minus the content and bounded paths a spec lists. A leaf is untrusted when any resolver says so; when
-/// none knows the value it is untrusted only if the session is hard-tainted. The reader-set check (a private value to a public destination) is
-/// not part of this hook.
+/// none knows the value it is untrusted only if the session is hard-tainted. The readers check (doc 15 "Readers", the DM privacy rule made per
+/// value) runs on the same leaves: a value whose label restricts its readers may go only to a non-public destination whose principals are all
+/// readers; an unknown destination is a finding, because it cannot be shown to be allowed. A value with no label, or readers "any", is not checked.
 /// </remarks>
 public sealed class ValueLabelSinkHook(
     IEnumerable<IValueLabelResolver> resolvers,
     IEnumerable<SinkSpec> sinks,
     IValueLabelModeSource mode,
-    IValueLabelViolationSink? sink = null) : IPreToolHook
+    IValueLabelViolationSink? sink = null,
+    IEnumerable<IToolDestinationResolver>? destinations = null) : IPreToolHook
 {
     /// <summary>The hook id, also used as the <see cref="HookRequirement"/> id.</summary>
     public const string HookId = "doc15.value-labels";
@@ -35,6 +37,7 @@ public sealed class ValueLabelSinkHook(
     ];
 
     private readonly IValueLabelResolver[] _resolvers = resolvers.ToArray();
+    private readonly IToolDestinationResolver[] _destinations = destinations?.ToArray() ?? [];
     private readonly Dictionary<string, SinkSpec> _sinks = sinks.ToDictionary(s => s.Tool, StringComparer.Ordinal);
 
     /// <inheritdoc />
@@ -61,7 +64,10 @@ public sealed class ValueLabelSinkHook(
         }
 
         var hard = context.Taint.State == TaintState.Hard;
-        var found = new List<string>();
+        var untrusted = new List<string>();
+        var restricted = new List<string>();
+        ToolDestination? destination = null;
+        var destinationKnown = false;
         foreach (var (path, value) in Leaves(context.Arguments))
         {
             if (!IsHighImpact(path, defaultClass, spec) || (spec is not null && Covers(spec.ContentPaths, path)) || (spec is not null && Covers(spec.BoundedPaths, path)))
@@ -71,28 +77,43 @@ public sealed class ValueLabelSinkHook(
 
             if (IsUntrusted(context, path, value, hard))
             {
-                found.Add(path);
+                untrusted.Add(path);
+            }
+
+            if (RestrictedReaders(context, path, value) is { } readers)
+            {
+                if (!destinationKnown)
+                {
+                    destination = ResolveDestination(context);
+                    destinationKnown = true;
+                }
+
+                if (!ReadersAllow(readers, destination))
+                {
+                    restricted.Add(path);
+                }
             }
         }
 
-        if (found.Count == 0)
+        if (untrusted.Count == 0 && restricted.Count == 0)
         {
             return HookDecision.Allowed;
         }
 
-        if (sink is not null)
+        var reasons = new List<string>();
+        if (untrusted.Count > 0)
         {
-            try
-            {
-                await sink.RecordAsync(new ValueLabelViolation(context.AgentId, context.SessionId, context.Tool, found, current), cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // A recorder fault never changes the outcome (it could only loosen, never tighten).
-            }
+            await RecordAsync(context, untrusted, ValueLabelViolationKind.Integrity, current, cancellationToken).ConfigureAwait(false);
+            reasons.Add("value_label_untrusted:" + string.Join(',', untrusted.Take(5)));
         }
 
-        var reason = "value_label_untrusted:" + string.Join(',', found.Take(5));
+        if (restricted.Count > 0)
+        {
+            await RecordAsync(context, restricted, ValueLabelViolationKind.Readers, current, cancellationToken).ConfigureAwait(false);
+            reasons.Add("value_label_readers:" + string.Join(',', restricted.Take(5)));
+        }
+
+        var reason = string.Join(';', reasons);
         if (current == ValueLabelMode.Shadow)
         {
             return HookDecision.Note(reason);
@@ -100,6 +121,61 @@ public sealed class ValueLabelSinkHook(
 
         return capability.Tier is ToolTier.HumanPerforms or ToolTier.Denied ? HookDecision.Deny(reason) : HookDecision.Ask(reason);
     }
+
+    private async ValueTask RecordAsync(HookCallContext context, List<string> paths, ValueLabelViolationKind kind, ValueLabelMode mode, CancellationToken cancellationToken)
+    {
+        if (sink is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await sink.RecordAsync(new ValueLabelViolation(context.AgentId, context.SessionId, context.Tool, paths, mode) { Kind = kind }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A recorder fault never changes the outcome (it could only loosen, never tighten).
+        }
+    }
+
+    /// <summary>The readers of the value when any resolver restricts them, intersected over resolvers; null when none does (any reader).</summary>
+    private HashSet<string>? RestrictedReaders(HookCallContext context, string path, JsonElement value)
+    {
+        HashSet<string>? readers = null;
+        foreach (var resolver in _resolvers)
+        {
+            if (resolver.Resolve(context.SessionId, path, value) is { Readers: { } list })
+            {
+                if (readers is null)
+                {
+                    readers = new HashSet<string>(list, StringComparer.Ordinal);
+                }
+                else
+                {
+                    readers.IntersectWith(list);
+                }
+            }
+        }
+
+        return readers;
+    }
+
+    private ToolDestination? ResolveDestination(HookCallContext context)
+    {
+        foreach (var resolver in _destinations)
+        {
+            if (resolver.Resolve(context.SessionId, context.Tool, context.Arguments) is { } destination)
+            {
+                return destination;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool ReadersAllow(HashSet<string> readers, ToolDestination? destination) =>
+        destination is { Public: false } && destination.Principals.Count > 0 && destination.Principals.All(readers.Contains);
 
     private static bool IsHighImpact(string path, bool defaultClass, SinkSpec? spec) =>
         defaultClass || (spec is not null && Covers(spec.HighImpactPaths, path));

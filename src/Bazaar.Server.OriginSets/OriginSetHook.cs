@@ -31,7 +31,7 @@ public sealed class OriginSetHook(
     public async ValueTask<HookDecision> OnCallAsync(HookCallContext context, CancellationToken cancellationToken)
     {
         var (mode, account) = await options.GetAsync(cancellationToken).ConfigureAwait(false);
-        if (mode == OriginSetMode.Off || Classify(context, null) is not { Kind: BrowserActionKind.Write } action)
+        if (mode == OriginSetMode.Off || await ClassifyAsync(context, null, cancellationToken).ConfigureAwait(false) is not { Kind: BrowserActionKind.Write } action)
         {
             return HookDecision.Allowed;
         }
@@ -79,7 +79,7 @@ public sealed class OriginSetHook(
             return HookDecision.Allowed;
         }
 
-        if (Classify(context.Call, context.ResultJson) is { Kind: BrowserActionKind.Read } action)
+        if (await ClassifyAsync(context.Call, context.ResultJson, cancellationToken).ConfigureAwait(false) is { Kind: BrowserActionKind.Read } action)
         {
             store.AddRead(action.SessionKey, domains.Resolve(action.Host));
         }
@@ -87,11 +87,11 @@ public sealed class OriginSetHook(
         return HookDecision.Allowed;
     }
 
-    private BrowserAction? Classify(HookCallContext context, string? result)
+    private async ValueTask<BrowserAction?> ClassifyAsync(HookCallContext context, string? result, CancellationToken cancellationToken)
     {
         foreach (var classifier in _classifiers)
         {
-            if (classifier.Classify(context, result) is { } action)
+            if (await classifier.ClassifyAsync(context, result, cancellationToken).ConfigureAwait(false) is { } action)
             {
                 return action;
             }

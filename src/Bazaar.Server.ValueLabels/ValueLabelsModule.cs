@@ -35,6 +35,7 @@ public sealed class AuditValueLabelViolationSink(IAuditLog? audit, TimeProvider 
             ["tool"] = violation.Tool,
             ["paths"] = new JsonArray(violation.Paths.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray()),
             ["mode"] = violation.Mode.ToString().ToLowerInvariant(),
+            ["kind"] = violation.Kind.ToString().ToLowerInvariant(),
         };
         await audit.AppendAsync(new AuditEntry(time.GetUtcNow(), $"agent:{violation.AgentId}", "valuelabels.violation", payload.ToJsonString()), cancellationToken).ConfigureAwait(false);
     }
@@ -58,7 +59,8 @@ public static class ValueLabelsModule
             sp.GetServices<IValueLabelResolver>(),
             sp.GetServices<SinkSpec>(),
             sp.GetRequiredService<IValueLabelModeSource>(),
-            sp.GetRequiredService<IValueLabelViolationSink>()));
+            sp.GetRequiredService<IValueLabelViolationSink>(),
+            sp.GetServices<IToolDestinationResolver>()));
         return services;
     }
 }

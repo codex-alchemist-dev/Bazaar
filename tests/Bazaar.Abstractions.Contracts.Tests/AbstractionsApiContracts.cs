@@ -1502,7 +1502,7 @@ public sealed class Bazaar_Server_OriginSets_Abstractions_ApiContract : ModuleAp
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.OriginSets.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.OriginSets.Abstractions");
 }
@@ -2033,7 +2033,7 @@ public sealed class Bazaar_Server_ValueLabels_Abstractions_ApiContract : ModuleA
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.ValueLabels.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.ValueLabels.Abstractions");
 }

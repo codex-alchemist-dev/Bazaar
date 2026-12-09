@@ -158,3 +158,96 @@ public class ValueLabelSinkHookTests
         Assert.Equal(10_001, enforce.Metrics.Count(ValueLabelSinkHook.HookId, HookVerdict.Ask));
     }
 }
+
+public class ValueLabelReadersTests
+{
+    private sealed class Recorder : IValueLabelViolationSink
+    {
+        public List<ValueLabelViolation> Seen { get; } = [];
+
+        public ValueTask RecordAsync(ValueLabelViolation violation, CancellationToken cancellationToken)
+        {
+            lock (Seen) { Seen.Add(violation); }
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class Labels(Func<string, ValueLabel?> by) : IValueLabelResolver
+    {
+        public ValueLabel? Resolve(Guid sessionId, string argumentPath, JsonElement value) => by(argumentPath);
+    }
+
+    private sealed class Dest(ToolDestination? answer) : IToolDestinationResolver
+    {
+        public ToolDestination? Resolve(Guid sessionId, string tool, JsonElement arguments) => answer;
+    }
+
+    private static ValueLabel Private(params string[] readers) => new("gc:dm", [], readers, Integrity.Trusted);
+
+    private static HookCallContext Send(string args = """{"body":"x"}""") =>
+        new("a1", Guid.NewGuid(), "gc.post", new ToolCapability("gc.post", ToolTier.OwnerApproves, CapabilityClass.Send, SessionRoles.Actor),
+            new PolicyDecision(PolicyOutcome.Allow, PolicyReason.Autonomous), JsonElement.Parse(args), new Dictionary<string, IReadOnlySet<string>>(), SessionTaint.Clean);
+
+    private static ValueLabelSinkHook Hook(ValueLabelMode mode, ValueLabel? label, ToolDestination? destination, Recorder? rec = null, bool noDestinationResolver = false) =>
+        new([new Labels(_ => label)], [], new StaticValueLabelModeSource(mode), rec, noDestinationResolver ? [] : [new Dest(destination)]);
+
+    [Fact]
+    public async Task A_private_value_to_a_public_destination_is_a_readers_finding()
+    {
+        var rec = new Recorder();
+        var d = await Hook(ValueLabelMode.Shadow, Private("owner", "a1"), new ToolDestination(["a1"], Public: true), rec).OnCallAsync(Send(), TestContext.Current.CancellationToken);
+        Assert.Equal(HookVerdict.Note, d.Verdict);
+        var v = Assert.Single(rec.Seen);
+        Assert.Equal(ValueLabelViolationKind.Readers, v.Kind);
+        Assert.Contains("value_label_readers:/body", d.Reason);
+    }
+
+    [Fact]
+    public async Task A_destination_whose_principals_are_all_readers_is_allowed()
+    {
+        var rec = new Recorder();
+        var d = await Hook(ValueLabelMode.Enforce, Private("owner", "a1"), new ToolDestination(["owner", "a1"], Public: false), rec).OnCallAsync(Send(), TestContext.Current.CancellationToken);
+        Assert.Equal(HookVerdict.Allow, d.Verdict);
+        Assert.Empty(rec.Seen);
+    }
+
+    [Fact]
+    public async Task One_principal_outside_the_readers_set_is_a_finding_and_enforce_asks()
+    {
+        var d = await Hook(ValueLabelMode.Enforce, Private("owner"), new ToolDestination(["owner", "stranger"], Public: false)).OnCallAsync(Send(), TestContext.Current.CancellationToken);
+        Assert.Equal(HookVerdict.Ask, d.Verdict);
+    }
+
+    [Fact]
+    public async Task An_unknown_destination_cannot_be_shown_to_be_allowed()
+    {
+        var d = await Hook(ValueLabelMode.Enforce, Private("owner"), null).OnCallAsync(Send(), TestContext.Current.CancellationToken);
+        Assert.Equal(HookVerdict.Ask, d.Verdict);
+        var none = await Hook(ValueLabelMode.Enforce, Private("owner"), null, noDestinationResolver: true).OnCallAsync(Send(), TestContext.Current.CancellationToken);
+        Assert.Equal(HookVerdict.Ask, none.Verdict);
+    }
+
+    [Fact]
+    public async Task A_value_for_any_reader_or_with_no_label_is_not_checked()
+    {
+        var anyone = new ValueLabel("gc:public", [], null, Integrity.Trusted);
+        Assert.Equal(HookVerdict.Allow, (await Hook(ValueLabelMode.Enforce, anyone, new ToolDestination([], Public: true)).OnCallAsync(Send(), TestContext.Current.CancellationToken)).Verdict);
+        Assert.Equal(HookVerdict.Allow, (await Hook(ValueLabelMode.Enforce, null, null).OnCallAsync(Send(), TestContext.Current.CancellationToken)).Verdict);
+    }
+
+    [Fact]
+    public async Task Two_resolvers_that_restrict_readers_leave_only_the_common_readers()
+    {
+        var hook = new ValueLabelSinkHook(
+            [new Labels(_ => Private("owner", "a1")), new Labels(_ => Private("owner"))], [], new StaticValueLabelModeSource(ValueLabelMode.Enforce), null,
+            [new Dest(new ToolDestination(["owner", "a1"], Public: false))]);
+        Assert.Equal(HookVerdict.Ask, (await hook.OnCallAsync(Send(), TestContext.Current.CancellationToken)).Verdict);
+    }
+
+    [Fact]
+    public async Task Off_skips_the_readers_check_too()
+    {
+        var d = await Hook(ValueLabelMode.Off, Private("owner"), new ToolDestination([], Public: true)).OnCallAsync(Send(), TestContext.Current.CancellationToken);
+        Assert.Equal(HookVerdict.Allow, d.Verdict);
+    }
+}

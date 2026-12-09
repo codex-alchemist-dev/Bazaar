@@ -1,9 +1,12 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.ValueLabels.Integrity.Trusted
 F:Bazaar.Server.ValueLabels.Integrity.Untrusted
 F:Bazaar.Server.ValueLabels.ValueLabelMode.Enforce
 F:Bazaar.Server.ValueLabels.ValueLabelMode.Off
 F:Bazaar.Server.ValueLabels.ValueLabelMode.Shadow
+F:Bazaar.Server.ValueLabels.ValueLabelViolationKind.Integrity
+F:Bazaar.Server.ValueLabels.ValueLabelViolationKind.Readers
+M:Bazaar.Server.ValueLabels.IToolDestinationResolver.Resolve(System.Guid,System.String,System.Text.Json.JsonElement)
 M:Bazaar.Server.ValueLabels.IValueLabelModeSource.GetAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.ValueLabels.IValueLabelResolver.Resolve(System.Guid,System.String,System.Text.Json.JsonElement)
 M:Bazaar.Server.ValueLabels.IValueLabelViolationSink.RecordAsync(Bazaar.Server.ValueLabels.ValueLabelViolation,System.Threading.CancellationToken)
@@ -13,6 +16,12 @@ M:Bazaar.Server.ValueLabels.SinkSpec.Equals(Bazaar.Server.ValueLabels.SinkSpec)
 M:Bazaar.Server.ValueLabels.SinkSpec.Equals(System.Object)
 M:Bazaar.Server.ValueLabels.SinkSpec.GetHashCode()
 M:Bazaar.Server.ValueLabels.SinkSpec.ToString()
+M:Bazaar.Server.ValueLabels.ToolDestination.#ctor(System.Collections.Generic.IReadOnlyList`1[System.String],System.Boolean)
+M:Bazaar.Server.ValueLabels.ToolDestination.Deconstruct(System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Boolean&)
+M:Bazaar.Server.ValueLabels.ToolDestination.Equals(Bazaar.Server.ValueLabels.ToolDestination)
+M:Bazaar.Server.ValueLabels.ToolDestination.Equals(System.Object)
+M:Bazaar.Server.ValueLabels.ToolDestination.GetHashCode()
+M:Bazaar.Server.ValueLabels.ToolDestination.ToString()
 M:Bazaar.Server.ValueLabels.ValueLabel.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],Bazaar.Server.ValueLabels.Integrity)
 M:Bazaar.Server.ValueLabels.ValueLabel.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,Bazaar.Server.ValueLabels.Integrity&)
 M:Bazaar.Server.ValueLabels.ValueLabel.Equals(Bazaar.Server.ValueLabels.ValueLabel)
@@ -29,20 +38,26 @@ P:Bazaar.Server.ValueLabels.SinkSpec.BoundedPaths
 P:Bazaar.Server.ValueLabels.SinkSpec.ContentPaths
 P:Bazaar.Server.ValueLabels.SinkSpec.HighImpactPaths
 P:Bazaar.Server.ValueLabels.SinkSpec.Tool
+P:Bazaar.Server.ValueLabels.ToolDestination.Principals
+P:Bazaar.Server.ValueLabels.ToolDestination.Public
 P:Bazaar.Server.ValueLabels.ValueLabel.Integrity
 P:Bazaar.Server.ValueLabels.ValueLabel.Provenance
 P:Bazaar.Server.ValueLabels.ValueLabel.Readers
 P:Bazaar.Server.ValueLabels.ValueLabel.SourceRefs
 P:Bazaar.Server.ValueLabels.ValueLabelViolation.AgentId
+P:Bazaar.Server.ValueLabels.ValueLabelViolation.Kind
 P:Bazaar.Server.ValueLabels.ValueLabelViolation.Mode
 P:Bazaar.Server.ValueLabels.ValueLabelViolation.Paths
 P:Bazaar.Server.ValueLabels.ValueLabelViolation.SessionId
 P:Bazaar.Server.ValueLabels.ValueLabelViolation.Tool
+T:Bazaar.Server.ValueLabels.IToolDestinationResolver
 T:Bazaar.Server.ValueLabels.IValueLabelModeSource
 T:Bazaar.Server.ValueLabels.IValueLabelResolver
 T:Bazaar.Server.ValueLabels.IValueLabelViolationSink
 T:Bazaar.Server.ValueLabels.Integrity
 T:Bazaar.Server.ValueLabels.SinkSpec
+T:Bazaar.Server.ValueLabels.ToolDestination
 T:Bazaar.Server.ValueLabels.ValueLabel
 T:Bazaar.Server.ValueLabels.ValueLabelMode
 T:Bazaar.Server.ValueLabels.ValueLabelViolation
+T:Bazaar.Server.ValueLabels.ValueLabelViolationKind

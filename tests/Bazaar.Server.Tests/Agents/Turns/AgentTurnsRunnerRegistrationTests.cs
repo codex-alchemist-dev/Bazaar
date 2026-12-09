@@ -26,8 +26,9 @@ public class AgentTurnsRunnerRegistrationTests
         new AgentTurnsComponent().AddServices(services, new ConfigurationBuilder().Build());
 
         var sources = services.Where(d => d.ServiceType == typeof(IContextSource)).ToList();
-        // The GC backread source is added by the GC component, not here.
-        Assert.Single(sources);
-        Assert.Equal(typeof(IContextSource), sources[0].ServiceType);
+        // The GC backread source is added by the GC component, not here. This component adds two: the charter source and the
+        // permission snapshot (doc 17 "Typed denial"), which is registered always and answers nothing without a snapshot source.
+        Assert.Equal(2, sources.Count);
+        Assert.All(sources, s => Assert.Equal(typeof(IContextSource), s.ServiceType));
     }
 }
