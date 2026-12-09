@@ -1,3 +1,4 @@
+using Bazaar.Server.Providers.Common;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -154,6 +155,8 @@ public sealed partial class OpenAiChatAdapter : IModelAdapter, IEmbeddingAdapter
         }
 
         var suffix = message is null ? "" : $" {Truncate(message, 300)}";
+        if (ContextOverflowText.IsOverflow(status, code, message))
+            return new ModelEvent.Failure(ContextOverflowText.FailureCode, $"The prompt does not fit the context window (HTTP {status}).{suffix}");
         return new ModelEvent.Failure("provider_error", $"The upstream returned HTTP {status}.{suffix}");
     }
 
@@ -224,6 +227,8 @@ public sealed partial class OpenAiChatAdapter : IModelAdapter, IEmbeddingAdapter
                 var (code, text) = ReadErrorElement(error);
                 yield return IsSpendCap(code, text)
                     ? new ModelEvent.Failure("spend_capped", "The upstream spend cap is reached.")
+                    : ContextOverflowText.IsOverflowInStream(code, text)
+                    ? new ModelEvent.Failure(ContextOverflowText.FailureCode, text is null ? "The prompt does not fit the context window." : Truncate(text, 300))
                     : new ModelEvent.Failure("provider_error", text is null ? "The stream reported an error." : Truncate(text, 300));
                 yield break;
             }
