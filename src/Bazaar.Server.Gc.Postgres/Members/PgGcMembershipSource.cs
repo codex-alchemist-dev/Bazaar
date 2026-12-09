@@ -10,7 +10,10 @@ public sealed class PgGcMembershipSource(NpgsqlDataSource dataSource) : IGcMembe
 {
     private const string _gcSql = "SELECT parent_gc_id, type_key, archived_at, head_seq, created_by FROM gc WHERE gc_id = $1";
 
-    private const string _membersSql = "SELECT principal_id, role, joined_seq, left_seq FROM gc_member_current WHERE gc_id = $1";
+    // gc_member does not store the kind of a principal; a principal with a row in agent is an agent, any other member is a person.
+    private const string _membersSql =
+        "SELECT m.principal_id, m.role, m.joined_seq, m.left_seq, EXISTS (SELECT 1 FROM agent a WHERE a.agent_id = m.principal_id) "
+        + "FROM gc_member_current m WHERE m.gc_id = $1";
 
     /// <summary>Loads the snapshot, or null when the GC does not exist.</summary>
     public async Task<GcMembershipSnapshot?> LoadAsync(Guid gcId, CancellationToken ct)
@@ -42,11 +45,11 @@ public sealed class PgGcMembershipSource(NpgsqlDataSource dataSource) : IGcMembe
         await using var rows = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await rows.ReadAsync(ct).ConfigureAwait(false))
         {
-            // The kind is not stored on gc_member; the planners only need it for the acting viewer, so it is left as human here.
+            // The wake planners (digest, DM) and the thinking-GC rules need to tell an agent member from a person.
             members.Add(new GcMemberRecord(
                 gcId,
                 rows.GetGuid(0),
-                PrincipalKind.Human,
+                rows.GetBoolean(4) ? PrincipalKind.Agent : PrincipalKind.Human,
                 Bazaar.Server.Gc.GcEnumText.ParseMemberRole(rows.GetString(1)),
                 rows.GetInt64(2),
                 rows.IsDBNull(3) ? null : rows.GetInt64(3)));

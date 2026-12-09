@@ -62,7 +62,9 @@ public sealed class SetupWizardTests
         "backups.target=" + _backup,
         "network.statusBind=loopback",
         "network.statusPort=8443",
-        "modules=[\"Bazaar.GC\"]",
+        "modules=[]",                       // Bazaar.GC is always present, so the default plan names no module
+        "models.sources=[]",                // the wizard records the model sources and the default preset even when left at their defaults
+        "models.defaultPreset=free-lane",
     ];
 
     private static async Task<CliRun> RunWizard(ScriptedSetupPrompter prompter, IReadOnlyDictionary<string, string?>? environment = null, ICliApplyGate? gate = null)

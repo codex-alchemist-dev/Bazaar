@@ -331,7 +331,8 @@ public sealed class SealedPassportTests : IDisposable
         var folderPath = Path.Combine(MountRoot, "profile-" + profile.ProfileId.ToString("N"));
         if (OperatingSystem.IsWindows())
         {
-            Directory.CreateDirectory(MountRoot);
+            // A plain CreateDirectory inherits the parent's DACL (Authenticated Users on a data drive), which the root check refuses; make the root as the provider does.
+            Access.CreateOwnerOnly(MountRoot);
         }
         else
         {
