@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Contracts.Alerts.AlertRoutes.AcknowledgeTemplate
 F:Bazaar.Contracts.Alerts.AlertRoutes.List
 F:Bazaar.Contracts.Alerts.AlertRoutes.ResolveTemplate
@@ -509,6 +509,7 @@ F:Bazaar.Contracts.Wire.WireTypes.BoardCreate
 F:Bazaar.Contracts.Wire.WireTypes.BoardEdge
 F:Bazaar.Contracts.Wire.WireTypes.BoardMove
 F:Bazaar.Contracts.Wire.WireTypes.BoardSnapshot
+F:Bazaar.Contracts.Wire.WireTypes.CoworkerEscalate
 F:Bazaar.Contracts.Wire.WireTypes.DeviceRegisterPush
 F:Bazaar.Contracts.Wire.WireTypes.EditorCreate
 F:Bazaar.Contracts.Wire.WireTypes.EditorOpen
@@ -710,6 +711,18 @@ M:Bazaar.Contracts.Community.QualityGateFindingDto.Equals(Bazaar.Contracts.Commu
 M:Bazaar.Contracts.Community.QualityGateFindingDto.Equals(System.Object)
 M:Bazaar.Contracts.Community.QualityGateFindingDto.GetHashCode()
 M:Bazaar.Contracts.Community.QualityGateFindingDto.ToString()
+M:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.#ctor(System.String,System.String,System.String,System.Int32)
+M:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.Deconstruct(System.String&,System.String&,System.String&,System.Int32&)
+M:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.Equals(Bazaar.Contracts.Coworker.CoworkerEscalateRequest)
+M:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.Equals(System.Object)
+M:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.GetHashCode()
+M:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.ToString()
+M:Bazaar.Contracts.Coworker.CoworkerEscalateResult.#ctor(System.String,System.String,System.String,System.String)
+M:Bazaar.Contracts.Coworker.CoworkerEscalateResult.Deconstruct(System.String&,System.String&,System.String&,System.String&)
+M:Bazaar.Contracts.Coworker.CoworkerEscalateResult.Equals(Bazaar.Contracts.Coworker.CoworkerEscalateResult)
+M:Bazaar.Contracts.Coworker.CoworkerEscalateResult.Equals(System.Object)
+M:Bazaar.Contracts.Coworker.CoworkerEscalateResult.GetHashCode()
+M:Bazaar.Contracts.Coworker.CoworkerEscalateResult.ToString()
 M:Bazaar.Contracts.Engines.CommandResult.#ctor(System.String,System.Int32,System.String,System.Collections.Generic.IReadOnlyList`1[System.String])
 M:Bazaar.Contracts.Engines.CommandResult.Deconstruct(System.String&,System.Int32&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
 M:Bazaar.Contracts.Engines.CommandResult.Equals(Bazaar.Contracts.Engines.CommandResult)
@@ -3182,6 +3195,14 @@ P:Bazaar.Contracts.Community.DraftReviewListDto.Drafts
 P:Bazaar.Contracts.Community.QualityGateFindingDto.Detail
 P:Bazaar.Contracts.Community.QualityGateFindingDto.Gate
 P:Bazaar.Contracts.Community.QualityGateFindingDto.Passed
+P:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.CorrelationId
+P:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.Input
+P:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.Kind
+P:Bazaar.Contracts.Coworker.CoworkerEscalateRequest.MaxOutputTokens
+P:Bazaar.Contracts.Coworker.CoworkerEscalateResult.CorrelationId
+P:Bazaar.Contracts.Coworker.CoworkerEscalateResult.Error
+P:Bazaar.Contracts.Coworker.CoworkerEscalateResult.Text
+P:Bazaar.Contracts.Coworker.CoworkerEscalateResult.Tier
 P:Bazaar.Contracts.Engines.CommandResult.CommandId
 P:Bazaar.Contracts.Engines.CommandResult.Errors
 P:Bazaar.Contracts.Engines.CommandResult.ExitCode
@@ -4810,6 +4831,8 @@ P:Bazaar.Contracts.Wire.WireJsonContext.Boolean
 P:Bazaar.Contracts.Wire.WireJsonContext.Byte
 P:Bazaar.Contracts.Wire.WireJsonContext.ByteArray
 P:Bazaar.Contracts.Wire.WireJsonContext.ClusterGlyph
+P:Bazaar.Contracts.Wire.WireJsonContext.CoworkerEscalateRequest
+P:Bazaar.Contracts.Wire.WireJsonContext.CoworkerEscalateResult
 P:Bazaar.Contracts.Wire.WireJsonContext.DateTimeOffset
 P:Bazaar.Contracts.Wire.WireJsonContext.Decimal
 P:Bazaar.Contracts.Wire.WireJsonContext.Default
@@ -5099,6 +5122,8 @@ T:Bazaar.Contracts.Community.DraftReviewCardDto
 T:Bazaar.Contracts.Community.DraftReviewDecisionDto
 T:Bazaar.Contracts.Community.DraftReviewListDto
 T:Bazaar.Contracts.Community.QualityGateFindingDto
+T:Bazaar.Contracts.Coworker.CoworkerEscalateRequest
+T:Bazaar.Contracts.Coworker.CoworkerEscalateResult
 T:Bazaar.Contracts.Engines.CommandResult
 T:Bazaar.Contracts.Engines.EngineCapability
 T:Bazaar.Contracts.Engines.EngineCommand
