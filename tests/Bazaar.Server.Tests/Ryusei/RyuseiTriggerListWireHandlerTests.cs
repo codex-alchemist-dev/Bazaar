@@ -46,7 +46,7 @@ public sealed class RyuseiTriggerListWireRequestTests
     {
         var owner = new FakeConnection(new PrincipalRef(Guid.CreateVersion7(), "owner"));
 
-        var reply = await RyuseiFudaPostgresFactory.CreateTriggerListWireHandler(_unused).HandleAsync(Request(owner, Guid.Empty), Ct);
+        var reply = await RyuseiFudaPostgresFactory.CreateTriggerListWireHandler(_unused, Bazaar.Server.Tests.Souls.SoulDb.Shared).HandleAsync(Request(owner, Guid.Empty), Ct);
 
         Assert.False(reply.IsOk);
         Assert.Equal(WireErrorCodes.BadRequest, reply.Error!.Code);
@@ -57,7 +57,7 @@ public sealed class RyuseiTriggerListWireRequestTests
     {
         var agent = new FakeConnection(new PrincipalRef(Guid.CreateVersion7(), "agent"));
 
-        var reply = await RyuseiFudaPostgresFactory.CreateTriggerListWireHandler(_unused).HandleAsync(Request(agent, Guid.CreateVersion7()), Ct);
+        var reply = await RyuseiFudaPostgresFactory.CreateTriggerListWireHandler(_unused, Bazaar.Server.Tests.Souls.SoulDb.Shared).HandleAsync(Request(agent, Guid.CreateVersion7()), Ct);
 
         Assert.False(reply.IsOk);
         Assert.Equal(WireErrorCodes.NotFound, reply.Error!.Code);
@@ -66,7 +66,7 @@ public sealed class RyuseiTriggerListWireRequestTests
     [Fact]
     public void The_list_is_served_on_its_own_wire_type()
     {
-        Assert.Equal(WireTypes.RyuseiList, RyuseiFudaPostgresFactory.CreateTriggerListWireHandler(_unused).Type);
+        Assert.Equal(WireTypes.RyuseiList, RyuseiFudaPostgresFactory.CreateTriggerListWireHandler(_unused, Bazaar.Server.Tests.Souls.SoulDb.Shared).Type);
     }
 }
 
@@ -128,12 +128,12 @@ public sealed class RyuseiTriggerListWireHandlerTests(KanbanDb db) : IClassFixtu
         await using (var conn = await db.DataSource.OpenConnectionAsync(Ct))
         await using (var tx = await conn.BeginTransactionAsync(Ct))
         {
-            await new RyuseiTriggerRepository(db.DataSource).InsertAsync(tx, row, Ct);
+            await new RyuseiTriggerRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared).InsertAsync(tx, row, Ct);
             await tx.CommitAsync(Ct);
         }
 
         var owner = new FakeConnection(new PrincipalRef(Guid.CreateVersion7(), "owner"));
-        var reply = await RyuseiFudaPostgresFactory.CreateTriggerListWireHandler(db.DataSource).HandleAsync(
+        var reply = await RyuseiFudaPostgresFactory.CreateTriggerListWireHandler(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared).HandleAsync(
             new WireRequestContext(owner, new Envelope(1, WireTypes.RyuseiList, EnvelopeKind.Request, "req-1", null, null, null, null,
                 _codec.EncodePayload(new RyuseiTriggerListRequest(project)))),
             Ct);

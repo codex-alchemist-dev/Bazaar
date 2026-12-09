@@ -6,13 +6,21 @@
       "table": "turn_step",
       "column": "response",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "response_ct",
+        "response_nonce"
+      ]
     },
     {
       "table": "turn",
       "column": "context_manifest",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "context_manifest_ct",
+        "context_manifest_nonce"
+      ]
     },
     {
       "table": "approval",
@@ -92,13 +100,21 @@
       "table": "ryusei_fire",
       "column": "cause",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "cause_ct",
+        "cause_nonce"
+      ]
     },
     {
       "table": "ryusei_trigger",
       "column": "spec",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "spec_ct",
+        "spec_nonce"
+      ]
     },
     {
       "table": "gc_event",

@@ -1,6 +1,6 @@
-using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Recovery;
 using Bazaar.Server.Tests.Agents.Data;
 using Bazaar.Testing.Postgres;
@@ -15,9 +15,9 @@ public sealed class AgentLeaseRecoveryTests(AgentDb db) : IClassFixture<AgentDb>
 
     private AgentRepository Agents => new(db.DataSource);
 
-    private TurnRepository Turns => new(db.DataSource);
+    private TurnRepository Turns => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
-    private TurnStepRepository Steps => new(db.DataSource);
+    private TurnStepRepository Steps => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
     private LeaseRepository Leases => new(db.DataSource);
 
