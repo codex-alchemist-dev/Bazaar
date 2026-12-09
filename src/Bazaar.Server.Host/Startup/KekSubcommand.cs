@@ -2,16 +2,19 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.Postgres;
+using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
 namespace Bazaar.Server.Host.Startup;
 
 /// <summary>
-/// <c>Bazaar.Server.Host kek rewrap --from file|dpapi</c>: moves every live GC person key and Soul DEK from the source KEK to the configured
+/// <c>Bazaar.Server.Host kek rewrap --from file|dpapi</c>: moves every live GC person key, Soul DEK, secret scope key and sealed-scope key header from the source KEK to the configured
 /// <c>Bazaar:Identity:KekProvider</c> (doc 14). Run it with the host stopped, then start the host. The source key file is not
 /// deleted. Returns 0 when every live row opens under the target, and 1 otherwise.
 /// </summary>
@@ -51,12 +54,24 @@ public static class KekSubcommand
             var target = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot, KekOpenMode.CreateIfMissing, HostKekProviders.All);
             try
             {
+                var auditLog = new PostgresAuditLog(dataSource);
+                List<IKekKeyedRewrapStore> keyedStores = [new Bazaar.Server.Secrets.Postgres.PostgresSecretScopeKeyRewrapStore(dataSource)];
+                var sealedRoot = Path.Combine(host.DataRoot, "sealed");
+                if (Directory.Exists(sealedRoot))
+                {
+                    // Sealed scopes (doc 61 WP9): every scope's key header moves with the rest; their data files are not touched.
+                    var sealAudit = new HostSealAuditSink(
+                        new ServiceCollection().AddSingleton<IAuditLog>(auditLog).BuildServiceProvider(),
+                        NullLogger<HostSealAuditSink>.Instance);
+                    keyedStores.Add(new SealedScopeRewrapStore(sealedRoot, source, target, new FileSealAnchor(Path.Combine(host.DataRoot, "sealed-anchor")), sealAudit));
+                }
+
                 var report = await KekRewriter.RunAsync(
                     source,
                     target,
                     [new PostgresKekRewrapStore(dataSource), new PostgresSoulDekRewrapStore(dataSource)],
-                    [new Bazaar.Server.Secrets.Postgres.PostgresSecretScopeKeyRewrapStore(dataSource)],
-                    new AuditLogKekSink(new PostgresAuditLog(dataSource), "kek-rewrap"),
+                    keyedStores,
+                    new AuditLogKekSink(auditLog, "kek-rewrap"),
                     ct: ct);
 
                 await output.WriteLineAsync(
