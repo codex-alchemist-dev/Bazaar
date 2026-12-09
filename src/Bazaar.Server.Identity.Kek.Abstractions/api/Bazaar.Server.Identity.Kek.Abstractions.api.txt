@@ -75,6 +75,8 @@ M:Bazaar.Server.Identity.Kek.KekOptions.GetHashCode()
 M:Bazaar.Server.Identity.Kek.KekOptions.ToString()
 M:Bazaar.Server.Identity.Kek.KekRewrapBusyException.#ctor(System.String)
 M:Bazaar.Server.Identity.Kek.KekRewrapBusyException.#ctor(System.String,System.Exception)
+M:Bazaar.Server.Identity.Kek.KekSealedValue.Compose(System.String,System.ReadOnlySpan`1[System.Byte])
+M:Bazaar.Server.Identity.Kek.KekSealedValue.TryParse(System.ReadOnlyMemory`1[System.Byte],System.String&,System.ReadOnlyMemory`1[System.Byte]&)
 M:Bazaar.Server.Identity.Kek.KekUnwrapException.#ctor(System.String)
 M:Bazaar.Server.Identity.Kek.KekUnwrapException.#ctor(System.String,System.Exception)
 M:Bazaar.Server.Identity.Kek.KekWrapRecord.#ctor(System.Guid,System.Byte[],System.Byte[])
@@ -150,6 +152,7 @@ T:Bazaar.Server.Identity.Kek.KekKeyringProbe
 T:Bazaar.Server.Identity.Kek.KekMissingException
 T:Bazaar.Server.Identity.Kek.KekOptions
 T:Bazaar.Server.Identity.Kek.KekRewrapBusyException
+T:Bazaar.Server.Identity.Kek.KekSealedValue
 T:Bazaar.Server.Identity.Kek.KekUnwrapException
 T:Bazaar.Server.Identity.Kek.KekWrapCheck
 T:Bazaar.Server.Identity.Kek.KekWrapRecord
