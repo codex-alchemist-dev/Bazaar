@@ -113,7 +113,7 @@ These notes record how the DECIDED supply-chain rules are built. Nothing here ch
 - **Where the SBOM sits in the manifest.** The wire `ReleaseManifest` is not changed. A client fetches the attestation by version. Adding optional `sbom` fields to `ReleaseManifest` is a wire change (doc 02) and is PROPOSED only.
 - **Client check.** `SbomVerifier` recomputes the SBOM digest and the signed digest and checks the signature against a pinned key (`EcdsaP256EnvelopeChecker`). Wiring it into each updater's install and update path is a follow-up.
 - **Promotion gate.** `IReleasePromotionGate` is consulted by the rollout driver before a ring clears, including the owner's advance. A critical advisory (setting may tighten to High, never loosen), a denied licence, a missing SBOM or an unreachable advisory source holds the ring. The live advisory feed is OPEN; a mirrored JSON file source ships, and with no source configured the gate holds.
-- **Key custody** for the first-party release key stays an open owner card.
+- **Key custody** is the owner's choice of 2026-12-09, recorded in 3.3.
 
 ### 3.2 Live advisory source (PROPOSED, owner approval pending)
 
@@ -127,6 +127,15 @@ The promotion gate in 3.1 reads advisories through `IAdvisorySource`. This note 
 - **Privacy.** Only package ids and versions leave the server, never the company name, project names or the SBOM itself. The operator can switch the module off, or use `AdvisoryFile`.
 - **Precedence.** When this module is on it is the advisory source; `AdvisoryFile` is used only when it is off.
 
+### 3.3 Update signing key custody and client verification (owner's choice 2026-12-09, PROPOSED build)
+
+**Owner's choice, 2026-12-09 (decision card, relayed by the coordinator).** Identity holds the update signing key, sealed under the host KEK, and every signing needs the owner's device approval. This follows the DECIDED KEK custody default (DECISIONS-LOG, 2026-11-16) and doc 37 section 4e (keys live on the company server). The build below is PROPOSED until the owner confirms it in words.
+
+- **Key.** The `client-update` ECDSA P-256 key in Identity's signing key service, sealed by `KekKeySealer` under the host KEK. No other module holds or creates it. The module `Bazaar.Release.Sbom` and the feed publisher sign only through `IUpdateFeedSigner`.
+- **Approval.** One owner approval, signed on the owner's device, covers one publish (channel and version). A publish signs the archives and the SBOM attestation, so asking per signature would make each retry file new cards, because archives are rebuilt each time. The approval is spent when the publish runs: a second publish of the same version needs a new approval. A pending, denied, expired or unsigned approval, a missing approval service or a store fault means the publish does not start and nothing is signed. With the `identity-signing` module on there is no way to sign without it.
+- **Public key.** The company build pins the key as an ECDSA P-256 SubjectPublicKeyInfo PEM (`UpdateTrust`, doc 37 section 4c) and its fingerprint, which is the lowercase hex SHA-256 of the SPKI bytes. A rotation is a new key version approved by the owner (Identity's rotate approval) and a new company build that pins it.
+- **Client verification.** When the pinned key is an SPKI PEM, the Linux updater verifies the archive's signature envelope (doc 76 section 6.3 form) over the archive's SHA-256, instead of calling gpg, and then fetches the release's SBOM and attestation from the feed and checks them with `SbomVerifier` against the same pinned key and the archive it downloaded. A missing or invalid SBOM, a tampered SBOM, a swapped archive or a different key stops the install before anything is extracted. The check is on by default and `RequireSbom` is a setting that may be relaxed only by the operator's own build settings; there is no server-side switch. An OpenPGP pinned key keeps the existing gpg path unchanged. The Windows head (Velopack) is not changed by this note.
+- **Not decided here.** Counsel's check of key custody (doc 28), SLSA level 3 and reproducible builds stay as in section 3.
 ## 4. Offline editing with merge
 
 **Decision (DECIDED).** Clients can edit fully offline and merge their work when they reconnect. Every data class has a merge rule, given below.

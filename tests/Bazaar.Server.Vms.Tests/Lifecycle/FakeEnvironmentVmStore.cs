@@ -49,7 +49,7 @@ internal sealed class FakeEnvironmentVmStore : IEnvironmentVmStore, IEnvironment
         }
     }
 
-    public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct)
+    public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, string? guestInterface = null, CancellationToken ct = default)
     {
         lock (_gate)
         {

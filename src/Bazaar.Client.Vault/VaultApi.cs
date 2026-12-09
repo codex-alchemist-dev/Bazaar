@@ -53,8 +53,8 @@ public sealed class VaultApi(HttpClient http, Func<string?> credential)
 
         var json = await GetAsync(url, cancellationToken);
         var response = Parse(json, VaultJsonContext.Default.VaultSearchResponseDto);
-        // A 200 without a cards array is a malformed answer, not an empty result.
-        return response.Cards is null ? throw new VaultApiException(HttpStatusCode.BadGateway) : response;
+        // A 200 without a cards array, or with a null card in it, is a malformed answer, not an empty result.
+        return response.Cards is null || Array.IndexOf(response.Cards, null!) >= 0 ? throw new VaultApiException(HttpStatusCode.BadGateway) : response;
     }
 
     /// <summary>Fetches one block's body. A document the caller cannot read answers <see cref="HttpStatusCode.NotFound"/>.</summary>
