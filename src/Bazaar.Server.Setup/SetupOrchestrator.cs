@@ -1,5 +1,5 @@
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Setup;

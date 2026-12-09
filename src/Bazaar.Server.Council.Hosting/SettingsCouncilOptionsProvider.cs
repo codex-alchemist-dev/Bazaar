@@ -1,7 +1,7 @@
+using Bazaar.Server.Council;
 using Bazaar.Server.Council.Pilot;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
-using Bazaar.Server.Council;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Council.Hosting;

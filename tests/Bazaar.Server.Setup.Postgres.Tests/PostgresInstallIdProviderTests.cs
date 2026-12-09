@@ -1,6 +1,6 @@
-using Cdax.Setup;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Testing.Postgres;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Postgres.Tests;
 

@@ -11,14 +11,14 @@ public class ProjectSelectionTests
     private static readonly Guid _alpha = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid _beta = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
-    private const string TwoProjects = """
+    private const string _twoProjects = """
         {"projects":[{"id":"11111111-1111-1111-1111-111111111111","name":"Alpha"},{"id":"22222222-2222-2222-2222-222222222222","name":"Beta"}],"agents":[],"edges":[]}
         """;
 
     [Fact]
     public async Task The_source_sends_the_bearer_and_parses_the_projects()
     {
-        var handler = new StubHandler(HttpStatusCode.OK, TwoProjects);
+        var handler = new StubHandler(HttpStatusCode.OK, _twoProjects);
         var source = OrgDirectoryProjectSource.Create(new ServerEndpoint(new Uri("http://localhost:5000/"), "tok"), handler);
 
         var projects = await source.ListAsync(TestContext.Current.CancellationToken);

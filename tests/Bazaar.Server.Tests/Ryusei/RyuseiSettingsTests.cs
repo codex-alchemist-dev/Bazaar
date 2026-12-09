@@ -1,8 +1,8 @@
-using Bazaar.Server.Settings;
-using Cdax.Core;
 using System.Text.Json;
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.Server.Settings;
 using Bazaar.Server.Tests.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

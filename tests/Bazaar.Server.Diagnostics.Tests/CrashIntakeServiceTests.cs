@@ -1,8 +1,8 @@
-using Bazaar.Contracts.Telemetry;
 using System.Security.Cryptography;
 using System.Text;
-using Cdax.Telemetry.Grouping;
+using Bazaar.Contracts.Telemetry;
 using Bazaar.Diagnostics.Ingestion;
+using Cdax.Telemetry.Grouping;
 using Cdax.Telemetry.Redaction;
 using Microsoft.Extensions.Time.Testing;
 

@@ -1,5 +1,5 @@
-using System.Threading;
 using System.Net;
+using System.Threading;
 using Bazaar.Client.Abstractions.Server;
 
 namespace Bazaar.Client.Chat.Tests;

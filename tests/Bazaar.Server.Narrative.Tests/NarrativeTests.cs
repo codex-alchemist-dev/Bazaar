@@ -1,5 +1,5 @@
-using Bazaar.Degradation;
 using System.Text.Json;
+using Bazaar.Degradation;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Kodo.Modules;

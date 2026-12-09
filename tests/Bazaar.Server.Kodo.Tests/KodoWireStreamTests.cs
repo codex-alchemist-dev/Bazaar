@@ -1,11 +1,11 @@
 using Bazaar.Client.Kodo;
 using Bazaar.Client.Kodo.Live;
 using Bazaar.Contracts.Gc;
-using Cdax.Kodo.Contracts;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
+using Cdax.Kodo.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

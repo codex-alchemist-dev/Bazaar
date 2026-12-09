@@ -1,7 +1,7 @@
-using Bazaar.Server.Settings;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Bazaar.Client.Abstractions.Server;
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Client.Settings;

@@ -1,5 +1,5 @@
-using Bazaar.Server.VmDisplay.AgentTools;
 using Bazaar.Server.Security.Policy;
+using Bazaar.Server.VmDisplay.AgentTools;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Host.Tests;

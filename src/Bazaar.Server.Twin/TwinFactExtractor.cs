@@ -11,10 +11,10 @@ namespace Bazaar.Server.Twin;
 /// </summary>
 public sealed class TwinFactExtractor(TimeProvider? time = null)
 {
-    private const string OriginKind = "external";
+    private const string _originKind = "external";
 
     // Facts come from repo files, forge events and CI results: outside input, so they take the lowest trust (doc 25 trust rules).
-    private const TwinTrust Trust = TwinTrust.UntrustedDerived;
+    private const TwinTrust _trust = TwinTrust.UntrustedDerived;
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
@@ -63,8 +63,8 @@ public sealed class TwinFactExtractor(TimeProvider? time = null)
                 entry.Value.Version,
                 entry.Value.Conflict ? 0.5 : 1.0,
                 TwinFactState.Active,
-                Trust,
-                OriginKind,
+                _trust,
+                _originKind,
                 [source],
                 ObservedAt: null,
                 extractedAt))
@@ -103,8 +103,8 @@ public sealed class TwinFactExtractor(TimeProvider? time = null)
                 entry.Value.State,
                 1.0,
                 TwinFactState.Active,
-                Trust,
-                OriginKind,
+                _trust,
+                _originKind,
                 [new TwinSourceRef(TwinSourceKinds.ForgeEvent, entry.Value.Event.EventId, entry.Value.Event.HeadSha)],
                 entry.Value.Event.At,
                 extractedAt))
@@ -140,8 +140,8 @@ public sealed class TwinFactExtractor(TimeProvider? time = null)
                 run.Passed ? "passed" : "failed",
                 1.0,
                 TwinFactState.Active,
-                Trust,
-                OriginKind,
+                _trust,
+                _originKind,
                 [new TwinSourceRef(TwinSourceKinds.CiRun, run.RunId)],
                 run.CompletedAt,
                 extractedAt))

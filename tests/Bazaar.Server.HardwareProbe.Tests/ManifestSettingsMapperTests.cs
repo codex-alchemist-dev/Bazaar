@@ -1,6 +1,6 @@
-using Bazaar.Degradation;
 using System.Text.Json;
 using Bazaar.Contracts.HardwareProbe;
+using Bazaar.Degradation;
 using Cdax.Core;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;

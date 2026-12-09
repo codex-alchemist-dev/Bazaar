@@ -1,10 +1,10 @@
-using Bazaar.Server.Transport.WebSocket;
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Wire;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Transport.WebSocket;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;

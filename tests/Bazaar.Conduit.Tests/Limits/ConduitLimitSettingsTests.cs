@@ -1,9 +1,9 @@
-using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Conduit.Limits;
 using Bazaar.Conduit.Settings;
 using Cdax.Conduit;
 using Cdax.Conduit.Security;
+using Cdax.Core;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

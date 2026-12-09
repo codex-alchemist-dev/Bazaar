@@ -4,6 +4,7 @@ using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Postgres;
@@ -28,6 +29,20 @@ public sealed class TaskEventRepository(NpgsqlDataSource dataSource, IColumnSeal
         new("task_events", "payload", seq.ToString(CultureInfo.InvariantCulture), "task:" + taskId.ToString("D"));
 
     /// <summary>
+    /// How the privileged backfill seals payloads written before migration kanban/0006 (doc 63 section 9, "Append-only tables"). The key is
+    /// <c>seq</c> and the task id completes the scope. The three plain fields are filled from the old payload by the same code the writer uses.
+    /// </summary>
+    public static CompositeColumnBackfillSpec BackfillSpec { get; } = new(
+        "task_events", ["seq"], "payload", "payload_ct", "payload_nonce", "payload_key_id",
+        ["task_id"],
+        (key, extras) => PayloadContext(long.Parse(key[0], CultureInfo.InvariantCulture), Guid.Parse(extras[0]!)),
+        [
+            new DerivedColumn("from_state", json => PlainFields(json).From),
+            new DerivedColumn("to_state", json => PlainFields(json).To),
+            new DerivedColumn("due_at", json => PlainFields(json).DueAt?.ToUniversalTime()),
+        ]);
+
+    /// <summary>
     /// Reads a payload as JSON text from a reader positioned on a row: opened when sealed, as stored when the row is from before migration
     /// kanban/0006. <paramref name="plainOrdinal"/> is <c>payload::text</c> and the three sealed columns follow at <paramref name="sealedOrdinal"/>.
     /// </summary>
@@ -40,7 +55,7 @@ public sealed class TaskEventRepository(NpgsqlDataSource dataSource, IColumnSeal
     }
 
     /// <summary>The fields SQL reads, taken from the payload JSON. Anything absent, not a string or not a timestamp is null.</summary>
-    private static (string? From, string? To, DateTimeOffset? DueAt) PlainFields(string payloadJson)
+    public static (string? From, string? To, DateTimeOffset? DueAt) PlainFields(string payloadJson)
     {
         using var document = JsonDocument.Parse(payloadJson);
         if (document.RootElement.ValueKind != JsonValueKind.Object)

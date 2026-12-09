@@ -20,7 +20,7 @@ namespace Bazaar.Server.CodingPermissions.Git;
 public static class CodingPermissionsGitServiceCollectionExtensions
 {
     /// <summary>The module id, used for the degraded-part report.</summary>
-    private const string Module = "coding-permissions-git";
+    private const string _module = "coding-permissions-git";
 
     /// <summary>Configuration key of the store-read timeout in seconds.</summary>
     public const string ReadTimeoutKey = "Coding:Harness:StateReadTimeoutSeconds";
@@ -38,13 +38,13 @@ public static class CodingPermissionsGitServiceCollectionExtensions
 
         // Every port below gates a push, so its stand-in fails closed: frozen, quarantined, hard-tainted, no session, deny.
         services.TryAddSingletonOrUnavailable<IAgentFreeze>(
-            Module,
+            _module,
             "agent-freeze",
             [typeof(KillSwitchEngine)],
             sp => new KillSwitchAgentFreeze(sp.GetRequiredService<KillSwitchEngine>()),
             part => new UnavailableAgentFreeze(part));
         services.TryAddSingletonOrUnavailable<IAgentStateReader>(
-            Module,
+            _module,
             "agent-state",
             [typeof(IQuarantineStore), typeof(IRunningTurnIndex), typeof(ISessionTaintStore)],
             sp => new AgentStateReader(
@@ -55,7 +55,7 @@ public static class CodingPermissionsGitServiceCollectionExtensions
                 timeout),
             _ => UnavailableAgentStateReader.Instance);
         services.TryAddSingletonOrUnavailable<IPushSessionRecords>(
-            Module,
+            _module,
             "push-session-records",
             [typeof(IRunningTurnIndex), typeof(ISessionTaintStore)],
             sp => new RunningTurnPushSessionRecords(
@@ -66,7 +66,7 @@ public static class CodingPermissionsGitServiceCollectionExtensions
             _ => NoPushSessionRecords.Instance);
         services.TryAddSingleton<IPushApprovalGrants>(sp => BuildGrants(sp, timeout));
         // The state reader is bound just above (a fail-closed stand-in when its sources are missing), so this need is always met.
-        services.AddDegradationNeed(Module, "push-session-directory", typeof(IAgentStateReader));
+        services.AddDegradationNeed(_module, "push-session-directory", typeof(IAgentStateReader));
         services.TryAddSingleton<IPushSessionDirectory>(sp => new AgentStatePushSessionDirectory(
             sp.GetRequiredService<IAgentStateReader>(),
             sp.GetRequiredService<IPushSessionRecords>()));
@@ -98,7 +98,7 @@ public static class CodingPermissionsGitServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingletonOrUnavailable<IGenericToolPolicy>(
-            Module,
+            _module,
             "tool-policy",
             [typeof(IToolPolicyEngine), typeof(CapabilityRegistry)],
             sp => new ToolPolicyEngineAdapter(

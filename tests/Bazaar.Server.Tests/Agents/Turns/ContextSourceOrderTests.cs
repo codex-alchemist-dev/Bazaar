@@ -1,10 +1,10 @@
-using Bazaar.Server.Tests.Agents.Turns.Context;
 using System.Reflection;
-using Bazaar.Server.Agents.Turns.Context;
-using Bazaar.Server.Gc.Read;
-using Bazaar.Server.Wire.Sync;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
+using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Tests.Agents.Turns.Context;
+using Bazaar.Server.Wire.Sync;
 
 namespace Bazaar.Server.Tests.Agents.Turns;
 

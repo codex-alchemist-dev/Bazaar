@@ -1,4 +1,3 @@
-using Cdax.Core;
 using System.Text;
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc;
@@ -8,6 +7,7 @@ using Bazaar.Server.Gc.Model;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Tests.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Gc.Edit;

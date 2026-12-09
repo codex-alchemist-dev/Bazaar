@@ -1,7 +1,7 @@
 using System.Text;
+using Cdax.Rubedo;
 using Cdax.Rubedo.Semantics;
 using Cdax.Rubedo.Views;
-using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.LanguageServer;
 

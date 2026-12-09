@@ -1,0 +1,7 @@
+{
+  "id": "access-report-scope-notes",
+  "version": 1,
+  "notes": [
+    "A person's data export covers the data sealed under that person's own key. Columns sealed under agent-scoped or GC-scoped keys are not part of a person's export, because they would expose other members' data or require guessing the owner. Widening this needs a new owner decision."
+  ]
+}

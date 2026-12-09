@@ -16,9 +16,9 @@ using Bazaar.Server.RepoMap.Roslyn;
 using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Subagents;
+using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 

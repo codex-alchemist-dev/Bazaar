@@ -1,4 +1,3 @@
-using Bazaar.Server.Portability.Personal;
 using Bazaar.Degradation;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Council.Health;
@@ -6,6 +5,7 @@ using Bazaar.Server.Council.Service;
 using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Health;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Portability.Personal;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;

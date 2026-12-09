@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using Bazaar.Server.Notifications.Postgres;
 using Bazaar.Server.Data.Migrations;
+using Bazaar.Server.Notifications.Postgres;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;
 using Npgsql;

@@ -294,6 +294,8 @@
     <ProjectReference Include="..\Bazaar.Server.Compliance.Http\Bazaar.Server.Compliance.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Compliance.Postgres\Bazaar.Server.Compliance.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Compliance.Export\Bazaar.Server.Compliance.Export.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.InstanceIdentity\Bazaar.Server.InstanceIdentity.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.InstanceIdentity.Postgres\Bazaar.Server.InstanceIdentity.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Personal\Bazaar.Server.Portability.Personal.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Personal.Postgres\Bazaar.Server.Portability.Personal.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Audit.Compliance.Postgres\Bazaar.Server.Audit.Compliance.Postgres.csproj" />
@@ -388,6 +390,7 @@
     <ProjectReference Include="..\Bazaar.Server.AuditSinks.Postgres\Bazaar.Server.AuditSinks.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Quarantine.Postgres\Bazaar.Server.Quarantine.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ColumnSeal\Bazaar.Server.ColumnSeal.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ColumnSeal.Backfill.Postgres\Bazaar.Server.ColumnSeal.Backfill.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ColumnSeal.Postgres\Bazaar.Server.ColumnSeal.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditView\Bazaar.Server.AuditView.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditView.Postgres\Bazaar.Server.AuditView.Postgres.csproj" />

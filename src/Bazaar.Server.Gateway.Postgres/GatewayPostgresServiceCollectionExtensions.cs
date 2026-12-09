@@ -1,6 +1,6 @@
+using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Usage;
-using Bazaar.Server.Gateway.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

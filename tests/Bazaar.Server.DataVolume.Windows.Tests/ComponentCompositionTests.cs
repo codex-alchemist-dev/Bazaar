@@ -10,7 +10,7 @@ namespace Bazaar.Server.DataVolume.Windows.Tests;
 /// </summary>
 public sealed class ComponentCompositionTests
 {
-    private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+    private const BindingFlags _instance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
     private static ServiceProvider Compose(bool isWindows)
     {
@@ -24,10 +24,10 @@ public sealed class ComponentCompositionTests
         type.GetMethod("CreateDefault", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, type == typeof(BitLockerVhdxDataVolumeOperator) ? [null] : [])!;
 
     private static Dictionary<string, object?> Fields(object instance) =>
-        instance.GetType().GetFields(Instance).ToDictionary(f => f.Name, f => f.GetValue(instance));
+        instance.GetType().GetFields(_instance).ToDictionary(f => f.Name, f => f.GetValue(instance));
 
     private static object SeamRunner(object seam) =>
-        seam.GetType().GetFields(Instance).Single(f => f.FieldType == typeof(ICommandRunner)).GetValue(seam)!;
+        seam.GetType().GetFields(_instance).Single(f => f.FieldType == typeof(ICommandRunner)).GetValue(seam)!;
 
     [Fact]
     public void The_provider_has_the_same_seam_types_as_create_default()

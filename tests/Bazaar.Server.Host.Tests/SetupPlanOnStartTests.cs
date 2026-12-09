@@ -1,5 +1,5 @@
-using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Setup.Naming;

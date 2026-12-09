@@ -1,5 +1,5 @@
-using Bazaar.Client.Abstractions.Panes;
 using Avalonia.Controls;
+using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Modules;

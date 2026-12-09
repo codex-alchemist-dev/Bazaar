@@ -10,7 +10,7 @@ namespace Bazaar.Server.Tests.Gc.Read;
 /// </summary>
 public sealed class PgGcStreamSourceSqlShapeTests
 {
-    private const string Prefilter = "mm.message_id IN (SELECT pv.message_id FROM gc_message_version pv WHERE pv.gc_id = $1 AND pv.seq > $4)";
+    private const string _prefilter = "mm.message_id IN (SELECT pv.message_id FROM gc_message_version pv WHERE pv.gc_id = $1 AND pv.seq > $4)";
 
     private static string Sql(string field) =>
         (string)typeof(PgGcStreamSource).GetField(field, BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
@@ -21,7 +21,7 @@ public sealed class PgGcStreamSourceSqlShapeTests
     public void The_paged_reads_prefilter_the_message_source_before_the_page_filter_and_limit(string field)
     {
         var sql = Sql(field);
-        var prefilter = sql.IndexOf(Prefilter, StringComparison.Ordinal);
+        var prefilter = sql.IndexOf(_prefilter, StringComparison.Ordinal);
         Assert.True(prefilter >= 0, "prefilter missing");
         // Inside the message source (before the current-version join), and the page's own filter is unchanged.
         Assert.True(prefilter < sql.IndexOf("CROSS JOIN LATERAL", StringComparison.Ordinal));
@@ -33,7 +33,7 @@ public sealed class PgGcStreamSourceSqlShapeTests
     {
         var sql = Sql("_contextReadSql");
         Assert.Contains("quarantine", sql, StringComparison.OrdinalIgnoreCase);
-        Assert.True(sql.IndexOf("quarantine", StringComparison.OrdinalIgnoreCase) > sql.IndexOf(Prefilter, StringComparison.Ordinal));
+        Assert.True(sql.IndexOf("quarantine", StringComparison.OrdinalIgnoreCase) > sql.IndexOf(_prefilter, StringComparison.Ordinal));
     }
 
     [Theory]

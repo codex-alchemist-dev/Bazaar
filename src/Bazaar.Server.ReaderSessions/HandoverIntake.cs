@@ -37,25 +37,25 @@ public sealed class HandoverIntake : IHandoverIntake
         switch (result)
         {
             case ReaderSessionResult.Completed { Handover: { } accepted } done:
-            {
-                var record = new HandoverRecord(
-                    Guid.CreateVersion7(), done.SessionId, request.AgentId, schemaId, HandoverStatus.Accepted,
-                    HandoverPayload.ToJson(accepted), done.SourceRefs, null, now);
-                await _store.SaveAsync(record, ct);
-                await AuditAsync("reader.handover.accepted", record, now, ct);
-                return new HandoverIntakeResult.Stored(record.HandoverId, record.Status, record.SourceRefs);
-            }
+                {
+                    var record = new HandoverRecord(
+                        Guid.CreateVersion7(), done.SessionId, request.AgentId, schemaId, HandoverStatus.Accepted,
+                        HandoverPayload.ToJson(accepted), done.SourceRefs, null, now);
+                    await _store.SaveAsync(record, ct);
+                    await AuditAsync("reader.handover.accepted", record, now, ct);
+                    return new HandoverIntakeResult.Stored(record.HandoverId, record.Status, record.SourceRefs);
+                }
 
             case ReaderSessionResult.Quarantined held:
-            {
-                var q = held.State.Quarantine!;
-                var record = new HandoverRecord(
-                    Guid.CreateVersion7(), held.SessionId, request.AgentId,
-                    schemaId, HandoverStatus.Quarantined, "{}", held.SourceRefs, q, now);
-                await _store.SaveAsync(record, ct);
-                await AuditAsync("reader.handover.quarantined", record, now, ct);
-                return new HandoverIntakeResult.Stored(record.HandoverId, record.Status, record.SourceRefs);
-            }
+                {
+                    var q = held.State.Quarantine!;
+                    var record = new HandoverRecord(
+                        Guid.CreateVersion7(), held.SessionId, request.AgentId,
+                        schemaId, HandoverStatus.Quarantined, "{}", held.SourceRefs, q, now);
+                    await _store.SaveAsync(record, ct);
+                    await AuditAsync("reader.handover.quarantined", record, now, ct);
+                    return new HandoverIntakeResult.Stored(record.HandoverId, record.Status, record.SourceRefs);
+                }
 
             case ReaderSessionResult.ModelFailed failed:
                 return new HandoverIntakeResult.Failed(failed.Detail);

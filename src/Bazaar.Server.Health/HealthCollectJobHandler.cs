@@ -1,5 +1,5 @@
-using Cdax.Jobs;
 using Bazaar.Server.Health.Metrics;
+using Cdax.Jobs;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 

@@ -1,9 +1,10 @@
-using Bazaar.Server.Compliance;
 using System.Security.Cryptography;
+using Bazaar.Server.Compliance;
 using Bazaar.Server.Compliance.Export;
 using Bazaar.Server.ExportFramework;
-using Bazaar.Server.Portability.Verifier;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.InstanceIdentity;
+using Bazaar.Server.Portability.Verifier;
 using Bazaar.Server.Security.Audit;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
@@ -32,7 +33,7 @@ public sealed class PersonalExportTests : IDisposable
         _dir.Dispose();
     }
 
-    private ServiceProvider Build(bool outputConfigured = true, bool withSource = true, bool exportFirst = false, bool withSigner = true, bool withInstance = true)
+    private ServiceProvider Build(bool outputConfigured = true, bool withSource = true, bool exportFirst = false, bool withSigner = true, bool withInstance = true, IInstanceIdSource? instanceSource = null)
     {
         if (outputConfigured)
             _settings.Values[ComplianceExportSettings.OutputDirectory.Name] = _dir.Path;
@@ -41,6 +42,8 @@ public sealed class PersonalExportTests : IDisposable
             _settings.Values[ComplianceExportSettings.InstanceId.Name] = "inst-1";
         if (withSigner)
             services.AddSingleton<IBundleManifestSigner>(_signer);
+        if (instanceSource is not null)
+            services.AddSingleton(instanceSource);
         services.AddSingleton<IAuditLog>(_audit);
         services.AddSingleton<ISettingStore>(_settings);
         services.AddSingleton<IGcBodyCodec>(_codec);
@@ -373,6 +376,56 @@ public sealed class PersonalExportTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_an_override_the_generated_instance_id_names_the_manifest()
+    {
+        Seed();
+        using var sp = Build(withInstance: false, instanceSource: new FixedInstanceId("0197f0a0-0000-7000-8000-000000000001"));
+
+        var result = await sp.GetRequiredService<IDataSubjectExporter>().ExportAsync(_person, "owner", Ct);
+
+        Assert.True(result.Succeeded);
+        Assert.Contains("0197f0a0-0000-7000-8000-000000000001", Directory.EnumerateDirectories(_dir.Path).Single(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_override_setting_wins_over_the_generated_instance_id()
+    {
+        Seed();
+        using var sp = Build(instanceSource: new FixedInstanceId("generated-id"));
+
+        var result = await sp.GetRequiredService<IDataSubjectExporter>().ExportAsync(_person, "owner", Ct);
+
+        Assert.True(result.Succeeded);
+        var dir = Path.GetFileName(Directory.EnumerateDirectories(_dir.Path).Single());
+        Assert.Contains("inst-1", dir, StringComparison.Ordinal);
+        Assert.DoesNotContain("generated-id", dir, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task With_no_override_and_no_generated_id_yet_it_refuses_and_reads_nothing()
+    {
+        Seed();
+        using var sp = Build(withInstance: false, instanceSource: new FixedInstanceId(null));
+
+        var result = await sp.GetRequiredService<IDataSubjectExporter>().ExportAsync(_person, "owner", Ct);
+
+        Assert.Equal(PersonalDataSubjectExporter.ReasonInstanceNotConfigured, result.RefusalReason);
+        Assert.Empty(_source.ReadFor);
+    }
+
+    [Fact]
+    public async Task An_unreadable_generated_id_refuses_the_export()
+    {
+        Seed();
+        using var sp = Build(withInstance: false, instanceSource: new ThrowingInstanceId());
+
+        var result = await sp.GetRequiredService<IDataSubjectExporter>().ExportAsync(_person, "owner", Ct);
+
+        Assert.Equal(PersonalDataSubjectExporter.ReasonInstanceNotConfigured, result.RefusalReason);
+        Assert.Empty(_source.ReadFor);
+    }
+
+    [Fact]
     public async Task Without_an_instance_id_it_refuses_before_reading_any_personal_data()
     {
         Seed();
@@ -410,4 +463,16 @@ internal sealed class EcdsaManifestSigner : IBundleManifestSigner, IDisposable
     }
 
     public void Dispose() => _key.Dispose();
+}
+
+/// <summary>An instance id source with a fixed answer.</summary>
+internal sealed class FixedInstanceId(string? id) : IInstanceIdSource
+{
+    public Task<string?> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(id);
+}
+
+/// <summary>An instance id source whose store cannot be reached.</summary>
+internal sealed class ThrowingInstanceId : IInstanceIdSource
+{
+    public Task<string?> GetAsync(CancellationToken cancellationToken = default) => throw new InvalidOperationException("database unavailable");
 }

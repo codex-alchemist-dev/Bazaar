@@ -1,5 +1,5 @@
-using Cdax.Kodo.Contracts;
 using Cdax.Kodo.Api;
+using Cdax.Kodo.Contracts;
 using Cdax.Kodo.Journal;
 using Cdax.Kodo.Probes.Self;
 using Microsoft.Extensions.Logging;

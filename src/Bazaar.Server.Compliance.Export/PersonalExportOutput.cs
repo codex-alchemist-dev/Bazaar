@@ -31,16 +31,16 @@ public static class ComplianceExportSettings
     /// <summary>Directory for data-subject export bundles. Empty means not configured.</summary>
     public static readonly SettingKey<string> OutputDirectory = new(
         "compliance.export.output_dir", string.Empty, SettingScope.Install, SettingRole.Owner,
-        "Directory that receives data-subject export bundles (ciphertext envelopes and tombstones). Empty means not configured, and exports are refused.",
+        "Directory that receives data-subject export bundles (ciphertext envelopes and tombstones). Override only: empty uses the instance id generated at setup, and exports are refused when there is none.",
         validate: value => value.Length <= 1024 && !value.Contains('\0', StringComparison.Ordinal) ? null : "must be a path of at most 1024 characters.");
 
     /// <summary>
-    /// The instance id written to each export's manifest and directory name. No instance identity source exists in the code yet, so the
-    /// operator sets it. Empty means not configured, and exports are refused (fail closed).
+    /// An override for the instance id written to each export's manifest and directory name. Empty (the default) means use the id generated
+    /// once at setup (<c>Bazaar.Server.InstanceIdentity</c>, docs/design/48 section 12, PROPOSED). With neither, exports are refused (fail closed).
     /// </summary>
     public static readonly SettingKey<string> InstanceId = new(
         "compliance.export.instance_id", string.Empty, SettingScope.Install, SettingRole.Owner,
-        "Instance id written to data-subject export manifests and directory names (letters, digits, dot, dash, underscore). Empty means not configured, and exports are refused.",
+        "Instance id written to data-subject export manifests and directory names (letters, digits, dot, dash, underscore). Override only: empty uses the instance id generated at setup, and exports are refused when there is none.",
         validate: value => value.Length <= 64 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_') ? null : "must be at most 64 letters, digits, dots, dashes or underscores.");
 
     /// <summary>Every setting of the module.</summary>

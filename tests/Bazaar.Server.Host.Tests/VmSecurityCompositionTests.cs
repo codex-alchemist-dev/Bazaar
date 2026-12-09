@@ -4,12 +4,9 @@ using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Security.Quarantine;
 using Bazaar.Server.Settings;
 using Bazaar.Server.VmEgress;
-using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmEgress.Approvals;
+using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmMounts.Abstractions;
-using IVmStartGuard = Bazaar.Server.Vms.Abstractions.IVmStartGuard;
-using VmStartContext = Bazaar.Server.Vms.Abstractions.VmStartContext;
-using VmGuestOs = Bazaar.Server.Vms.Abstractions.VmGuestOs;
 using Bazaar.Server.VmMounts.Providers.Canaries;
 using Bazaar.Server.VmMounts.Providers.Guest;
 using Bazaar.Server.VmMounts.Providers.Local;
@@ -23,6 +20,9 @@ using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using IVmStartGuard = Bazaar.Server.Vms.Abstractions.IVmStartGuard;
+using VmGuestOs = Bazaar.Server.Vms.Abstractions.VmGuestOs;
+using VmStartContext = Bazaar.Server.Vms.Abstractions.VmStartContext;
 
 namespace Bazaar.Server.Host.Tests;
 

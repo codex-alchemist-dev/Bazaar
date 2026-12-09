@@ -1,6 +1,6 @@
 using System.Reflection;
-using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Health.Metrics;
+using Bazaar.Server.Health.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

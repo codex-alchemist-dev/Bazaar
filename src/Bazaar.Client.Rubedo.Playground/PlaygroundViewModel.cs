@@ -3,8 +3,8 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Localisation;
-using Cdax.Rubedo;
 using Bazaar.Rubedo.Analysis;
+using Cdax.Rubedo;
 using Cdax.Rubedo.Rules;
 
 namespace Bazaar.Client.Rubedo.Playground;

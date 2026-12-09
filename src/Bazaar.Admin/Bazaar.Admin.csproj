@@ -34,6 +34,8 @@
     <ProjectReference Include="..\Bazaar.Server.Setup.Constitution.Abstractions\Bazaar.Server.Setup.Constitution.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.FirstRun\Bazaar.Server.Setup.FirstRun.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.FirstRun.Postgres\Bazaar.Server.Setup.FirstRun.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.InstanceIdentity\Bazaar.Server.InstanceIdentity.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.InstanceIdentity.Postgres\Bazaar.Server.InstanceIdentity.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Host\Bazaar.Server.Setup.Host.csproj" />
   </ItemGroup>
   <ItemGroup>

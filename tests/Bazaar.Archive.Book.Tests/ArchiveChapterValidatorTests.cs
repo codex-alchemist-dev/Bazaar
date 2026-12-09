@@ -1,5 +1,5 @@
-using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Archive.Book;
+using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.Security.Taint;
 
 namespace Bazaar.Archive.Book.Tests;

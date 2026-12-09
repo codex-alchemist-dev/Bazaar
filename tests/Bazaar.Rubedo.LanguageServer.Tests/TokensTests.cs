@@ -1,6 +1,6 @@
 using Bazaar.Rubedo.LanguageServer;
-using Cdax.Rubedo.Views;
 using Cdax.Rubedo;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Rubedo.LanguageServer.Tests;
 

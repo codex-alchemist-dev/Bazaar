@@ -1,6 +1,6 @@
 using Bazaar.Degradation;
-using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Health.Metrics;
+using Bazaar.Server.Health.Postgres;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 

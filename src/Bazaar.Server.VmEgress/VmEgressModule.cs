@@ -1,8 +1,8 @@
 using Bazaar.Degradation;
-using Cdax.Settings;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.VmEgress.Proxy;
 using Bazaar.Server.Vms.Abstractions;
+using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

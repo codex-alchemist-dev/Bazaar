@@ -21,7 +21,7 @@ public sealed class IdentitySigningComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["identity:signing:snapshot-signers"],
+        Provides: ["identity:signing:snapshot-signers", "identity:signing:erasure-proof-signer"],
         SoftDependsOn: ["identity", "security", "identity-kek", "status-incidents", "export-framework"],
         EnabledByDefault: false,
         Description: "Binds Identity's signing keys to the status snapshot signer and the export round-trip token signer.",
@@ -57,6 +57,9 @@ public sealed class IdentitySigningComponent : ICdaxModule
             sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new ExportSnapshotSigner(keys) : NullSnapshotSigner.Instance);
         services.AddSingleton<IBundleManifestSigner>(sp =>
             sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new ExportBundleManifestSigner(keys) : NullBundleManifestSigner.Instance);
+        // With no key service the erasure runs without a proof and says so; a composed signer that fails closes the erasure instead.
+        services.AddSingleton<Bazaar.Erasure.IErasureProofSigner>(sp =>
+            sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new ErasureProofKeySigner(keys) : new UnavailableErasureProofSigner());
     }
 
     private sealed class RefusingRebuildApproval : Bazaar.ModuleRebuild.IRebuildSigningApproval

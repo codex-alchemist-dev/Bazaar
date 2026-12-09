@@ -1,8 +1,8 @@
-using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Gc;

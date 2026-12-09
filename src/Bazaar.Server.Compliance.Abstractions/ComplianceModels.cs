@@ -17,12 +17,17 @@ public sealed record AccessCategory(string Category, IReadOnlyList<string> Store
 /// <param name="Recipients">The listed processors.</param>
 /// <param name="RecipientsConfigured">False when no processors were listed: the report says so instead of claiming none.</param>
 /// <param name="MissingSources">Sources that were not composed, so a reader sees what the report could not cover.</param>
+/// <param name="ScopeNotes">
+/// What a person's export does not cover, as plain statements read from data (doc 48 section 12, PROPOSED): columns sealed under agent- or
+/// GC-scoped keys are not part of a person's export. Null only for a report built before this field existed.
+/// </param>
 public sealed record AccessReport(
     DateTimeOffset GeneratedAt,
     IReadOnlyList<AccessCategory> Categories,
     IReadOnlyList<ProcessorEntry> Recipients,
     bool RecipientsConfigured,
-    IReadOnlyList<string> MissingSources);
+    IReadOnlyList<string> MissingSources,
+    IReadOnlyList<string>? ScopeNotes = null);
 
 /// <summary>One table or paragraph block of a generated report.</summary>
 /// <param name="Id">The section id from the template.</param>

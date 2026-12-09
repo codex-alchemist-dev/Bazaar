@@ -1,9 +1,9 @@
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Modules.Health;
-using Cdax.Kodo.Modules;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Kodo.Modules;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

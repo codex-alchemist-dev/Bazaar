@@ -1,7 +1,7 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc;
-using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Gc.Postgres;
+using Bazaar.Server.Host.Startup;
 using Bazaar.Server.TimeMachine;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,8 +1,8 @@
-using Cdax.Core;
-using Bazaar.Server.Settings;
 using System.Text.Json;
 using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.Server.Settings;
 using Bazaar.Server.Tests.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Kanban;
