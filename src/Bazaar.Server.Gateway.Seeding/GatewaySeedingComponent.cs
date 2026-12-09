@@ -1,4 +1,8 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Gateway.Data;
+using Bazaar.Server.Gateway.Policy;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Setup.FirstRun.Gateway;
 using Cdax.Core;
@@ -35,8 +39,18 @@ public sealed class GatewaySeedingComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);
-        services.AddHostedService<GatewayProviderRowSync>();
-        services.AddHostedService<DevAgentPolicySeed>();
+        // The gateway tables and directory come from the gateway and its Postgres provider, which are soft dependencies: a seeding part
+        // whose store is not composed idles instead of failing the host (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        services.AddHostedServiceOrIdle(
+            Manifest.Id,
+            "provider-rows",
+            [typeof(IGatewayDirectory), typeof(GatewayDirectoryRepository)],
+            sp => ActivatorUtilities.CreateInstance<GatewayProviderRowSync>(sp));
+        services.AddHostedServiceOrIdle(
+            Manifest.Id,
+            "dev-agent-policy",
+            [typeof(AgentModelPolicyRepository)],
+            sp => ActivatorUtilities.CreateInstance<DevAgentPolicySeed>(sp));
         services.TryAddSingleton<IClaudeSourceDirectory, GatewayClaudeSourceDirectory>();
         services.TryAddSingleton<IDefaultAgentPolicyStore, GatewayDefaultAgentPolicyStore>();
         services.AddSingleton<IAgentDefaultPolicyGrant, AgentDefaultPolicyGrantAdapter>();

@@ -286,6 +286,22 @@ public sealed class SigningCompositionTests
     }
 
     [Fact]
+    public async Task A_key_store_that_cannot_be_built_leaves_the_signers_refusing_and_does_not_throw()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IKekProvider>(new Kek());
+        services.AddSingleton<Cdax.Identity.Signing.ISigningKeyStore>(_ => throw new InvalidOperationException("No database is composed."));
+        services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(new Log());
+        new IdentitySigningComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var sp = services.BuildServiceProvider();
+
+        var exportSigner = sp.GetRequiredService<Bazaar.Server.ExportFramework.ISnapshotSigner>();
+        Assert.False((await exportSigner.SignAsync(new byte[] { 1 }, TestContext.Current.CancellationToken)).Ok);
+        await Assert.ThrowsAsync<SigningUnavailableException>(async () =>
+            await sp.GetRequiredService<Bazaar.Server.StatusIncidents.Abstractions.ISnapshotSigner>().SignAsync(new byte[] { 1 }, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Without_an_approval_gate_rotation_is_refused()
     {
         var services = new ServiceCollection();
