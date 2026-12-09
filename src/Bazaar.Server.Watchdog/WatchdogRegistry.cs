@@ -159,7 +159,8 @@ internal sealed class ServiceEntry(WatchedServiceDescriptor descriptor, int kick
 
     public DateTimeOffset RegisteredAt { get; } = registeredAt;
 
-    public ICollection<KeyValuePair<string, InstanceEntry>> Instances => _instances;
+    /// <summary>A snapshot. ConcurrentDictionary.ToArray locks; enumerating it as an ICollection races a concurrent add and can throw.</summary>
+    public KeyValuePair<string, InstanceEntry>[] Instances => _instances.ToArray();
 
     public ServiceEntry With(WatchedServiceDescriptor next, int interval, int resolvedTimeout)
     {

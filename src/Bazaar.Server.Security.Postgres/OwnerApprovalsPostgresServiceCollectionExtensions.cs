@@ -23,6 +23,7 @@ public static class OwnerApprovalsPostgresServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IApprovalStore>(sp => new PostgresApprovalStore(sp.GetRequiredService<NpgsqlDataSource>(), (IColumnSealer)sp.GetRequiredService(typeof(IColumnSealer))));
+        services.TryAddSingleton<IGrantedApprovalReader>(sp => new PostgresApprovalStore(sp.GetRequiredService<NpgsqlDataSource>(), (IColumnSealer)sp.GetRequiredService(typeof(IColumnSealer))));
         return services;
     }
 }

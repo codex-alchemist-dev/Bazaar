@@ -6,6 +6,7 @@ using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
+using Bazaar.Server.ToolHooks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -34,6 +35,12 @@ namespace Bazaar.Server.Agents.Turns.Tools;
 /// record with reason <c>cancelled</c> and rethrows. A tool that threw adds no taint: its result is the dispatcher's own text.
 /// </para>
 /// <para>
+/// Hooks (doc 80 section 6.4a): with an <see cref="IToolHookChain"/>, the chain runs after the policy engine and before the tool, and again after
+/// the tool returned. It can only tighten: a hook Deny refuses the call, an Ask holds it for approval, and a Modify runs the call with narrower
+/// arguments after the policy engine's non-counting probe agrees. A result a hook withholds is replaced by the fixed failure text. Without a
+/// chain both stages are skipped.
+/// </para>
+/// <para>
 /// Grants: the dispatch context carries no verified grant yet. The approval lookup belongs to the approval flow
 /// (<c>ApprovalService.VerifyGrantAsync</c>) and is wired in a later package. Until then a Tier 2 call returns
 /// PendingApproval and never runs from this path.
@@ -48,7 +55,8 @@ public sealed partial class ToolDispatcher(
     TimeProvider time,
     ToolDispatcherOptions? options = null,
     IEnumerable<ITaintRaisedListener>? taintListeners = null,
-    ILogger<ToolDispatcher>? logger = null) : IToolDispatcher
+    ILogger<ToolDispatcher>? logger = null,
+    IToolHookChain? hooks = null) : IToolDispatcher
 {
     private const string _readerTurnReason = "reader turn";
     private const string _unknownToolReason = "unknown tool";
@@ -66,6 +74,7 @@ public sealed partial class ToolDispatcher(
     private readonly IAuditLog _auditLog = auditLog ?? throw new ArgumentNullException(nameof(auditLog));
     private readonly TimeProvider _time = time ?? throw new ArgumentNullException(nameof(time));
     private readonly ToolDispatcherOptions _options = options ?? ToolDispatcherOptions.Default;
+    private readonly SessionLocks _sessionLocks = new();
     private readonly ILogger _log = (ILogger?)logger ?? NullLogger.Instance;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A taint-raised listener failed for session {SessionId}.")]
@@ -115,6 +124,46 @@ public sealed partial class ToolDispatcher(
             Taint: taint,
             Now: _time.GetUtcNow());
         var decision = _policy.Evaluate(context);
+        string? hookNote = null;
+
+        // Hooks run after the policy engine (doc 80 section 6.4a). A policy Deny is final, so the chain is not asked.
+        if (hooks is not null && decision.Outcome != PolicyOutcome.Deny)
+        {
+            var hookOutcome = await EvaluateHooksAsync(hooks, request, context, decision, cancellationToken);
+            switch (hookOutcome.Verdict)
+            {
+                case HookVerdict.Deny:
+                    return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, HookReason(hookOutcome), cancellationToken, ToolDenialMapper.ForHook(hookOutcome.Verdict));
+                case HookVerdict.Ask:
+                    return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, HookReason(hookOutcome), cancellationToken, ToolDenialMapper.ForHook(hookOutcome.Verdict));
+            }
+
+            if (hookOutcome.ModifiedArguments is { } narrowed)
+            {
+                // The whole policy engine runs again on the narrowed arguments. The probe does not count a quota twice. The new answer
+                // must be at least as strict as the first one, and an approval given for the original arguments does not cover these.
+                PolicyDecision again;
+                try
+                {
+                    again = _policy.Probe(context with { Args = narrowed });
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // An engine that cannot probe cannot vouch for narrowed arguments: fail closed.
+                    return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, "hook_modify_unverified", cancellationToken, ToolDenialMapper.ForDispatcher("hook_modify_unverified"));
+                }
+
+                if (again.Outcome > decision.Outcome)
+                {
+                    decision = again;
+                }
+
+                args = narrowed.Clone();
+                context = context with { Args = args };
+                hookNote = $"hook_modified:{hookOutcome.ModifiedBy}:orig={argsHash[..12]}";
+                argsHash = HashArguments(args.GetRawText());
+            }
+        }
 
         switch (decision.Outcome)
         {
@@ -155,39 +204,102 @@ public sealed partial class ToolDispatcher(
         }
 
         await _inFlight.CompleteAsync(callKey, cancellationToken);
-        var reason = failure ?? decision.Reason.ToString();
+        var reason = failure ?? hookNote ?? decision.Reason.ToString();
 
         // The fixed failure result is the dispatcher's own text, not the tool's, so it adds no taint.
         if (failure is null)
         {
-            var raised = _policy.TaintAfterResult(context, Guid.CreateVersion7(_time.GetUtcNow()));
-            if (!raised.Equals(taint))
+            try
             {
-                try
+                // Calls of one session can finish together (parallel read tools). The new taint is merged into the session's latest
+                // saved taint under a per-session lock, so one call's save never overwrites another's source or fails the
+                // never-decreasing rule with a stale snapshot.
+                using (await _sessionLocks.AcquireAsync(request.SessionId, cancellationToken))
                 {
-                    await _sessionTaint.SaveAsync(request.SessionId, raised, cancellationToken);
+                    var current = await _sessionTaint.LoadAsync(request.SessionId, cancellationToken);
+                    var raised = _policy.TaintAfterResult(current.Equals(taint) ? context : context with { Taint = current }, Guid.CreateVersion7(_time.GetUtcNow()));
+                    if (!raised.Equals(current))
+                    {
+                        await _sessionTaint.SaveAsync(request.SessionId, raised, cancellationToken);
 
-                    // Only a rise, and only once the new taint is saved. A new source at the same level says nothing new.
-                    if (raised.State > taint.State)
-                        await NotifyTaintRaisedAsync(request, raised.State, cancellationToken);
+                        // Only a rise, and only once the new taint is saved. A new source at the same level says nothing new.
+                        if (raised.State > current.State)
+                            await NotifyTaintRaisedAsync(request, raised.State, cancellationToken);
+                    }
                 }
-                catch (OperationCanceledException)
-                {
-                    // The tool ran, but its result is not delivered: the session never saw content it could not record.
-                    await WriteAuditAsync(request, argsHash, start, ToolDispatchOutcome.Executed, _cancelledReason, CancellationToken.None);
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    // Fail closed: a result whose taint cannot be recorded is withheld from the session.
-                    resultJson = _toolFailedResult;
-                    reason = $"taint_save_failed:{ex.GetType().Name}";
-                }
+            }
+            catch (OperationCanceledException)
+            {
+                // The tool ran, but its result is not delivered: the session never saw content it could not record.
+                await WriteAuditAsync(request, argsHash, start, ToolDispatchOutcome.Executed, _cancelledReason, CancellationToken.None);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // Fail closed: a result whose taint cannot be recorded is withheld from the session.
+                resultJson = _toolFailedResult;
+                reason = $"taint_save_failed:{ex.GetType().Name}";
+            }
+        }
+
+        // After-hooks (doc 80 section 6.4a). The taint above was raised from the real result, so a redaction never lowers it. A fault or a
+        // Deny withholds the result; an Ask cannot hold back a call that already ran, so it withholds too.
+        if (hooks is not null && failure is null && !reason.StartsWith("taint_save_failed", StringComparison.Ordinal))
+        {
+            var after = await EvaluateResultHooksAsync(hooks, request, context, decision, resultJson, cancellationToken);
+            if (after.Withheld)
+            {
+                resultJson = _toolFailedResult;
+                reason = $"hook_withheld:{after.HookId}:{after.Reason}";
+            }
+            else if (after.RedactedResult is not null)
+            {
+                resultJson = after.RedactedResult;
+                reason = $"hook_redacted:{after.HookId ?? "chain"}";
             }
         }
 
         await WriteAuditAsync(request, argsHash, start, ToolDispatchOutcome.Executed, reason, cancellationToken);
         return new ToolDispatchResult(ToolDispatchOutcome.Executed, resultJson);
+    }
+
+    private static string HookReason(HookCallOutcome outcome) => $"hook:{outcome.HookId}:{outcome.Reason}";
+
+    private static HookCallContext ToHookContext(ToolDispatchRequest request, DispatchContext context, PolicyDecision decision) => new(
+        context.AgentId,
+        request.SessionId,
+        context.Tool,
+        Capability: null,
+        decision,
+        context.Args,
+        ArgLabels: _emptyLabels,
+        context.Taint);
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> _emptyLabels = new Dictionary<string, IReadOnlySet<string>>();
+
+    private static async Task<HookCallOutcome> EvaluateHooksAsync(IToolHookChain chain, ToolDispatchRequest request, DispatchContext context, PolicyDecision decision, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await chain.EvaluateCallAsync(ToHookContext(request, context, decision), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The chain turns hook faults into a Deny itself. A fault of the chain is the same: fail closed.
+            return new HookCallOutcome(HookVerdict.Deny, "chain_fault:" + ex.GetType().Name, "tool-hook-chain", null);
+        }
+    }
+
+    private static async Task<HookResultOutcome> EvaluateResultHooksAsync(IToolHookChain chain, ToolDispatchRequest request, DispatchContext context, PolicyDecision decision, string resultJson, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await chain.EvaluateResultAsync(new HookResultContext(ToHookContext(request, context, decision), resultJson), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new HookResultOutcome(true, "chain_fault:" + ex.GetType().Name, "tool-hook-chain");
+        }
     }
 
     private async Task NotifyTaintRaisedAsync(ToolDispatchRequest request, TaintState level, CancellationToken cancellationToken)

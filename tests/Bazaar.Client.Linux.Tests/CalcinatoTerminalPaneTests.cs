@@ -28,7 +28,7 @@ public class CalcinatoTerminalPaneTests
 
         Assert.Contains(PaneKinds.Terminal, registry.Kinds);
         var pane = registry.Create(new PaneDescriptor(PaneKinds.Terminal, "Terminal", string.Empty, JsonElement.Parse("{}")));
-        var view = Assert.IsType<StackPanel>(registry.CreateView(pane));
+        var view = Assert.IsType<Grid>(registry.CreateView(pane));
 
         // The registry puts the pane title above the body; the body is the terminal control.
         Assert.IsType<TerminalControl>(view.Children[1]);

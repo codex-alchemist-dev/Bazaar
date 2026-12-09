@@ -19,8 +19,19 @@ internal sealed class FakePolicyEngine(PolicyDecision decision) : IToolPolicyEng
 
     public PolicyDecision Evaluate(DispatchContext context)
     {
-        Seen.Add(context);
+        lock (Seen) { Seen.Add(context); }
         return decision;
+    }
+
+    /// <summary>The non-counting probe. Unset, it throws like an engine that has not implemented it.</summary>
+    public Func<DispatchContext, PolicyDecision>? ProbeWith { get; set; }
+
+    public List<DispatchContext> Probed { get; } = [];
+
+    public PolicyDecision Probe(DispatchContext context)
+    {
+        lock (Probed) { Probed.Add(context); }
+        return ProbeWith is { } probe ? probe(context) : throw new NotSupportedException();
     }
 
     public SessionTaint TaintAfterResult(DispatchContext context, Guid resultId) =>
@@ -74,17 +85,25 @@ internal sealed class FakeInFlightCallStore : IInFlightCallStore
     private readonly HashSet<string> _open = new(StringComparer.Ordinal);
 
     public Task<bool> HasUnfinishedAsync(string callKey, CancellationToken cancellationToken) =>
-        Task.FromResult(_open.Contains(callKey));
+        Task.FromResult(Locked(() => _open.Contains(callKey)));
+
+    private T Locked<T>(Func<T> f)
+    {
+        lock (_open)
+        {
+            return f();
+        }
+    }
 
     public Task BeginAsync(string callKey, CancellationToken cancellationToken)
     {
-        _open.Add(callKey);
+        lock (_open) { _open.Add(callKey); }
         return Task.CompletedTask;
     }
 
     public Task CompleteAsync(string callKey, CancellationToken cancellationToken)
     {
-        _open.Remove(callKey);
+        lock (_open) { _open.Remove(callKey); }
         return Task.CompletedTask;
     }
 
@@ -98,7 +117,7 @@ internal sealed class FakeAuditLog : IAuditLog
 
     public Task AppendAsync(AuditEntry e, CancellationToken ct = default)
     {
-        Entries.Add(e);
+        lock (Entries) { Entries.Add(e); }
         return Task.CompletedTask;
     }
 }

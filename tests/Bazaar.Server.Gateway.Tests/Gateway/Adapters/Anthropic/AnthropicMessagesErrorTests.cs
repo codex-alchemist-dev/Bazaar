@@ -121,4 +121,14 @@ public class AnthropicMessagesErrorTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             AnthropicTestSupport.Collect(AnthropicTestSupport.Adapter(handler), AnthropicTestSupport.Endpoint(), AnthropicTestSupport.SimpleRequest(), cts.Token));
     }
+
+    [Fact]
+    public async Task Http_400_prompt_is_too_long_is_a_context_overflow()
+    {
+        using var handler = new StubHandler(_ => AnthropicTestSupport.Json(HttpStatusCode.BadRequest, """{"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long: 210000 tokens > 200000 maximum"}}"""));
+
+        var failure = Assert.IsType<ModelEvent.Failure>(Assert.Single(await Run(handler)));
+
+        Assert.Equal("context_overflow", failure.Code);
+    }
 }
