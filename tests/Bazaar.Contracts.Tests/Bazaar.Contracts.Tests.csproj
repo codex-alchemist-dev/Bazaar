@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Contracts\Bazaar.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Testing.ModuleContracts\Bazaar.Testing.ModuleContracts.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Wire.Conformance\Bazaar.Wire.Conformance.csproj" />
   </ItemGroup>
   <ItemGroup>

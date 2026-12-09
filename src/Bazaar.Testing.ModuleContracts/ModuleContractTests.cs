@@ -1,3 +1,4 @@
+using System.Reflection;
 using Bazaar.Server.Modules.Health;
 using Xunit;
 
@@ -23,19 +24,27 @@ public abstract class ModuleHealthContractTests
 }
 
 /// <summary>
-/// Base API-surface tests. The module supplies its current snapshot and, once a release exists, the previous one. The
-/// tests check that the snapshot text round-trips and that the SemVer gate passes against the previous release.
+/// Base API-surface tests. The module names its assembly, its API version and the committed snapshot file (by
+/// convention <c>api/&lt;ProjectName&gt;.api.txt</c> beside its csproj). The committed file is the baseline. The tests check that
+/// the live surface matches it, that the SemVer gate passes against it, and that shims point at live members.
+/// Set <c>BAZAAR_UPDATE_API=1</c> when running the tests to rewrite the snapshot after a deliberate, version-bumped change.
 /// </summary>
 public abstract class ModuleApiSurfaceContractTests
 {
-    /// <summary>The snapshot of the surface as it is in this build.</summary>
-    protected abstract ApiSnapshot Current { get; }
+    /// <summary>The module's compiled assembly, whose public surface is under contract.</summary>
+    protected abstract Assembly ModuleAssembly { get; }
 
-    /// <summary>The snapshot of the last released version, or null before the first release.</summary>
-    protected virtual ApiSnapshot? Previous => null;
+    /// <summary>The module API version this build targets.</summary>
+    protected abstract ModuleApiVersion ApiVersion { get; }
+
+    /// <summary>Path of the committed snapshot file, by convention <c>api/&lt;ProjectName&gt;.api.txt</c> beside the csproj.</summary>
+    protected abstract string SnapshotPath { get; }
 
     /// <summary>Shims registered by the module for members it removed.</summary>
     protected virtual ShimRegistry Shims => new();
+
+    /// <summary>The surface as it is in this build.</summary>
+    protected ApiSnapshot Current => ApiSurfaceReader.Read(ModuleAssembly, ApiVersion);
 
     [Fact]
     public void SurfaceSnapshotRoundTripsThroughItsTextForm()
@@ -46,14 +55,28 @@ public abstract class ModuleApiSurfaceContractTests
     }
 
     [Fact]
+    public void CommittedSnapshotMatchesTheLiveSurface()
+    {
+        if (Environment.GetEnvironmentVariable("BAZAAR_UPDATE_API") == "1")
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(SnapshotPath)!);
+            File.WriteAllText(SnapshotPath, Current.Render());
+            return;
+        }
+
+        Assert.True(File.Exists(SnapshotPath), $"Missing snapshot {SnapshotPath}. Run with BAZAAR_UPDATE_API=1 to create it.");
+        Assert.Equal(File.ReadAllText(SnapshotPath), Current.Render());
+    }
+
+    [Fact]
     public void VersionBumpMatchesSurfaceChange()
     {
-        if (Previous is null)
+        if (!File.Exists(SnapshotPath))
         {
             return;
         }
 
-        var problems = SemVerGate.Check(Previous, Current);
+        var problems = SemVerGate.Check(ApiSnapshot.Parse(File.ReadAllText(SnapshotPath)), Current);
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }

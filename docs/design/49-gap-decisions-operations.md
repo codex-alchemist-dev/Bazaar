@@ -115,6 +115,18 @@ These notes record how the DECIDED supply-chain rules are built. Nothing here ch
 - **Promotion gate.** `IReleasePromotionGate` is consulted by the rollout driver before a ring clears, including the owner's advance. A critical advisory (setting may tighten to High, never loosen), a denied licence, a missing SBOM or an unreachable advisory source holds the ring. The live advisory feed is OPEN; a mirrored JSON file source ships, and with no source configured the gate holds.
 - **Key custody** for the first-party release key stays an open owner card.
 
+### 3.2 Live advisory source (PROPOSED, owner approval pending)
+
+The promotion gate in 3.1 reads advisories through `IAdvisorySource`. This note proposes the first live source, as its own optional module `Bazaar.Release.Sbom.Osv`, off by default.
+
+- **Source.** OSV.dev (`POST /v1/querybatch`, then `GET /v1/vulns/{id}` for severity). It needs no API key. The ecosystem is `NuGet`. The base URL is a setting (`Bazaar:Release:Sbom:Osv:BaseUrl`, default `https://api.osv.dev`), so an operator can point it at a mirror. A non-HTTPS URL is refused unless it is a loopback address.
+- **Severity.** The record's `database_specific.severity` when present (GHSA records), otherwise the CVSS v3 base score computed from the vector: 9.0 and above is critical, 7.0 and above is high. A record with no rating is `Unknown` and is reported but does not block.
+- **Cache.** In memory, per package version and per advisory id, with a time to live (setting, default 6 hours). A cached answer is used only inside its time to live; a stale entry is never served when the feed is down.
+- **Bounds.** A per-request timeout (default 10 seconds), a total budget per scan (default 60 seconds), at most 500 packages per batch, at most 8 detail requests at once, and a cap on detail lookups per scan (default 500). A response over 8 MiB is refused.
+- **Fail-hold.** Any timeout, HTTP error, malformed answer, paged answer or exceeded cap throws, and the gate reports `scan_unavailable` and holds the ring. The source never answers "clean" on failure.
+- **Privacy.** Only package ids and versions leave the server, never the company name, project names or the SBOM itself. The operator can switch the module off, or use `AdvisoryFile`.
+- **Precedence.** When this module is on it is the advisory source; `AdvisoryFile` is used only when it is off.
+
 ## 4. Offline editing with merge
 
 **Decision (DECIDED).** Clients can edit fully offline and merge their work when they reconnect. Every data class has a merge rule, given below.
@@ -314,7 +326,7 @@ Fleet dashboard and audit:
 
 **Cross-links.** 02 (wire contracts and versioning), 20 (engine integration API), 27 (client modules), 42 (module API, owner brief numbering), 46 (health contract), 47 (marketplace licence), 48 (module permissions).
 
-**Build state.** PLANNED. Build notes (PROPOSED, owner name pending; workstream 3.6): the kit is `src/Bazaar.Testing.ModuleContracts`. It holds the API snapshot text form (`api-version: X.Y.Z`, one sorted signature per line, `[deprecated]` marks), the SemVer gate, the shim registry, the Markdown compatibility matrix and the base contract tests (health probes, API surface). The snapshot file location and the matrix's CI source are not decided here and stay PROPOSED.
+**Build state.** PLANNED. Build notes (PROPOSED, owner name pending; workstream 3.6): the kit is `src/Bazaar.Testing.ModuleContracts`. It holds the API snapshot text form (`api-version: X.Y.Z`, one sorted signature per line, `[deprecated]` marks), the SemVer gate, the shim registry, the Markdown compatibility matrix and the base contract tests (health probes, API surface). Snapshot files live at `api/<ProjectName>.api.txt` beside each module csproj, and the committed file is the baseline the SemVer gate checks against (PROPOSED, coordinator decision 2026-12-09). The matrix comes from the local gate script `scripts/ci/module-api-matrix.sh`, because CI is off (PROPOSED). Known limit: a PR that regenerates its own snapshot with BAZAAR_UPDATE_API=1 is compared to its own new file, so the gate needs the base branch's file to be checked in review.
 
 ## 9. Community and governance
 
