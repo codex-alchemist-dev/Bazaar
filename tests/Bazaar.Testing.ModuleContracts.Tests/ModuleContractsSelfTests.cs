@@ -13,5 +13,9 @@ public sealed class SampleModuleHealthContract : ModuleHealthContractTests
 
 public sealed class SampleModuleSurfaceContract : ModuleApiSurfaceContractTests
 {
-    protected override ApiSnapshot Current => new(new ModuleApiVersion(1, 0, 0), [new ApiMember("T:Sample.Thing")]);
+    protected override System.Reflection.Assembly ModuleAssembly => typeof(ApiSnapshot).Assembly;
+
+    protected override ModuleApiVersion ApiVersion => new(0, 1, 0);
+
+    protected override string SnapshotPath => System.IO.Path.Combine(AppContext.BaseDirectory, "api", "sample.api.txt");
 }
