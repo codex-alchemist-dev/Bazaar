@@ -15,8 +15,15 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Compliance.Export\Bazaar.Server.Compliance.Export.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Verifier\Bazaar.Server.Portability.Verifier.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.ExportFramework.Abstractions\Bazaar.Server.ExportFramework.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Personal\Bazaar.Server.Portability.Personal.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Personal.Postgres\Bazaar.Server.Portability.Personal.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Personal.Abstractions\Bazaar.Server.Portability.Personal.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Calendar.Postgres\Bazaar.Server.Calendar.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Interrupts.Postgres\Bazaar.Server.Interrupts.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Mirror.Postgres\Bazaar.Server.Mirror.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Council.Postgres\Bazaar.Server.Council.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />

@@ -1,7 +1,9 @@
+using Bazaar.Server.Gateway.Usage;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WebAdmin;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -31,6 +33,9 @@ public sealed class CatalogueComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         services.AddBazaarCatalogue();
+        // usage.price_stale_days (doc 23): an invalid Bazaar:Gateway:PriceTable:StaleDays fails the start, not the first cost read.
+        _ = PriceStaleDays.Parse(configuration?[PriceStaleDays.ConfigKey]);
+        services.AddSingleton<ISettingContribution, CatalogueSettingContribution>();
         // The dated price table (doc 23). The gateway and the Observatory both take it from here.
         services.TryAddSingleton(sp => PriceTables.Resolve(sp.GetService<IConfiguration>(), sp.GetService<IPriceTableStore>()));
     }

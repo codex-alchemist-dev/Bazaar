@@ -1,3 +1,4 @@
+using Bazaar.Server.Portability.Personal;
 using Bazaar.Server.Identity.Kek;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -24,6 +25,9 @@ public static class MirrorPostgresServiceCollectionExtensions
             sp.GetService<NpgsqlDataSource>() is { } ds
                 ? new PostgresMirrorStore(ds, sp.GetRequiredService<IMirrorCipher>())
                 : new UnavailableMirrorStore(MirrorDegradation.Report(sp, "store"))));
+        // The personal-field export reads the sealed rows through this contributor (doc 14); with no database there is nothing to read.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPersonalFieldContributor, MirrorPersonalFieldContributor>(sp =>
+            new MirrorPersonalFieldContributor(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IMirrorCipher>())));
         return services;
     }
 }

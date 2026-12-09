@@ -13,7 +13,7 @@ namespace Bazaar.Server.WorkLife.Reports;
 /// counts as <c>{}</c>. With neither bound the window is the last <c>Bazaar:WorkLifeReports:DefaultWindowDays</c> days. <c>arms</c> is
 /// exactly two <c>{ label, agentIds }</c> objects, control first, with no agent in both. A body that is not an object, a bound that is
 /// not an ISO 8601 instant with an offset, an empty or inverted or over-long window, a malformed arm or a body over 64 KB answers 400.
-/// The answer is the report as JSON. Costs are estimates and the report says so (<c>costBasis</c>).
+/// The answer is the report as JSON. The report says whether costs are <c>verified</c> or an <c>estimate</c> (<c>costBasis</c>, with <c>costBasisReason</c>; doc 23 price provenance).
 /// </summary>
 /// <remarks>
 /// The guard runs first and its refusal is returned as it is. Agent activity is visible to every authenticated surface caller in v1

@@ -1,4 +1,6 @@
+using System.Data.Common;
 using Bazaar.Erasure.Abstractions;
+using Bazaar.Server.Security.Audit;
 
 namespace Bazaar.Erasure;
 
@@ -19,6 +21,11 @@ public sealed class ErasureCoordinator
     private readonly ILegalHoldReader _holds;
     private readonly List<IErasureParticipant> _participants;
     private readonly IErasureTombstoneWriter? _tombstones;
+    private readonly IErasureProofSigner? _signer;
+    private readonly IErasureProofSaltSource? _salt;
+    private readonly IBackupExpirySource? _backups;
+    private readonly ITransactionalAuditLog? _audit;
+    private readonly TimeProvider _clock;
 
     /// <param name="keys">The built-in key eraser. Always runs first.</param>
     /// <param name="holds">Legal hold reader, consulted before anything is destroyed.</param>
@@ -27,8 +34,20 @@ public sealed class ErasureCoordinator
     /// Appends the <c>system</c> tombstone events once the key is destroyed (doc 01 C01). The GC module provides it. When none is
     /// registered, no tombstone is appended and the report's <see cref="ErasureReport.Tombstones"/> stays null.
     /// </param>
+    /// <param name="signer">
+    /// Signs erasure proofs (doc 48 section 9). The proof is issued only when the signer, the salt source, the backup expiry source and a
+    /// transactional audit log are all present; otherwise the erasure runs as before and the report says the proof was not issued.
+    /// Once all four are present the proof is required: it is appended to the audit chain in the key destruction's transaction, so a
+    /// failure to sign or append rolls the destruction back and the erasure reports <see cref="PersonKeyOutcome.Failed"/>.
+    /// </param>
+    /// <param name="salt">The subject reference salt. Null, or a source that returns null, means no proof.</param>
+    /// <param name="backups">The backup expiry for the proof. Null, or a source that returns null, means no proof.</param>
+    /// <param name="audit">The audit log the proof row goes to. It must be transactional: a plain <see cref="IAuditLog"/> cannot share the key destruction's transaction, so it is not used for the proof.</param>
+    /// <param name="clock">The clock for the erasure time.</param>
     public ErasureCoordinator(
-        IPersonKeyEraser keys, ILegalHoldReader holds, IEnumerable<IErasureParticipant> participants, IErasureTombstoneWriter? tombstones = null)
+        IPersonKeyEraser keys, ILegalHoldReader holds, IEnumerable<IErasureParticipant> participants, IErasureTombstoneWriter? tombstones = null,
+        IErasureProofSigner? signer = null, IErasureProofSaltSource? salt = null, IBackupExpirySource? backups = null,
+        ITransactionalAuditLog? audit = null, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(holds);
@@ -38,6 +57,11 @@ public sealed class ErasureCoordinator
         _holds = holds;
         _participants = participants.ToList();
         _tombstones = tombstones;
+        _signer = signer;
+        _salt = salt;
+        _backups = backups;
+        _audit = audit;
+        _clock = clock ?? TimeProvider.System;
 
         var duplicate = _participants.GroupBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);
         if (duplicate is not null)
@@ -51,9 +75,15 @@ public sealed class ErasureCoordinator
 
         // Legal hold blocks removal (doc 48 section 9). Checked before any destruction; the request is queued, not refused.
         if (await _holds.IsPersonHeldAsync(personId, ct).ConfigureAwait(false))
-            return new ErasureReport(personId, PersonKeyOutcome.HeldQueued, null, []);
+            return new ErasureReport(personId, PersonKeyOutcome.HeldQueued, null, []) { ProofNotIssuedReason = "held" };
 
-        var (keyOutcome, keyError) = await DestroyKeyAsync(personId, ct).ConfigureAwait(false);
+        var proof = await PrepareProofAsync(personId, ct).ConfigureAwait(false);
+        var (keyOutcome, keyError) = await DestroyKeyAsync(personId, proof.Hook, ct).ConfigureAwait(false);
+        var proofReason = proof.Hook is null ? proof.NotIssuedReason
+            : proof.Hook.Issued ? null
+            : keyOutcome == PersonKeyOutcome.Failed ? "key-destruction-failed"
+            : keyOutcome == PersonKeyOutcome.Destroyed ? "key-eraser-without-shared-transaction"
+            : "no-key-destroyed-by-this-run";
 
         // The tombstone follows key destruction (doc 01 C01). A repeat run after AlreadyDestroyed runs it again: the writer is idempotent,
         // so this completes a run that destroyed the key but failed to append. No key, no tombstone.
@@ -89,14 +119,51 @@ public sealed class ErasureCoordinator
         }
 
         // TODO(component): record erasure.completed through PrivacyAuditRecorder once the component model (PR #125) merges.
-        return new ErasureReport(personId, keyOutcome, keyError, outcomes) { Tombstones = tombstoneResult, TombstoneError = tombstoneError };
+        return new ErasureReport(personId, keyOutcome, keyError, outcomes)
+        {
+            Tombstones = tombstoneResult,
+            TombstoneError = tombstoneError,
+            ProofIssued = proof.Hook?.Issued == true,
+            ProofNotIssuedReason = proofReason,
+        };
     }
 
-    private async Task<(PersonKeyOutcome Outcome, string? Error)> DestroyKeyAsync(Guid personId, CancellationToken ct)
+    // Gathers everything the proof needs before any key is destroyed, so a missing piece is known up front and never half-applied.
+    private async Task<(ProofHook? Hook, string? NotIssuedReason)> PrepareProofAsync(Guid personId, CancellationToken ct)
+    {
+        if (_signer is null)
+            return (null, "no-signer");
+        if (_audit is null)
+            return (null, "no-transactional-audit-log");
+        if (_salt is null)
+            return (null, "no-salt");
+        if (_backups is null)
+            return (null, "no-backup-expiry");
+
+        try
+        {
+            var salt = await _salt.GetSaltAsync(ct).ConfigureAwait(false);
+            if (salt is null || salt.Length < SubjectRefHasher.MinSaltLength)
+                return (null, "no-salt");
+
+            var erasedAt = _clock.GetUtcNow();
+            var expiry = await _backups.GetBackupExpiryAsync(erasedAt, ct).ConfigureAwait(false);
+            if (expiry is null || expiry.Value.Offset != TimeSpan.Zero || expiry.Value < erasedAt)
+                return (null, "no-backup-expiry");
+
+            return (new ProofHook(_signer, _audit, SubjectRefHasher.Hash(personId.ToString("D"), salt), expiry.Value, erasedAt), null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (null, "proof-setup-failed");
+        }
+    }
+
+    private async Task<(PersonKeyOutcome Outcome, string? Error)> DestroyKeyAsync(Guid personId, ProofHook? hook, CancellationToken ct)
     {
         try
         {
-            var result = await _keys.EraseAsync(personId, ct).ConfigureAwait(false);
+            var result = await _keys.EraseAsync(personId, hook, ct).ConfigureAwait(false);
             if (result.Destroyed > 0)
                 return (PersonKeyOutcome.Destroyed, null);
             if (result.AlreadyDestroyed > 0)
@@ -106,6 +173,29 @@ public sealed class ErasureCoordinator
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return (PersonKeyOutcome.Failed, ex.GetType().Name);
+        }
+    }
+
+    /// <summary>Builds, signs and appends the proof inside the key eraser's transaction. Carries no person id into the payload.</summary>
+    private sealed class ProofHook(
+        IErasureProofSigner signer, ITransactionalAuditLog audit, byte[] subjectRef, DateTimeOffset backupExpiry, DateTimeOffset erasedAt)
+        : IPersonKeyEraseCommitHook
+    {
+        public bool Issued { get; private set; }
+
+        public async Task OnKeysDestroyedAsync(PersonKeyEraseResult result, DbConnection connection, DbTransaction transaction, CancellationToken ct)
+        {
+            var proof = ErasureProof.Create(
+                subjectRef,
+                result.DestroyedKeys.Select(k => k.KeyId.ToString("D")),
+                result.DestroyedKeys.Select(k => k.Scope).Distinct(StringComparer.Ordinal),
+                backupExpiry,
+                erasedAt,
+                signer.KeyId);
+            var signature = signer.Sign(proof.SignedBytes());
+            var entry = new AuditEntry(erasedAt, "system:erasure", ErasureProofDocument.Kind, ErasureProofDocument.Write(proof, signature));
+            await audit.AppendInTransactionAsync(connection, transaction, entry, ct).ConfigureAwait(false);
+            Issued = true;
         }
     }
 }
