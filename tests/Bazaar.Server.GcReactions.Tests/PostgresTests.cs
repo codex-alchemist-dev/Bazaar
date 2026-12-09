@@ -134,7 +134,7 @@ public sealed class PostgresReactionTests(ReactionsDb db) : IClassFixture<Reacti
         return (gc, appended.Seq);
     }
 
-    private static WireRequestContext Context(string type, Guid who, object payload, string id, string kind = "human") =>
+    private static WireRequestContext Context<T>(string type, Guid who, T payload, string id, string kind = "human") =>
         new(new Connection(new PrincipalRef(who, kind)),
             new Envelope(1, type, EnvelopeKind.Request, id, null, null, null, null, _codec.EncodePayload(payload)));
 

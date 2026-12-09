@@ -19,7 +19,10 @@ public sealed class ComponentTests
     {
         using var sp = Build([]);
         Assert.Empty(sp.GetServices<ModelAdapterRegistration>());
-        Assert.Empty(sp.GetServices<Cdax.Kodo.Modules.IModuleHealth>());
+        // Doc 46 section 10: every module registers a health contract, even switched off; here it is the manifest-derived one.
+        var health = Assert.Single(sp.GetServices<Cdax.Kodo.Modules.IModuleHealth>());
+        Assert.IsType<Bazaar.Server.Modules.Health.ManifestModuleHealth>(health);
+        Assert.Equal(ClaudeCodeHealth.Id, health.ModuleId);
     }
 
     [Fact]
@@ -42,7 +45,8 @@ public sealed class ComponentTests
         var reg = Assert.Single(sp.GetServices<ModelAdapterRegistration>());
         Assert.Equal("claude_code_cli", reg.WireName);
         Assert.NotNull(sp.GetRequiredService<IClaudeCodeLaneState>());
-        Assert.Equal(ClaudeCodeHealth.Id, Assert.Single(sp.GetServices<Cdax.Kodo.Modules.IModuleHealth>()).ModuleId);
+        // The module's own contract replaces the manifest one (registered last, so it is the one the host resolves).
+        Assert.IsType<ClaudeCodeHealth>(sp.GetRequiredService<Cdax.Kodo.Modules.IModuleHealth>());
     }
 
     [Fact]

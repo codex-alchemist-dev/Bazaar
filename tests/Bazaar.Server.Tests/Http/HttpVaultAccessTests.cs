@@ -13,6 +13,7 @@ using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Postgres;
 using Bazaar.Server.Vault.Search;
 using Bazaar.Server.Wire.Connection;
+using Bazaar.Vault.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -80,12 +81,16 @@ public sealed class HttpVaultAccessTests(VaultDb db) : IClassFixture<VaultDb>, I
             .Allow("owner", new PrincipalRef(_owner, "owner")));
         builder.Services.AddSingleton<NpgsqlDataSource>(db.DataSource);
         builder.Services.AddBazaarVaultSearch();
+        builder.Services.AddBazaarVaultHttp(builder.Configuration);
         builder.Services.AddBazaarVaultPostgres();
         if (membership is not null) builder.Services.AddSingleton(membership);
         builder.Services.AddBazaarBlobs();
         builder.Services.AddBazaarBlobFileSystem(builder.Configuration);
         builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
+        builder.Services.AddSingleton<Bazaar.Server.Http.Auth.IHttpCallerAuthenticator, Bazaar.Server.Http.Auth.HttpCallerAuthenticator>();
         var app = builder.Build();
+        // The routes belong to the Vault HTTP module now; this slim host maps them the way the module's endpoints do.
+        app.MapBazaarVaultRoutes(Bazaar.Server.Http.Auth.HttpCallerGuard.Guarded);
         await app.StartAsync(Ct);
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         return (app, new HttpClient { BaseAddress = new Uri(address) });

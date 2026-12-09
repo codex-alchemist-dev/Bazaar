@@ -38,7 +38,8 @@ public class ComponentTests
 
         new VmAgentDisplayTargetsComponent().AddServices(services, Config());
 
-        Assert.Empty(services);
+        // Only the manifest health contract every module registers (doc 46 section 10); no tool or target service.
+        Assert.All(services, d => Assert.Equal(typeof(Cdax.Kodo.Modules.IModuleHealth), d.ServiceType));
     }
 
     [Fact]
@@ -48,7 +49,8 @@ public class ComponentTests
 
         new VmAgentDisplayTargetsComponent().AddServices(services, Config(("Bazaar:VmDisplayAgentTargets:Enabled", "false")));
 
-        Assert.Empty(services);
+        // Only the manifest health contract every module registers (doc 46 section 10); no tool or target service.
+        Assert.All(services, d => Assert.Equal(typeof(Cdax.Kodo.Modules.IModuleHealth), d.ServiceType));
     }
 
     [Fact]
