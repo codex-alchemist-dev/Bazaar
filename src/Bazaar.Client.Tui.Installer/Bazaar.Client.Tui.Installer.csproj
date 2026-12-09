@@ -13,7 +13,7 @@
     <ProjectReference Include="..\Bazaar.Client.Tui.TerminalGui\Bazaar.Client.Tui.TerminalGui.csproj" />
     <!-- The wizard engine, its steps and the shared backend live once in the setup modules (doc 58). This head only supplies a prompter and a renderer. -->
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.Setup\Bazaar.Server.Setup.csproj" />
+    <ProjectReference Include="..\Bazaar.Setup.Naming\Bazaar.Setup.Naming.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
   </ItemGroup>
 </Project>

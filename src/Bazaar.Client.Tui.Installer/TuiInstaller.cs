@@ -1,5 +1,4 @@
 using Bazaar.Client.Tui.TerminalGui;
-using Bazaar.Server.Setup;
 using Cdax.Setup;
 
 namespace Bazaar.Client.Tui.Installer;
@@ -15,27 +14,30 @@ public sealed record TuiInstallerOptions(
     TerminalEnvironment Environment,
     ITerminal Terminal,
     Func<ISetupReportRenderer, ISetupWizardBackend> BackendFactory,
+    TuiWizardRunner WizardRunner,
     Func<ISetupPrompter> PlainPrompterFactory,
     ISetupSecretWriter? SecretWriter = null,
     Func<TerminalGuiHost>? FullScreenHostFactory = null);
+
+/// <summary>
+/// Runs the setup wizard over the prompter and backend this installer built. The host supplies it (it owns the server's wizard engine and
+/// steps), so the installer UI never references a server project.
+/// </summary>
+public delegate Task<SetupWizardResult> TuiWizardRunner(
+    ISetupPrompter prompter,
+    ISetupWizardBackend backend,
+    ISetupSecretWriter? secretWriter,
+    CancellationToken cancellationToken);
 
 /// <summary>The result of an installer run: how it ran, and what the wizard returned.</summary>
 public sealed record TuiInstallerRun(TuiModeDecision Mode, SetupWizardResult Result);
 
 /// <summary>
 /// The installer TUI entry (doc 58 section 2a): the full walkthrough every time, with no quick path. It picks the mode
-/// (<see cref="TuiModeSelector"/>), builds the prompter for it, and hands everything to <see cref="SetupWizardEngine"/> with
-/// <see cref="SetupWizardSteps.Create"/>. The plain fallback uses the host's own plain prompter, so the accessible path is unchanged.
+/// (<see cref="TuiModeSelector"/>), builds the prompter for it, and hands everything to the host's <see cref="TuiWizardRunner"/>. The plain fallback uses the host's own plain prompter, so the accessible path is unchanged.
 /// </summary>
 public static class TuiInstaller
 {
-    /// <summary>A backend factory over the shared <see cref="SetupWizardBackend"/> (same plan, hash and audit as <c>setup --dry-run</c> and apply).</summary>
-    public static Func<ISetupReportRenderer, ISetupWizardBackend> SharedBackend(
-        IReadOnlyDictionary<string, string?> environment,
-        ICliApplyGate applyGate,
-        ISetupSettingCatalog settings) =>
-        renderer => new SetupWizardBackend(environment, applyGate, renderer, settings);
-
     /// <summary>A host factory for <see cref="TuiInstallerOptions.FullScreenHostFactory"/>. <paramref name="driverName"/> is a Terminal.Gui driver (<c>ansi</c>, <c>dotnet</c>, <c>windows</c>); null takes the platform default.</summary>
     public static Func<TerminalGuiHost> TerminalGuiHostFactory(string? driverName = null) => () => TerminalGuiHost.Start(driverName);
 
@@ -61,8 +63,7 @@ public static class TuiInstaller
         }
 
         var backend = options.BackendFactory(new TuiSetupReportRenderer());
-        var engine = new SetupWizardEngine(prompter, backend, options.SecretWriter, SetupWizardSteps.Create());
-        return new TuiInstallerRun(mode, await engine.RunAsync(cancellationToken));
+        return new TuiInstallerRun(mode, await options.WizardRunner(prompter, backend, options.SecretWriter, cancellationToken));
     }
 
     // The screen runs on this thread (Terminal.Gui belongs to the thread that started it) and the wizard on a worker task, so the
@@ -74,7 +75,6 @@ public static class TuiInstaller
         var prompter = new TuiSetupPrompter(screen.Widgets, screen.Sink);
         screen.Sink.WriteMessage("Bazaar server installer. Up and Down choose, Enter accepts, Esc or Ctrl+C stops before anything is written.");
         var backend = options.BackendFactory(new TuiSetupReportRenderer());
-        var engine = new SetupWizardEngine(prompter, backend, options.SecretWriter, SetupWizardSteps.Create());
-        return screen.Run(() => engine.RunAsync(cancellationToken));
+        return screen.Run(() => options.WizardRunner(prompter, backend, options.SecretWriter, cancellationToken));
     }
 }
