@@ -78,6 +78,9 @@ public static class WireTypes
     /// <summary>Owner adds or removes one blocker edge between two cards (doc 12, Owner board commands). Answered with a <c>KanbanEdgeReply</c>.</summary>
     public const string BoardEdge = "board.edge";
 
+    /// <summary>Owner appends acceptance criteria to one Kanban card that has not started (doc 12, Acceptance contract). Answered with a <c>KanbanCriteriaAddReply</c>.</summary>
+    public const string BoardCriteriaAdd = "board.criteria.add";
+
     /// <summary>Owner pauses one RyuseiFuda trigger (doc 38, Layer 2). Answered with a <c>RyuseiTriggerChangeReply</c>.</summary>
     public const string RyuseiPause = "ryusei.trigger.pause";
 
