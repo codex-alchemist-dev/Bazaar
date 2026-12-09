@@ -114,5 +114,7 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Watchdog.WatchdogComponent).Assembly),
         new EmbeddedMigrationSource(typeof(Bazaar.Server.SleepWake.SleepWakeComponent).Assembly),
         // Doc 48 section 12: data-subject requests (dsr_request) under Sql/compliance.
-        new EmbeddedMigrationSource(typeof(Bazaar.Server.Compliance.Postgres.PostgresDsrStore).Assembly));
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Compliance.Postgres.PostgresDsrStore).Assembly),
+        // Doc 48 section 12: one privacy_settings row per instance (the instance id) under Sql/instance_identity.
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.InstanceIdentity.Postgres.PostgresInstanceId).Assembly));
 }

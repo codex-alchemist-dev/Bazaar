@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using Bazaar.Server.ExportFramework;
+using Bazaar.Server.InstanceIdentity;
 using Bazaar.Server.Portability;
 using Cdax.Portability;
 using Cdax.Settings;
@@ -35,7 +36,7 @@ public sealed class PersonalDataSubjectExporter(IServiceProvider services, IPers
     /// <summary>Refusal: no Identity export key is available to sign the bundle.</summary>
     public const string ReasonSigningNotConfigured = "export_signing_not_configured";
 
-    /// <summary>Refusal: no instance id is configured for the manifest.</summary>
+    /// <summary>Refusal: no instance id for the manifest: no override is set and the generated id is missing or unreadable.</summary>
     public const string ReasonInstanceNotConfigured = "export_instance_not_configured";
 
     /// <summary>Refusal: the person has no personal data record.</summary>
@@ -69,7 +70,7 @@ public sealed class PersonalDataSubjectExporter(IServiceProvider services, IPers
             if (signer is null || !await signer.IsAvailableAsync(ct).ConfigureAwait(false))
                 return DataSubjectExportResult.Refused(ReasonSigningNotConfigured);
 
-            var instanceId = await settings.GetAsync(ComplianceExportSettings.InstanceId, cancellationToken: ct).ConfigureAwait(false);
+            var instanceId = await ResolveInstanceIdAsync(ct).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(instanceId))
                 return DataSubjectExportResult.Refused(ReasonInstanceNotConfigured);
 
@@ -98,6 +99,29 @@ public sealed class PersonalDataSubjectExporter(IServiceProvider services, IPers
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return DataSubjectExportResult.Refused(ReasonFailed);
+        }
+    }
+
+    /// <summary>
+    /// The operator's override when it is set, else the instance id generated at setup (docs/design/48 section 12, PROPOSED), else null.
+    /// A source that cannot be read counts as no id, so the export refuses and never invents one.
+    /// </summary>
+    private async Task<string?> ResolveInstanceIdAsync(CancellationToken ct)
+    {
+        var configured = await settings.GetAsync(ComplianceExportSettings.InstanceId, cancellationToken: ct).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(configured))
+            return configured;
+        if (services.GetService<IInstanceIdSource>() is not { } source)
+            return null;
+        try
+        {
+            return await source.GetAsync(ct).ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // An unreachable store means no id: the export refuses.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            return null;
         }
     }
 

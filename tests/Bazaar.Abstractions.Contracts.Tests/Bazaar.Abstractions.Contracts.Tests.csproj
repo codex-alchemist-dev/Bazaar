@@ -156,6 +156,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Abstractions\Bazaar.Server.Identity.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek.Abstractions\Bazaar.Server.Identity.Kek.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.InstanceIdentity.Abstractions\Bazaar.Server.InstanceIdentity.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Interrupts.Abstractions\Bazaar.Server.Interrupts.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.IssueFiler.Abstractions\Bazaar.Server.IssueFiler.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Kodo.Abstractions\Bazaar.Server.Kodo.Abstractions.csproj" />
