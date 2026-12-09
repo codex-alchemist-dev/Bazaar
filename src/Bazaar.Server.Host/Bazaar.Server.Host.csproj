@@ -330,6 +330,7 @@
     <ProjectReference Include="..\Bazaar.Server.Presence.Sources\Bazaar.Server.Presence.Sources.csproj" />
     <ProjectReference Include="..\Bazaar.RateLimits.Cache\Bazaar.RateLimits.Cache.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Postgres\Bazaar.Server.WorkLife.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WorkLife.Reports\Bazaar.Server.WorkLife.Reports.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Scheduler\Bazaar.Server.WorkLife.Scheduler.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditReader\Bazaar.Server.AuditReader.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditReader.Postgres\Bazaar.Server.AuditReader.Postgres.csproj" />
