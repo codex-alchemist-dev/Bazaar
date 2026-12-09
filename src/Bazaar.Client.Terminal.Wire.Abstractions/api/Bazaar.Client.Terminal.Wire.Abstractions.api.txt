@@ -1,0 +1,12 @@
+api-version: 1.0.0
+M:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.#ctor(System.Uri,System.String,System.String,System.String)
+M:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.Deconstruct(System.Uri&,System.String&,System.String&,System.String&)
+M:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.Equals(Bazaar.Client.Terminal.Wire.TerminalWireEndpoint)
+M:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.Equals(System.Object)
+M:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.GetHashCode()
+M:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.ToString()
+P:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.ClientBuild
+P:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.DeviceClass
+P:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.Server
+P:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint.Token
+T:Bazaar.Client.Terminal.Wire.TerminalWireEndpoint

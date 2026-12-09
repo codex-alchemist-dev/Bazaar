@@ -46,6 +46,23 @@ public sealed class CredentialRotationTests
     }
 
     [Fact]
+    public async Task A_class_that_waits_for_an_upload_reports_it_keeps_the_old_key_and_records_no_rotation()
+    {
+        var rig = new Rig();
+        rig.Class.RewrapThrows = new RotationWaitingForUploadException("the owner has to upload a new private key");
+
+        var result = await rig.Service.RotateAsync("app-key", RotationTrigger.OnDemand);
+
+        Assert.Equal(RotationOutcome.WaitingForUpload, result.Outcome);
+        Assert.Contains("waiting for upload", result.Detail, StringComparison.Ordinal);
+        Assert.Contains("old key stays active", result.Detail, StringComparison.Ordinal);
+        Assert.Equal("old", rig.Class.ActiveKey);
+        Assert.Equal(["rewrap"], rig.Class.Steps);
+        Assert.Equal(["credential.rotation.started", "credential.rotation.failed"], rig.Audit.Kinds);
+        Assert.False(rig.State.Last.ContainsKey("app-key"));
+    }
+
+    [Fact]
     public async Task An_unknown_class_is_reported_and_a_failed_audit_rotates_nothing()
     {
         var rig = new Rig();

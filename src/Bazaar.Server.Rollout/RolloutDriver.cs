@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Bazaar.Release.Sbom;
 using Bazaar.Server.Modules.Releases;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
@@ -29,6 +30,9 @@ public static class RolloutOutcomes
 
     /// <summary>Healthy, but the probation is not over.</summary>
     public const string HeldProbation = "held_probation";
+
+    /// <summary>The release's SBOM shows a blocking vulnerability or licence, has no SBOM, or could not be scanned (doc 49 section 3). The ring holds.</summary>
+    public const string HeldSecurity = "held_security";
 
     /// <summary>The ring cleared and the next one started.</summary>
     public const string Advanced = "advanced";
@@ -71,6 +75,7 @@ public sealed class RolloutDriver : IRolloutService
     private readonly IRolloutAlertSink? _alerts;
     private readonly IAuditLog? _audit;
     private readonly IRingResumeGate? _resumeGate;
+    private readonly IReleasePromotionGate? _promotionGate;
     private readonly RolloutOptions _options;
     private readonly TimeProvider _time;
     private readonly ReleaseCandidateLifecycle _lifecycle;
@@ -86,7 +91,8 @@ public sealed class RolloutDriver : IRolloutService
         ICohortSignalSource? signals = null,
         IRolloutAlertSink? alerts = null,
         IAuditLog? audit = null,
-        IRingResumeGate? resumeGate = null)
+        IRingResumeGate? resumeGate = null,
+        IReleasePromotionGate? promotionGate = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(options);
@@ -101,6 +107,7 @@ public sealed class RolloutDriver : IRolloutService
         _alerts = alerts;
         _audit = audit;
         _resumeGate = resumeGate;
+        _promotionGate = promotionGate;
         _lifecycle = new ReleaseCandidateLifecycle(time);
         _monitor = new ReleaseRingMonitor(options.Profiles, time);
     }
@@ -356,6 +363,7 @@ public sealed class RolloutDriver : IRolloutService
                 RolloutOutcomes.Advanced or RolloutOutcomes.Completed => new RolloutResult(result.Record, null),
                 RolloutOutcomes.Conflict => new RolloutResult(record, RolloutRefusals.Conflict),
                 RolloutOutcomes.HeldProbation => new RolloutResult(record, RolloutRefusals.WrongState, "probation_not_over"),
+                RolloutOutcomes.HeldSecurity => new RolloutResult(record, RolloutRefusals.WrongState, "sbom_gate_holds"),
                 _ => new RolloutResult(record, RolloutRefusals.WrongState, result.Outcome),
             };
         }
@@ -500,6 +508,17 @@ public sealed class RolloutDriver : IRolloutService
         ReleaseRing ring = RolloutMapping.FromKodo(live.Ring);
         RingChannelProfile profile = _options.Profiles[state.Rollout.Channel];
         DateTimeOffset now = _time.GetUtcNow();
+        if (_promotionGate is not null)
+        {
+            // A build leaves its ring only when its SBOM scan is clean (doc 49 section 3). Not even the owner's advance skips a known critical.
+            PromotionVerdict verdict2 = await _promotionGate.CheckAsync(record.Version, RolloutMapping.Word(ring), cancellationToken).ConfigureAwait(false);
+            if (!verdict2.Allowed)
+            {
+                RolloutLog.PromotionHeld(_log, record.ReleaseId, verdict2.Reason);
+                return new RolloutEvaluation(RolloutOutcomes.HeldSecurity, record);
+            }
+        }
+
         RingTransition cleared = RingRollouts.Clear(state.Rollout, live.Ring, verdict, profile, now);
         if (!cleared.Applied)
         {

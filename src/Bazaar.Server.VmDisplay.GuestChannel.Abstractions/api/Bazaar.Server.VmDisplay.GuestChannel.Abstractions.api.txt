@@ -1,0 +1,12 @@
+api-version: 1.0.0
+F:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.SectionName
+M:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.#ctor()
+M:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration)
+M:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.Equals(Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions)
+M:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.Equals(System.Object)
+M:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.GetHashCode()
+M:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.ToString()
+P:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.ExecWorkingDirectory
+P:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.LookupTimeoutSeconds
+P:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions.MaxCallTimeoutSeconds
+T:Bazaar.Server.VmDisplay.GuestChannel.GuestChannelDisplayOptions
