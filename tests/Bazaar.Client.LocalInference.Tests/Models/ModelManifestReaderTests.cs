@@ -106,6 +106,20 @@ public class ModelManifestReaderTests
     }
 
     [Theory]
+    [InlineData("model.onnx\n")]
+    [InlineData("model.onnx\r")]
+    public void A_trailing_line_break_is_not_part_of_a_plain_name(string name) =>
+        Assert.False(ModelManifestReader.IsSafeName(name));
+
+    [Fact]
+    public void A_sha256_with_a_trailing_line_break_is_rejected()
+    {
+        var manifest = Valid() with { Files = [new ManifestFile("a.bin", _sha + "\n", 1)] };
+
+        Assert.Throws<ModelFormatException>(() => ModelManifestReader.Validate(manifest));
+    }
+
+    [Theory]
     [InlineData("nothex")]
     [InlineData("0123")]
     [InlineData("")]

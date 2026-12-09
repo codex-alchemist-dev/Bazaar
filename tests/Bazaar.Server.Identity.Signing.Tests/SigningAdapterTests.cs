@@ -66,6 +66,22 @@ public sealed class SigningAdapterTests : IDisposable
     public void Dispose() => _keys.Dispose();
 
     [Fact]
+    public async Task The_real_update_feed_signature_verifies_with_the_client_checker_and_the_pinned_public_key()
+    {
+        var digest = SHA256.HashData("a package"u8.ToArray());
+        var signed = await new UpdateFeedSigner(_keys).SignAsync(digest, Ct);
+        var info = await _keys.GetPublicKeyAsync(UpdateFeedSigner.Purpose, "test", Ct);
+        var checker = new Bazaar.Release.Sbom.EcdsaP256EnvelopeChecker(info.PublicKey);
+
+        Assert.Equal(info.Fingerprint, checker.KeyFingerprint);
+        Assert.Equal(signed.KeyFingerprint, checker.KeyFingerprint);
+        Assert.True(checker.Verify(digest, signed.Envelope));
+        Assert.False(checker.Verify(SHA256.HashData("another"u8.ToArray()), signed.Envelope));
+        // The Windows verifier in Bazaar.Updates takes the package itself and must agree with the same envelope.
+        Assert.True(new Bazaar.Updates.EcdsaEnvelopeSignatureVerifier(info.PublicKey).Verify("a package"u8, signed.Envelope));
+    }
+
+    [Fact]
     public async Task Status_signature_names_the_algorithm_and_key_and_verifies_with_the_published_key()
     {
         var signer = new StatusSnapshotSigner(_keys);
@@ -152,6 +168,43 @@ public sealed class SigningAdapterTests : IDisposable
         var r = await new ExportSnapshotSigner(failing).SignAsync(new byte[] { 1 }, Ct);
         Assert.False(r.Ok);
         Assert.Equal(ExportSnapshotSigner.KeyRefused, r.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Bundle_manifest_signer_signs_in_the_raw_form_the_bundle_verifier_reads_and_tampering_fails()
+    {
+        var signer = new ExportBundleManifestSigner(_keys);
+        var manifest = Encoding.UTF8.GetBytes("{\"files\":[]}");
+        Assert.True(await signer.IsAvailableAsync(Ct));
+
+        var r = await signer.SignManifestAsync(manifest, Ct);
+
+        Assert.True(r.Ok);
+        Assert.Equal(64, r.Signature!.Length);
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportSubjectPublicKeyInfo(r.PublicKey, out _);
+        Assert.True(ecdsa.VerifyData(manifest, r.Signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+        manifest[2] ^= 1;
+        Assert.False(ecdsa.VerifyData(manifest, r.Signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+    }
+
+    [Fact]
+    public async Task Bundle_manifest_signer_fails_closed_when_the_key_service_refuses()
+    {
+        var failing = new SigningKeyService([], new KekKeySealer(new FakeKek("kek-1", _kekBytes)), _store, _audit);
+        var signer = new ExportBundleManifestSigner(failing);
+
+        Assert.False(await signer.IsAvailableAsync(Ct));
+        var r = await signer.SignManifestAsync(new byte[] { 1 }, Ct);
+        Assert.False(r.Ok);
+        Assert.Equal(ExportBundleManifestSigner.KeyRefused, r.ErrorCode);
+    }
+
+    [Fact]
+    public async Task The_null_manifest_signer_is_fail_closed()
+    {
+        Assert.False(await NullBundleManifestSigner.Instance.IsAvailableAsync(Ct));
+        Assert.False((await NullBundleManifestSigner.Instance.SignManifestAsync(new byte[] { 1 }, Ct)).Ok);
     }
 
     [Fact]

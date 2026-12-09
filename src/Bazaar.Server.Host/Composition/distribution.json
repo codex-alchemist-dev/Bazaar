@@ -107,6 +107,10 @@
     { "type": "Bazaar.Server.AuditAnomaly.Postgres.AuditAnomalyPostgresComponent", "assembly": "Bazaar.Server.AuditAnomaly.Postgres" },
     { "type": "Bazaar.Server.AuditAnomaly.Biometric.AuditAnomalyBiometricComponent", "assembly": "Bazaar.Server.AuditAnomaly.Biometric" },
     { "type": "Bazaar.Server.AuditAnomaly.Http.AuditAnomalyHttpComponent", "assembly": "Bazaar.Server.AuditAnomaly.Http" },
+    { "type": "Bazaar.Server.AuditAnomaly.Alerts.AuditAnomalyAlertsComponent", "assembly": "Bazaar.Server.AuditAnomaly.Alerts" },
+    { "type": "Bazaar.Server.AuditAnomaly.Jobs.AuditAnomalyJobsComponent", "assembly": "Bazaar.Server.AuditAnomaly.Jobs" },
+    { "type": "Bazaar.Server.AuditAnomaly.Scope.AuditAnomalyScopeComponent", "assembly": "Bazaar.Server.AuditAnomaly.Scope" },
+    { "type": "Bazaar.Server.AuditAnomaly.KillSwitch.AuditAnomalyKillSwitchComponent", "assembly": "Bazaar.Server.AuditAnomaly.KillSwitch" },
     { "type": "Bazaar.Server.StatusIncidents.StatusIncidentsComponent", "assembly": "Bazaar.Server.StatusIncidents" },
     { "type": "Bazaar.Server.StatusIncidents.Sink.FileSystem.FileSystemSinkComponent", "assembly": "Bazaar.Server.StatusIncidents.Sink.FileSystem" },
     { "type": "Bazaar.Server.StatusIncidents.Sink.GitHubPages.GitHubPagesSinkComponent", "assembly": "Bazaar.Server.StatusIncidents.Sink.GitHubPages" },
@@ -154,6 +158,7 @@
     { "type": "Bazaar.Server.Playtest.PlaytestComponent", "assembly": "Bazaar.Server.Playtest" },
     { "type": "Bazaar.Server.Playtest.Postgres.PlaytestPostgresComponent", "assembly": "Bazaar.Server.Playtest.Postgres" },
     { "type": "Bazaar.Server.Playtest.Host.PlaytestHostComponent", "assembly": "Bazaar.Server.Playtest.Host" },
+    { "type": "Bazaar.Server.Playtest.Vms.PlaytestVmsComponent", "assembly": "Bazaar.Server.Playtest.Vms" },
     { "type": "Bazaar.Server.Embeddings.EmbeddingsComponent", "assembly": "Bazaar.Server.Embeddings" },
     { "type": "Bazaar.Server.Embeddings.EmbeddingsRemoteComponent", "assembly": "Bazaar.Server.Embeddings.Remote" },
     { "type": "Bazaar.Server.Embeddings.EmbeddingsGatewayComponent", "assembly": "Bazaar.Server.Embeddings.Gateway" },
@@ -162,6 +167,8 @@
     { "type": "Bazaar.Server.SealedStorage.SealedStorageComponent", "assembly": "Bazaar.Server.SealedStorage" },
     { "type": "Bazaar.Server.SealedStorage.Linux.SealedStorageLinuxComponent", "assembly": "Bazaar.Server.SealedStorage.Linux" },
     { "type": "Bazaar.Server.SealedStorage.Windows.SealedStorageWindowsComponent", "assembly": "Bazaar.Server.SealedStorage.Windows" },
+    // The sealed-storage rollback anchor in the audit chain (doc 61 work package 6), layered over the local anchor; the local anchor answers alone when the audit log is off or unreachable.
+    { "type": "Bazaar.Server.SealedStorage.AuditAnchor.SealedStorageAuditAnchorComponent", "assembly": "Bazaar.Server.SealedStorage.AuditAnchor" },
     { "type": "Bazaar.Server.SealedGit.SealedGitComponent", "assembly": "Bazaar.Server.SealedGit" },
     { "type": "Bazaar.Server.SealedGit.Linux.LinuxSealedGitComponent", "assembly": "Bazaar.Server.SealedGit.Linux" },
     { "type": "Bazaar.Server.SealedGit.Windows.WindowsSealedGitComponent", "assembly": "Bazaar.Server.SealedGit.Windows" },
@@ -226,6 +233,7 @@
     { "type": "Bazaar.Server.LoopGuard.Postgres.LoopGuardPostgresComponent", "assembly": "Bazaar.Server.LoopGuard.Postgres" },
     { "type": "Bazaar.Server.OutcomeLedger.OutcomeLedgerComponent", "assembly": "Bazaar.Server.OutcomeLedger" },
     { "type": "Bazaar.Server.OutcomeLedger.Postgres.OutcomeLedgerPostgresComponent", "assembly": "Bazaar.Server.OutcomeLedger.Postgres" },
+    { "type": "Bazaar.Server.OutcomeLedger.GitHub.OutcomeLedgerGitHubComponent", "assembly": "Bazaar.Server.OutcomeLedger.GitHub" },
     { "type": "Bazaar.Server.Portability.Postgres.PortabilityPostgresComponent", "assembly": "Bazaar.Server.Portability.Postgres" },
     { "type": "Bazaar.Server.Reputation.ReputationComponent", "assembly": "Bazaar.Server.Reputation" },
     { "type": "Bazaar.Server.Reputation.Postgres.ReputationPostgresComponent", "assembly": "Bazaar.Server.Reputation.Postgres" },
@@ -268,6 +276,7 @@
     { "type": "Bazaar.Server.Compliance.ComplianceComponent", "assembly": "Bazaar.Server.Compliance" },
     { "type": "Bazaar.Server.Compliance.Postgres.CompliancePostgresComponent", "assembly": "Bazaar.Server.Compliance.Postgres" },
     { "type": "Bazaar.Server.Audit.Compliance.Postgres.AuditComplianceComponent", "assembly": "Bazaar.Server.Audit.Compliance.Postgres" },
+    { "type": "Bazaar.Server.Erasure.Compliance.Postgres.ErasureProofComplianceComponent", "assembly": "Bazaar.Server.Erasure.Compliance.Postgres" },
     { "type": "Bazaar.Server.Compliance.Http.ComplianceHttpComponent", "assembly": "Bazaar.Server.Compliance.Http" },
     { "type": "Bazaar.Server.Portability.Personal.PortabilityPersonalComponent", "assembly": "Bazaar.Server.Portability.Personal" },
     { "type": "Bazaar.Server.Portability.Personal.Postgres.PortabilityPersonalPostgresComponent", "assembly": "Bazaar.Server.Portability.Personal.Postgres" },
@@ -312,6 +321,7 @@
     { "type": "Bazaar.Server.Kodo.KodoServerComponent", "assembly": "Bazaar.Server.Kodo" },
     { "type": "Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent", "assembly": "Bazaar.Server.Kodo.Incidents" },
     { "type": "Bazaar.Server.Rollout.RolloutComponent", "assembly": "Bazaar.Server.Rollout" },
+    { "type": "Bazaar.Server.Rollout.Kodo.RolloutKodoComponent", "assembly": "Bazaar.Server.Rollout.Kodo" },
     { "type": "Bazaar.Server.Agents.IncidentFreeze.AgentsIncidentFreezeComponent", "assembly": "Bazaar.Server.Agents.IncidentFreeze" },
     { "type": "Bazaar.Server.Jobs.IncidentFreeze.JobsIncidentFreezeComponent", "assembly": "Bazaar.Server.Jobs.IncidentFreeze" },
     { "type": "Bazaar.Server.Mail.IncidentFreeze.MailIncidentFreezeComponent", "assembly": "Bazaar.Server.Mail.IncidentFreeze" },
@@ -483,6 +493,7 @@
     { "type": "Bazaar.Server.Portability.PortabilityImporterTrelloComponent", "assembly": "Bazaar.Server.Portability.Importer.Trello" },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxComponent", "assembly": "Bazaar.Server.Portability.Sandbox" },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxLinuxComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Linux", "os": ["linux"] },
-    { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Windows", "os": ["windows"] }
+    { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Windows", "os": ["windows"] },
+    { "type": "Bazaar.Server.Identity.Kek.Generations.KekGenerationsComponent", "assembly": "Bazaar.Server.Identity.Kek.Generations" }
   ]
 }

@@ -646,3 +646,12 @@ All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one cu
 | Decision | Detail | Docs |
 |---|---|---|
 | Real probes, then fail closed | Owner, on a decision card, 2026-12-06: "Build real probes first" for hard-link detection in `Bazaar.Server.VmMounts`, and then fail closed when no probe is composed. Per-OS provider modules (`Bazaar.Server.VmMounts.Linux`, `.Windows`) supply `IHardLinkProbe`; with none composed the mount scan refuses a tree that holds a regular file (new reason `HardLinkCheckUnavailable`) and health shows a degraded part. `NullHardLinkProbe` becomes a test fake. The design detail is PROPOSED until the owner confirms it. | 16 |
+
+## Round 49 (2026-12-09): update signing key custody [owner's choice, card; build PROPOSED]
+
+| Decision | Detail | Docs |
+|---|---|---|
+| Identity holds the update signing key | Owner, on a decision card, 2026-12-09: Identity holds the update signing key, sealed under the KEK, and every signing needs owner device approval. Recorded from the coordinator's relay of the card; the owner's own words are still to be added. | 49 (3.3), 37, 14 |
+| The existing rebuild approval is the gate | The approval unit is one rebuild (`IRebuildSigningApproval`, already built), not one signature and not a new provider. PROPOSED, owner name pending. | 49 (3.3), 46 |
+| Clients verify the signature and the SBOM against the pinned key | Linux updater, SPKI-pinned builds. PROPOSED, owner name pending. | 49 (3.3), 30, 37 |
+| Rebuilt clients publish to the update feed | Owner, on a decision card in the project thread, 2026-12-09: doc 37 section 4e accepted as written (archives per OS, Identity-signed manifest, feed route, server swap then client build then publish). The PEM update-key form in the company identity stays PROPOSED. | 37 (4e), BAZAAR-COMPONENTS 3 |

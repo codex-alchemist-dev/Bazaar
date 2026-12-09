@@ -1,11 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- Avalonia.Headless.XUnit 12.2.x is binary-incompatible with xunit.v3 4.x; this UI project stays on 3.2.2 (phased xunit 4 move, doc 34). -->
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="xunit.v3.mtp-v2" VersionOverride="3.2.2" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

@@ -16,7 +16,8 @@ public class RolloutOptionsTests
         RolloutOptions options = RolloutOptions.Read(null);
         options.Validate();
 
-        Assert.Equal((3, 28, false), (options.CanaryPercent, options.EarlyPercent, options.RequireRecord));
+        Assert.Equal((300, 2500, false), (options.Rings.CanaryBasisPoints, options.Rings.EarlyBasisPoints, options.RequireRecord));
+        Assert.Equal(["canary", "early"], options.AutoRollbackRings.Order());
         Assert.Empty(options.DisabledGates);
     }
 
@@ -53,10 +54,21 @@ public class RolloutOptionsTests
     [Fact]
     public void Ring_sizes_and_the_interval_are_range_checked()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => RolloutOptions.Read(Section(("CanaryPercent", "40"))));
-        Assert.Throws<ArgumentOutOfRangeException>(() => RolloutOptions.Read(Section(("CanaryPercent", "5"), ("EarlyPercent", "4"))));
+        Assert.Throws<ArgumentOutOfRangeException>(() => RolloutOptions.Read(Section(("CanaryBasisPoints", "4000"))));
+        Assert.Throws<ArgumentOutOfRangeException>(() => RolloutOptions.Read(Section(("CanaryBasisPoints", "500"), ("EarlyBasisPoints", "400"))));
         Assert.Throws<ArgumentOutOfRangeException>(() => RolloutOptions.Read(Section(("EvaluationIntervalSeconds", "5"))));
-        Assert.Throws<FormatException>(() => RolloutOptions.Read(Section(("CanaryPercent", "many"))));
+        Assert.Throws<FormatException>(() => RolloutOptions.Read(Section(("CanaryBasisPoints", "many"))));
+        Assert.Equal((200, 1000), (RolloutOptions.Read(Section(("CanaryBasisPoints", "200"), ("EarlyBasisPoints", "1000"))).Rings.CanaryBasisPoints, 1000));
+    }
+
+    [Fact]
+    public void Auto_rollback_can_be_narrowed_but_never_turned_on_for_the_broad_ring()
+    {
+        RolloutOptions narrowed = RolloutOptions.Read(Section(("AutoRollbackRings", "canary")));
+        Assert.True(narrowed.AutoRollsBack(Bazaar.Server.Modules.Releases.ReleaseRing.Canary));
+        Assert.False(narrowed.AutoRollsBack(Bazaar.Server.Modules.Releases.ReleaseRing.Early));
+        Assert.Empty(RolloutOptions.Read(Section(("AutoRollbackRings", ""))).AutoRollbackRings);
+        Assert.Throws<ArgumentException>(() => RolloutOptions.Read(Section(("AutoRollbackRings", "canary,broad"))));
     }
 
     [Fact]

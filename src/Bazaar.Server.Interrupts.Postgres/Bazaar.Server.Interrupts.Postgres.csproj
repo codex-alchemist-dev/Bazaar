@@ -12,5 +12,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.Interrupts\Bazaar.Server.Interrupts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts.Abstractions\Bazaar.Server.Interrupts.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Portability.Personal.Abstractions\Bazaar.Server.Portability.Personal.Abstractions.csproj" />
   </ItemGroup>
 </Project>

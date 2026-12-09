@@ -53,7 +53,7 @@ public sealed class BoardSnapshotHandlerTests(KanbanDb db) : IClassFixture<Kanba
     }
 
     private BoardSnapshotHandler Handler() =>
-        new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource), new OwnerOnlyBoardAccess());
+        new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared), new OwnerOnlyBoardAccess());
 
     [Fact]
     public async Task The_owner_gets_the_whole_board_for_the_project()

@@ -38,11 +38,20 @@ public sealed record UndoAssertionDto(
     [property: JsonPropertyName("client_data_json")] string ClientDataJsonBase64,
     [property: JsonPropertyName("signature")] string SignatureBase64);
 
+/// <summary>The kill switch's signed release (doc 15) for an agent containment. Byte fields are base64.</summary>
+public sealed record UndoReleaseDto(
+    [property: JsonPropertyName("agent_id")] string AgentId,
+    [property: JsonPropertyName("device_id")] string DeviceId,
+    [property: JsonPropertyName("nonce")] string NonceBase64,
+    [property: JsonPropertyName("expires_at")] DateTimeOffset ExpiresAt,
+    [property: JsonPropertyName("signature")] string SignatureBase64);
+
 /// <summary>Body of <c>POST /anomaly/containments/{id}/undo</c>.</summary>
 public sealed record UndoRequestDto(
     [property: JsonPropertyName("payload")] UndoPayloadDto? Payload,
     [property: JsonPropertyName("signature")] string? SignatureBase64,
-    [property: JsonPropertyName("biometric")] UndoAssertionDto? Biometric);
+    [property: JsonPropertyName("biometric")] UndoAssertionDto? Biometric,
+    [property: JsonPropertyName("release")] UndoReleaseDto? Release = null);
 
 [JsonSerializable(typeof(UndoRequestDto))]
 internal sealed partial class UndoJsonContext : JsonSerializerContext;

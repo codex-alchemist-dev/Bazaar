@@ -271,6 +271,12 @@ public sealed class GcCreateService : Bazaar.Server.Gc.Write.IGcProvisioner, IGc
             throw new GcCreateRefusedException("The GC title is blank.");
         }
 
+        // NUL cannot be stored in a Postgres text column, so it is a refused request here and not a failed insert.
+        if (title.Contains('\0'))
+        {
+            throw new GcCreateRefusedException("The GC title holds a NUL character.");
+        }
+
         title = TruncateTitle(title);
 
         if (request.Members.Count == 0)

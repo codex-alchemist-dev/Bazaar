@@ -14,7 +14,7 @@ public sealed class AuditAnomalyHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["audit-anomaly"],
-        SoftDependsOn: ["audit-anomaly-biometric", "approvals"],
+        SoftDependsOn: ["audit-anomaly-biometric", "audit-anomaly-killswitch", "approvals"],
         Provides: ["feature:audit-anomaly-http"],
         EnabledByDefault: false,
         Description: "Route that undoes an anomaly containment when the owner's device signs and presents a biometric assertion.",

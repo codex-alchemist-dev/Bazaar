@@ -28,8 +28,12 @@ public static class RyuseiFudaPostgresServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Kanban (doc 12).
-        services.TryAddSingleton<IKanbanTaskStore>(sp => new PgKanbanTaskStore(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IKanbanDeadlineStore>(sp => new PgKanbanDeadlineStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IKanbanTaskStore>(sp => new PgKanbanTaskStore(
+            sp.GetRequiredService<NpgsqlDataSource>(),
+            (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
+        services.TryAddSingleton<IKanbanDeadlineStore>(sp => new PgKanbanDeadlineStore(
+            sp.GetRequiredService<NpgsqlDataSource>(),
+            (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
         services.TryAddSingleton<BoardDirectoryRepository>(sp => new BoardDirectoryRepository(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IBoardDirectoryReader>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
         services.TryAddSingleton<IBoardDirectoryWriter>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
@@ -54,7 +58,9 @@ public static class RyuseiFudaPostgresServiceCollectionExtensions
             sp.GetRequiredService<NpgsqlDataSource>(),
             (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer)),
             sp.GetService<ITransactionalAuditLog>()));
-        services.TryAddSingleton<IRyuseiEventSource>(sp => new PgRyuseiEventSource(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IRyuseiEventSource>(sp => new PgRyuseiEventSource(
+            sp.GetRequiredService<NpgsqlDataSource>(),
+            (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
         services.TryAddSingleton<IRyuseiWakeDepthSource>(sp => new RyuseiWakeDepthSource(sp.GetRequiredService<NpgsqlDataSource>()));
 
         // The tools need the project the directory is built for, and no table links an agent to a project yet, so the directory exists

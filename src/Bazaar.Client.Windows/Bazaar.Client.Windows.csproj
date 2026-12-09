@@ -155,6 +155,8 @@
     <ProjectReference Include="..\Bazaar.Client.TalentPool.Avalonia\Bazaar.Client.TalentPool.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.PullRequests.Avalonia\Bazaar.Client.PullRequests.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Storage\Bazaar.Client.SignIn.Storage.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Services\Bazaar.Client.Services.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.OfflineSync.Service\Bazaar.Client.OfflineSync.Service.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The pane modules this head ships (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"). -->

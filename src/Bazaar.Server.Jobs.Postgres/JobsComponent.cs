@@ -32,6 +32,25 @@ public sealed class JobsComponent : ICdaxModule
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
 
+    /// <summary>Shortest job lease an operator may set.</summary>
+    public const int MinLeaseSeconds = 5;
+
+    internal static TimeSpan LeaseFrom(IConfiguration configuration)
+    {
+        var raw = configuration["Bazaar:Jobs:LeaseSeconds"];
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return new JobPollerOptions().LeaseDuration;
+        }
+
+        if (!int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds < MinLeaseSeconds)
+        {
+            throw new InvalidOperationException($"Bazaar:Jobs:LeaseSeconds must be a whole number of at least {MinLeaseSeconds} (got '{raw}').");
+        }
+
+        return TimeSpan.FromSeconds(seconds);
+    }
+
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
@@ -43,6 +62,9 @@ public sealed class JobsComponent : ICdaxModule
             ModuleProbe.Resolves<IJobStore>("job-store"),
             ModuleProbe.Of("poller", PollerOutcome));
         services.TryAddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        // Bazaar:Jobs:LeaseSeconds is how long a claimed job stays leased before another poller may take it over (doc 03, "Background jobs").
+        // Registered before AddModuleJobs, which only adds its default when none is present.
+        services.TryAddSingleton(new JobPollerOptions { LeaseDuration = LeaseFrom(configuration) });
         services.AddModuleJobs();
     }
 

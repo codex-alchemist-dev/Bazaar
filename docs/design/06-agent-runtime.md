@@ -143,6 +143,8 @@ Proposed rows for the doc 03 settings registry. Keys are dotted and prefixed `ru
 | `runtime.guard.repeat_tool_call` | int | 3 | install | operator | yes if loosened (owner) |
 | `runtime.skimmer_wakes_per_hour` | int | 20 (must not exceed `runtime.guard.wakes_per_hour`) | install | operator | no |
 | `runtime.turn_step_cap` | int | 40 | install | operator | no |
+| `Bazaar:Turns:LeaseSeconds` (host configuration, read at start) [PROPOSED, 2026-12-09, owner pending] | int (seconds) | 120, at least 5 | install | operator | no. It only has to outlast the longest single model or tool call, because the runner renews it before each call |
+| `Bazaar:RecoveryHook:SweepInterval` (host configuration) [PROPOSED, 2026-12-09, owner pending] | duration, whole seconds | 30 s, at least 5 s | install | operator | no. How often the `agent.lease_recovery` job recovers leases that expire after the startup sweep |
 | `runtime.turn_post_max_bytes` | int (UTF-8 bytes) | 65536 [PROPOSED: the 64 KiB default came from the chaos-fix bundle (#872 B16), not from a DECIDED item; owner to confirm] | install | operator | no; a value above the shipped default needs owner approval |
 | `runtime.subagent_max_depth` | int | 2 | install | operator | no |
 | `runtime.subagent_max_concurrent` | int | 3 | install | operator | no |
@@ -198,7 +200,7 @@ Fake gateway (scripted, cassette replay keyed by request hash, injected 429, spe
 11. Orleans spike behind `IAgentScheduler` (2, 3).
 12. Pilot metrics: vote flips, guard trips per 100 threads, tokens per outcome, fake-success rate, Skimmer miss rate (5, 7).
 
-**Implementation status note (2026-12-09, PROPOSED).** WP12 is built as a read-only module, `Bazaar.Server.PilotMetrics` (+ `.Abstractions`, `.Postgres`), with an owner-only `POST /company/pilot-metrics` report. Definitions the docs left open, proposed here and pending the owner: a "thread" is a GC with owner, human or agent activity in the window; an "outcome" is a PR with an `owner_accept` outcome event (no persisted merged-PR fact exists yet); fake-success rate is flagged check runs over all check runs; a Skimmer miss is a should-wake label on a deferred decision. A metric with no source reports `Unavailable` with a reason, never zero. Update 2026-12-09 (PROPOSED): outcomes and merged-PR facts now come from the outcome ledger read side (doc 11) and the GitHub merged-PR facts (doc 21).
+**Implementation status note (2026-12-09, PROPOSED).** WP12 is built as a read-only module, `Bazaar.Server.PilotMetrics` (+ `.Abstractions`, `.Postgres`), with an owner-only `POST /company/pilot-metrics` report. The coordinator relayed on 2026-12-09 that the owner favours these definitions on a decision card (a thread is a GC thread, an outcome is an `owner_accept` event, "guardrails flat" means within 5%); they stay PROPOSED until the owner confirms in the docs. Definitions the docs left open, proposed here: a "thread" is a GC with owner, human or agent activity in the window; an "outcome" is a PR with an `owner_accept` outcome event (no persisted merged-PR fact exists yet); fake-success rate is flagged check runs over all check runs; a Skimmer miss is a should-wake label on a deferred decision. A metric with no source reports `Unavailable` with a reason, never zero. Update 2026-12-09 (PROPOSED): outcomes and merged-PR facts now come from the outcome ledger read side (doc 11) and the GitHub merged-PR facts (doc 21).
 
 ## Conflicts
 - 07 lists Soul states active, paused and retired; this doc's lifecycle replaces them (C04).

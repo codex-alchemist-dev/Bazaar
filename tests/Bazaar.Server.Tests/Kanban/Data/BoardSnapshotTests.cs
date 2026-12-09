@@ -41,7 +41,7 @@ public sealed class BoardSnapshotTests(KanbanDb db) : IClassFixture<KanbanDb>
         var agent = Guid.CreateVersion7();
         var blocker = await AddTaskAsync(project, gc, "Write the schema", TaskState.Ready);
         var blocked = await AddTaskAsync(project, gc, "Wire the API", TaskState.Backlog, agent);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
         await service.AddBlockerAsync(blocked, blocker, _owner, Ct);
 
         var snapshot = await service.GetBoardSnapshotAsync(project, Ct);
@@ -61,7 +61,7 @@ public sealed class BoardSnapshotTests(KanbanDb db) : IClassFixture<KanbanDb>
         var (project, gc) = await NewBoardAsync();
         var blocker = await AddTaskAsync(project, gc, "Finished work", TaskState.Done);
         var blocked = await AddTaskAsync(project, gc, "Next", TaskState.Ready);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
         await service.AddBlockerAsync(blocked, blocker, _owner, Ct);
 
         var snapshot = await service.GetBoardSnapshotAsync(project, Ct);
@@ -80,7 +80,7 @@ public sealed class BoardSnapshotTests(KanbanDb db) : IClassFixture<KanbanDb>
         var (other, otherGc) = await NewBoardAsync();
         var mine = await AddTaskAsync(project, gc, "Mine", TaskState.Ready);
         var theirs = await AddTaskAsync(other, otherGc, "Theirs", TaskState.Ready);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
         var snapshot = await service.GetBoardSnapshotAsync(project, Ct);
 

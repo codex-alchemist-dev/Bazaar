@@ -1,3 +1,7 @@
+using System.Text;
+using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.Identity.Kek;
+
 namespace Bazaar.Server.Portability.Postgres.Tests;
 
 /// <summary>The Kanban export reader against the real <c>tasks</c>, <c>task_edges</c>, <c>task_links</c> and <c>task_events</c> tables.</summary>
@@ -9,6 +13,9 @@ public sealed class PostgresKanbanExportSourceTests
     private static readonly Guid _t2 = Guid.Parse("20000000-0000-0000-0000-000000000002");
     private static readonly Guid _t3 = Guid.Parse("30000000-0000-0000-0000-000000000003");
     private static readonly Guid _tOther = Guid.Parse("05000000-0000-0000-0000-000000000005");
+
+    private static readonly ColumnSealer _sealer = new ColumnSealer(new InMemoryColumnDekStore(
+        FileKekProvider.Open(Path.Combine(Path.GetTempPath(), "export-seal-" + Guid.NewGuid().ToString("N"), "kek.bin"))));
 
     private static async Task<List<T>> ToListAsync<T>(IAsyncEnumerable<T> source)
     {
@@ -58,7 +65,7 @@ public sealed class PostgresKanbanExportSourceTests
         var ct = TestContext.Current.CancellationToken;
         var (db, gc) = await SeedAsync(ct);
         await using var _ = db;
-        var source = new PostgresKanbanExportSource(db.DataSource);
+        var source = new PostgresKanbanExportSource(db.DataSource, _sealer);
 
         var tasks = await ToListAsync(source.ReadTasksAsync(KanbanExportScope.All, ct));
 
@@ -85,7 +92,7 @@ public sealed class PostgresKanbanExportSourceTests
         var ct = TestContext.Current.CancellationToken;
         var (db, _) = await SeedAsync(ct);
         await using var _ = db;
-        var source = new PostgresKanbanExportSource(db.DataSource);
+        var source = new PostgresKanbanExportSource(db.DataSource, _sealer);
 
         var edges = await ToListAsync(source.ReadEdgesAsync(KanbanExportScope.All, ct));
 
@@ -99,7 +106,7 @@ public sealed class PostgresKanbanExportSourceTests
         var ct = TestContext.Current.CancellationToken;
         var (db, _) = await SeedAsync(ct);
         await using var _ = db;
-        var source = new PostgresKanbanExportSource(db.DataSource);
+        var source = new PostgresKanbanExportSource(db.DataSource, _sealer);
 
         var moves = await ToListAsync(source.ReadTransitionsAsync(KanbanExportScope.All, ct));
 
@@ -113,12 +120,53 @@ public sealed class PostgresKanbanExportSourceTests
     }
 
     [Fact]
+    public async Task A_sealed_transition_reads_its_states_from_plain_columns_and_its_reason_from_the_opened_payload()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (db, _) = await SeedAsync(ct);
+        await using var _ = db;
+        // A row as the Kanban writer stores it: payload NULL, ciphertext bound to (table, column, seq, task), the states in plain columns.
+        await using var next = db.DataSource.CreateCommand("SELECT nextval('task_events_seq_seq')");
+        var seq = (long)(await next.ExecuteScalarAsync(ct))!;
+        var context = new ColumnSealContext("task_events", "payload", seq.ToString(System.Globalization.CultureInfo.InvariantCulture), "task:" + _t3.ToString("D"));
+        var sealedValue = await _sealer.SealAsync(Encoding.UTF8.GetBytes("""{"from":"backlog","to":"ready","reason":"CANARY-export-reason"}"""), context, ct);
+        await using (var insert = db.DataSource.CreateCommand("""
+            INSERT INTO task_events (seq, task_id, kind, actor, payload, from_state, to_state, payload_ct, payload_nonce, payload_key_id)
+            VALUES ($1, $2, 'task.transitioned', 'agent:x', NULL, 'backlog', 'ready', $3, $4, $5)
+            """))
+        {
+            insert.Parameters.AddWithValue(seq);
+            insert.Parameters.AddWithValue(_t3);
+            insert.Parameters.AddWithValue(sealedValue.Ciphertext.ToArray());
+            insert.Parameters.AddWithValue(sealedValue.Nonce.ToArray());
+            insert.Parameters.AddWithValue(sealedValue.KeyId);
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+
+        await using (var raw = db.DataSource.CreateCommand("SELECT payload_ct FROM task_events WHERE seq = $1"))
+        {
+            raw.Parameters.AddWithValue(seq);
+            Assert.DoesNotContain("CANARY-export-reason", Encoding.Latin1.GetString((byte[])(await raw.ExecuteScalarAsync(ct))!), StringComparison.Ordinal);
+        }
+
+        var moves = await ToListAsync(new PostgresKanbanExportSource(db.DataSource, _sealer).ReadTransitionsAsync(KanbanExportScope.All, ct));
+
+        var sealedMove = Assert.Single(moves, m => m.Seq == seq);
+        Assert.Equal(KanbanColumn.Backlog, sealedMove.From);
+        Assert.Equal(KanbanColumn.Ready, sealedMove.To);
+        Assert.Equal("CANARY-export-reason", sealedMove.Reason);
+        // The three plain rows from before the seal still export.
+        Assert.Equal(4, moves.Count);
+        Assert.Contains(moves, m => m.Reason == "because");
+    }
+
+    [Fact]
     public async Task Scope_limits_every_read_to_the_named_boards()
     {
         var ct = TestContext.Current.CancellationToken;
         var (db, _) = await SeedAsync(ct);
         await using var _ = db;
-        var source = new PostgresKanbanExportSource(db.DataSource);
+        var source = new PostgresKanbanExportSource(db.DataSource, _sealer);
         var scope = new KanbanExportScope([_projectB]);
 
         Assert.Equal([_tOther], (await ToListAsync(source.ReadTasksAsync(scope, ct))).Select(t => t.Id));
@@ -131,7 +179,7 @@ public sealed class PostgresKanbanExportSourceTests
     {
         var ct = TestContext.Current.CancellationToken;
         await using var db = await ExportReaderDb.OpenAsync(ct);
-        var source = new PostgresKanbanExportSource(db.DataSource);
+        var source = new PostgresKanbanExportSource(db.DataSource, _sealer);
 
         Assert.Empty(await ToListAsync(source.ReadTasksAsync(KanbanExportScope.All, ct)));
         Assert.Empty(await ToListAsync(source.ReadEdgesAsync(KanbanExportScope.All, ct)));
@@ -142,7 +190,7 @@ public sealed class PostgresKanbanExportSourceTests
     public async Task A_null_scope_is_refused()
     {
         var ct = TestContext.Current.CancellationToken;
-        var source = new PostgresKanbanExportSource(null!);
+        var source = new PostgresKanbanExportSource(null!, _sealer);
 
         await Assert.ThrowsAsync<ArgumentNullException>(async () => await ToListAsync(source.ReadTasksAsync(null!, ct)));
     }

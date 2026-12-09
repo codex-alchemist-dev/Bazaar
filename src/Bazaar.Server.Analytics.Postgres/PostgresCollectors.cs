@@ -4,7 +4,8 @@ namespace Bazaar.Server.Analytics.Postgres;
 
 /// <summary>
 /// Reads Kanban work events from the append-only <c>task_events</c> log (doc 12) joined to <c>tasks</c>. It couples to the schema,
-/// not to the Kanban module's code, and only ever runs SELECT.
+/// not to the Kanban module's code, and only ever runs SELECT. It reads the plain <c>from_state</c> and <c>to_state</c> columns; rows from
+/// before migration kanban/0006 fall back to the plain payload (the payload is sealed now, doc 63 section 9).
 /// <list type="bullet">
 /// <item>TaskCompleted: a transition to <c>done</c>, credited to the task's owner agent.</item>
 /// <item>PrMerged: the same transition when the task has a <c>pr</c> link (Done means the PR merged, DECISIONS-LOG round 8, C28). Left out when <c>includeMerges</c> is false, which is when the forge collector counts merges instead.</item>
@@ -18,7 +19,7 @@ public sealed class KanbanWorkEventCollector(NpgsqlDataSource dataSource, bool i
         SELECT t.owner_agent_id::text,
                CASE
                  WHEN e.kind = 'task.review_approved' THEN 1
-                 WHEN e.payload->>'to' = 'done' THEN 0
+                 WHEN COALESCE(e.to_state, e.payload->>'to') = 'done' THEN 0
                  ELSE 2
                END AS kind,
                EXISTS (SELECT 1 FROM task_links l WHERE l.task_id = t.id AND l.kind = 'pr') AS has_pr,
@@ -29,7 +30,7 @@ public sealed class KanbanWorkEventCollector(NpgsqlDataSource dataSource, bool i
           AND e.at >= @from AND e.at < @to
           AND (e.kind = 'task.review_approved'
                OR (e.kind = 'task.transitioned'
-                   AND (e.payload->>'to' = 'done' OR (e.payload->>'from' = 'review' AND e.payload->>'to' = 'in_progress'))))
+                   AND (COALESCE(e.to_state, e.payload->>'to') = 'done' OR (COALESCE(e.from_state, e.payload->>'from') = 'review' AND COALESCE(e.to_state, e.payload->>'to') = 'in_progress'))))
         """;
 
     public async Task<IReadOnlyList<AgentWorkEvent>> CollectAsync(AnalyticsWindow window, CancellationToken ct)

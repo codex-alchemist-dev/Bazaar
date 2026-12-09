@@ -98,6 +98,15 @@ public static class HostCompositionExtensions
         services.TryAddSingleton<RecoveryHookState>();
         services.AddSingleton<IReadinessCheck, RecoverySweepReadinessCheck>();
         services.AddHostedService<RecoveryHostedService>();
+
+        // The same recovery as a recurring job, so a lease that runs out after the startup sweep (a restart inside the lease term) is still
+        // recovered while the host runs (doc 06). The handler is idempotent and takes only leases that are expired at delete time.
+        var recovery = new RecoveryHookOptions();
+        configuration.GetSection(RecoveryHookOptions.SectionName).Bind(recovery);
+        recovery.Validate();
+        services.TryAddSingleton<AgentLeaseRecoveryHandler>();
+        services.AddSingleton<Cdax.Jobs.IJobHandler>(sp => sp.GetRequiredService<AgentLeaseRecoveryHandler>());
+        services.AddSingleton(new Cdax.Jobs.RecurringJob(AgentLeaseRecoveryHandler.JobKind, recovery.SweepInterval));
         return services;
     }
 
