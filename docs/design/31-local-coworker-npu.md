@@ -125,11 +125,23 @@ Registered in doc 03's settings registry when it lands. Client-side values are c
 |---|---|---|---|
 | Phi-4-mini (3.8B) | Default text candidate | MIT (secondary sources only) | Verify on the model card |
 | Qwen3 0.6B / 1.7B / 4B | CPU tier candidates | Apache 2.0 (secondary) | Verify per size |
-| Gemma 4 E2B / E4B | Candidate | Apache 2.0 on the HF card; one source says Gemma Terms | Needs counsel |
+| Gemma 4 E2B / E4B | Candidate | Apache 2.0 on the HF card; one source says Gemma Terms | Needs counsel (see the Gemma note below) |
+| EmbeddingGemma | Embedding profile candidate for doc 08 (server side) | Gemma Terms, not Apache | Owner decision before bundling |
 | Whisper tiny / small | STT (Android QNN, Windows CPU) | Not covered by the research | Verify |
 | Moonshine streaming / tiny | STT candidate (CPU) | Code and streaming MIT; legacy non-English models non-commercial | Exclude legacy |
 
 No Intel NPU tokens-per-second figure from an official source exists. Community numbers are unverified and are not used for budgeting. The Android Whisper-Small real-time factor (about 0.09 to 0.13) is one developer's result. Qualcomm QAIRT and Qualcomm GenieX terms need counsel review before distribution. Models download separately and are not in the signed build; any SDK bundled in a signed build must meet the OSI-only rule (DECISIONS-LOG round 4, C23).
+
+### Gemma note [PROPOSED, 2026-12-10, owner pending]
+
+Owner answer, 2026-12-09 (decision card): a Gemma tool-call adapter is allowed only as a server-side provider adapter. Doc 31 and DECISIONS-LOG C17 are unchanged.
+
+- **The Co-Worker stays display-only.** Co-Worker output never becomes a tool call, command or approval (Security line above). C17 still limits client NPU inference to summaries, voice cleanup and prompt rewrite. No Gemma function-calling feature is added to `Bazaar.Client.LocalInference`.
+- **Tool calls from Gemma run on the server.** A Gemma tool-call adapter, if built, is a provider module under `Bazaar.Server.Providers.*` behind the gateway (doc 05), serving a local runtime such as llama.cpp or Ollama on the server host. It translates the model's tool-call format into the gateway's tool-call shape. The call then goes through the normal dispatcher, hook chain (doc 80 section 6.4a) and approvals like any other provider's output.
+- **Drafters and speculative decoding.** Any multi-token-prediction or draft-model speed-up is a runtime option inside that server provider, and is not a client feature. Not measured; no figure is claimed.
+- **EmbeddingGemma** is a candidate profile for doc 08's `IEmbeddingProvider` in `Bazaar.Server.Embeddings`, with Matryoshka truncation as an option to test against recall. It is under the Gemma Terms (use restrictions and flow-down), not Apache-2.0. The licence must be reviewed and the owner must decide before it is bundled or downloaded by default. Until then it is an operator-installed model only.
+- **Licence check for Gemma LLM cards** stays open (table above). Models download separately and are not in the signed build.
+- **LiteRT-LM and NPU runtimes** are PC (Intel NPU) and Android work and are not designed here.
 
 ## Work packages
 1. Contracts, `FakeLocalBackend` and selector interface. No hardware.
