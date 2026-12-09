@@ -50,7 +50,8 @@ public sealed class InterruptsAgentsComponent : ICdaxModule
             sp => new InterruptTurnGate(
                 sp.GetRequiredService<IInterruptStackService>(),
                 sp.GetRequiredService<IInterruptResumeStore>(),
-                sp.GetRequiredService<ITurnResumer>(),
+                // Deferred: the runner is the resumer and itself holds this gate, so resolving it here would be a cycle.
+                () => sp.GetRequiredService<ITurnResumer>(),
                 sp.GetRequiredService<ITurnStore>(),
                 sp.GetService<ILogger<InterruptTurnGate>>()));
         // The runner resolves ITurnInterruptGate as an optional service; it is null while the gate's needs are missing.
@@ -62,9 +63,17 @@ public sealed class InterruptsAgentsComponent : ICdaxModule
             sp => new InterruptResumeSweeper(
                 sp.GetRequiredService<InterruptTurnGate>(), sp.GetRequiredService<InterruptAgentsOptions>(), sp.GetService<ILogger<InterruptResumeSweeper>>()));
 
-        // The GC lines are an observer of the stack store; absent without a GC writer.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterruptStackObserver>(sp =>
-            sp.GetService<IGcLogWriter>() is { } writer ? new InterruptGcAnnouncer(writer, sp.GetService<TimeProvider>()) : NoopObserver.Instance));
+        // Added once: a second AddServices call leaves the first registration (a factory cannot be told apart by TryAddEnumerable).
+        if (services.Any(d => d.ServiceType == typeof(InterruptGcAnnouncer)))
+            return;
+
+        // The GC lines are an observer of the stack store; the announcer is absent without a GC writer, and the observer then does nothing.
+        services.TryAddSingletonOrNull<InterruptGcAnnouncer>(
+            "interrupts-agents",
+            "gc-lines",
+            [typeof(IGcLogWriter)],
+            sp => new InterruptGcAnnouncer(sp.GetRequiredService<IGcLogWriter>(), sp.GetService<TimeProvider>()));
+        services.AddSingleton<IInterruptStackObserver>(sp => (IInterruptStackObserver?)sp.GetService<InterruptGcAnnouncer>() ?? NoopObserver.Instance);
     }
 
     private sealed class NoopObserver : IInterruptStackObserver

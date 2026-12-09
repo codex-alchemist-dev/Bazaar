@@ -71,3 +71,31 @@ internal sealed class CapturingGcWriter : IGcLogWriter
 
     public Task<IReadOnlyList<AppendResult>> AppendManyAsync(IReadOnlyList<AppendRequest> requests, CancellationToken ct) => throw new NotSupportedException();
 }
+
+internal sealed class StubStack : IInterruptStackService
+{
+    public Task<InterruptFrame> PushAsync(Guid agentId, Guid authorId, InterruptSource source, string reason, Guid gcId, DateTimeOffset? ttlAt = null, bool emergency = false, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<InterruptFrame?> PopAsync(Guid agentId, Guid frameId, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<InterruptFrame>> GetStackAsync(Guid agentId, CancellationToken ct = default) => throw new NotSupportedException();
+}
+
+internal sealed class StubResumeStore : IInterruptResumeStore
+{
+    public Task<InterruptFrame?> FindUnclaimedActiveAsync(Guid agentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    public Task<bool> RecordSuspendedAsync(Guid frameId, Guid agentId, Guid turnId, string requestJson, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<SuspendedTurn>> ListDueAsync(Guid? agentId = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    public Task<bool> MarkResumedAsync(Guid frameId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+}
+
+/// <summary>Like the real runner: a resumer that holds the gate it is resolved with.</summary>
+internal sealed class GateHoldingResumer(ITurnInterruptGate? gate) : ITurnResumer
+{
+    public ITurnInterruptGate? Gate { get; } = gate;
+
+    public Task<TurnRunOutcome> ResumeAsync(Guid turnId, TurnRunRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+}

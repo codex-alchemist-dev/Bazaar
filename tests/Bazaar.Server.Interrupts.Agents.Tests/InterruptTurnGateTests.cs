@@ -25,7 +25,7 @@ public sealed class InterruptTurnGateTests(InterruptAgentsDb db) : IClassFixture
         public required FakeTurns Turns { get; init; }
         public required CapturingGcWriter Gc { get; init; }
 
-        public InterruptTurnGate NewGate() => new(Stack, Store, Resumer, Turns);
+        public InterruptTurnGate NewGate() => new(Stack, Store, () => Resumer, Turns);
     }
 
     private Rig NewRig()

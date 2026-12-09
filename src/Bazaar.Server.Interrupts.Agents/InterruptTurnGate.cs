@@ -8,13 +8,13 @@ namespace Bazaar.Server.Interrupts.Agents;
 /// Joins the turn loop to the interrupt stack (doc 24 section 3, doc 06 "Concurrency and recovery"). At a tool boundary the runner polls it:
 /// an active frame no turn has claimed suspends the running turn, which stays running with its steps and inbox claims. When the turn that
 /// served the frame ends with a final message, the gate pops the frame and re-enters the suspended turn through <see cref="ITurnResumer"/>.
-/// The link between frame and turn is the <c>interrupt_frame</c> row, so a crash between suspend and resume, or between pop and resume, is
+/// The resumer is a factory because the runner itself is the resumer and holds this gate: resolving it at construction would be a cycle. The link between frame and turn is the <c>interrupt_frame</c> row, so a crash between suspend and resume, or between pop and resume, is
 /// found again by <see cref="ResumeDueAsync"/>.
 /// </summary>
 public sealed partial class InterruptTurnGate(
     IInterruptStackService stack,
     IInterruptResumeStore store,
-    ITurnResumer resumer,
+    Func<ITurnResumer> resumer,
     ITurnStore turns,
     ILogger<InterruptTurnGate>? logger = null) : ITurnInterruptGate, IDisposable
 {
@@ -115,7 +115,7 @@ public sealed partial class InterruptTurnGate(
                 return false;
             }
 
-            var outcome = await resumer.ResumeAsync(due.TurnId, InterruptTurnRequestJson.Read(due.RequestJson), ct).ConfigureAwait(false);
+            var outcome = await resumer().ResumeAsync(due.TurnId, InterruptTurnRequestJson.Read(due.RequestJson), ct).ConfigureAwait(false);
             // A busy lease means the agent is running something else right now: leave the row for the next sweep.
             if (outcome.Reason == TurnEndReason.LeaseLost)
                 return false;
