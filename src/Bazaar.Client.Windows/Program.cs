@@ -141,6 +141,14 @@ internal static class Program
         // Agent presence rides the panes' socket (docs/design/23): the Presence pane reads it.
         var presence = Bazaar.Client.Presence.PresenceWiring.Attach(sharedWire.Client);
         sharedWire.Start();
+        // Client modules with no pane (offline sync) start in the background once this device is signed in (docs/design/56 section 9, PROPOSED).
+        var clientServices = Bazaar.Client.Services.ClientServiceComposition.Create(
+            Bazaar.Distribution.DistributionManifest.ReadEmbedded(typeof(WindowsModules).Assembly, WindowsModules.ManifestResource),
+            ClientServer.Current,
+            ClientSessions.Store,
+            ClientDataPaths.DataDir(Environment.GetEnvironmentVariable),
+            Console.Error.WriteLine);
+        _ = clientServices.RunAsync();
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
         // The project the Kanban board and the Schedule pane show is chosen before the window opens, off the UI thread, within 3 s (doc 93 section 8).
@@ -357,6 +365,7 @@ internal static class Program
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             presence.Dispose();
+            clientServices.DisposeAsync().AsTask().GetAwaiter().GetResult();
             sharedWire.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminalWire?.DisposeAsync().AsTask().GetAwaiter().GetResult();

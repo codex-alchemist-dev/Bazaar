@@ -136,6 +136,15 @@ public sealed class App : Avalonia.Application
             endpoint,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bazaar"),
             "bazaar-android");
+        // Client modules with no pane (offline sync) start in the background; built again after a new sign-in (docs/design/56 section 9, PROPOSED).
+        _clientServices?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        _clientServices = Bazaar.Client.Services.ClientServiceComposition.Create(
+            Bazaar.Distribution.DistributionManifest.ReadEmbedded(typeof(App).Assembly, "Bazaar.Client.Android.distribution.json"),
+            endpoint,
+            Session.Store,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bazaar"),
+            Console.Error.WriteLine);
+        _ = _clientServices.RunAsync();
         _chatModel = StartChat(endpoint);
         var shell = CreatePhoneShell(HttpConstellationTileSource.Create(endpoint));
         StartDictation(shell);
@@ -255,6 +264,7 @@ public sealed class App : Avalonia.Application
 
     // The one socket to the company server. Kanban (and later approvals) send their wire requests through it.
     private AndroidWire? _wire;
+    private Bazaar.Client.Services.ClientServiceComposition? _clientServices;
 
     /// <summary>
     /// The project whose board the Kanban pane shows, or null while none is chosen (the pane then says so and sends nothing).

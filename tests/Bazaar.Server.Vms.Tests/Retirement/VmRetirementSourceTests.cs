@@ -74,7 +74,7 @@ public sealed class VmRetirementSourceTests
 
         public Task<bool> TryUpdateVmStateAsync(Guid vmId, VmState expectedState, VmState newState, DateTimeOffset now, CancellationToken ct = default) => throw new NotSupportedException();
 
-        public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, string? guestInterface = null, CancellationToken ct = default) => throw new NotSupportedException();
 
         public Task<int> CountGoldenImagesWithoutBackendAsync(CancellationToken ct = default) => throw new NotSupportedException();
 

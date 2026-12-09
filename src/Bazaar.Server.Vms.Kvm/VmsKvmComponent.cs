@@ -49,7 +49,6 @@ public sealed class VmsKvmComponent : ICdaxModule
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IGuestNonceDelivery>(new KvmNonceDeliveryAdapter(new KvmGuestNonceDelivery(runner, options))));
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackendGuestPeerIds>(
                 new KvmGuestPeerIds(new VirshKvmHost(runner, new VirshKvmOptions(configuration.GetSection(KvmBackendFactory.SectionName)["VmDirectory"]!, options)))));
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<IVmNetworkIsolation>(new KvmNetworkIsolation()));
         }
     }
 }

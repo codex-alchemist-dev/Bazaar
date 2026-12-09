@@ -20,7 +20,7 @@ public interface IEnvironmentRepository : IEnvironmentVmReader, IGoldenImageLook
     Task<bool> TryUpdateVmStateAsync(Guid vmId, VmState expectedState, VmState newState, DateTimeOffset now, CancellationToken ct = default);
 
     /// <summary>Records the backend's handle and its backend key for a VM. Returns false when no VM has that id.</summary>
-    Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct = default);
+    Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, string? guestInterface = null, CancellationToken ct = default);
 
     /// <summary>Counts golden images whose backend key is still NULL (rows written before the router).</summary>
     Task<int> CountGoldenImagesWithoutBackendAsync(CancellationToken ct = default);

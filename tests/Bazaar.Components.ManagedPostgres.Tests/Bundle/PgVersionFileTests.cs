@@ -17,6 +17,24 @@ public sealed class PgVersionFileTests : IDisposable
     }
 
     [Fact]
+    public void Write_replaces_an_existing_file_by_a_rename_without_leaving_a_temporary_one()
+    {
+        var data = Path.Combine(_temp, "data");
+        PgVersionFile.Write(data, 18);
+
+        // A reader that opened the file before the second write keeps the old content: the new bytes went to another file.
+        using (var reader = new FileStream(Path.Combine(data, PgVersionFile.FileName), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            PgVersionFile.Write(data, 19);
+
+            Assert.Equal(18, int.Parse(new StreamReader(reader).ReadToEnd().Trim(), System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        Assert.Equal(19, PgVersionFile.Read(data));
+        Assert.Single(Directory.EnumerateFileSystemEntries(data));
+    }
+
+    [Fact]
     public void Read_returns_null_when_the_file_is_missing()
     {
         Assert.Null(PgVersionFile.Read(Path.Combine(_temp, "data")));

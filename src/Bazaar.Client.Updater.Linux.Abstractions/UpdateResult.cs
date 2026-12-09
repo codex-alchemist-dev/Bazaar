@@ -77,6 +77,9 @@ public enum UpdateStatus
 
     /// <summary>The file system refused a step of the install or the rollback.</summary>
     InstallFailed,
+
+    /// <summary>The release's signed SBOM is missing, invalid, tampered, or does not match the downloaded package or the pinned key (doc 49 section 3.3).</summary>
+    SbomRejected,
 }
 
 /// <summary>Result of an updater call.</summary>

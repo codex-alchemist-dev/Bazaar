@@ -46,7 +46,7 @@ public sealed class VmLifecycleService(
         VmHandle handle;
         try
         {
-            var spec = new VmSpec(vm.Os, vm.Vcpu, vm.MemoryMb, vm.DiskCapGb, vm.Backend, headed);
+            var spec = new VmSpec(vm.Os, vm.Vcpu, vm.MemoryMb, vm.DiskCapGb, vm.Backend, headed, vm.AgentId);
             handle = await backend.CreateChildAsync(new ImageVersionId(vm.ParentImageId), spec, ct).ConfigureAwait(false);
         }
         catch
@@ -57,7 +57,7 @@ public sealed class VmLifecycleService(
         }
 
         // The backend created the VM, so the handle is recorded and the state moves even if the caller has been cancelled.
-        if (!await store.SetBackendRefAsync(vm.Id, handle.BackendRef, handle.Backend, clock.GetUtcNow(), CancellationToken.None).ConfigureAwait(false))
+        if (!await store.SetBackendRefAsync(vm.Id, handle.BackendRef, handle.Backend, clock.GetUtcNow(), handle.GuestInterface, CancellationToken.None).ConfigureAwait(false))
             throw new InvalidOperationException($"VM {vm.Id} disappeared while it was being created.");
         if (!await store.TryUpdateStateAsync(vm.Id, VmState.Provisioning, VmState.Stopped, clock.GetUtcNow(), CancellationToken.None).ConfigureAwait(false))
             return await StateChangedAsync(vm.Id, VmState.Stopped, ct).ConfigureAwait(false);

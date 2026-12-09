@@ -116,7 +116,7 @@ public sealed class VirshKvmHostTests
     {
         var disk = Path.Combine(_root, _vm, "disk.qcow2");
 
-        await _host.DefineAsync(new KvmDomainDefinition(_vm, VmOs.Linux, 2, 4096, disk), Ct);
+        await _host.DefineAsync(new KvmDomainDefinition(_vm, VmOs.Linux, 2, 4096, disk, KvmNames.Bridge(Guid.Empty), KvmNames.Tap(Guid.Empty)), Ct);
 
         var file = Path.Combine(_root, _vm, "domain.xml");
         Assert.Equal("<domain name='" + _vm + "'/>", _files.Written[file]);
@@ -245,7 +245,7 @@ public sealed class VirshKvmHostTests
         await Assert.ThrowsAsync<ArgumentException>(() => _host.RemoveAsync(name, true, Ct));
         await Assert.ThrowsAsync<ArgumentException>(() => _host.GetStateAsync(name, Ct));
         await Assert.ThrowsAsync<ArgumentException>(() => _host.CreateBackedDiskAsync(name, Path.Combine(_root, "p.qcow2"), Ct));
-        await Assert.ThrowsAsync<ArgumentException>(() => _host.DefineAsync(new KvmDomainDefinition(name, VmOs.Linux, 1, 1024, Path.Combine(_root, "d.qcow2")), Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.DefineAsync(new KvmDomainDefinition(name, VmOs.Linux, 1, 1024, Path.Combine(_root, "d.qcow2"), KvmNames.Bridge(Guid.Empty), KvmNames.Tap(Guid.Empty)), Ct));
 
         Assert.Empty(_runner.Calls);
         Assert.Empty(_files.Written);
