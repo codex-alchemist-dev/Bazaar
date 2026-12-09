@@ -390,6 +390,7 @@
     <ProjectReference Include="..\Bazaar.Server.AuditSinks.Postgres\Bazaar.Server.AuditSinks.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Quarantine.Postgres\Bazaar.Server.Quarantine.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ColumnSeal\Bazaar.Server.ColumnSeal.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ColumnSeal.Backfill.Postgres\Bazaar.Server.ColumnSeal.Backfill.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ColumnSeal.Postgres\Bazaar.Server.ColumnSeal.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditView\Bazaar.Server.AuditView.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditView.Postgres\Bazaar.Server.AuditView.Postgres.csproj" />

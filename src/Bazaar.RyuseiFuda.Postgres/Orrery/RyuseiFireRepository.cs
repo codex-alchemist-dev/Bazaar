@@ -25,6 +25,12 @@ public static class RyuseiFireRepository
     public static ColumnSealContext CauseContext(Guid fireId) =>
         new("ryusei_fire", "cause", fireId.ToString("D"), "ryusei");
 
+    /// <summary>How the privileged backfill seals causes written before migration ryusei/0004 (doc 63 section 9, "Append-only tables"); the table is append-only, so it runs in that mode.</summary>
+    public static CompositeColumnBackfillSpec BackfillSpec { get; } = new(
+        "ryusei_fire", ["fire_id"], "cause", "cause_ct", "cause_nonce", "cause_key_id",
+        [],
+        (key, _) => CauseContext(Guid.Parse(key[0])));
+
     /// <summary>
     /// Reads a fire's cause as JSON text: opened when sealed, as stored when the row is from before migration ryusei/0004. Returns null when
     /// the fire does not exist or has no cause. Nothing else in the module reads a cause; the Orrery export does, through this.
