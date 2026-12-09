@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.DevSandbox.SandboxActionKind.FileAccess
 F:Bazaar.Server.DevSandbox.SandboxActionKind.HostCall
 F:Bazaar.Server.DevSandbox.SandboxActionKind.NetworkAttempt
@@ -21,6 +21,7 @@ F:Bazaar.Server.DevSandbox.SandboxVerdict.UndeclaredAccess
 M:Bazaar.Server.DevSandbox.ISandboxAuditTrail.Append(Bazaar.Server.DevSandbox.SandboxAction,Bazaar.Server.DevSandbox.SandboxDecision,System.String)
 M:Bazaar.Server.DevSandbox.ISandboxAuditTrail.Verify()
 M:Bazaar.Server.DevSandbox.ISandboxCompanyFactory.Create(Bazaar.Server.DevSandbox.SandboxRunSpec)
+M:Bazaar.Server.DevSandbox.ISandboxConfinementProvider.GetEnforcementReport(System.String)
 M:Bazaar.Server.DevSandbox.ISandboxConfinementProvider.StartAsync(Bazaar.Server.DevSandbox.SandboxRunSpec,System.Threading.CancellationToken)
 M:Bazaar.Server.DevSandbox.ISandboxEngine.RunAsync(Bazaar.Server.DevSandbox.SandboxRunSpec,Bazaar.Server.DevSandbox.ISandboxProcess,Bazaar.Server.DevSandbox.SandboxTestCompany,System.Threading.CancellationToken)
 M:Bazaar.Server.DevSandbox.ISandboxProcess.KillAsync(System.Threading.CancellationToken)

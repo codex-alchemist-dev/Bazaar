@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Portability.Sandbox.ConfinementItems.CpuLimit
 F:Bazaar.Server.Portability.Sandbox.ConfinementItems.FileReadScope
 F:Bazaar.Server.Portability.Sandbox.ConfinementItems.GroupKill
@@ -54,6 +54,7 @@ M:Bazaar.Server.Portability.Sandbox.FrameTooLargeException.#ctor()
 M:Bazaar.Server.Portability.Sandbox.FrameTooLargeException.#ctor(System.Int32,System.Int32)
 M:Bazaar.Server.Portability.Sandbox.FrameTooLargeException.#ctor(System.String)
 M:Bazaar.Server.Portability.Sandbox.FrameTooLargeException.#ctor(System.String,System.Exception)
+M:Bazaar.Server.Portability.Sandbox.IParserConfinement.GetEnforcementReport(System.String)
 M:Bazaar.Server.Portability.Sandbox.IParserConfinement.Prepare(Bazaar.Server.Portability.Sandbox.ConfinementLimits,Bazaar.Server.Portability.Sandbox.LaunchCommand)
 M:Bazaar.Server.Portability.Sandbox.IParserSignalSink.Raise(Bazaar.Server.Portability.Sandbox.ParserSignal)
 M:Bazaar.Server.Portability.Sandbox.IProcessGuard.KillTree()

@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Rollout.OfferReasons.Complete
 F:Bazaar.Server.Rollout.OfferReasons.Halted
 F:Bazaar.Server.Rollout.OfferReasons.InRing
@@ -19,14 +19,19 @@ F:Bazaar.Server.Rollout.RolloutRefusals.NotResumable
 F:Bazaar.Server.Rollout.RolloutRefusals.StoreUnavailable
 F:Bazaar.Server.Rollout.RolloutRefusals.VersionHalted
 F:Bazaar.Server.Rollout.RolloutRefusals.WrongState
+F:Bazaar.Server.Rollout.RolloutRollbackOutcome.Accepted
+F:Bazaar.Server.Rollout.RolloutRollbackOutcome.Declined
+F:Bazaar.Server.Rollout.RolloutRollbackOutcome.Waiting
 F:Bazaar.Server.Rollout.RolloutStatuses.Candidate
 F:Bazaar.Server.Rollout.RolloutStatuses.Complete
 F:Bazaar.Server.Rollout.RolloutStatuses.Halted
 F:Bazaar.Server.Rollout.RolloutStatuses.Rolling
 M:Bazaar.Server.Rollout.ICohortSignalSource.GetBaselineAsync(System.String,System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.Rollout.ICohortSignalSource.GetCohortAsync(System.String,System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.Threading.CancellationToken)
+M:Bazaar.Server.Rollout.IRingMembership.RingFor(System.String,System.String)
 M:Bazaar.Server.Rollout.IRolloutAlertSink.SendAsync(Bazaar.Server.Rollout.RolloutAlert,System.Threading.CancellationToken)
 M:Bazaar.Server.Rollout.IRolloutOfferFilter.DecideAsync(System.String,System.String,System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Rollout.IRolloutRollbackRequester.RequestRollbackAsync(Bazaar.Server.Rollout.RolloutRollbackRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Rollout.IRolloutService.AdvanceAsync(System.String,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Rollout.IRolloutService.GetAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Rollout.IRolloutService.HaltAsync(System.String,System.String,System.String,System.Threading.CancellationToken)
@@ -67,7 +72,9 @@ M:Bazaar.Server.Rollout.RolloutContractFailure.GetHashCode()
 M:Bazaar.Server.Rollout.RolloutContractFailure.ToString()
 M:Bazaar.Server.Rollout.RolloutIds.ReleaseId(System.String,System.String)
 M:Bazaar.Server.Rollout.RolloutRecord.#ctor(System.String,System.String,System.String,System.String,System.String,System.DateTimeOffset,System.String,System.String,System.String,System.Boolean,System.Int64)
+M:Bazaar.Server.Rollout.RolloutRecord.#ctor(System.String,System.String,System.String,System.String,System.String,System.DateTimeOffset,System.String,System.String,System.String,System.Boolean,System.Int64,System.Boolean)
 M:Bazaar.Server.Rollout.RolloutRecord.Deconstruct(System.String&,System.String&,System.String&,System.String&,System.String&,System.DateTimeOffset&,System.String&,System.String&,System.String&,System.Boolean&,System.Int64&)
+M:Bazaar.Server.Rollout.RolloutRecord.Deconstruct(System.String&,System.String&,System.String&,System.String&,System.String&,System.DateTimeOffset&,System.String&,System.String&,System.String&,System.Boolean&,System.Int64&,System.Boolean&)
 M:Bazaar.Server.Rollout.RolloutRecord.Equals(Bazaar.Server.Rollout.RolloutRecord)
 M:Bazaar.Server.Rollout.RolloutRecord.Equals(System.Object)
 M:Bazaar.Server.Rollout.RolloutRecord.GetHashCode()
@@ -78,6 +85,12 @@ M:Bazaar.Server.Rollout.RolloutResult.Equals(Bazaar.Server.Rollout.RolloutResult
 M:Bazaar.Server.Rollout.RolloutResult.Equals(System.Object)
 M:Bazaar.Server.Rollout.RolloutResult.GetHashCode()
 M:Bazaar.Server.Rollout.RolloutResult.ToString()
+M:Bazaar.Server.Rollout.RolloutRollbackRequest.#ctor(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String)
+M:Bazaar.Server.Rollout.RolloutRollbackRequest.Deconstruct(System.String&,System.String&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&)
+M:Bazaar.Server.Rollout.RolloutRollbackRequest.Equals(Bazaar.Server.Rollout.RolloutRollbackRequest)
+M:Bazaar.Server.Rollout.RolloutRollbackRequest.Equals(System.Object)
+M:Bazaar.Server.Rollout.RolloutRollbackRequest.GetHashCode()
+M:Bazaar.Server.Rollout.RolloutRollbackRequest.ToString()
 P:Bazaar.Server.Rollout.OfferDecision.Offered
 P:Bazaar.Server.Rollout.OfferDecision.Reason
 P:Bazaar.Server.Rollout.RolloutAlert.DecisionDigest
@@ -113,6 +126,7 @@ P:Bazaar.Server.Rollout.RolloutRecord.HaltReason
 P:Bazaar.Server.Rollout.RolloutRecord.ReleaseId
 P:Bazaar.Server.Rollout.RolloutRecord.Revision
 P:Bazaar.Server.Rollout.RolloutRecord.Ring
+P:Bazaar.Server.Rollout.RolloutRecord.RollbackPending
 P:Bazaar.Server.Rollout.RolloutRecord.RolloutJson
 P:Bazaar.Server.Rollout.RolloutRecord.Status
 P:Bazaar.Server.Rollout.RolloutRecord.StatusChangedAt
@@ -121,9 +135,16 @@ P:Bazaar.Server.Rollout.RolloutResult.Applied
 P:Bazaar.Server.Rollout.RolloutResult.Detail
 P:Bazaar.Server.Rollout.RolloutResult.Record
 P:Bazaar.Server.Rollout.RolloutResult.Refusal
+P:Bazaar.Server.Rollout.RolloutRollbackRequest.Channel
+P:Bazaar.Server.Rollout.RolloutRollbackRequest.DecisionDigest
+P:Bazaar.Server.Rollout.RolloutRollbackRequest.ReleaseId
+P:Bazaar.Server.Rollout.RolloutRollbackRequest.Rings
+P:Bazaar.Server.Rollout.RolloutRollbackRequest.Version
 T:Bazaar.Server.Rollout.ICohortSignalSource
+T:Bazaar.Server.Rollout.IRingMembership
 T:Bazaar.Server.Rollout.IRolloutAlertSink
 T:Bazaar.Server.Rollout.IRolloutOfferFilter
+T:Bazaar.Server.Rollout.IRolloutRollbackRequester
 T:Bazaar.Server.Rollout.IRolloutService
 T:Bazaar.Server.Rollout.IRolloutStore
 T:Bazaar.Server.Rollout.OfferDecision
@@ -136,4 +157,6 @@ T:Bazaar.Server.Rollout.RolloutIds
 T:Bazaar.Server.Rollout.RolloutRecord
 T:Bazaar.Server.Rollout.RolloutRefusals
 T:Bazaar.Server.Rollout.RolloutResult
+T:Bazaar.Server.Rollout.RolloutRollbackOutcome
+T:Bazaar.Server.Rollout.RolloutRollbackRequest
 T:Bazaar.Server.Rollout.RolloutStatuses

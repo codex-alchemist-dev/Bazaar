@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -315,7 +315,9 @@ M:Bazaar.Server.Agents.Turns.ITurnReplyTarget.ResolveGcAsync(Bazaar.Server.Agent
 M:Bazaar.Server.Agents.Turns.ITurnResumer.ResumeAsync(System.Guid,Bazaar.Server.Agents.Turns.TurnRunRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.ITurnRunner.RunAsync(Bazaar.Server.Agents.Turns.TurnRunRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.PermissionSnapshot.#ctor(Bazaar.Server.Security.Taint.TaintState)
+M:Bazaar.Server.Agents.Turns.PermissionSnapshot.#ctor(Bazaar.Server.Security.Taint.TaintState,System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Security.Approvals.GrantedApproval])
 M:Bazaar.Server.Agents.Turns.PermissionSnapshot.Deconstruct(Bazaar.Server.Security.Taint.TaintState&)
+M:Bazaar.Server.Agents.Turns.PermissionSnapshot.Deconstruct(Bazaar.Server.Security.Taint.TaintState&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Security.Approvals.GrantedApproval]&)
 M:Bazaar.Server.Agents.Turns.PermissionSnapshot.Equals(Bazaar.Server.Agents.Turns.PermissionSnapshot)
 M:Bazaar.Server.Agents.Turns.PermissionSnapshot.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.PermissionSnapshot.GetHashCode()
@@ -614,7 +616,11 @@ P:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.Version
 P:Bazaar.Server.Agents.Turns.Context.IContextSource.Order
 P:Bazaar.Server.Agents.Turns.ContextPlan.ManifestJson
 P:Bazaar.Server.Agents.Turns.ContextPlan.Messages
+P:Bazaar.Server.Agents.Turns.PermissionSnapshot.Approvals
+P:Bazaar.Server.Agents.Turns.PermissionSnapshot.Granted
 P:Bazaar.Server.Agents.Turns.PermissionSnapshot.Taint
+P:Bazaar.Server.Agents.Turns.PermissionSnapshot.Withheld
+P:Bazaar.Server.Agents.Turns.PermissionSnapshot.WithheldTools
 P:Bazaar.Server.Agents.Turns.Posting.AgentPostRefusedException.GuardKind
 P:Bazaar.Server.Agents.Turns.Posting.AgentPostRefusedException.Reason
 P:Bazaar.Server.Agents.Turns.Posting.AgentPostUnboundException.AgentId
