@@ -1,0 +1,6 @@
+api-version: 1.0.0
+F:Bazaar.Server.Fun.Sidewalk.SidewalkSettings.SectionName
+M:Bazaar.Server.Fun.Sidewalk.SidewalkSettings.#ctor()
+M:Bazaar.Server.Fun.Sidewalk.SidewalkSettings.Validate()
+P:Bazaar.Server.Fun.Sidewalk.SidewalkSettings.DailyTokenCap
+T:Bazaar.Server.Fun.Sidewalk.SidewalkSettings

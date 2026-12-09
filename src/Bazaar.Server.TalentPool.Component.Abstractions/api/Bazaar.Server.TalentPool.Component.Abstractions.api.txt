@@ -1,0 +1,7 @@
+api-version: 1.0.0
+F:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult.Approved
+F:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult.NothingToApprove
+F:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult.PayloadMismatch
+F:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult.SignatureRefused
+F:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult.value__
+T:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult

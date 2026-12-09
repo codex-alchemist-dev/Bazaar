@@ -1,0 +1,27 @@
+api-version: 1.0.0
+F:Bazaar.Client.Approvals.BiometricOutcome.Cancelled
+F:Bazaar.Client.Approvals.BiometricOutcome.Failed
+F:Bazaar.Client.Approvals.BiometricOutcome.Succeeded
+F:Bazaar.Client.Approvals.BiometricOutcome.Unavailable
+F:Bazaar.Client.Approvals.BiometricOutcome.value__
+M:Bazaar.Client.Approvals.BiometricRequest.#ctor(System.Guid,System.String,System.String,System.String)
+M:Bazaar.Client.Approvals.BiometricRequest.Deconstruct(System.Guid&,System.String&,System.String&,System.String&)
+M:Bazaar.Client.Approvals.BiometricRequest.Equals(Bazaar.Client.Approvals.BiometricRequest)
+M:Bazaar.Client.Approvals.BiometricRequest.Equals(System.Object)
+M:Bazaar.Client.Approvals.BiometricRequest.GetHashCode()
+M:Bazaar.Client.Approvals.BiometricRequest.ToString()
+M:Bazaar.Client.Approvals.IApprovalDecisionSender.SendAsync(Bazaar.Contracts.Approvals.ApprovalDecisionDto,System.Threading.CancellationToken)
+M:Bazaar.Client.Approvals.IBiometricPrompt.AuthenticateAsync(Bazaar.Client.Approvals.BiometricRequest,System.Threading.CancellationToken)
+M:Bazaar.Client.Approvals.IDeviceApprovalSigner.SignAsync(System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
+M:Bazaar.Client.Approvals.IPendingApprovalSource.ListPendingAsync(System.Threading.CancellationToken)
+P:Bazaar.Client.Approvals.BiometricRequest.ApprovalId
+P:Bazaar.Client.Approvals.BiometricRequest.ContentHash
+P:Bazaar.Client.Approvals.BiometricRequest.Subtitle
+P:Bazaar.Client.Approvals.BiometricRequest.Title
+P:Bazaar.Client.Approvals.IDeviceApprovalSigner.DeviceId
+T:Bazaar.Client.Approvals.BiometricOutcome
+T:Bazaar.Client.Approvals.BiometricRequest
+T:Bazaar.Client.Approvals.IApprovalDecisionSender
+T:Bazaar.Client.Approvals.IBiometricPrompt
+T:Bazaar.Client.Approvals.IDeviceApprovalSigner
+T:Bazaar.Client.Approvals.IPendingApprovalSource

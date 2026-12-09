@@ -1,0 +1,18 @@
+api-version: 1.0.0
+F:Bazaar.Server.Settings.BazaarSettingScopes.AgentName
+F:Bazaar.Server.Settings.BazaarSettingScopes.ProjectName
+F:Bazaar.Server.Settings.Tier3Action.Captcha
+F:Bazaar.Server.Settings.Tier3Action.Id
+F:Bazaar.Server.Settings.Tier3Action.LegalTerms
+F:Bazaar.Server.Settings.Tier3Action.Passkeys
+F:Bazaar.Server.Settings.Tier3Action.RecoveryCodes
+F:Bazaar.Server.Settings.Tier3Action.Sms
+F:Bazaar.Server.Settings.Tier3Action.value__
+M:Bazaar.Server.Settings.BazaarSettingScopes.CreateCatalogue()
+M:Bazaar.Server.Settings.SettingActorPrincipals.From(System.String,Cdax.Core.PrincipalKind)
+P:Bazaar.Server.Settings.BazaarSettingScopes.Agent
+P:Bazaar.Server.Settings.BazaarSettingScopes.Catalogue
+P:Bazaar.Server.Settings.BazaarSettingScopes.Project
+T:Bazaar.Server.Settings.BazaarSettingScopes
+T:Bazaar.Server.Settings.SettingActorPrincipals
+T:Bazaar.Server.Settings.Tier3Action
