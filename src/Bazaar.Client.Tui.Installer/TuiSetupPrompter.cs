@@ -1,4 +1,3 @@
-using Bazaar.Server.Setup;
 using Cdax.Setup;
 
 namespace Bazaar.Client.Tui.Installer;

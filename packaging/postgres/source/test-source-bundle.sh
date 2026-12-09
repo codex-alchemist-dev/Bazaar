@@ -61,7 +61,7 @@ else
   vector_lib="lib/vector.dll"
   ext_dir="share/extension"
 fi
-required=("bin/postgres$exe_suffix" "bin/initdb$exe_suffix" "bin/pg_ctl$exe_suffix" "$vector_lib" "$ext_dir/vector.control")
+required=("bin/postgres$exe_suffix" "bin/initdb$exe_suffix" "bin/pg_ctl$exe_suffix" "bin/pg_controldata$exe_suffix" "$vector_lib" "$ext_dir/vector.control")
 for rel in "${required[@]}"; do
   [ -f "$bundle/$rel" ] || failures+=("bundle is missing $rel")
 done

@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.ColumnSeal.Postgres\Bazaar.Server.ColumnSeal.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek.Abstractions\Bazaar.Server.Identity.Kek.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek.Generations\Bazaar.Server.Identity.Kek.Generations.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
   </ItemGroup>
 </Project>
