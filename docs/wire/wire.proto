@@ -587,6 +587,43 @@ message LayoutFrame {
   repeated float xyz = 4;
 }
 
+message MemoryContextHitDto {
+  string doc_id = 1;
+  optional string note_id = 2;
+  string title = 3;
+  string scope = 4;
+  optional string tier = 5;
+  string kind = 6;
+  string origin = 7;
+  string body_excerpt = 8;
+  bool labelled = 9;
+  double score = 10;
+  int32 hop = 11;
+  optional string via_note_id = 12;
+  optional int64 version = 13;
+  bool is_history = 14;
+  optional string superseded_by = 15;
+}
+
+message MemoryContextRequest {
+  string agent_id = 1;
+  string query_text = 2;
+  optional string project_scope = 3;
+  int32 token_budget = 4;
+  int32 max_hits = 5;
+  StringList already_in_context = 6;
+  bool include_history = 7;
+}
+
+message MemoryContextResult {
+  repeated MemoryContextHitDto hits = 1;
+  bool lexical_only = 2;
+  optional string lexical_only_reason = 3;
+  int32 tokens_used = 4;
+  bool truncated = 5;
+  string audit_id = 6;
+}
+
 message PaneFrame {
   string frame = 1;
 }
