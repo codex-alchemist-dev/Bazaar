@@ -343,6 +343,7 @@
     { "type": "Bazaar.Server.ResourceLedger.ResourceLedgerComponent", "assembly": "Bazaar.Server.ResourceLedger" },
     { "type": "Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresComponent", "assembly": "Bazaar.Server.ResourceLedger.Postgres" },
     { "type": "Bazaar.Server.CredentialBroker.CredentialBrokerComponent", "assembly": "Bazaar.Server.CredentialBroker" },
+    { "type": "Bazaar.Server.CredentialBroker.Postgres.CredentialBrokerPostgresComponent", "assembly": "Bazaar.Server.CredentialBroker.Postgres" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Postgres.VmEgressPostgresComponent", "assembly": "Bazaar.Server.VmEgress.Postgres" },
     // The egress enforcer, the guest transport listener and the mount providers are per OS: the entry stays in the list everywhere (so the graph and
