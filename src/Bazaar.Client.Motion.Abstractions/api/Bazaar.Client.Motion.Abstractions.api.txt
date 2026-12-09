@@ -2,10 +2,8 @@ api-version: 1.0.0
 F:Bazaar.Client.Motion.MotionLevel.Liquid
 F:Bazaar.Client.Motion.MotionLevel.Reduced
 F:Bazaar.Client.Motion.MotionLevel.Subtle
-F:Bazaar.Client.Motion.MotionLevel.value__
 F:Bazaar.Client.Motion.MotionPlatform.Desktop
 F:Bazaar.Client.Motion.MotionPlatform.Phone
-F:Bazaar.Client.Motion.MotionPlatform.value__
 F:Bazaar.Client.Motion.MotionSettingKeys.MotionLevel
 M:Bazaar.Client.Motion.GooMergeRequest.#ctor(System.Double,System.Double,System.Double,System.Double,System.Double)
 M:Bazaar.Client.Motion.GooMergeRequest.Deconstruct(System.Double&,System.Double&,System.Double&,System.Double&,System.Double&)

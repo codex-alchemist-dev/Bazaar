@@ -2,17 +2,14 @@ api-version: 1.0.0
 F:Bazaar.Client.SignIn.ServerReachability.NotReady
 F:Bazaar.Client.SignIn.ServerReachability.Ready
 F:Bazaar.Client.SignIn.ServerReachability.Unreachable
-F:Bazaar.Client.SignIn.ServerReachability.value__
 F:Bazaar.Client.SignIn.SignInOutcome.InvalidCode
 F:Bazaar.Client.SignIn.SignInOutcome.Refused
 F:Bazaar.Client.SignIn.SignInOutcome.SignedIn
 F:Bazaar.Client.SignIn.SignInOutcome.Unavailable
-F:Bazaar.Client.SignIn.SignInOutcome.value__
 F:Bazaar.Client.SignIn.WhoAmIOutcome.Forbidden
 F:Bazaar.Client.SignIn.WhoAmIOutcome.Found
 F:Bazaar.Client.SignIn.WhoAmIOutcome.InvalidToken
 F:Bazaar.Client.SignIn.WhoAmIOutcome.Unavailable
-F:Bazaar.Client.SignIn.WhoAmIOutcome.value__
 M:Bazaar.Client.SignIn.ClientSession.#ctor(System.String,System.String,System.DateTimeOffset)
 M:Bazaar.Client.SignIn.ClientSession.Deconstruct(System.String&,System.String&,System.DateTimeOffset&)
 M:Bazaar.Client.SignIn.ClientSession.Equals(Bazaar.Client.SignIn.ClientSession)

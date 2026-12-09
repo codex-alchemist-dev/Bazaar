@@ -4,7 +4,6 @@ F:Bazaar.Server.Providers.ProviderRole.Cache
 F:Bazaar.Server.Providers.ProviderRole.Search
 F:Bazaar.Server.Providers.ProviderRole.ServiceHost
 F:Bazaar.Server.Providers.ProviderRole.Vm
-F:Bazaar.Server.Providers.ProviderRole.value__
 M:Bazaar.Server.Providers.ICacheCounter.IncrementAsync(System.String,System.Int64,System.TimeSpan,System.Threading.CancellationToken)
 M:Bazaar.Server.Providers.ICacheProvider.DeleteAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Providers.ICacheProvider.GetAsync(System.String,System.Threading.CancellationToken)

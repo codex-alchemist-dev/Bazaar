@@ -5,14 +5,12 @@ F:Bazaar.Server.Backup.RestoreVerification.DrillEstimateIssues.InvalidThroughput
 F:Bazaar.Server.Backup.RestoreVerification.DrillEstimateIssues.SetSizeChanged
 F:Bazaar.Server.Backup.RestoreVerification.DrillOutcome.Complete
 F:Bazaar.Server.Backup.RestoreVerification.DrillOutcome.CompleteWithIssues
-F:Bazaar.Server.Backup.RestoreVerification.DrillOutcome.value__
 F:Bazaar.Server.Backup.RestoreVerification.RestoreOrder.DatabaseNotRestored
 F:Bazaar.Server.Backup.RestoreVerification.RestoreOrder.ObjectsNotRestoredFirst
 F:Bazaar.Server.Backup.RestoreVerification.RestoreOrder.VerifyNotLast
 F:Bazaar.Server.Backup.RestoreVerification.RestoreStep.Database
 F:Bazaar.Server.Backup.RestoreVerification.RestoreStep.Objects
 F:Bazaar.Server.Backup.RestoreVerification.RestoreStep.Verify
-F:Bazaar.Server.Backup.RestoreVerification.RestoreStep.value__
 M:Bazaar.Server.Backup.RestoreVerification.DrillMeasurements.#ctor(System.DateTimeOffset,System.Int64,System.Int64,System.Int64,System.Int64,System.Int64,System.Double,System.Double,System.Double,System.Double,System.Int64,System.Double,System.Int32,System.Double,System.Double,System.Double,System.Int32,System.Int32)
 M:Bazaar.Server.Backup.RestoreVerification.DrillMeasurements.Deconstruct(System.DateTimeOffset&,System.Int64&,System.Int64&,System.Int64&,System.Int64&,System.Int64&,System.Double&,System.Double&,System.Double&,System.Double&,System.Int64&,System.Double&,System.Int32&,System.Double&,System.Double&,System.Double&,System.Int32&,System.Int32&)
 M:Bazaar.Server.Backup.RestoreVerification.DrillMeasurements.Equals(Bazaar.Server.Backup.RestoreVerification.DrillMeasurements)

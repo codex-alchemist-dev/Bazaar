@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Server.Identity.BrowserProfiles.BrowserProfileKind.Account
 F:Bazaar.Server.Identity.BrowserProfiles.BrowserProfileKind.Anonymous
-F:Bazaar.Server.Identity.BrowserProfiles.BrowserProfileKind.value__
 F:Bazaar.Server.Identity.CredentialKind.AppKey
 F:Bazaar.Server.Identity.CredentialKind.Cookie
 F:Bazaar.Server.Identity.CredentialKind.OAuth
@@ -10,7 +9,6 @@ F:Bazaar.Server.Identity.CredentialKind.ProviderKey
 F:Bazaar.Server.Identity.CredentialKind.Recovery
 F:Bazaar.Server.Identity.CredentialKind.Ssh
 F:Bazaar.Server.Identity.CredentialKind.Totp
-F:Bazaar.Server.Identity.CredentialKind.value__
 F:Bazaar.Server.Identity.GitHubApp.GitHubEndpointSettings.ApiBaseAddressKey
 F:Bazaar.Server.Identity.GitHubApp.GitHubEndpointSettings.DefaultApiBaseAddress
 F:Bazaar.Server.Identity.GitHubApp.GitHubEndpointSettings.DefaultWebBaseAddress
@@ -18,7 +16,6 @@ F:Bazaar.Server.Identity.GitHubApp.GitHubEndpointSettings.WebBaseAddressKey
 F:Bazaar.Server.Identity.ReleaseMode.BrokeredCall
 F:Bazaar.Server.Identity.ReleaseMode.Injection
 F:Bazaar.Server.Identity.ReleaseMode.MountedProfile
-F:Bazaar.Server.Identity.ReleaseMode.value__
 M:Bazaar.Server.Identity.AccessDecision.Equals(Bazaar.Server.Identity.AccessDecision)
 M:Bazaar.Server.Identity.AccessDecision.Equals(System.Object)
 M:Bazaar.Server.Identity.AccessDecision.GetHashCode()

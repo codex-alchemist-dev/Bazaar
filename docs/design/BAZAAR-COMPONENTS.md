@@ -18,7 +18,7 @@ Every component declares one manifest. In code (first-party) it is a static `Com
 
 | Field | Meaning |
 |---|---|
-| `id` | Lowercase kebab-case, unique per install, stable across versions (for example `kanban`, `freellmapi`, `postgres-managed`). |
+| `id` | Lowercase kebab-case segments, optionally joined by dots to group related components (owner, 2026-12-09, card answer "Allow dots in ids"). Unique per install, stable across versions, at most 64 characters (for example `kanban`, `freellmapi`, `postgres-managed`, `git.libgit2.history`). Each segment starts with a letter; no `_`, no leading or trailing `-` or `.`. The migration namespace replaces `.` with `__` and `-` with `_`, which stays one-to-one. |
 | `version` | SemVer of the component. Its contracts follow SemVer. |
 | `kind` | `kernel`, `feature`, `provider`, `adapter`, `client-pane`. |
 | `dependsOn` | Component ids it needs. Each entry may carry a version range. |

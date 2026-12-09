@@ -5,7 +5,6 @@ E:Bazaar.Client.Gestures.IBackGestureSource.Progressed
 E:Bazaar.Client.Gestures.IBackGestureSource.Started
 F:Bazaar.Client.Gestures.BackGestureEdge.Left
 F:Bazaar.Client.Gestures.BackGestureEdge.Right
-F:Bazaar.Client.Gestures.BackGestureEdge.value__
 M:Bazaar.Client.Gestures.BackGestureEventArgs.#ctor(System.Double,Bazaar.Client.Gestures.BackGestureEdge)
 M:Bazaar.Client.Gestures.GestureSettings.#ctor()
 M:Bazaar.Client.Gestures.GestureSettings.Clamped()

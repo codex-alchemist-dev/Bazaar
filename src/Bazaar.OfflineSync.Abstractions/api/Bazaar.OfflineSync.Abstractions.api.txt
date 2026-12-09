@@ -8,7 +8,6 @@ F:Bazaar.OfflineSync.OfflineDataClass.KanbanEdge
 F:Bazaar.OfflineSync.OfflineDataClass.KanbanField
 F:Bazaar.OfflineSync.OfflineDataClass.Preference
 F:Bazaar.OfflineSync.OfflineDataClass.VaultCommit
-F:Bazaar.OfflineSync.OfflineDataClass.value__
 F:Bazaar.OfflineSync.OfflineOutcomeKind.Applied
 F:Bazaar.OfflineSync.OfflineOutcomeKind.ConcurrentEdit
 F:Bazaar.OfflineSync.OfflineOutcomeKind.Conflict
@@ -16,7 +15,6 @@ F:Bazaar.OfflineSync.OfflineOutcomeKind.Duplicate
 F:Bazaar.OfflineSync.OfflineOutcomeKind.HeldForReview
 F:Bazaar.OfflineSync.OfflineOutcomeKind.ModuleUnavailable
 F:Bazaar.OfflineSync.OfflineOutcomeKind.Rejected
-F:Bazaar.OfflineSync.OfflineOutcomeKind.value__
 F:Bazaar.OfflineSync.OfflineSyncWire.BatchRoute
 M:Bazaar.OfflineSync.Hlc.#ctor(System.Int64,System.Int32,System.Guid)
 M:Bazaar.OfflineSync.Hlc.CompareTo(Bazaar.OfflineSync.Hlc)

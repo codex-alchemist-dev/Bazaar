@@ -51,6 +51,24 @@ public static class DescriptorStore
     /// <summary>Writes a new descriptor. Fails when one already exists: a descriptor is replaced only by an explicit rotation.</summary>
     public static ValueTask WriteNewAsync(string path, DataVolumeDescriptor descriptor, CancellationToken cancellationToken) =>
         AtomicFile.WriteAsync(path, JsonSerializer.SerializeToUtf8Bytes(descriptor, DataVolumeJsonContext.Default.DataVolumeDescriptor), overwrite: false, cancellationToken);
+
+    /// <summary>
+    /// Replaces an existing descriptor (a KEK re-wrap, doc 63 section 6). The new bytes are written to a temp file and flushed, <paramref name="verifyWritten"/> checks
+    /// what was read back from disk, and only then is the temp file renamed over the old descriptor; if the check throws, or the process stops anywhere before the
+    /// rename, the old descriptor is still the one on disk and still works. A leftover temp file is not a descriptor and is ignored.
+    /// </summary>
+    public static ValueTask ReplaceAsync(string path, DataVolumeDescriptor descriptor, Func<DataVolumeDescriptor, CancellationToken, ValueTask> verifyWritten, CancellationToken cancellationToken) =>
+        AtomicFile.WriteAsync(
+            path,
+            JsonSerializer.SerializeToUtf8Bytes(descriptor, DataVolumeJsonContext.Default.DataVolumeDescriptor),
+            overwrite: true,
+            async (bytes, ct) =>
+            {
+                var written = JsonSerializer.Deserialize(bytes, DataVolumeJsonContext.Default.DataVolumeDescriptor)
+                    ?? throw new InvalidDataException("The rewritten volume descriptor does not read back.");
+                await verifyWritten(written, ct);
+            },
+            cancellationToken);
 }
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

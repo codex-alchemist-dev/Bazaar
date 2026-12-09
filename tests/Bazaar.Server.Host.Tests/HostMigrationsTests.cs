@@ -28,6 +28,15 @@ public sealed class HostMigrationsTests
         Assert.NotEmpty(source.Load(migrationNamespace));
     }
 
+    [Fact]
+    public void The_credential_broker_tables_are_in_the_host_source_so_migrate_creates_them_before_the_rotation_router_reads_them()
+    {
+        var source = HostMigrations.Source();
+
+        Assert.Contains("credential_broker", source.Namespaces());
+        Assert.Contains(source.Load("credential_broker"), f => f.Name == "rotation_candidate");
+    }
+
     [Theory]
     [InlineData("hardware_probe", 2)]
     [InlineData("resource_ledger", 3)]

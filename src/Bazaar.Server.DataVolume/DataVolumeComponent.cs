@@ -1,5 +1,6 @@
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -48,6 +49,13 @@ public sealed class DataVolumeComponent : ICdaxModule
             provider.GetRequiredService<DataVolumeOptions>(),
             provider.GetRequiredService<IKekProvider>(),
             provider.GetServices<IDataVolumeProvider>()));
+        // Found only by the KEK generation jobs (never as IKekKeyedRewrapStore, which the secret store's rotation resolves singly). It reads the options and the KEK
+        // when a job runs, so it adds nothing to the start.
+        services.AddSingleton<IKekGenerationKeyedRewrapStore>(provider => new DescriptorRewrapStore(
+            provider.GetRequiredService<DataVolumeOptions>(),
+            provider.GetRequiredService<IKekProvider>(),
+            provider.GetService<IAuditLog>,
+            provider.GetService<TimeProvider>()));
     }
 
     /// <summary>Reads the options. An unknown instance class is an error, never a fallback to development.</summary>

@@ -3,7 +3,6 @@ F:Bazaar.Resilience.HttpResilienceFailure.CircuitOpen
 F:Bazaar.Resilience.HttpResilienceFailure.Idle
 F:Bazaar.Resilience.HttpResilienceFailure.Rejected
 F:Bazaar.Resilience.HttpResilienceFailure.TimedOut
-F:Bazaar.Resilience.HttpResilienceFailure.value__
 F:Bazaar.Resilience.HttpResilienceFloor.MaxAttemptTimeout
 F:Bazaar.Resilience.HttpResilienceFloor.MaxConcurrencyCeiling
 F:Bazaar.Resilience.HttpResilienceFloor.MaxIdleTimeout
@@ -12,11 +11,9 @@ F:Bazaar.Resilience.HttpResilienceFloor.MaxRetriesCeiling
 F:Bazaar.Resilience.HttpResilienceFloor.MaxTotalTimeout
 F:Bazaar.Resilience.HttpResilienceMode.Request
 F:Bazaar.Resilience.HttpResilienceMode.Streaming
-F:Bazaar.Resilience.HttpResilienceMode.value__
 F:Bazaar.Resilience.HttpResilienceRequestOptions.Repeatable
 F:Bazaar.Resilience.NonIdempotentRetry.Never
 F:Bazaar.Resilience.NonIdempotentRetry.NotProcessedOnly
-F:Bazaar.Resilience.NonIdempotentRetry.value__
 F:Bazaar.Resilience.ResilientHttpClientExtensions.SectionName
 M:Bazaar.Resilience.HttpBreakerSnapshot.#ctor(System.String,System.String,System.String,System.Nullable`1[System.DateTimeOffset])
 M:Bazaar.Resilience.HttpBreakerSnapshot.Deconstruct(System.String&,System.String&,System.String&,System.Nullable`1[System.DateTimeOffset]&)

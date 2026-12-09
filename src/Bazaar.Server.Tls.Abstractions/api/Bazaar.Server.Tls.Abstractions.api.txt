@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.Tls.TlsSourceKind.Acme
 F:Bazaar.Server.Tls.TlsSourceKind.Overlay
 F:Bazaar.Server.Tls.TlsSourceKind.Pem
-F:Bazaar.Server.Tls.TlsSourceKind.value__
 M:Bazaar.Server.Tls.ICertificateProvider.LoadAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Tls.PublicKeyPin.Compute(System.Security.Cryptography.X509Certificates.X509Certificate2)
 M:Bazaar.Server.Tls.ServerCertificate.#ctor(System.Security.Cryptography.X509Certificates.X509Certificate2,System.String)

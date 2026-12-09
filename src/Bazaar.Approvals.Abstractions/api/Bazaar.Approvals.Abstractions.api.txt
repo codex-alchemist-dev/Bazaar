@@ -9,7 +9,6 @@ F:Bazaar.Approvals.OwnerSignatureVerdict.NotTheOwner
 F:Bazaar.Approvals.OwnerSignatureVerdict.RevokedDevice
 F:Bazaar.Approvals.OwnerSignatureVerdict.UnknownDevice
 F:Bazaar.Approvals.OwnerSignatureVerdict.Valid
-F:Bazaar.Approvals.OwnerSignatureVerdict.value__
 F:Bazaar.Approvals.OwnerSignedPayload.ActionPattern
 F:Bazaar.Approvals.OwnerSignedPayload.Domain
 F:Bazaar.Approvals.OwnerSignedPayload.NonceLength

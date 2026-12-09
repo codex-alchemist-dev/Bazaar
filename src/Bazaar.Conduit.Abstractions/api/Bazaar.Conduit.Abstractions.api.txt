@@ -2,10 +2,8 @@ api-version: 1.0.0
 E:Bazaar.Conduit.IExposureState.Changed
 F:Bazaar.Conduit.ExposureLevel.Private
 F:Bazaar.Conduit.ExposureLevel.Public
-F:Bazaar.Conduit.ExposureLevel.value__
 F:Bazaar.Conduit.Settings.CloudflaredMode.Named
 F:Bazaar.Conduit.Settings.CloudflaredMode.Quick
-F:Bazaar.Conduit.Settings.CloudflaredMode.value__
 F:Bazaar.Conduit.Settings.ConduitSettings.AllowUnpinnedTlsTermination
 F:Bazaar.Conduit.Settings.ConduitSettings.CloudflaredBinaryPath
 F:Bazaar.Conduit.Settings.ConduitSettings.CloudflaredEnabled

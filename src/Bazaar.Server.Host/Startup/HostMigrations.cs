@@ -113,6 +113,8 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(Bazaar.Server.ResourceLedger.Postgres.PostgresResourceLedger).Assembly),
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Watchdog.WatchdogComponent).Assembly),
         new EmbeddedMigrationSource(typeof(Bazaar.Server.SleepWake.SleepWakeComponent).Assembly),
+        // Doc 48 section 10: the credential broker's tables (grants, revocations, rotation state and staged candidates) under Sql/components/credential_broker.
+        new ComponentMigrationSource(typeof(Bazaar.Server.CredentialBroker.Postgres.PostgresRotationCandidateLog).Assembly),
         // Doc 48 section 12: data-subject requests (dsr_request) under Sql/compliance.
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Compliance.Postgres.PostgresDsrStore).Assembly));
 }

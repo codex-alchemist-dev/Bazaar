@@ -4,11 +4,9 @@ F:Bazaar.Client.Push.WakeKind.Mention
 F:Bazaar.Client.Push.WakeKind.OwnerDecision
 F:Bazaar.Client.Push.WakeKind.Quota
 F:Bazaar.Client.Push.WakeKind.Unknown
-F:Bazaar.Client.Push.WakeKind.value__
 F:Bazaar.Client.Push.WakeOutcome.Failed
 F:Bazaar.Client.Push.WakeOutcome.NothingNew
 F:Bazaar.Client.Push.WakeOutcome.Notified
-F:Bazaar.Client.Push.WakeOutcome.value__
 M:Bazaar.Client.Push.IBareWakeHandler.HandleAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Client.Push.ILocalNotifier.ShowAsync(Bazaar.Client.Push.WakeKind,System.Threading.CancellationToken)
 M:Bazaar.Client.Push.IPushProvider.RegisterAsync(System.Threading.CancellationToken)

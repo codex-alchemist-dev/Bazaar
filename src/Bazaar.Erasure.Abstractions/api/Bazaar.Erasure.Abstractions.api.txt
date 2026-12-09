@@ -1,13 +1,11 @@
-api-version: 1.1.0
+api-version: 1.0.0
 F:Bazaar.Erasure.Abstractions.ErasureArgs.EraseAction
 F:Bazaar.Erasure.Abstractions.ErasureParticipantStatus.Failed
 F:Bazaar.Erasure.Abstractions.ErasureParticipantStatus.NothingToDo
 F:Bazaar.Erasure.Abstractions.ErasureParticipantStatus.Removed
-F:Bazaar.Erasure.Abstractions.ErasureParticipantStatus.value__
 F:Bazaar.Erasure.Abstractions.ErasureRefusal.Invalid
 F:Bazaar.Erasure.Abstractions.ErasureRefusal.NotApproved
 F:Bazaar.Erasure.Abstractions.ErasureRefusal.SignatureRefused
-F:Bazaar.Erasure.Abstractions.ErasureRefusal.value__
 F:Bazaar.Erasure.Abstractions.LegalHoldArgs.CreateAction
 F:Bazaar.Erasure.Abstractions.LegalHoldArgs.MaxReasonLength
 F:Bazaar.Erasure.Abstractions.LegalHoldArgs.ReleaseAction
@@ -15,19 +13,16 @@ F:Bazaar.Erasure.Abstractions.LegalHoldRefusal.Invalid
 F:Bazaar.Erasure.Abstractions.LegalHoldRefusal.NotActive
 F:Bazaar.Erasure.Abstractions.LegalHoldRefusal.NotApproved
 F:Bazaar.Erasure.Abstractions.LegalHoldRefusal.SignatureRefused
-F:Bazaar.Erasure.Abstractions.LegalHoldRefusal.value__
 F:Bazaar.Erasure.Abstractions.LegalHoldScopeKind.Category
 F:Bazaar.Erasure.Abstractions.LegalHoldScopeKind.Company
 F:Bazaar.Erasure.Abstractions.LegalHoldScopeKind.Gc
 F:Bazaar.Erasure.Abstractions.LegalHoldScopeKind.Person
-F:Bazaar.Erasure.Abstractions.LegalHoldScopeKind.value__
 F:Bazaar.Erasure.Abstractions.PersonKeyEraseResult.GcPersonKeyScope
 F:Bazaar.Erasure.Abstractions.PersonKeyOutcome.AlreadyDestroyed
 F:Bazaar.Erasure.Abstractions.PersonKeyOutcome.Destroyed
 F:Bazaar.Erasure.Abstractions.PersonKeyOutcome.Failed
 F:Bazaar.Erasure.Abstractions.PersonKeyOutcome.HeldQueued
 F:Bazaar.Erasure.Abstractions.PersonKeyOutcome.NoKeyOnFile
-F:Bazaar.Erasure.Abstractions.PersonKeyOutcome.value__
 M:Bazaar.Erasure.Abstractions.ActiveLegalHold.#ctor(System.Guid,System.String,System.String)
 M:Bazaar.Erasure.Abstractions.ActiveLegalHold.Deconstruct(System.Guid&,System.String&,System.String&)
 M:Bazaar.Erasure.Abstractions.ActiveLegalHold.Equals(Bazaar.Erasure.Abstractions.ActiveLegalHold)

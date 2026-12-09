@@ -4,11 +4,9 @@ F:Bazaar.Client.Preferences.Abstractions.PreferenceKind.Bool
 F:Bazaar.Client.Preferences.Abstractions.PreferenceKind.Choice
 F:Bazaar.Client.Preferences.Abstractions.PreferenceKind.Text
 F:Bazaar.Client.Preferences.Abstractions.PreferenceKind.WholeNumber
-F:Bazaar.Client.Preferences.Abstractions.PreferenceKind.value__
 F:Bazaar.Client.Preferences.Abstractions.PreferenceRefusal.InvalidValue
 F:Bazaar.Client.Preferences.Abstractions.PreferenceRefusal.None
 F:Bazaar.Client.Preferences.Abstractions.PreferenceRefusal.UnknownKey
-F:Bazaar.Client.Preferences.Abstractions.PreferenceRefusal.value__
 M:Bazaar.Client.Preferences.Abstractions.IPreferenceStorage.Load()
 M:Bazaar.Client.Preferences.Abstractions.IPreferenceStorage.Save(Bazaar.Client.Preferences.Abstractions.PreferenceSnapshot)
 M:Bazaar.Client.Preferences.Abstractions.IPreferenceStore.ApplyFromServer(System.String,System.String)

@@ -4,5 +4,4 @@ F:Bazaar.Accessibility.AnnouncementCategory.Dialog
 F:Bazaar.Accessibility.AnnouncementCategory.GroupMessage
 F:Bazaar.Accessibility.AnnouncementCategory.KodoIncident
 F:Bazaar.Accessibility.AnnouncementCategory.Mention
-F:Bazaar.Accessibility.AnnouncementCategory.value__
 T:Bazaar.Accessibility.AnnouncementCategory

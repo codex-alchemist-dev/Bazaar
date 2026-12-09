@@ -1,18 +1,15 @@
 api-version: 1.0.0
 F:Bazaar.DeviceApproval.ApprovalKeyCustody.Software
 F:Bazaar.DeviceApproval.ApprovalKeyCustody.Tpm
-F:Bazaar.DeviceApproval.ApprovalKeyCustody.value__
 F:Bazaar.DeviceApproval.ApprovalRefusal.NoTpm
 F:Bazaar.DeviceApproval.ApprovalRefusal.PresenceCancelled
 F:Bazaar.DeviceApproval.ApprovalRefusal.PresenceFailed
 F:Bazaar.DeviceApproval.ApprovalRefusal.PresenceUnavailable
 F:Bazaar.DeviceApproval.ApprovalRefusal.SoftwareKey
-F:Bazaar.DeviceApproval.ApprovalRefusal.value__
 F:Bazaar.DeviceApproval.PresenceOutcome.Cancelled
 F:Bazaar.DeviceApproval.PresenceOutcome.Failed
 F:Bazaar.DeviceApproval.PresenceOutcome.Unavailable
 F:Bazaar.DeviceApproval.PresenceOutcome.Verified
-F:Bazaar.DeviceApproval.PresenceOutcome.value__
 M:Bazaar.DeviceApproval.ApprovalGate.#ctor(Bazaar.DeviceApproval.IApprovalSigner,Bazaar.DeviceApproval.IPresenceVerifier)
 M:Bazaar.DeviceApproval.ApprovalGate.ApproveAsync(System.ReadOnlyMemory`1[System.Byte],System.String,System.Threading.CancellationToken)
 M:Bazaar.DeviceApproval.ApprovalRefusedException.#ctor(Bazaar.DeviceApproval.ApprovalRefusal,System.String,System.Exception)

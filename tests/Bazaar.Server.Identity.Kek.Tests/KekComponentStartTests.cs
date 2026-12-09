@@ -29,6 +29,9 @@ public sealed class KekComponentStartTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost"));
         services.AddSingleton<IKekCustodyAuditSink, NullCustodyAudit>();
+        // On Windows the default kind is dpapi, which resolves only when its provider module is registered (as the composed host does).
+        if (OperatingSystem.IsWindows())
+            services.AddSingleton<IKekProviderRegistration, DpapiKekRegistration>();
         new KekComponent().AddServices(services, configuration);
         using var provider = services.BuildServiceProvider();
 

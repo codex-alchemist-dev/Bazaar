@@ -3,7 +3,6 @@ F:Bazaar.Server.Alerts.AlertActorKind.Agent
 F:Bazaar.Server.Alerts.AlertActorKind.Human
 F:Bazaar.Server.Alerts.AlertActorKind.Owner
 F:Bazaar.Server.Alerts.AlertActorKind.System
-F:Bazaar.Server.Alerts.AlertActorKind.value__
 F:Bazaar.Server.Alerts.AlertPolicySettings.GcChannel
 F:Bazaar.Server.Alerts.AlertPolicySettings.InClientChannel
 F:Bazaar.Server.Alerts.AlertPolicySettings.MaxChannels
@@ -25,13 +24,11 @@ F:Bazaar.Server.Alerts.AlertSettings.YellowEscalateToRedHours
 F:Bazaar.Server.Alerts.AlertSourceTrust.Clean
 F:Bazaar.Server.Alerts.AlertSourceTrust.Hard
 F:Bazaar.Server.Alerts.AlertSourceTrust.Soft
-F:Bazaar.Server.Alerts.AlertSourceTrust.value__
 F:Bazaar.Server.Alerts.AlertState.Acknowledged
 F:Bazaar.Server.Alerts.AlertState.Expired
 F:Bazaar.Server.Alerts.AlertState.Open
 F:Bazaar.Server.Alerts.AlertState.Resolved
 F:Bazaar.Server.Alerts.AlertState.Snoozed
-F:Bazaar.Server.Alerts.AlertState.value__
 M:Bazaar.Server.Alerts.AlertActor.#ctor(Bazaar.Server.Alerts.AlertActorKind,System.String,System.Collections.Generic.IReadOnlySet`1[System.String])
 M:Bazaar.Server.Alerts.AlertActor.Deconstruct(Bazaar.Server.Alerts.AlertActorKind&,System.String&,System.Collections.Generic.IReadOnlySet`1[System.String]&)
 M:Bazaar.Server.Alerts.AlertActor.Equals(Bazaar.Server.Alerts.AlertActor)

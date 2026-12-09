@@ -3,11 +3,9 @@ F:Bazaar.Server.IssueFiler.CloseReason.Duplicate
 F:Bazaar.Server.IssueFiler.CloseReason.Fixed
 F:Bazaar.Server.IssueFiler.CloseReason.NotAProblem
 F:Bazaar.Server.IssueFiler.CloseReason.Other
-F:Bazaar.Server.IssueFiler.CloseReason.value__
 F:Bazaar.Server.IssueFiler.IntakeOutcome.Accepted
 F:Bazaar.Server.IssueFiler.IntakeOutcome.Duplicate
 F:Bazaar.Server.IssueFiler.IntakeOutcome.Refused
-F:Bazaar.Server.IssueFiler.IntakeOutcome.value__
 F:Bazaar.Server.IssueFiler.IssueSinkCapabilities.Close
 F:Bazaar.Server.IssueFiler.IssueSinkCapabilities.Comment
 F:Bazaar.Server.IssueFiler.IssueSinkCapabilities.Create
@@ -15,7 +13,6 @@ F:Bazaar.Server.IssueFiler.IssueSinkCapabilities.FindByMarker
 F:Bazaar.Server.IssueFiler.IssueSinkCapabilities.None
 F:Bazaar.Server.IssueFiler.IssueSinkCapabilities.ReadState
 F:Bazaar.Server.IssueFiler.IssueSinkCapabilities.Reopen
-F:Bazaar.Server.IssueFiler.IssueSinkCapabilities.value__
 F:Bazaar.Server.IssueFiler.LedgerEvents.ClosedSeen
 F:Bazaar.Server.IssueFiler.LedgerEvents.Commented
 F:Bazaar.Server.IssueFiler.LedgerEvents.ConsentChanged
@@ -32,7 +29,6 @@ F:Bazaar.Server.IssueFiler.Severity.Critical
 F:Bazaar.Server.IssueFiler.Severity.Error
 F:Bazaar.Server.IssueFiler.Severity.Info
 F:Bazaar.Server.IssueFiler.Severity.Warning
-F:Bazaar.Server.IssueFiler.Severity.value__
 M:Bazaar.Server.IssueFiler.GroupSummary.#ctor(System.Int64,System.DateTimeOffset,System.DateTimeOffset,System.String,System.String)
 M:Bazaar.Server.IssueFiler.GroupSummary.Deconstruct(System.Int64&,System.DateTimeOffset&,System.DateTimeOffset&,System.String&,System.String&)
 M:Bazaar.Server.IssueFiler.GroupSummary.Equals(Bazaar.Server.IssueFiler.GroupSummary)

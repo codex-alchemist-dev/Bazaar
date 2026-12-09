@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.ColumnSeal.ColumnSealFailure.CannotOpen
 F:Bazaar.Server.ColumnSeal.ColumnSealFailure.InvalidInput
 F:Bazaar.Server.ColumnSeal.ColumnSealFailure.KeyUnavailable
-F:Bazaar.Server.ColumnSeal.ColumnSealFailure.value__
 M:Bazaar.Server.ColumnSeal.BlindIndexValue.#ctor(System.Guid,System.ReadOnlyMemory`1[System.Byte])
 M:Bazaar.Server.ColumnSeal.BlindIndexValue.Deconstruct(System.Guid&,System.ReadOnlyMemory`1[System.Byte]&)
 M:Bazaar.Server.ColumnSeal.BlindIndexValue.Equals(Bazaar.Server.ColumnSeal.BlindIndexValue)

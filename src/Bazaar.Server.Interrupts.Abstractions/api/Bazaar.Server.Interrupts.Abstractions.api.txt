@@ -3,11 +3,9 @@ F:Bazaar.Server.Interrupts.InterruptFrameState.Active
 F:Bazaar.Server.Interrupts.InterruptFrameState.Cancelled
 F:Bazaar.Server.Interrupts.InterruptFrameState.Done
 F:Bazaar.Server.Interrupts.InterruptFrameState.Suspended
-F:Bazaar.Server.Interrupts.InterruptFrameState.value__
 F:Bazaar.Server.Interrupts.InterruptSource.Owner
 F:Bazaar.Server.Interrupts.InterruptSource.SystemBuild
 F:Bazaar.Server.Interrupts.InterruptSource.SystemSecurity
-F:Bazaar.Server.Interrupts.InterruptSource.value__
 F:Bazaar.Server.Interrupts.InterruptStackLimits.MaxReasonLength
 M:Bazaar.Server.Interrupts.IInterruptReasonCipher.OpenAsync(Bazaar.Server.Interrupts.SealedReason,System.Threading.CancellationToken)
 M:Bazaar.Server.Interrupts.IInterruptReasonCipher.SealAsync(System.Guid,System.String,System.Threading.CancellationToken)

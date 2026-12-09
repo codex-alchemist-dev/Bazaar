@@ -4,11 +4,14 @@ namespace Bazaar.Architecture.Tests;
 
 /// <summary>
 /// Server/client boundary: no Bazaar.Server.* project references a Bazaar.Client.* project, and the reverse. The two sides share only
-/// *.Abstractions projects and Bazaar.Contracts. Existing violations sit in a baseline that only shrinks.
+/// *.Abstractions projects and Bazaar.Contracts. The one exception is a named composition root: a program that wires server pieces
+/// for a terminal UI that runs on the server box (docs/design/58-server-tui.md, section 2). There is no baseline: every other
+/// violation fails at once.
 /// </summary>
 public class ServerClientBoundaryTests
 {
-    private const string _baseline = "tests/Bazaar.Architecture.Tests/server-client-boundary-baseline.txt";
+    /// <summary>Composition roots of the server TUI (doc 58): they compose the server's pieces by design, so the boundary does not apply to them.</summary>
+    internal static readonly string[] CompositionRoots = ["Bazaar.Client.Tui.Host.Postgres", "Bazaar.Client.Tui.InstallerHost"];
 
     internal static bool IsServer(string n) => n == "Bazaar.Server" || n.StartsWith("Bazaar.Server.", StringComparison.Ordinal);
 
@@ -19,7 +22,7 @@ public class ServerClientBoundaryTests
     internal static IEnumerable<string> Violations(IEnumerable<(string Project, IEnumerable<string> References)> projects) =>
         projects
             .SelectMany(p => p.References
-                .Where(r => !IsShared(r) && !IsShared(p.Project)
+                .Where(r => !IsShared(r) && !IsShared(p.Project) && !CompositionRoots.Contains(p.Project, StringComparer.Ordinal)
                     && ((IsServer(p.Project) && IsClient(r)) || (IsClient(p.Project) && IsServer(r))))
                 .Select(r => $"{p.Project} -> {r}"))
             .Distinct(StringComparer.Ordinal)
@@ -33,23 +36,18 @@ public class ServerClientBoundaryTests
         return Violations(projects);
     }
 
-    private static HashSet<string> Baseline() =>
-        File.ReadAllLines(Path.Combine(RepoPaths.Root, _baseline))
-            .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);
-
     [Fact]
-    public void No_new_server_client_reference()
+    public void No_server_client_reference()
     {
-        var added = Current().Where(v => !Baseline().Contains(v)).ToArray();
-        Assert.True(added.Length == 0, "Server and client share only *.Abstractions and Bazaar.Contracts:\n" + string.Join('\n', added));
+        var found = Current().ToArray();
+        Assert.True(found.Length == 0, "Server and client share only *.Abstractions and Bazaar.Contracts:\n" + string.Join('\n', found));
     }
 
     [Fact]
-    public void Boundary_baseline_has_no_stale_entries()
+    public void Composition_roots_name_existing_projects()
     {
-        var current = Current().ToHashSet(StringComparer.Ordinal);
-        var stale = Baseline().Where(b => !current.Contains(b)).ToArray();
-        Assert.True(stale.Length == 0, $"Remove these lines from {_baseline}:\n" + string.Join('\n', stale));
+        var missing = CompositionRoots.Where(r => !Directory.Exists(Path.Combine(RepoPaths.Root, "src", r))).ToArray();
+        Assert.True(missing.Length == 0, "Composition roots with no src project: " + string.Join(", ", missing));
     }
 
     [Fact]
@@ -61,6 +59,7 @@ public class ServerClientBoundaryTests
             ("Bazaar.Client.Seeded", ["Bazaar.Server.Host"]),
             ("Bazaar.Client.Ok", ["Bazaar.Contracts", "Bazaar.Server.Mail.Abstractions"]),
             ("Bazaar.Server.Ok", ["Bazaar.Client.Foo.Abstractions"]),
+            ("Bazaar.Client.Tui.InstallerHost", ["Bazaar.Server.Setup.Host"]),
         };
         Assert.Equal(["Bazaar.Client.Seeded -> Bazaar.Server.Host", "Bazaar.Server.Seeded -> Bazaar.Client.Core"], Violations(seeded));
     }

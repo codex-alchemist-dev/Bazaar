@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.CodingReview.ReviewChangeKind.Added
 F:Bazaar.Server.CodingReview.ReviewChangeKind.Deleted
 F:Bazaar.Server.CodingReview.ReviewChangeKind.Modified
-F:Bazaar.Server.CodingReview.ReviewChangeKind.value__
 F:Bazaar.Server.CodingReview.ReviewCheckFlagCodes.AssertionRemoved
 F:Bazaar.Server.CodingReview.ReviewCheckFlagCodes.FakeSuccess
 F:Bazaar.Server.CodingReview.ReviewCheckFlagCodes.IfFalseAdded
@@ -13,13 +12,11 @@ F:Bazaar.Server.CodingReview.ReviewCheckFlagCodes.TestRemoved
 F:Bazaar.Server.CodingReview.ReviewVerdict.Approved
 F:Bazaar.Server.CodingReview.ReviewVerdict.NotApproved
 F:Bazaar.Server.CodingReview.ReviewVerdict.NotCompleted
-F:Bazaar.Server.CodingReview.ReviewVerdict.value__
 F:Bazaar.Server.CodingReview.UntrustedTextSource.CheckOutput
 F:Bazaar.Server.CodingReview.UntrustedTextSource.Diff
 F:Bazaar.Server.CodingReview.UntrustedTextSource.GcThread
 F:Bazaar.Server.CodingReview.UntrustedTextSource.Path
 F:Bazaar.Server.CodingReview.UntrustedTextSource.TaskCard
-F:Bazaar.Server.CodingReview.UntrustedTextSource.value__
 M:Bazaar.Server.CodingReview.DiffFile.#ctor(Bazaar.Server.CodingReview.UntrustedText,Bazaar.Server.CodingReview.ReviewChangeKind,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.CodingReview.DiffHunk])
 M:Bazaar.Server.CodingReview.DiffFile.Deconstruct(Bazaar.Server.CodingReview.UntrustedText&,Bazaar.Server.CodingReview.ReviewChangeKind&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.CodingReview.DiffHunk]&)
 M:Bazaar.Server.CodingReview.DiffFile.Equals(Bazaar.Server.CodingReview.DiffFile)

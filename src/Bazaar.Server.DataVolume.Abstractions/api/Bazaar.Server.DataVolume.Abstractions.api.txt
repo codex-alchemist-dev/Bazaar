@@ -9,14 +9,11 @@ F:Bazaar.Server.DataVolume.DataVolumeRefusal.NotEncrypted
 F:Bazaar.Server.DataVolume.DataVolumeRefusal.NotInitialised
 F:Bazaar.Server.DataVolume.DataVolumeRefusal.NotMounted
 F:Bazaar.Server.DataVolume.DataVolumeRefusal.PostgresFilesOutsideVolume
-F:Bazaar.Server.DataVolume.DataVolumeRefusal.value__
 F:Bazaar.Server.DataVolume.DataVolumeRefusedException.ExitCode
 F:Bazaar.Server.DataVolume.DatabaseAtRest.AttestedNotVerified
 F:Bazaar.Server.DataVolume.DatabaseAtRest.Verified
-F:Bazaar.Server.DataVolume.DatabaseAtRest.value__
 F:Bazaar.Server.DataVolume.InstanceClass.Development
 F:Bazaar.Server.DataVolume.InstanceClass.Production
-F:Bazaar.Server.DataVolume.InstanceClass.value__
 M:Bazaar.Server.DataVolume.DataVolumeCiphers.MeetsFloor(System.String)
 M:Bazaar.Server.DataVolume.DataVolumeCreateRequest.#ctor(System.String,System.String,System.String,System.Int64,System.String)
 M:Bazaar.Server.DataVolume.DataVolumeCreateRequest.Deconstruct(System.String&,System.String&,System.String&,System.Int64&,System.String&)

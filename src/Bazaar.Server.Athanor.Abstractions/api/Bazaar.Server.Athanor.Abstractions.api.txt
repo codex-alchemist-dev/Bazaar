@@ -1,12 +1,10 @@
 api-version: 1.0.0
 F:Bazaar.Server.Athanor.EditorAccess.Read
 F:Bazaar.Server.Athanor.EditorAccess.Write
-F:Bazaar.Server.Athanor.EditorAccess.value__
 F:Bazaar.Server.Athanor.EditorCreateStatus.Blocked
 F:Bazaar.Server.Athanor.EditorCreateStatus.Created
 F:Bazaar.Server.Athanor.EditorCreateStatus.Exists
 F:Bazaar.Server.Athanor.EditorCreateStatus.ParentMissing
-F:Bazaar.Server.Athanor.EditorCreateStatus.value__
 F:Bazaar.Server.Athanor.EditorErrorCodes.BadRequest
 F:Bazaar.Server.Athanor.EditorErrorCodes.Binary
 F:Bazaar.Server.Athanor.EditorErrorCodes.Conflict
@@ -21,19 +19,16 @@ F:Bazaar.Server.Athanor.EditorReadStatus.Blocked
 F:Bazaar.Server.Athanor.EditorReadStatus.NotFound
 F:Bazaar.Server.Athanor.EditorReadStatus.Ok
 F:Bazaar.Server.Athanor.EditorReadStatus.TooLarge
-F:Bazaar.Server.Athanor.EditorReadStatus.value__
 F:Bazaar.Server.Athanor.EditorWireTypes.Create
 F:Bazaar.Server.Athanor.EditorWireTypes.Open
 F:Bazaar.Server.Athanor.EditorWireTypes.Save
 F:Bazaar.Server.Athanor.EditorWorkspaceKind.GitWorktree
 F:Bazaar.Server.Athanor.EditorWorkspaceKind.Vault
-F:Bazaar.Server.Athanor.EditorWorkspaceKind.value__
 F:Bazaar.Server.Athanor.EditorWriteStatus.Blocked
 F:Bazaar.Server.Athanor.EditorWriteStatus.Conflict
 F:Bazaar.Server.Athanor.EditorWriteStatus.NotFound
 F:Bazaar.Server.Athanor.EditorWriteStatus.TooLarge
 F:Bazaar.Server.Athanor.EditorWriteStatus.Written
-F:Bazaar.Server.Athanor.EditorWriteStatus.value__
 M:Bazaar.Server.Athanor.EditorCaller.#ctor(System.String,System.Boolean)
 M:Bazaar.Server.Athanor.EditorCaller.Deconstruct(System.String&,System.Boolean&)
 M:Bazaar.Server.Athanor.EditorCaller.Equals(Bazaar.Server.Athanor.EditorCaller)

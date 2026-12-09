@@ -45,7 +45,7 @@ if ($PinsOnly) {
 
 # 2. The staged major folder has the files the host probes at startup.
 $dest = Join-Path $BundleRoot $major
-foreach ($required in @('bin\postgres.exe', 'bin\initdb.exe', 'bin\pg_ctl.exe', 'lib\vector.dll', 'share\extension\vector.control')) {
+foreach ($required in @('bin\postgres.exe', 'bin\initdb.exe', 'bin\pg_ctl.exe', 'bin\pg_controldata.exe', 'lib\vector.dll', 'share\extension\vector.control')) {
     Expect (Test-Path (Join-Path $dest $required)) "bundle is missing $required"
 }
 Expect (@(Get-ChildItem (Join-Path $dest 'share\extension') -Filter 'vector--*.sql' -ErrorAction SilentlyContinue).Count -ge 1) 'bundle has no pgvector SQL scripts'

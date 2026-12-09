@@ -4,12 +4,10 @@ F:Bazaar.Client.Mail.MailDnsCheckKind.Dkim
 F:Bazaar.Client.Mail.MailDnsCheckKind.Dmarc
 F:Bazaar.Client.Mail.MailDnsCheckKind.Ptr
 F:Bazaar.Client.Mail.MailDnsCheckKind.Spf
-F:Bazaar.Client.Mail.MailDnsCheckKind.value__
 F:Bazaar.Client.Mail.MailDnsCheckStatus.Fail
 F:Bazaar.Client.Mail.MailDnsCheckStatus.NotApplicable
 F:Bazaar.Client.Mail.MailDnsCheckStatus.Pass
 F:Bazaar.Client.Mail.MailDnsCheckStatus.Warn
-F:Bazaar.Client.Mail.MailDnsCheckStatus.value__
 F:Bazaar.Client.Mail.MailPaneKinds.Approval
 F:Bazaar.Client.Mail.MailPaneKinds.Dns
 F:Bazaar.Client.Mail.MailPaneKinds.Mailbox
@@ -18,7 +16,6 @@ F:Bazaar.Client.Mail.QuarantineState.Held
 F:Bazaar.Client.Mail.QuarantineState.Purged
 F:Bazaar.Client.Mail.QuarantineState.Released
 F:Bazaar.Client.Mail.QuarantineState.Reported
-F:Bazaar.Client.Mail.QuarantineState.value__
 M:Bazaar.Client.Mail.MailApprovalModel.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.String,System.String,System.String,System.String)
 M:Bazaar.Client.Mail.MailApprovalModel.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.String&,System.String&,System.String&,System.String&)
 M:Bazaar.Client.Mail.MailApprovalModel.Equals(Bazaar.Client.Mail.MailApprovalModel)
