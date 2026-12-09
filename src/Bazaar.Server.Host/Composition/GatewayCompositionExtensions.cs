@@ -1,3 +1,4 @@
+using Bazaar.Server.Gateway.Seeding;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Grants;
 using Bazaar.Server.Gateway;
@@ -71,13 +72,7 @@ public static class GatewayCompositionExtensions
         // in-memory store is only a fallback for hosts without a settings store; this host always composes one.
         services.TryAddSingleton<IClaudeCodeAcknowledgementStore>(sp =>
             new SettingsClaudeCodeAcknowledgementStore(sp.GetRequiredService<Cdax.Settings.ISettingStore>()));
-        services.AddHostedService<GatewayProviderRowSync>();
-        services.AddHostedService<DevAgentPolicySeed>();
-        services.TryAddSingleton<IClaudeSourceDirectory, GatewayClaudeSourceDirectory>();
-        services.TryAddSingleton<IDefaultAgentPolicyStore, GatewayDefaultAgentPolicyStore>();
         services.AddFirstRunGatewayRoutes();
-        services.AddSingleton<IAgentDefaultPolicyGrant, AgentDefaultPolicyGrantAdapter>();
-        services.AddSingleton<IAgentPolicyPresence, AgentPolicyPresenceAdapter>();
         services.AddBazaarAgentGrantRepair();
 
         services.TryAddSingleton(new BreakerOptions());
