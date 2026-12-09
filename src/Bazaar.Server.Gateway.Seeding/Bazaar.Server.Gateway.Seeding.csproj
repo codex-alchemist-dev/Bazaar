@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Degradation.Abstractions\Bazaar.Degradation.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Abstractions\Bazaar.Server.Gateway.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Postgres\Bazaar.Server.Gateway.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.FreeLlmApi\Bazaar.Server.Providers.FreeLlmApi.csproj" />

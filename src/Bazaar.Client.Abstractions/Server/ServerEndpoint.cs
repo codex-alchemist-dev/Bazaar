@@ -50,9 +50,16 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
     /// <summary>
     /// Creates an HTTP client for this endpoint over <paramref name="handler"/> (a test seam; null means <see cref="CreateHandler"/>).
     /// Every call carries the client resilience profile: timeouts, jittered retries of safe calls, a breaker and a concurrency cap.
+    /// A client over a supplied handler gets its own breaker and gate state, so a fake upstream's failures never trip the
+    /// process-wide breaker that the real server's clients share.
     /// </summary>
     public HttpClient CreateHttpClient(HttpMessageHandler? handler) =>
-        ResilientHttpClient.Create("client-server", ClientHttpProfiles.Server, handler ?? CreateHandler(), BaseAddress);
+        ResilientHttpClient.Create(
+            "client-server",
+            ClientHttpProfiles.Server,
+            handler ?? CreateHandler(),
+            BaseAddress,
+            handler is null ? null : new ResilienceRegistry());
 
     /// <summary>
     /// The handler for this endpoint: a pinned handler for https, the platform default for loopback http, and a handler that

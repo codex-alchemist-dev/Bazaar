@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Erasure.Abstractions;
 
 namespace Bazaar.Server.Diagnostics.Adapters;
@@ -48,4 +49,18 @@ public sealed class UnavailableCrashInstallDirectory : ICrashInstallDirectory
 
     private static InvalidOperationException Unavailable() =>
         new("No install directory is registered; crash reports cannot be tied to a person until the identity component supplies one.");
+}
+
+/// <summary>
+/// The participant used when the crash stores are not composed. It reports failure, so an erasure is never reported complete on
+/// the strength of a store that was not there to check.
+/// </summary>
+public sealed class UnavailableCrashErasureParticipant(DegradedPart part) : IErasureParticipant
+{
+    /// <inheritdoc />
+    public string Name => "crash-reports";
+
+    /// <inheritdoc />
+    public Task<ErasureParticipantResult> EraseAsync(Guid personId, CancellationToken ct = default) =>
+        Task.FromResult(ErasureParticipantResult.Failed(part.Reason));
 }

@@ -24,6 +24,7 @@ internal sealed class InstallerBackdrop : Runnable
 
     private readonly IApplication _application;
     private bool _closable;
+    private (int Width, int Rows) _laidOut;
 
     public InstallerBackdrop(IApplication application, string title)
     {
@@ -42,6 +43,7 @@ internal sealed class InstallerBackdrop : Runnable
         _status.SetScheme(FixedLook.Bar);
         Add(_title, _progress, _log, _status);
         KeyDown += OnKeyDown;
+        _log.ViewportChanged += (_, _) => ReflowOnResize();
     }
 
     /// <summary>The log as drawn: the tail that fits, wrapped to the width. For tests and for the plain-text view of the screen.</summary>
@@ -88,10 +90,21 @@ internal sealed class InstallerBackdrop : Runnable
         SetNeedsDraw();
     }
 
+    /// <summary>The terminal was resized: wrap and cut the log again for the new size, so its newest lines stay on the screen.</summary>
+    private void ReflowOnResize()
+    {
+        var size = (_log.Viewport.Width, _log.Viewport.Height);
+        if (size != _laidOut)
+        {
+            RefreshLog();
+        }
+    }
+
     private void RefreshLog()
     {
         var width = _log.Viewport.Width > 0 ? _log.Viewport.Width : _fallbackWidth;
         var rows = _log.Viewport.Height > 0 ? _log.Viewport.Height : _fallbackRows;
+        _laidOut = (_log.Viewport.Width, _log.Viewport.Height);
         var wrapped = new List<string>();
         foreach (var line in _lines)
         {
