@@ -1,3 +1,4 @@
+using Bazaar.Server.Portability.Personal;
 using Bazaar.Degradation;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Council.Health;
@@ -35,6 +36,8 @@ public static class CouncilPostgresRegistration
             sp => new PersonKeyCouncilReasoningCipher(
                 new PersonKeyStore(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IKekProvider>())),
             part => new UnavailableCouncilReasoningCipher(part));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPersonalFieldContributor, CouncilPersonalFieldContributor>(sp =>
+            new CouncilPersonalFieldContributor(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ICouncilReasoningCipher>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHealthFactSource, CouncilHealthFactSource>(sp =>
             new CouncilHealthFactSource(sp.GetRequiredService<NpgsqlDataSource>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHealthProjectSource, CouncilHealthProjectSource>(sp =>

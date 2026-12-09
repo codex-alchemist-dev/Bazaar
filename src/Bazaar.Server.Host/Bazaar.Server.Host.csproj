@@ -270,6 +270,7 @@
     <ProjectReference Include="..\Bazaar.Server.Portability.Personal\Bazaar.Server.Portability.Personal.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Personal.Postgres\Bazaar.Server.Portability.Personal.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Audit.Compliance.Postgres\Bazaar.Server.Audit.Compliance.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Erasure.Compliance.Postgres\Bazaar.Server.Erasure.Compliance.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Kodo.Incidents.Compliance\Bazaar.Server.Kodo.Incidents.Compliance.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Compliance\Bazaar.Server.Gateway.Compliance.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MailPolicy\Bazaar.Server.MailPolicy.csproj" />

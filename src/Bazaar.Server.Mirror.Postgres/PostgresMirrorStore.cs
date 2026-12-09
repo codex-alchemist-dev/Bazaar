@@ -7,8 +7,8 @@ namespace Bazaar.Server.Mirror.Postgres;
 /// <summary>SQL-first Mirror storage (doc 26 section 5). Signal payloads and profile bodies are sealed with <see cref="IMirrorCipher"/>.</summary>
 public sealed class PostgresMirrorStore(NpgsqlDataSource dataSource, IMirrorCipher cipher) : IMirrorStore
 {
-    private static byte[] SignalAd(Guid id) => Encoding.UTF8.GetBytes("mirror_signal:" + id.ToString("N"));
-    private static byte[] ProfileAd(int version) => Encoding.UTF8.GetBytes("mirror_profile:" + version);
+    internal static byte[] SignalAd(Guid id) => Encoding.UTF8.GetBytes("mirror_signal:" + id.ToString("N"));
+    internal static byte[] ProfileAd(int version) => Encoding.UTF8.GetBytes("mirror_profile:" + version);
 
     public async Task<bool> AddSignalAsync(MirrorSignal signal, CancellationToken cancellationToken)
     {
