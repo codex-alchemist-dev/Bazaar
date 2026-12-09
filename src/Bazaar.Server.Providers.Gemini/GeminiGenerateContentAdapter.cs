@@ -1,4 +1,3 @@
-using Bazaar.Server.Providers.Common;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net.Http.Headers;
@@ -7,6 +6,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Adapters.Common;
+using Bazaar.Server.Providers.Common;
 
 namespace Bazaar.Server.Gateway.Adapters.Gemini;
 

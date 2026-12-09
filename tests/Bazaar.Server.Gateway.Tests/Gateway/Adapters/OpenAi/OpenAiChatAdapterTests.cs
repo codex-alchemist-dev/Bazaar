@@ -281,7 +281,7 @@ public class OpenAiChatAdapterTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Run(handler, ct: cts.Token));
     }
- 
+
     [Fact]
     public async Task A_400_that_names_a_context_limit_is_a_context_overflow()
     {

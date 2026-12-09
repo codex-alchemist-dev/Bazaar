@@ -1,10 +1,10 @@
-using Bazaar.Server.Providers.Common;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Adapters.Common;
+using Bazaar.Server.Providers.Common;
 
 namespace Bazaar.Server.Gateway.Adapters.OpenAi;
 

@@ -539,7 +539,7 @@ public class GeminiGenerateContentAdapterTests
 
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
- 
+
     [Fact]
     public async Task A_400_that_says_the_input_exceeds_the_token_limit_is_a_context_overflow()
     {

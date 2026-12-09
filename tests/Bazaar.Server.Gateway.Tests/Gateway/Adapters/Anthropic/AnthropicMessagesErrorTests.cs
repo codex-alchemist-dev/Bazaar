@@ -121,7 +121,7 @@ public class AnthropicMessagesErrorTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             AnthropicTestSupport.Collect(AnthropicTestSupport.Adapter(handler), AnthropicTestSupport.Endpoint(), AnthropicTestSupport.SimpleRequest(), cts.Token));
     }
- 
+
     [Fact]
     public async Task Http_400_prompt_is_too_long_is_a_context_overflow()
     {
