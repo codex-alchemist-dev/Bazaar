@@ -48,6 +48,13 @@ internal sealed class FileTransfer
         FileStream file;
         try
         {
+            // A new file in a new folder (a patch that adds src/new/File.cs): missing parents are made. The target is already a real path
+            // inside an allowed root, so no folder is created outside one.
+            if (Path.GetDirectoryName(target) is { Length: > 0 } parent)
+            {
+                Directory.CreateDirectory(parent);
+            }
+
             file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, useAsync: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
