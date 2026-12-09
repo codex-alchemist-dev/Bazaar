@@ -17,7 +17,7 @@ public sealed class OutcomeLedgerPostgresComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["outcome-ledger"],
-        Provides: ["feature:outcome-ledger-postgres"],
+        Provides: ["feature:outcome-ledger-postgres", "outcome-ledger:reader"],
         Description: "Postgres provider for the outcome ledger.",
         Tags: ["audit", "provider"]);
 
