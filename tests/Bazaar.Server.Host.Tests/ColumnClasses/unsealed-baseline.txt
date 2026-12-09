@@ -1,8 +1,5 @@
 # Registry columns classified A, B or C that are still stored in plaintext (doc 63 section 9). The list only shrinks: when a column is sealed, set sealed=true in the registry and delete its line here.
 bot_profile.contact
-broker_agent_grant.repositories
-broker_revocation.reason
-broker_rotation_candidate.detail
 constellation_memory_revision.title
 device.label
 gc.metadata
@@ -16,7 +13,6 @@ kodo_incident.body
 kodo_incident_journal.detail
 mail_message.auth_json
 mail_message.from_addr
-owner_recovery_event.payload
 privacy_settings.contact
 tasks.title
 vault_docs.title

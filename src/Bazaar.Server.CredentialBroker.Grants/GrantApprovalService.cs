@@ -14,8 +14,11 @@ public enum GrantRequestOutcome
     /// <summary>A pending owner approval was filed.</summary>
     Filed,
 
-    /// <summary>The request failed the writer's validation (owner-class kind, bad repository or permission level). Nothing was filed.</summary>
+    /// <summary>The request failed the writer's validation (owner-class kind, bad repository or permission level, bad detail). Nothing was filed.</summary>
     Invalid,
+
+    /// <summary>The request carries a grant detail that no installed module serves (for example WAG detail with no WAG module). Nothing was filed.</summary>
+    DetailUnsupported,
 
     /// <summary>The approvals service refused to file (rate limit or unhashable arguments). Nothing was filed.</summary>
     NotFiled,
@@ -32,6 +35,9 @@ public enum GrantApplyOutcome
 
     /// <summary>The request failed validation. Nothing was consumed or written.</summary>
     Invalid,
+
+    /// <summary>The request carries a grant detail that no installed module serves. Nothing was consumed or written.</summary>
+    DetailUnsupported,
 
     /// <summary>No such approval.</summary>
     NotFound,
@@ -70,10 +76,12 @@ public sealed class GrantApprovalService(
     IOwnerKeyRegistry keys,
     IAgentGrantAdmin writer,
     IAuditLog audit,
-    TimeProvider time)
+    TimeProvider time,
+    IEnumerable<IGrantDetailWriter>? detailWriters = null)
 {
     internal const string AuditActor = "credential-broker-grants";
     internal const string RevokedByOwnerKind = "credential.grant.revoked_by_owner";
+    internal const string DetailFailedKind = "credential.grant.detail_failed";
 
     private readonly ApprovalService _approvals = approvals ?? throw new ArgumentNullException(nameof(approvals));
     private readonly IApprovalStore _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -81,6 +89,7 @@ public sealed class GrantApprovalService(
     private readonly IAgentGrantAdmin _writer = writer ?? throw new ArgumentNullException(nameof(writer));
     private readonly IAuditLog _audit = audit ?? throw new ArgumentNullException(nameof(audit));
     private readonly TimeProvider _time = time ?? throw new ArgumentNullException(nameof(time));
+    private readonly Dictionary<string, IGrantDetailWriter> _detailWriters = (detailWriters ?? []).ToDictionary(w => w.DetailKind, StringComparer.Ordinal);
 
     /// <summary>Validates the request and files an owner approval bound to its canonical arguments.</summary>
     public async Task<GrantRequestResult> RequestAsync(GrantRequest request, CancellationToken ct = default)
@@ -89,6 +98,17 @@ public sealed class GrantApprovalService(
         if (request.Problem() is { } problem)
         {
             return new GrantRequestResult(GrantRequestOutcome.Invalid, Detail: problem);
+        }
+
+        var detailProblem = CheckDetail(request, out var unsupported);
+        if (unsupported)
+        {
+            return new GrantRequestResult(GrantRequestOutcome.DetailUnsupported, Detail: detailProblem);
+        }
+
+        if (detailProblem is not null)
+        {
+            return new GrantRequestResult(GrantRequestOutcome.Invalid, Detail: detailProblem);
         }
 
         var result = await _approvals.RequestAsync(Context(request, _time.GetUtcNow()), ct).ConfigureAwait(false);
@@ -102,6 +122,17 @@ public sealed class GrantApprovalService(
     {
         ArgumentNullException.ThrowIfNull(request);
         if (approvalId == Guid.Empty || request.Problem() is not null)
+        {
+            return GrantApplyOutcome.Invalid;
+        }
+
+        var detailProblem = CheckDetail(request, out var unsupported);
+        if (unsupported)
+        {
+            return GrantApplyOutcome.DetailUnsupported;
+        }
+
+        if (detailProblem is not null)
         {
             return GrantApplyOutcome.Invalid;
         }
@@ -160,8 +191,81 @@ public sealed class GrantApprovalService(
             return GrantApplyOutcome.AlreadyUsed;
         }
 
-        await _writer.GrantAsync(request.AgentId, request.Service, request.ToGrant(), approvalId, ct).ConfigureAwait(false);
+        var grantId = await _writer.GrantAsync(request.AgentId, request.Service, request.ToGrant(), approvalId, ct).ConfigureAwait(false);
+        if (request.Detail is { } detail)
+        {
+            await SaveDetailOrRetireAsync(request, detail, grantId, approvalId, ct).ConfigureAwait(false);
+        }
+
         return GrantApplyOutcome.Granted;
+    }
+
+    // Atomic-or-nothing, by compensation: the base row and the detail live in two stores, so there is no shared transaction. If the detail write
+    // fails, the base grant just written is retired (no active base row without its detail) and the failure is rethrown, so the route answers
+    // grant_write_failed. The approval stays consumed. If the retire fails too, the base row has no detail row and a detail-driven lease refuses.
+    private async Task SaveDetailOrRetireAsync(GrantRequest request, GrantDetail detail, Guid grantId, Guid approvalId, CancellationToken ct)
+    {
+        try
+        {
+            await _detailWriters[detail.Kind].SaveAsync(grantId, detail.Body, ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            var retired = false;
+            try
+            {
+                retired = await _writer.RevokeGrantAsync(request.AgentId, request.Service, approvalId, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception r) when (r is not OperationCanceledException)
+            {
+                // Reported through the audit entry below as not retired; the original failure is what the caller sees.
+            }
+
+            await TryAuditAsync(request, detail.Kind, retired).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task TryAuditAsync(GrantRequest request, string detailKind, bool retired)
+    {
+        try
+        {
+            using var stream = new MemoryStream();
+            using (var w = new Utf8JsonWriter(stream))
+            {
+                w.WriteStartObject();
+                w.WriteString("agent", request.AgentId);
+                w.WriteString("service", request.Service);
+                w.WriteString("detail_kind", detailKind);
+                w.WriteBoolean("base_grant_retired", retired);
+                w.WriteEndObject();
+            }
+
+            await _audit.AppendAsync(
+                new AuditEntry(_time.GetUtcNow(), AuditActor, DetailFailedKind, System.Text.Encoding.UTF8.GetString(stream.ToArray())), CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // The audit is best effort here; the write failure is already being rethrown.
+        }
+    }
+
+    /// <summary>Null when the request has no detail or the detail is acceptable. Otherwise the reason, with <paramref name="unsupported"/> true when no module serves its kind.</summary>
+    private string? CheckDetail(GrantRequest request, out bool unsupported)
+    {
+        unsupported = false;
+        if (request.Detail is not { } detail)
+        {
+            return null;
+        }
+
+        if (!_detailWriters.TryGetValue(detail.Kind, out var writer))
+        {
+            unsupported = true;
+            return "No installed module serves grant detail of this kind.";
+        }
+
+        return writer.Check(request.Kind, detail.Body);
     }
 
     /// <summary>

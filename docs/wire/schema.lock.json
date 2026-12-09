@@ -1,10 +1,11 @@
 {
   "protocol": { "major": 1, "minor": 4 },
-  "hash": "sha256:eac0cbb6561e83fbc441199012d2a21688b34e97a0facb925296af02c23ceecd",
+  "hash": "sha256:1f96da8738c2249ff946c26a3140cfde8d8448fd75552ed2a18a08b4cc51e96d",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
     { "type": "board.create", "payload": "Bazaar.Contracts.Kanban.KanbanBoardCreateRequest" },
+    { "type": "board.criteria.add", "payload": "Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest" },
     { "type": "board.edge", "payload": "Bazaar.Contracts.Kanban.KanbanEdgeRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
     { "type": "board.snapshot", "payload": "Bazaar.Contracts.Kanban.KanbanBoardRequest" },
@@ -736,6 +737,35 @@
         { "n": 2, "name": "gcId", "type": "guid", "nullable": false, "default": false },
         { "n": 3, "name": "messageId", "type": "guid", "nullable": false, "default": false },
         { "n": 4, "name": "title", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCriteriaAddReply",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "status", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "criterionIds", "type": "list<guid>", "nullable": false, "default": false },
+        { "n": 3, "name": "reason", "type": "string", "nullable": true, "default": true }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "projectId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "cardId", "type": "guid", "nullable": false, "default": false },
+        { "n": 3, "name": "criteria", "type": "list<ref:Bazaar.Contracts.Kanban.KanbanCriterionInput>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCriterionInput",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "text", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "steps", "type": "list<string>", "nullable": false, "default": false },
+        { "n": 3, "name": "verifiedBy", "type": "string", "nullable": false, "default": false }
       ]
     },
     {

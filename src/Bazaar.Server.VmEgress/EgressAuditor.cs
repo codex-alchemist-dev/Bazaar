@@ -22,6 +22,9 @@ public sealed class EgressAuditor(IAuditLog log, VmEgressOptions options, TimePr
     /// <summary>Audit kind for an allowed request.</summary>
     public const string AllowKind = "egress.allow";
 
+    /// <summary>Audit kind for a credential injected into a plain HTTP request. Carries the lease id and shape, never the value.</summary>
+    public const string InjectKind = "egress.inject";
+
     /// <summary>Audit kind for the summary of rows held back by the rate limit.</summary>
     public const string SuppressedKind = "egress.suppressed";
 
@@ -62,6 +65,18 @@ public sealed class EgressAuditor(IAuditLog log, VmEgressOptions options, TimePr
     public Task AllowAsync(string agentId, string host, int port, CancellationToken ct = default) =>
         RequestAsync(AllowKind, agentId, host, port, null, ct);
 
+    /// <summary>Writes an allow row for a decider decision, with the reason code and the request digest.</summary>
+    public Task AllowAsync(string agentId, string host, int port, string reason, string digest, CancellationToken ct = default) =>
+        RequestAsync(AllowKind, agentId, host, port, reason, ct, digest);
+
+    /// <summary>Writes a deny row for a decider decision, with the reason code and the request digest.</summary>
+    public Task DenyAsync(string agentId, string host, int port, string reason, string digest, CancellationToken ct = default) =>
+        RequestAsync(DenyKind, agentId, host, port, reason, ct, digest);
+
+    /// <summary>Writes an injection row (lease id and shape in <paramref name="detail"/>), limited like allows. Never carries a value.</summary>
+    public Task InjectAsync(string agentId, string host, int port, string detail, CancellationToken ct = default) =>
+        RequestAsync(InjectKind, agentId, host, port, detail, ct);
+
     /// <summary>
     /// Writes the held-back count for each of the agent's windows as summary rows and clears it. Called when the agent's proxy
     /// stops, so suppressed events are not lost until some later event. Never throws.
@@ -98,7 +113,7 @@ public sealed class EgressAuditor(IAuditLog log, VmEgressOptions options, TimePr
         }
     }
 
-    private async Task RequestAsync(string kind, string agentId, string host, int port, string? reason, CancellationToken ct)
+    private async Task RequestAsync(string kind, string agentId, string host, int port, string? reason, CancellationToken ct, string? digest = null)
     {
         var now = time.GetUtcNow();
         var window = _windows.GetOrAdd(kind + "|" + agentId, _ => new Window(agentId, kind, now));
@@ -136,6 +151,11 @@ public sealed class EgressAuditor(IAuditLog log, VmEgressOptions options, TimePr
                             if (reason is not null)
                             {
                                 w.WriteString("reason", reason);
+                            }
+
+                            if (digest is not null)
+                            {
+                                w.WriteString("digest", digest);
                             }
                         })),
                     ct).ConfigureAwait(false);

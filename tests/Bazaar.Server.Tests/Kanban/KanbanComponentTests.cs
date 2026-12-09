@@ -61,6 +61,7 @@ public class KanbanComponentTests
         Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardCreate, types);
         Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardCardCreate, types);
         Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardEdge, types);
+        Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardCriteriaAdd, types);
     }
 
     [Fact]
@@ -75,11 +76,12 @@ public class KanbanComponentTests
         using var provider = services.BuildServiceProvider();
 
         // The turn path builds its registry exactly this way (AgentTurnsComponent).
-        var registration = Assert.Single(provider.GetServices<ToolRegistration>());
-        var registry = new ToolRegistry([(registration.Name, registration.Tool)]);
+        var registry = new ToolRegistry(provider.GetServices<ToolRegistration>().Select(r => (r.Name, r.Tool)));
 
         Assert.True(registry.TryGet("kanban.transition", out var tool));
         Assert.Same(provider.GetRequiredService<KanbanTransitionTool>(), tool);
+        Assert.True(registry.TryGet("kanban.add_criteria", out var addCriteria));
+        Assert.Same(provider.GetRequiredService<KanbanAddCriteriaTool>(), addCriteria);
     }
 
     [Fact]
@@ -99,6 +101,9 @@ public class KanbanComponentTests
         Assert.Equal(ToolTier.AutonomousWithNotice, capability.Tier);
         Assert.Equal(SessionRoles.Actor, capability.Roles);
         Assert.NotNull(capability.Rate);
+        Assert.True(capabilities.TryGet(KanbanAddCriteriaTool.ToolName, out var addCriteria));
+        Assert.Equal(SessionRoles.Actor, addCriteria.Roles);
+        Assert.NotNull(addCriteria.Rate);
     }
 
     [Fact]
@@ -113,7 +118,9 @@ public class KanbanComponentTests
         using var provider = services.BuildServiceProvider();
         var registry = new ToolRegistry(provider.GetServices<ToolRegistration>().Select(r => (r.Name, r.Tool)));
 
-        var definition = Assert.Single(ToolCatalogue.Build(provider.GetServices<ModelToolDefinition>(), registry));
+        var definitions = ToolCatalogue.Build(provider.GetServices<ModelToolDefinition>(), registry);
+        Assert.Contains(definitions, d => d.Name == "kanban.add_criteria");
+        var definition = Assert.Single(definitions, d => d.Name == "kanban.transition");
 
         Assert.Equal("kanban.transition", definition.Name);
         using var schema = JsonDocument.Parse(definition.ParametersJsonSchema);

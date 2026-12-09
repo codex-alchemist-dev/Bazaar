@@ -665,7 +665,7 @@ public sealed class Bazaar_RyuseiFuda_Abstractions_ApiContract : ModuleApiSurfac
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.RyuseiFuda.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.RyuseiFuda.Abstractions");
 }
@@ -1025,7 +1025,7 @@ public sealed class Bazaar_Server_CredentialBroker_Abstractions_ApiContract : Mo
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.CredentialBroker.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
+    protected override ModuleApiVersion ApiVersion => new(2, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.CredentialBroker.Abstractions");
 }
@@ -2105,7 +2105,7 @@ public sealed class Bazaar_Server_VmEgress_Abstractions_ApiContract : ModuleApiS
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.VmEgress.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.VmEgress.Abstractions");
 }

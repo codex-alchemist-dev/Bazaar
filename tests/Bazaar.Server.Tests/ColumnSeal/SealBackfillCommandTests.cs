@@ -343,7 +343,7 @@ public sealed class SealBackfillCommandTests(SealBackfillDb db) : IClassFixture<
         var cli = await RunAsync(services, $"--table gc_event {_flags}");
         Assert.Equal(1, cli.Exit);
         Assert.Contains("has no seal backfill", cli.Output, StringComparison.Ordinal);
-        Assert.Equal(["task_events", "entry_ref", "ryusei_fire"], AppendOnlyBackfillAllowlist.All.Select(t => t.Table));
+        Assert.Equal(["task_events", "entry_ref", "ryusei_fire", "broker_revocation"], AppendOnlyBackfillAllowlist.All.Select(t => t.Table));
     }
 
     [Theory]
@@ -442,6 +442,29 @@ public sealed class SealBackfillCommandTests(SealBackfillDb db) : IClassFixture<
     }
 
     [Fact]
+    public async Task Whole_database_plan_and_verify_skip_tables_of_components_that_are_not_installed()
+    {
+        SkipWithoutDatabase();
+        // An empty database: no component created any table, as when every component is disabled.
+        await using var empty = await PgTestDatabase.CreateAsync("seal_missing", (_, _) => Task.CompletedTask, Ct);
+        using var services = Services(empty.DataSource, SoulDb.Shared, new RecordingAudit());
+
+        var verify = await RunAsync(services, "verify");
+        Assert.Equal(0, verify.Exit);
+        Assert.Contains("verify: clean", verify.Output, StringComparison.Ordinal);
+        Assert.Contains("task_events: table not present (component not installed), skipped", verify.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("NOT ENABLED", verify.Output, StringComparison.Ordinal);
+
+        var plan = await RunAsync(services, "--plan");
+        Assert.Equal(0, plan.Exit);
+        Assert.Contains("table not present", plan.Output, StringComparison.Ordinal);
+
+        // Asking for one table that is missing is still an error, not a silent skip.
+        var named = await RunAsync(services, "verify --table task_events");
+        Assert.NotEqual(0, named.Exit);
+    }
+
+    [Fact]
     public async Task The_plan_prints_counts_only_and_touches_nothing()
     {
         SkipWithoutDatabase();
@@ -508,10 +531,12 @@ public sealed class SealBackfillCommandTests(SealBackfillDb db) : IClassFixture<
             new RyuseiColumnBackfill(),
             new Bazaar.Server.Community.Actions.CommunityColumnBackfill(),
             new GcColumnBackfill(),
+            new Bazaar.Server.OwnerRecovery.Postgres.OwnerRecoveryColumnBackfill(),
+            new Bazaar.Server.CredentialBroker.Postgres.CredentialBrokerColumnBackfill(),
         ]);
 
         Assert.Equal(
-            ["approval", "community_action", "entry_ref", "ryusei_fire", "ryusei_trigger", "soul_versions", "task_events", "turn", "turn_step"],
+            ["approval", "broker_revocation", "community_action", "entry_ref", "owner_recovery_event", "ryusei_fire", "ryusei_trigger", "soul_versions", "task_events", "turn", "turn_step"],
             registry.Names);
         Assert.Equal(2, registry.Find("approval")!.Count);
         Assert.Equal(["from_state", "to_state", "due_at"], TaskEventRepository.BackfillSpec.Derived!.Select(d => d.Column));

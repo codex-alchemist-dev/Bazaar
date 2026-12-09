@@ -107,6 +107,12 @@ public static class SealBackfillCommand
     {
         foreach (var name in table is null ? services.Registry.Names : [table])
         {
+            if (table is null && !await ColumnBackfill.TableExistsAsync(services.Privileged, name, ct))
+            {
+                await output.WriteLineAsync($"plan: {name}: table not present (component not installed), skipped".AsMemory(), ct);
+                continue;
+            }
+
             var mode = AppendOnlyBackfillAllowlist.Find(name) is { } ao ? $"append-only, trigger {string.Join(", ", ao.Triggers)} lifted per batch" : "plain update";
             foreach (var spec in services.Registry.Find(name)!)
             {
@@ -198,6 +204,12 @@ public static class SealBackfillCommand
         var clean = true;
         foreach (var name in table is null ? services.Registry.Names : [table])
         {
+            if (table is null && !await ColumnBackfill.TableExistsAsync(services.Privileged, name, ct))
+            {
+                await output.WriteLineAsync($"verify {name}: table not present (component not installed), skipped".AsMemory(), ct);
+                continue;
+            }
+
             foreach (var spec in services.Registry.Find(name)!)
             {
                 var report = await ColumnBackfill.VerifyAsync(services.Privileged, services.Sealer, spec, VerifySampleSize, ct);
@@ -210,6 +222,8 @@ public static class SealBackfillCommand
         // Every allowlisted trigger, whichever table was asked for: a lifted trigger is the one thing that must never stay.
         foreach (var allowed in AppendOnlyBackfillAllowlist.All)
         {
+            if (table is null && !await ColumnBackfill.TableExistsAsync(services.Privileged, allowed.Table, ct))
+                continue;
             var enabled = await ColumnBackfill.TriggersEnabledAsync(services.Privileged, allowed, ct);
             clean &= enabled;
             await output.WriteLineAsync($"verify trigger {allowed.Table} ({string.Join(", ", allowed.Triggers)}): {(enabled ? "enabled" : "NOT ENABLED")}".AsMemory(), ct);

@@ -1,4 +1,5 @@
 using Bazaar.Degradation;
+using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.CodingStore;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Verification.Rules;
@@ -26,9 +27,10 @@ public sealed class VerificationComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["coding-store"],
+        SoftDependsOn: ["coding-store", "kanban"],
         Provides: ["feature:verification"],
-        // The check run store (coding-store) records the verdicts; without it verification stays idle.
+        // The check run store (coding-store) records the verdicts; without it verification stays idle. Kanban receives the verdicts so acceptance
+        // criteria can pass (doc 12, Acceptance contract); without it nothing is reported.
         Description: "Server-run verification of pull requests: clean clone, build, rule checks, recorded as check runs.",
         Tags: ["coding", "verification"]);
 
@@ -80,7 +82,8 @@ public sealed class VerificationComponent : ICdaxModule
                 sp.GetRequiredService<ICheckRunStore>(),
                 sp.GetRequiredService<VerificationOptions>(),
                 sp.GetRequiredService<ILogger<PullRequestVerificationWorker>>(),
-                sp.GetService<IVerificationCloneAuth>()));
+                sp.GetService<IVerificationCloneAuth>(),
+                sp.GetService<IAcceptanceVerdictSink>()));
         services.TryAddSingleton<IPullRequestVerificationTrigger>(sp =>
             (IPullRequestVerificationTrigger?)sp.GetService<PullRequestVerificationWorker>() ?? new IdleVerification());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, VerificationHostedService>());

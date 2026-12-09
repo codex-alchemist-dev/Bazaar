@@ -115,6 +115,7 @@ public sealed class BoardMoveHandler(TaskService tasks) : IWireRequestHandler
         TransitionOutcome.GateNotSatisfied => "The card's approval gate has not been satisfied.",
         TransitionOutcome.BlockersUnfinished => "The card is blocked by unfinished prerequisites.",
         TransitionOutcome.InvalidReason => "The reason holds a character that cannot be stored.",
+        TransitionOutcome.CriteriaUnpassed => "An acceptance criterion has no pass from the verifier or a named reviewer.",
         _ => "The move was refused.",
     };
 }

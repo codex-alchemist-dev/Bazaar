@@ -1,3 +1,4 @@
+using Bazaar.Server.Enforcement;
 using Bazaar.Server.Vms.Environments;
 
 namespace Bazaar.Server.Vms.Lifecycle;
@@ -46,4 +47,11 @@ public interface IVmBackend
     /// unset key throws.
     /// </summary>
     bool SupportsSaveStateFor(VmHandle vm) => SupportsSaveState;
+
+    /// <summary>
+    /// The enforcement report for one instance kind (doc 50 section 2.1). A backend that does not report gets an all-None report,
+    /// so it is never read as stronger than it is. A backend overrides this and reports only what a start-time probe has verified.
+    /// </summary>
+    EnforcementReport GetEnforcementReport(string instanceKind) =>
+        EnforcementReport.Unreported(GetType().Name, instanceKind);
 }

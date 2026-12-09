@@ -187,6 +187,8 @@ public static class PayloadSamples
         Of(null, new KanbanBoardCreateReply(KanbanBoardCreateStatuses.Applied, _gc)),
         Of(null, new KanbanCardCreateRequest(_gc, _author, _other, "Ship it"), WireTypes.BoardCardCreate),
         Of(null, new KanbanCardCreateReply(KanbanCardCreateStatuses.Created, _other)),
+        Of(null, new KanbanCriteriaAddRequest(_gc, _author, [new KanbanCriterionInput("It builds", ["run the build"], "gate")]), WireTypes.BoardCriteriaAdd),
+        Of(null, new KanbanCriteriaAddReply(KanbanCriteriaStatuses.Added, [_other])),
         Of(null, new KanbanEdgeRequest(_gc, _author, _other, false), WireTypes.BoardEdge),
         Of(null, new KanbanEdgeReply(KanbanEdgeStatuses.Cycle, [_author, _other], null)),
         Of(null, new ReleaseManifest("Stable", "0.1.0", "1.0", "1.2", "7", "0123456789abcdef0123456789abcdef01234567",

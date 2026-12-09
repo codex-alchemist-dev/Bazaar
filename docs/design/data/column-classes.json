@@ -191,6 +191,16 @@
       "sealed": false
     },
     {
+      "table": "task_criteria",
+      "column": "body",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "body_ct",
+        "body_nonce"
+      ]
+    },
+    {
       "table": "vault_docs",
       "column": "title",
       "class": "C",
@@ -310,25 +320,41 @@
       "table": "broker_agent_grant",
       "column": "repositories",
       "class": "C",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "repositories_ct",
+        "repositories_nonce"
+      ]
     },
     {
       "table": "broker_revocation",
       "column": "reason",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "reason_ct",
+        "reason_nonce"
+      ]
     },
     {
       "table": "broker_rotation_candidate",
       "column": "detail",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "detail_ct",
+        "detail_nonce"
+      ]
     },
     {
       "table": "owner_recovery_event",
       "column": "payload",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "payload_ct",
+        "payload_nonce"
+      ]
     }
   ]
 }
