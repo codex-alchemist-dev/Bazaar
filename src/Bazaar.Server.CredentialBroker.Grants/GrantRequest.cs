@@ -18,7 +18,8 @@ public sealed record GrantRequest(
     CredentialKind Kind,
     long InstallationId,
     IReadOnlyCollection<string> Repositories,
-    IReadOnlyDictionary<string, string> Permissions)
+    IReadOnlyDictionary<string, string> Permissions,
+    GrantDetail? Detail = null)
 {
     /// <summary>The tool name every grant approval is filed under (capability class <c>grant-scope</c>, doc 15).</summary>
     public const string ToolName = "credential.grant_scope";
@@ -48,6 +49,11 @@ public sealed record GrantRequest(
             return "The repositories and permissions are required and bounded.";
         }
 
+        if (Detail is not null && !Detail.IsWellFormed())
+        {
+            return "The grant detail needs a short lower-case kind name and a JSON object body.";
+        }
+
         try
         {
             AgentGrantValidation.Check(ToGrant());
@@ -72,6 +78,16 @@ public sealed record GrantRequest(
             w.WriteStartObject();
             w.WriteString("agentId", AgentId);
             w.WriteString("credentialKind", Kind.ToString().ToLowerInvariant());
+            if (Detail is not null)
+            {
+                // Part of the hash: an approval for one detail cannot write another. Absent for a request with no detail, so those hashes are unchanged.
+                w.WriteStartObject("detail");
+                w.WritePropertyName("body");
+                GrantDetail.WriteCanonical(w, Detail.Body);
+                w.WriteString("kind", Detail.Kind);
+                w.WriteEndObject();
+            }
+
             w.WriteNumber("installationId", InstallationId);
             w.WriteStartObject("permissions");
             foreach (var (name, level) in Permissions.OrderBy(p => p.Key, StringComparer.Ordinal))
@@ -106,7 +122,8 @@ public sealed record GrantRequestDto(
     string? CredentialKind,
     long InstallationId,
     string[]? Repositories,
-    Dictionary<string, string>? Permissions)
+    Dictionary<string, string>? Permissions,
+    GrantDetailDto? Detail = null)
 {
     /// <summary>Maps to the domain request, or null when the kind text is not a known kind name.</summary>
     public GrantRequest? ToRequest()
@@ -118,9 +135,24 @@ public sealed record GrantRequestDto(
             return null;
         }
 
-        return new GrantRequest(AgentId, Service, kind, InstallationId, Repositories, Permissions);
+        GrantDetail? detail = null;
+        if (Detail is not null)
+        {
+            // A detail that is named but empty is a malformed request, never "no detail".
+            if (Detail.Kind is null || Detail.Body is not { ValueKind: JsonValueKind.Object } body)
+            {
+                return null;
+            }
+
+            detail = new GrantDetail(Detail.Kind, body);
+        }
+
+        return new GrantRequest(AgentId, Service, kind, InstallationId, Repositories, Permissions, detail);
     }
 }
+
+/// <summary>Wire form of <see cref="GrantDetail"/>: a kind name and a JSON object body.</summary>
+public sealed record GrantDetailDto(string? Kind, JsonElement? Body);
 
 /// <summary>Body of the apply route: the approval and the grant it was filed for.</summary>
 public sealed record ApplyGrantDto(Guid ApprovalId, GrantRequestDto? Grant);
@@ -137,6 +169,7 @@ public sealed record GrantErrorDto(string Error, string? Detail = null);
 /// <summary>Source-generated JSON for the grant routes.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true)]
 [JsonSerializable(typeof(GrantRequestDto))]
+[JsonSerializable(typeof(GrantDetailDto))]
 [JsonSerializable(typeof(ApplyGrantDto))]
 [JsonSerializable(typeof(RevokeGrantDto))]
 [JsonSerializable(typeof(GrantRequestedDto))]
