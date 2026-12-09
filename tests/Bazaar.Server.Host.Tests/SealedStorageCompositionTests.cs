@@ -92,7 +92,8 @@ public sealed class SealedStorageCompositionTests : IDisposable
 
         await using var sp = services.BuildServiceProvider();
         Assert.IsType<GitOperationErrorMapping>(sp.GetRequiredService<IGitProvider>());
-        Assert.IsType<FileSealAnchor>(sp.GetRequiredService<ISealAnchor>());
+        // The audit-log anchor module layers over the local counter-file anchor (doc 61 work package 6).
+        Assert.IsType<Bazaar.Server.SealedStorage.AuditAnchor.AuditLogSealAnchor>(sp.GetRequiredService<ISealAnchor>());
     }
 
     [Fact]

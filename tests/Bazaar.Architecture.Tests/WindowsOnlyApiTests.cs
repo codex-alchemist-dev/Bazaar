@@ -9,6 +9,7 @@ public class WindowsOnlyApiTests
     private static readonly string[] _neutralProjects =
     [
         "Bazaar.Server",
+        "Bazaar.Host.Options",
         "Bazaar.Contracts",
         "Bazaar.Sdk",
         "Bazaar.Client.Core",
@@ -16,7 +17,7 @@ public class WindowsOnlyApiTests
 
     public static TheoryData<Assembly> NeutralAssemblies() =>
     [
-        typeof(Server.AssemblyMarker).Assembly,
+        typeof(Server.Hosting.BazaarHostOptions).Assembly,
         typeof(Contracts.AssemblyMarker).Assembly,
         typeof(Sdk.AssemblyMarker).Assembly,
         typeof(Client.Core.App).Assembly,
