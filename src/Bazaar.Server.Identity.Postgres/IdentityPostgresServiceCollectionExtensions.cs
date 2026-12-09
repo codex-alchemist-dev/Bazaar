@@ -28,6 +28,10 @@ public static class IdentityPostgresServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(sp => new PostgresSigningKeyStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<ISigningKeyIndex>(sp => new PostgresSigningKeyIndex(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The wraps in the secret store (and the index kek_id) move off a retained KEK generation in the re-wrap pass (doc 14). The legacy
+        // soul_dek rows are covered by PostgresSoulDekRewrapStore. Without a secret store this store lists nothing.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKekRewrapStore, SecretStoreSigningKeyRewrapStore>(
+            sp => new SecretStoreSigningKeyRewrapStore(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetService<ISecretStore>())));
         // With the secret store on, the signing key wraps live in it and the legacy soul_dek rows are only copied across (doc 14
         // "One secret store"). With it off (Bazaar:Secrets:Enabled=false) the legacy table stays the store.
         services.TryAddSingleton<ISigningKeyStore>(sp => sp.GetService<ISecretStore>() is { } secrets
