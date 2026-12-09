@@ -15,10 +15,10 @@ public sealed class ModuleAbsentWiringTests
 {
     /// <summary>
     /// Known debt, shrink to zero: components whose hosted service is still registered by host composition and not by the component.
-    /// <c>managed-postgres</c>: the host calls <c>AddBazaarManagedPostgres</c>
-    /// before the component graph because the database connection is needed to start; it needs a bootstrap port (section 3.1) to move.
+    /// Empty since 2026-12-09: <c>managed-postgres</c> left this list when its component began to register its own hosted services (the database
+    /// connection starts the cluster lazily on first use, so no early registration is needed).
     /// </summary>
-    private static readonly string[] _knownDebt = ["managed-postgres"];
+    private static readonly string[] _knownDebt = [];
 
     private static ServiceCollection Compose(string? offId)
     {

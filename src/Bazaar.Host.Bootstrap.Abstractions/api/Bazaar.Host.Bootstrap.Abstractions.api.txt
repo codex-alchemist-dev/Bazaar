@@ -1,0 +1,13 @@
+api-version: 1.0.0
+M:Bazaar.Host.Bootstrap.HostBootstrapContext.#ctor(Microsoft.Extensions.Configuration.ConfigurationManager,Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Collections.Generic.IReadOnlyList`1[Cdax.Core.ComponentManifest])
+M:Bazaar.Host.Bootstrap.HostBootstrapContext.Deconstruct(Microsoft.Extensions.Configuration.ConfigurationManager&,Microsoft.Extensions.DependencyInjection.IServiceCollection&,System.Collections.Generic.IReadOnlyList`1[Cdax.Core.ComponentManifest]&)
+M:Bazaar.Host.Bootstrap.HostBootstrapContext.Equals(Bazaar.Host.Bootstrap.HostBootstrapContext)
+M:Bazaar.Host.Bootstrap.HostBootstrapContext.Equals(System.Object)
+M:Bazaar.Host.Bootstrap.HostBootstrapContext.GetHashCode()
+M:Bazaar.Host.Bootstrap.HostBootstrapContext.ToString()
+M:Bazaar.Host.Bootstrap.IHostBootstrap.Bootstrap(Bazaar.Host.Bootstrap.HostBootstrapContext)
+P:Bazaar.Host.Bootstrap.HostBootstrapContext.Configuration
+P:Bazaar.Host.Bootstrap.HostBootstrapContext.Manifests
+P:Bazaar.Host.Bootstrap.HostBootstrapContext.Services
+T:Bazaar.Host.Bootstrap.HostBootstrapContext
+T:Bazaar.Host.Bootstrap.IHostBootstrap

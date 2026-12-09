@@ -1,0 +1,11 @@
+api-version: 1.0.0
+F:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions.SectionName
+M:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions.#ctor()
+M:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration)
+M:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions.Equals(Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions)
+M:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions.Equals(System.Object)
+M:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions.GetHashCode()
+M:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions.ToString()
+P:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions.Enabled
+P:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions.ReadTimeoutSeconds
+T:Bazaar.Server.VmDisplay.AgentTools.Vms.AgentTargetsOptions

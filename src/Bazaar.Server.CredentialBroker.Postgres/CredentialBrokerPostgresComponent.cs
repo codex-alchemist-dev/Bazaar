@@ -21,7 +21,7 @@ public sealed class CredentialBrokerPostgresComponent : ICdaxModule
         DependsOn: [],
         SoftDependsOn: ["credential-broker"],
         Provides: ["provider:credential-broker-postgres"],
-        Description: "Postgres stores for the credential broker: agent grants, durable lease and secret revocations, and rotation state.",
+        Description: "Postgres stores for the credential broker: agent grants, durable lease and secret revocations, rotation state, and staged rotation candidates.",
         Tags: ["secrets", "security", "data", "provider"]);
 
     /// <inheritdoc />

@@ -1,3 +1,5 @@
+using Bazaar.Host.Database;
+using Bazaar.Host.Database.Postgres;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Secrets;
@@ -16,7 +18,7 @@ public sealed class InstanceLockTests(HostDb db) : IClassFixture<HostDb>
 {
     private DatabaseConnection NewConnection() => new(
         Options.Create(new BazaarHostOptions { DataRoot = Path.GetTempPath(), DatabaseConnectionReference = "env:DB" }),
-        new BootstrapSecretResolver(_ => db.ConnectionString));
+        new BootstrapSecretResolver(_ => db.ConnectionString), new PostgresDatabaseComponent());
 
     private static void SkipWithoutDatabase() =>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
