@@ -118,6 +118,7 @@
     <ProjectReference Include="..\Bazaar.Server.RepoMap.Roslyn\Bazaar.Server.RepoMap.Roslyn.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingWorkspace.GitHub\Bazaar.Server.CodingWorkspace.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingGit.GitHub\Bazaar.Server.CodingGit.GitHub.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Coding.GuestHost\Bazaar.Server.Coding.GuestHost.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingPermissions.Git\Bazaar.Server.CodingPermissions.Git.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingPermissions.Postgres\Bazaar.Server.CodingPermissions.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Git\Bazaar.Server.Git.csproj" />
