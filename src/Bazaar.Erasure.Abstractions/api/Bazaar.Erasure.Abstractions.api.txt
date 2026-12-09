@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Erasure.Abstractions.ErasureArgs.EraseAction
 F:Bazaar.Erasure.Abstractions.ErasureParticipantStatus.Failed
 F:Bazaar.Erasure.Abstractions.ErasureParticipantStatus.NothingToDo
@@ -21,6 +21,7 @@ F:Bazaar.Erasure.Abstractions.LegalHoldScopeKind.Company
 F:Bazaar.Erasure.Abstractions.LegalHoldScopeKind.Gc
 F:Bazaar.Erasure.Abstractions.LegalHoldScopeKind.Person
 F:Bazaar.Erasure.Abstractions.LegalHoldScopeKind.value__
+F:Bazaar.Erasure.Abstractions.PersonKeyEraseResult.GcPersonKeyScope
 F:Bazaar.Erasure.Abstractions.PersonKeyOutcome.AlreadyDestroyed
 F:Bazaar.Erasure.Abstractions.PersonKeyOutcome.Destroyed
 F:Bazaar.Erasure.Abstractions.PersonKeyOutcome.Failed
@@ -33,6 +34,12 @@ M:Bazaar.Erasure.Abstractions.ActiveLegalHold.Equals(Bazaar.Erasure.Abstractions
 M:Bazaar.Erasure.Abstractions.ActiveLegalHold.Equals(System.Object)
 M:Bazaar.Erasure.Abstractions.ActiveLegalHold.GetHashCode()
 M:Bazaar.Erasure.Abstractions.ActiveLegalHold.ToString()
+M:Bazaar.Erasure.Abstractions.DestroyedPersonKey.#ctor(System.Guid,System.String)
+M:Bazaar.Erasure.Abstractions.DestroyedPersonKey.Deconstruct(System.Guid&,System.String&)
+M:Bazaar.Erasure.Abstractions.DestroyedPersonKey.Equals(Bazaar.Erasure.Abstractions.DestroyedPersonKey)
+M:Bazaar.Erasure.Abstractions.DestroyedPersonKey.Equals(System.Object)
+M:Bazaar.Erasure.Abstractions.DestroyedPersonKey.GetHashCode()
+M:Bazaar.Erasure.Abstractions.DestroyedPersonKey.ToString()
 M:Bazaar.Erasure.Abstractions.ErasureArgs.EraseHash(System.Guid)
 M:Bazaar.Erasure.Abstractions.ErasureParticipantResult.#ctor(Bazaar.Erasure.Abstractions.ErasureParticipantStatus,System.Int64,System.String)
 M:Bazaar.Erasure.Abstractions.ErasureParticipantResult.Deconstruct(Bazaar.Erasure.Abstractions.ErasureParticipantStatus&,System.Int64&,System.String&)
@@ -71,6 +78,8 @@ M:Bazaar.Erasure.Abstractions.ILegalHoldAdmin.ReleaseAsync(System.Guid,System.Gu
 M:Bazaar.Erasure.Abstractions.ILegalHoldReader.IsPersonHeldAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Erasure.Abstractions.ILegalHoldScopeReader.ListActiveAsync(System.Threading.CancellationToken)
 M:Bazaar.Erasure.Abstractions.IOwnerErasureService.EraseAsync(System.Guid,System.Guid,Bazaar.Erasure.Abstractions.OwnerErasureApproval,System.Threading.CancellationToken)
+M:Bazaar.Erasure.Abstractions.IPersonKeyEraseCommitHook.OnKeysDestroyedAsync(Bazaar.Erasure.Abstractions.PersonKeyEraseResult,System.Data.Common.DbConnection,System.Data.Common.DbTransaction,System.Threading.CancellationToken)
+M:Bazaar.Erasure.Abstractions.IPersonKeyEraser.EraseAsync(System.Guid,Bazaar.Erasure.Abstractions.IPersonKeyEraseCommitHook,System.Threading.CancellationToken)
 M:Bazaar.Erasure.Abstractions.IPersonKeyEraser.EraseAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Erasure.Abstractions.LegalHold.#ctor(System.Guid,Bazaar.Erasure.Abstractions.LegalHoldScopeKind,System.String,System.String,System.String,System.DateTimeOffset)
 M:Bazaar.Erasure.Abstractions.LegalHold.Deconstruct(System.Guid&,Bazaar.Erasure.Abstractions.LegalHoldScopeKind&,System.String&,System.String&,System.String&,System.DateTimeOffset&)
@@ -115,6 +124,8 @@ M:Bazaar.Erasure.Abstractions.PersonKeyEraseResult.ToString()
 P:Bazaar.Erasure.Abstractions.ActiveLegalHold.HoldId
 P:Bazaar.Erasure.Abstractions.ActiveLegalHold.ScopeKind
 P:Bazaar.Erasure.Abstractions.ActiveLegalHold.ScopeValue
+P:Bazaar.Erasure.Abstractions.DestroyedPersonKey.KeyId
+P:Bazaar.Erasure.Abstractions.DestroyedPersonKey.Scope
 P:Bazaar.Erasure.Abstractions.ErasureParticipantResult.Error
 P:Bazaar.Erasure.Abstractions.ErasureParticipantResult.RemovedCount
 P:Bazaar.Erasure.Abstractions.ErasureParticipantResult.Status
@@ -125,6 +136,8 @@ P:Bazaar.Erasure.Abstractions.ErasureReport.KeyError
 P:Bazaar.Erasure.Abstractions.ErasureReport.KeyOutcome
 P:Bazaar.Erasure.Abstractions.ErasureReport.Participants
 P:Bazaar.Erasure.Abstractions.ErasureReport.PersonId
+P:Bazaar.Erasure.Abstractions.ErasureReport.ProofIssued
+P:Bazaar.Erasure.Abstractions.ErasureReport.ProofNotIssuedReason
 P:Bazaar.Erasure.Abstractions.ErasureReport.TombstoneError
 P:Bazaar.Erasure.Abstractions.ErasureReport.Tombstones
 P:Bazaar.Erasure.Abstractions.ErasureRequestOutcome.Refusal
@@ -149,7 +162,9 @@ P:Bazaar.Erasure.Abstractions.ParticipantOutcome.Name
 P:Bazaar.Erasure.Abstractions.ParticipantOutcome.Result
 P:Bazaar.Erasure.Abstractions.PersonKeyEraseResult.AlreadyDestroyed
 P:Bazaar.Erasure.Abstractions.PersonKeyEraseResult.Destroyed
+P:Bazaar.Erasure.Abstractions.PersonKeyEraseResult.DestroyedKeys
 T:Bazaar.Erasure.Abstractions.ActiveLegalHold
+T:Bazaar.Erasure.Abstractions.DestroyedPersonKey
 T:Bazaar.Erasure.Abstractions.ErasureArgs
 T:Bazaar.Erasure.Abstractions.ErasureParticipantResult
 T:Bazaar.Erasure.Abstractions.ErasureParticipantStatus
@@ -163,6 +178,7 @@ T:Bazaar.Erasure.Abstractions.ILegalHoldAdmin
 T:Bazaar.Erasure.Abstractions.ILegalHoldReader
 T:Bazaar.Erasure.Abstractions.ILegalHoldScopeReader
 T:Bazaar.Erasure.Abstractions.IOwnerErasureService
+T:Bazaar.Erasure.Abstractions.IPersonKeyEraseCommitHook
 T:Bazaar.Erasure.Abstractions.IPersonKeyEraser
 T:Bazaar.Erasure.Abstractions.LegalHold
 T:Bazaar.Erasure.Abstractions.LegalHoldArgs

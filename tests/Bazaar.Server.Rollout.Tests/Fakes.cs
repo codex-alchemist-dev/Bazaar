@@ -146,13 +146,13 @@ internal sealed class FakeRollback : IRolloutRollbackRequester
 {
     internal List<RolloutRollbackRequest> Requests { get; } = [];
 
-    internal bool Accept { get; set; } = true;
+    internal RolloutRollbackOutcome Answer { get; set; } = RolloutRollbackOutcome.Accepted;
 
     internal bool Throw { get; set; }
 
-    public ValueTask<bool> RequestRollbackAsync(RolloutRollbackRequest request, CancellationToken cancellationToken)
+    public ValueTask<RolloutRollbackOutcome> RequestRollbackAsync(RolloutRollbackRequest request, CancellationToken cancellationToken)
     {
         Requests.Add(request);
-        return Throw ? throw new InvalidOperationException("down") : ValueTask.FromResult(Accept);
+        return Throw ? throw new InvalidOperationException("down") : ValueTask.FromResult(Answer);
     }
 }

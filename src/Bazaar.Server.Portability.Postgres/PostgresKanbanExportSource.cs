@@ -1,4 +1,8 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using Bazaar.Server.ColumnSeal;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -14,8 +18,10 @@ namespace Bazaar.Server.Portability.Postgres;
 /// Two values are derived, not stored. <see cref="KanbanTaskRecord.UnfinishedBlockers"/> is the task's blockers that are not Done,
 /// the rule <c>BlockedStatus</c> uses. <see cref="KanbanTransitionRecord.Gate"/> is the task's gate now: a <c>task.transitioned</c>
 /// event does not store the gate, and the gate is set when the task is created. Only <c>task.transitioned</c> events are returned.
+/// The <c>from</c> and <c>to</c> states come from the plain columns. The reason is free text, so it lives only in the payload, which is
+/// sealed (migration <c>kanban/0006</c>, doc 63 section 9): the export opens it, or reads the plain payload of a row from before the seal.
 /// </remarks>
-public sealed class PostgresKanbanExportSource(NpgsqlDataSource dataSource) : IKanbanExportSource
+public sealed class PostgresKanbanExportSource(NpgsqlDataSource dataSource, IColumnSealer sealer) : IKanbanExportSource
 {
     // $1 is a uuid[] of project ids, or NULL for every board.
     private const string _tasksSql = """
@@ -37,7 +43,8 @@ public sealed class PostgresKanbanExportSource(NpgsqlDataSource dataSource) : IK
         """;
 
     private const string _transitionsSql = """
-        SELECT v.seq, v.task_id, v.payload ->> 'from', v.payload ->> 'to', v.actor, v.at, v.payload ->> 'reason', t.gate
+        SELECT v.seq, v.task_id, COALESCE(v.from_state, v.payload ->> 'from'), COALESCE(v.to_state, v.payload ->> 'to'), v.actor, v.at,
+               v.payload::text, v.payload_ct, v.payload_nonce, v.payload_key_id, t.gate
         FROM task_events v JOIN tasks t ON t.id = v.task_id
         WHERE v.kind = 'task.transitioned' AND ($1::uuid[] IS NULL OR t.project_id = ANY($1))
         ORDER BY v.seq
@@ -96,16 +103,43 @@ public sealed class PostgresKanbanExportSource(NpgsqlDataSource dataSource) : IK
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
+            var seq = reader.GetInt64(0);
+            var taskId = reader.GetGuid(1);
+            var reason = await ReadReasonAsync(reader, seq, taskId, ct).ConfigureAwait(false);
             yield return new KanbanTransitionRecord(
-                reader.GetInt64(0),
-                reader.GetGuid(1),
+                seq,
+                taskId,
                 ParseColumn(reader.IsDBNull(2) ? throw new InvalidOperationException("A transition event has no 'from' state.") : reader.GetString(2)),
                 ParseColumn(reader.IsDBNull(3) ? throw new InvalidOperationException("A transition event has no 'to' state.") : reader.GetString(3)),
                 reader.GetString(4),
                 reader.GetFieldValue<DateTimeOffset>(5),
-                reader.IsDBNull(6) ? null : reader.GetString(6),
-                ParseGate(reader.GetString(7)));
+                reason,
+                ParseGate(reader.GetString(10)));
         }
+    }
+
+    // The seal context must equal TaskEventRepository.PayloadContext in Bazaar.RyuseiFuda.Postgres (this module does not reference it); a test pins both.
+    private async Task<string?> ReadReasonAsync(NpgsqlDataReader reader, long seq, Guid taskId, CancellationToken ct)
+    {
+        string? payloadJson;
+        if (reader.IsDBNull(7))
+        {
+            payloadJson = reader.IsDBNull(6) ? null : reader.GetString(6);
+        }
+        else
+        {
+            var sealedValue = new SealedColumnValue(reader.GetFieldValue<byte[]>(7), reader.GetFieldValue<byte[]>(8), reader.GetGuid(9));
+            var context = new ColumnSealContext("task_events", "payload", seq.ToString(CultureInfo.InvariantCulture), "task:" + taskId.ToString("D"));
+            payloadJson = Encoding.UTF8.GetString(await sealer.OpenAsync(sealedValue, context, ct).ConfigureAwait(false));
+        }
+
+        if (payloadJson is null)
+            return null;
+        using var document = JsonDocument.Parse(payloadJson);
+        return document.RootElement.ValueKind == JsonValueKind.Object
+            && document.RootElement.TryGetProperty("reason", out var reason) && reason.ValueKind == JsonValueKind.String
+            ? reason.GetString()
+            : null;
     }
 
     private static void AddScope(NpgsqlCommand cmd, KanbanExportScope scope) =>

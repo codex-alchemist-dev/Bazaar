@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.Calendar\Bazaar.Server.Calendar.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Calendar.Abstractions\Bazaar.Server.Calendar.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Portability.Personal.Abstractions\Bazaar.Server.Portability.Personal.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Sql\**\*.sql" />

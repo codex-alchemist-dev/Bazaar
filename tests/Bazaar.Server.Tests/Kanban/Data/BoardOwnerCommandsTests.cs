@@ -51,9 +51,9 @@ public sealed class BoardOwnerCommandsTests(KanbanDb db) : IClassFixture<KanbanD
 
     private BoardCreateHandler CreateHandler() => new(new BoardDirectoryRepository(db.DataSource));
 
-    private BoardCardCreateHandler CardHandler() => new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource));
+    private BoardCardCreateHandler CardHandler() => new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared));
 
-    private BoardEdgeHandler EdgeHandler() => new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource));
+    private BoardEdgeHandler EdgeHandler() => new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared));
 
     private async Task<KanbanBoardCreateReply> CreateBoardAsync(Guid project, string name) =>
         Decode<KanbanBoardCreateReply>(WireTypes.BoardCreate,
@@ -88,7 +88,7 @@ public sealed class BoardOwnerCommandsTests(KanbanDb db) : IClassFixture<KanbanD
     // ---- Checks that never reach the database ----
 
     private static TaskService OfflineTasks() =>
-        RyuseiFudaPostgresFactory.CreateTaskService(Npgsql.NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar"));
+        RyuseiFudaPostgresFactory.CreateTaskService(Npgsql.NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar"), Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
     private sealed class NoBoards : IBoardDirectoryWriter
     {

@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using Bazaar.Client.Abstractions.Services;
 using Bazaar.Client.OfflineSync.PlatformKeys.Dpapi;
 
@@ -41,17 +42,54 @@ public sealed class OfflineSyncServiceModule : IClientServiceModule
             return null;
         }
 
+        // Replay runs on its own (doc 56 section 6; PROPOSED): at start, after a queued write, when the network comes back, and on a
+        // jittered schedule with backoff. The scheduler is published too, so a head can Poke it when its own wire reconnects.
+        var scheduler = new OfflineReplayScheduler(client.SyncAsync, OfflineReplayOptions.FromSettings(context.Setting), context.Log);
+        client.WriteQueued += scheduler.Poke;
+        var onNetwork = new NetworkAvailabilityChangedEventHandler((_, e) =>
+        {
+            if (e.IsAvailable)
+            {
+                scheduler.Poke();
+            }
+        });
+        TryWatchNetwork(onNetwork, add: true, context);
         context.Services.Register(client);
-        return new Handle(client, context.Services);
+        context.Services.Register(scheduler);
+        scheduler.Start();
+        return new Handle(client, scheduler, onNetwork, context);
     }
 
-    private sealed class Handle(OfflineSyncClient client, ClientServiceRegistry services) : IAsyncDisposable
+    private static void TryWatchNetwork(NetworkAvailabilityChangedEventHandler handler, bool add, ClientServiceContext context)
     {
-        public ValueTask DisposeAsync()
+        try
         {
-            services.Unregister(client);
+            if (add)
+            {
+                NetworkChange.NetworkAvailabilityChanged += handler;
+            }
+            else
+            {
+                NetworkChange.NetworkAvailabilityChanged -= handler;
+            }
+        }
+        catch (Exception ex) when (ex is PlatformNotSupportedException or NetworkInformationException)
+        {
+            // No network change events on this platform: the schedule alone drives replay.
+            context.Log("Bazaar: network change events are not available; offline replay relies on its schedule.");
+        }
+    }
+
+    private sealed class Handle(OfflineSyncClient client, OfflineReplayScheduler scheduler, NetworkAvailabilityChangedEventHandler onNetwork, ClientServiceContext context) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            TryWatchNetwork(onNetwork, add: false, context);
+            client.WriteQueued -= scheduler.Poke;
+            context.Services.Unregister(scheduler);
+            context.Services.Unregister(client);
+            await scheduler.DisposeAsync().ConfigureAwait(false);
             client.Dispose();
-            return ValueTask.CompletedTask;
         }
     }
 }

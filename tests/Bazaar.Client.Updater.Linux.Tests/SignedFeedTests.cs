@@ -23,7 +23,7 @@ public sealed class SignedFeedTests
 
         public byte[] Envelope(ReadOnlySpan<byte> digest)
         {
-            var sig = _ecdsa.SignHash(digest, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+            var sig = _ecdsa.SignData(digest, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
             var envelope = new byte[6 + sig.Length];
             envelope[0] = 1;
             envelope[1] = 1;

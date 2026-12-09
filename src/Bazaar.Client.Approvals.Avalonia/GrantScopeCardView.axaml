@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:brk="using:Bazaar.Client.Approvals.Broker"
+             x:Class="Bazaar.Client.Approvals.Avalonia.GrantScopeCardView"
+             x:DataType="brk:GrantScopeCardViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="16" Spacing="8">
+      <TextBlock Text="Grant access to an agent" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding Agent, StringFormat='Agent: {0}'}" Name="GrantAgentText" />
+      <TextBlock Text="{Binding Service, StringFormat='Service: {0}'}" Name="GrantServiceText" />
+      <TextBlock Text="{Binding CredentialKind, StringFormat='Credential kind: {0}'}" Name="GrantKindText" />
+      <TextBlock Text="{Binding Installation, StringFormat='Installation: {0}'}" Name="GrantInstallationText" />
+      <TextBlock Text="Repositories" FontWeight="Bold" />
+      <TextBlock Text="{Binding RepositoriesText}" Name="GrantRepositoriesText" FontFamily="monospace" TextWrapping="Wrap" />
+      <TextBlock Text="Widest permissions" FontWeight="Bold" />
+      <TextBlock Text="{Binding PermissionsText}" Name="GrantPermissionsText" FontFamily="monospace" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ExpiresText}" Name="GrantExpiresText" />
+      <TextBlock Text="{Binding PayloadHash, StringFormat='Hash: {0}'}" Name="GrantHashText" FontFamily="monospace" TextWrapping="Wrap" />
+      <Border BorderThickness="1" BorderBrush="OrangeRed" Padding="8" CornerRadius="4" IsVisible="{Binding HasNotice}">
+        <TextBlock Text="{Binding Notice}" Name="GrantNoticeText" TextWrapping="Wrap" />
+      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <Button Name="GrantApproveButton" Content="Approve grant" Command="{Binding ApproveCommand}" MinHeight="48" />
+        <Button Name="GrantDenyButton" Content="Deny" Command="{Binding DenyCommand}" MinHeight="48" />
+        <Button Name="GrantApplyButton" Content="Apply again" Command="{Binding ApplyCommand}" IsVisible="{Binding CanApply}" MinHeight="48" />
+      </StackPanel>
+      <TextBlock Text="Approving asks for your fingerprint or face. The grant is written only after the server verifies your signed approval." TextWrapping="Wrap" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

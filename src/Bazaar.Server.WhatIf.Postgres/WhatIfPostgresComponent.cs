@@ -28,6 +28,20 @@ public sealed class WhatIfPostgresComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
-        services.AddBazaarWhatIfPostgres();
+        services.AddBazaarWhatIfPostgres(ReadQuota(configuration.GetSection("Bazaar:WhatIf:Host")));
+    }
+
+    internal static SandboxQuotaSettings ReadQuota(IConfiguration section)
+    {
+        var d = new SandboxQuotaSettings();
+        var windows = section.GetSection("AllowedWindows").GetChildren()
+            .Select(c => Enum.TryParse<WorkLifeWindow>(c.Value, ignoreCase: true, out var w) ? (WorkLifeWindow?)w : null)
+            .OfType<WorkLifeWindow>().ToHashSet();
+        return new SandboxQuotaSettings
+        {
+            // An empty list in the configuration keeps the default; a list with unknown names keeps only the known ones.
+            AllowedWindows = windows.Count > 0 ? windows : d.AllowedWindows,
+            MaxBranchesPerDay = int.TryParse(section["MaxBranchesPerDay"], out var n) && n >= 0 ? n : d.MaxBranchesPerDay,
+        };
     }
 }

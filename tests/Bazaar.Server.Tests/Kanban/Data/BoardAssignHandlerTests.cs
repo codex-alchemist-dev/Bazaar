@@ -48,7 +48,7 @@ public sealed class BoardAssignHandlerTests(KanbanDb db) : IClassFixture<KanbanD
             "req-1", "req-1", null, null, null, reply.Payload));
     }
 
-    private BoardAssignHandler Handler() => new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource));
+    private BoardAssignHandler Handler() => new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared));
 
     private async Task<(Guid Project, Guid Card)> AddCardAsync()
     {

@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.SignIn;
 using Bazaar.Client.SignIn.Avalonia;
-using Bazaar.Client.SignIn.Storage;
 using Bazaar.Contracts;
 
 namespace Bazaar.Client.Android.Session;

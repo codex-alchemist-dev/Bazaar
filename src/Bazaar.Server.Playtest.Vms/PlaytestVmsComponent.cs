@@ -37,7 +37,11 @@ public sealed class PlaytestVmsComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);
-        AddBazaarPlaytestVms(services, ReadSettings(configuration.GetSection(ConfigSection)));
+        var section = configuration.GetSection(ConfigSection);
+        AddBazaarPlaytestVms(services, ReadSettings(section));
+        // The directory build source is bound only when the operator names a build root.
+        if (section["BuildRoot"] is { Length: > 0 } root)
+            services.TryAddSingleton<IPlaytestBuildSource>(new DirectoryPlaytestBuildSource(root, int.TryParse(section["MaxFiles"], out var f) && f > 0 ? f : new PlaytestVmsSettings().MaxFiles));
     }
 
     public static IServiceCollection AddBazaarPlaytestVms(IServiceCollection services, PlaytestVmsSettings? settings = null)

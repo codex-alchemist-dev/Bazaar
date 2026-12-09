@@ -73,13 +73,13 @@ internal sealed class ExportReaderDb : IAsyncDisposable
 /// </summary>
 internal sealed class CoreSubsetSource(IMigrationSource inner, IMigrationSource portability) : IMigrationSource
 {
-    // kanban/0001 and 0002 add the gate table and the import link on tasks.
+    // kanban/0001 and 0002 add the gate table and the import link on tasks; 0006 seals task_events.payload.
     public IReadOnlyList<string> Namespaces() => ["common", "kanban", "portability"];
 
     public IReadOnlyList<MigrationFile> Load(string ns) => ns switch
     {
         "common" => [.. inner.Load(ns).Where(f => f.Version is 1 or 12)],
-        "kanban" => [.. inner.Load(ns).Where(f => f.Version is 1 or 2)],
+        "kanban" => [.. inner.Load(ns).Where(f => f.Version is 1 or 2 or 6)],
         "portability" => portability.Load(ns),
         _ => [],
     };
