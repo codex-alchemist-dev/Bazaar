@@ -269,6 +269,12 @@ decision_link.status
 decision_link.to_doc
 device.class
 drill_result.steps
+dsr_request.erasure_key_outcome
+dsr_request.kind
+dsr_request.outcome
+dsr_request.requested_by
+dsr_request.result_ref
+dsr_request.status
 embedding_profile.model_id
 embedding_profile.provider_id
 engine_grants.adapter_id
@@ -289,6 +295,7 @@ environment_checkpoint.backend_ref
 environment_checkpoint.label
 environment_vm.backend
 environment_vm.backend_ref
+environment_vm.guest_interface
 environment_vm.os
 environment_vm.state
 exec_log.argv_hash
@@ -509,6 +516,11 @@ kodo_checkpoint.root
 kodo_checkpoint.signature
 kodo_checkpoint.signer_id
 kodo_checkpoint_anchor.sink_id
+kodo_incident.id
+kodo_incident.phase
+kodo_incident_journal.actor
+kodo_incident_journal.incident_id
+kodo_incident_journal.kind
 kodo_journal.kind
 kodo_journal.payload
 kodo_journal.previous_hash
@@ -589,6 +601,7 @@ module_permission_approval.signature
 module_permission_approval.signer_key_id
 module_permission_approval.version
 module_rebuild.idempotency_key
+module_rebuild.lease_owner
 module_rebuild.report_summary
 module_rebuild.state
 module_update_decision.actor
@@ -619,6 +632,7 @@ offline_lww_current.version
 offline_lww_history.key
 offline_lww_history.payload
 offline_lww_history.version
+offline_merge_audit.audit_digest
 offline_merge_audit.base_version
 offline_merge_audit.reason
 offline_merge_audit.server_version
