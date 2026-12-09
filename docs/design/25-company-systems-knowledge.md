@@ -17,6 +17,7 @@ Seven v1 company systems that turn the GC record, the Vault and the project repo
 - Install data never leaves its install; Soul exports carry no memories, accounts or reputation (Bazaar.md §1, §4).
 - Reputation combines peer reviews and hard outcomes (Bazaar.md §5). Weights are OPEN.
 - Promotions, hiring (Talent Pool) and retirement run as Council motions. A unanimous vote passes; a split or tied vote on a bigger change escalates to the owner (DECISIONS-LOG round 9, C32; Talent hiring is a `hire` motion, 10).
+- **Owner-initiated hires [PROPOSED, owner 2026-12-10]:** the owner can always add an agent directly, with no Council vote. The `hire` motion above applies when agents want to create a new agent, or download one from the marketplace, without the owner's supervision. Direct hires go through `HireByOwnerAsync` (release as `owner_approved`, then instantiate); a hire still grants no tool (doc 15). Detail: doc 45 section 1.15a.
 - Configurability rule (DECISIONS-LOG round 13, owner): plain value and policy choices here are install or project settings with safe defaults, not owner questions. See Settings.
 - Answered (round 11, C38): company knowledge lives in the Vault only; no free-standing company facts in Postgres.
 
