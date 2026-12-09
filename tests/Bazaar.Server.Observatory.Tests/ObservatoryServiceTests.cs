@@ -197,6 +197,27 @@ public class ObservatoryServiceTests
     private static PriceEntry Entry(string model, string? source, DateOnly? confirmed) =>
         new("anthropic", model, new DateOnly(2026, 1, 1), 1m, 2m, sourceUrl: source, confirmedOn: confirmed);
 
+    private sealed class MutableStale(int days) : IPriceStaleDaysSource
+    {
+        public int Current { get; set; } = days;
+    }
+
+    [Fact]
+    public void The_basis_follows_a_run_time_change_of_the_stale_days()
+    {
+        // Confirmed 20 days before _now: fresh at 30 days, stale at 10.
+        var table = new PriceTable("t", [Entry("haiku", "https://example.com/p", DateOnly.FromDateTime(_now.UtcDateTime).AddDays(-20))]);
+        var stale = new MutableStale(30);
+        var calc = PriceTableCostCalculator.FromSource(() => table, new FakeTimeProvider(_now), stale);
+        var record = Row("a1", "haiku", GatewayIdentity.Native, turn: "t1");
+
+        Assert.Equal(PriceBasis.Verified, calc.Basis(record)!.Basis);
+
+        stale.Current = 10;
+
+        Assert.Equal(PriceBasis.Estimate, calc.Basis(record)!.Basis);
+    }
+
     [Fact]
     public async Task A_calculator_without_a_basis_source_leaves_every_cost_an_estimate()
     {
