@@ -28,11 +28,16 @@ public class MsgPackWireCodecTests
 
     private static byte[] Write(Build build)
     {
-        var buffer = new ArrayBufferWriter<byte>();
-        var writer = new MessagePackWriter(buffer);
-        build(ref writer);
-        writer.Flush();
-        return buffer.WrittenSpan.ToArray();
+        var writer = new MessagePackWriter();
+        try
+        {
+            build(ref writer);
+            return writer.ToArray();
+        }
+        finally
+        {
+            writer.Dispose();
+        }
     }
 
     private static byte[] Frame(Envelope envelope)
@@ -109,7 +114,7 @@ public class MsgPackWireCodecTests
         {
             if (reader.ReadString() != "ts") { reader.Skip(); continue; }
             Assert.Equal(MessagePackType.Extension, reader.NextMessagePackType);
-            var header = reader.ReadExtensionFormatHeader();
+            var header = reader.ReadExtHeader();
             Assert.Equal(ReservedMessagePackExtensionTypeCode.DateTime, header.TypeCode);
             return;
         }
@@ -140,21 +145,21 @@ public class MsgPackWireCodecTests
         var future = Write((ref MessagePackWriter w) =>
         {
             w.WriteMapHeader(3);
-            w.Write("graphVersion");
-            w.Write(1);
-            w.Write("nodes");
+            w.WriteString("graphVersion");
+            w.WriteInt32(1);
+            w.WriteString("nodes");
             w.WriteArrayHeader(2);
             w.WriteMapHeader(2);
-            w.Write("id");
-            w.Write("a");
-            w.Write("kind");
-            w.Write("phase");
+            w.WriteString("id");
+            w.WriteString("a");
+            w.WriteString("kind");
+            w.WriteString("phase");
             w.WriteMapHeader(2);
-            w.Write("id");
-            w.Write("b");
-            w.Write("kind");
-            w.Write("someFutureKind");
-            w.Write("edges");
+            w.WriteString("id");
+            w.WriteString("b");
+            w.WriteString("kind");
+            w.WriteString("someFutureKind");
+            w.WriteString("edges");
             w.WriteArrayHeader(0);
         });
 
@@ -186,14 +191,14 @@ public class MsgPackWireCodecTests
         var future = Write((ref MessagePackWriter w) =>
         {
             w.WriteMapHeader(4);
-            w.Write("gcId");
-            w.Write(_gc.ToString("D"));
-            w.Write("principalId");
-            w.Write(_gc.ToString("D"));
-            w.Write("kind");
-            w.Write("robot");
-            w.Write("role");
-            w.Write("member");
+            w.WriteString("gcId");
+            w.WriteString(_gc.ToString("D"));
+            w.WriteString("principalId");
+            w.WriteString(_gc.ToString("D"));
+            w.WriteString("kind");
+            w.WriteString("robot");
+            w.WriteString("role");
+            w.WriteString("member");
         });
 
         Assert.Throws<WireFormatException>(() => _codec.DecodePayload<GcMemberAdd>(Wrap("gc.member.add", future)));
@@ -205,8 +210,8 @@ public class MsgPackWireCodecTests
         var withoutText = Write((ref MessagePackWriter w) =>
         {
             w.WriteMapHeader(1);
-            w.Write("gcId");
-            w.Write(_gc.ToString("D"));
+            w.WriteString("gcId");
+            w.WriteString(_gc.ToString("D"));
         });
 
         Assert.Throws<WireFormatException>(() => _codec.DecodePayload<GcSend>(Wrap("gc.send", withoutText)));
@@ -218,10 +223,10 @@ public class MsgPackWireCodecTests
         var wrong = Write((ref MessagePackWriter w) =>
         {
             w.WriteMapHeader(2);
-            w.Write("gcId");
-            w.Write(5);
-            w.Write("text");
-            w.Write("x");
+            w.WriteString("gcId");
+            w.WriteInt32(5);
+            w.WriteString("text");
+            w.WriteString("x");
         });
 
         Assert.Throws<WireFormatException>(() => _codec.DecodePayload<GcSend>(Wrap("gc.send", wrong)));
@@ -233,10 +238,10 @@ public class MsgPackWireCodecTests
         var wrong = Write((ref MessagePackWriter w) =>
         {
             w.WriteMapHeader(2);
-            w.Write("gcId");
-            w.Write(_gc.ToString("D"));
-            w.Write("limit");
-            w.Write(long.MaxValue);
+            w.WriteString("gcId");
+            w.WriteString(_gc.ToString("D"));
+            w.WriteString("limit");
+            w.WriteInt64(long.MaxValue);
         });
 
         Assert.Throws<WireFormatException>(() => _codec.DecodePayload<GcHistory>(Wrap("gc.history", wrong)));
@@ -249,31 +254,31 @@ public class MsgPackWireCodecTests
         var bad = Write((ref MessagePackWriter w) =>
         {
             w.WriteMapHeader(9);
-            w.Write("viewId");
-            w.Write("v");
-            w.Write("graphVersion");
-            w.Write(1);
-            w.Write("layoutSeq");
-            w.Write(1);
-            w.Write("key");
+            w.WriteString("viewId");
+            w.WriteString("v");
+            w.WriteString("graphVersion");
+            w.WriteInt32(1);
+            w.WriteString("layoutSeq");
+            w.WriteInt32(1);
+            w.WriteString("key");
             w.WriteMapHeader(4);
-            w.Write("level");
-            w.Write(0);
-            w.Write("x");
-            w.Write(0);
-            w.Write("y");
-            w.Write(0);
-            w.Write("z");
-            w.Write(0);
-            w.Write("tier");
-            w.Write("far");
-            w.Write("dimensions");
-            w.Write(5);
-            w.Write("nodeIds");
+            w.WriteString("level");
+            w.WriteInt32(0);
+            w.WriteString("x");
+            w.WriteInt32(0);
+            w.WriteString("y");
+            w.WriteInt32(0);
+            w.WriteString("z");
+            w.WriteInt32(0);
+            w.WriteString("tier");
+            w.WriteString("far");
+            w.WriteString("dimensions");
+            w.WriteInt32(5);
+            w.WriteString("nodeIds");
             w.WriteArrayHeader(0);
-            w.Write("xyz");
-            w.Write(ReadOnlySpan<byte>.Empty);
-            w.Write("clusters");
+            w.WriteString("xyz");
+            w.WriteBinary(ReadOnlySpan<byte>.Empty);
+            w.WriteString("clusters");
             w.WriteArrayHeader(0);
         });
 
@@ -307,8 +312,8 @@ public class MsgPackWireCodecTests
         var intKey = Write((ref MessagePackWriter w) =>
         {
             w.WriteMapHeader(1);
-            w.Write(1);
-            w.Write("a");
+            w.WriteInt32(1);
+            w.WriteString("a");
         });
 
         Assert.Throws<WireFormatException>(() => _codec.DecodePayload<Ping>(Wrap("ping", intKey)));
@@ -368,8 +373,8 @@ public class MsgPackWireCodecTests
             w.WriteMapHeader(2);
             foreach (var key in _requiredKeys.Where(k => k != missing))
             {
-                w.Write(key);
-                if (key == "v") w.Write(1); else w.Write(key == "k" ? "req" : "ping");
+                w.WriteString(key);
+                if (key == "v") w.WriteInt32(1); else w.WriteString(key == "k" ? "req" : "ping");
             }
         });
 
@@ -382,12 +387,12 @@ public class MsgPackWireCodecTests
         var frame = Write((ref MessagePackWriter w) =>
         {
             w.WriteMapHeader(3);
-            w.Write("v");
-            w.Write(1);
-            w.Write("t");
-            w.Write("ping");
-            w.Write("k");
-            w.Write("later");
+            w.WriteString("v");
+            w.WriteInt32(1);
+            w.WriteString("t");
+            w.WriteString("ping");
+            w.WriteString("k");
+            w.WriteString("later");
         });
 
         Assert.Throws<WireFormatException>(() => _codec.Decode(frame));
@@ -399,12 +404,12 @@ public class MsgPackWireCodecTests
         var frame = Write((ref MessagePackWriter w) =>
         {
             w.WriteMapHeader(3);
-            w.Write("v");
-            w.Write(1);
-            w.Write("t");
-            w.Write(new string('a', WireDecodeLimits.DefaultMaxStringBytes + 1));
-            w.Write("k");
-            w.Write("req");
+            w.WriteString("v");
+            w.WriteInt32(1);
+            w.WriteString("t");
+            w.WriteString(new string('a', WireDecodeLimits.DefaultMaxStringBytes + 1));
+            w.WriteString("k");
+            w.WriteString("req");
         });
 
         Assert.Throws<WireFormatException>(() => _codec.Decode(frame));
@@ -446,7 +451,7 @@ public class MsgPackWireCodecTests
                     if (reader.NextMessagePackType == MessagePackType.Binary)
                     {
                         // A float array: one bin standing for the JSON number array.
-                        Assert.Equal(json.GetArrayLength() * sizeof(float), reader.ReadBytes()!.Value.Length);
+                        Assert.Equal(json.GetArrayLength() * sizeof(float), reader.ReadBinary().Length);
                         break;
                     }
 

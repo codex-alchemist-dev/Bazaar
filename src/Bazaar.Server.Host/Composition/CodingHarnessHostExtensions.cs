@@ -32,9 +32,6 @@ public sealed class CodingHarnessHostOptions
     /// Required before the git adapters resolve.
     /// </summary>
     public string? WorkspaceRoot { get; set; }
-
-    /// <summary>The GitHub web address used to build pull request URLs.</summary>
-    public string GitHubWebBase { get; set; } = "https://github.com";
 }
 
 /// <summary>
@@ -71,7 +68,7 @@ public static class CodingHarnessHostExtensions
         services.AddRunningTurnParentDirectory();
         services.AddBazaarCodingHarnessAgentPorts(configuration!);
         // The GitHub workspace binds the git ports: the repository directory and sources, the workspace, the git engine and the push port.
-        services.AddBazaarCodingGitHub(configuration!, WorkspaceRootOf, options.GitHubWebBase);
+        services.AddBazaarCodingGitHub(configuration!, WorkspaceRootOf);
         // The forge provider for owner and name rules, composed by the host (plain Add, so it wins over the neutral default).
         services.AddBazaarCodingWorkspaceGitHub();
         services.AddBazaarCodingTaskWorkspace(configuration);
@@ -108,7 +105,7 @@ public static class CodingHarnessHostExtensions
         services.TryAddSingleton<IGitHubRateState>(sp => new Bazaar.Server.GitHub.UnavailableGitHubRateState(Bazaar.Server.GitHub.GitHubDegradation.Report(sp, "rate-state")));
         // The adapter's options come from the same section the GitHub module reads (Bazaar:GitHub:Adapter), so the API base address
         // (GitHub Enterprise Server, or a test double) is one setting. The adapter refuses a base address that is not https.
-        services.TryAddSingleton(configuration?.GetSection("Bazaar:GitHub:Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions());
+        services.TryAddSingleton(GitHubAdapterOptions.FromConfiguration(configuration));
         services.TryAddSingleton<IGitHubAdapter, GitHubAdapter>();
 
         // Degrade at host start if a port with no production source is unbound: the host starts, the harness stays disabled, and a

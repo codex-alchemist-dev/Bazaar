@@ -1,3 +1,4 @@
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -23,6 +24,6 @@ public sealed class GitHubComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddModuleHealth(Manifest);
-        services.AddBazaarGitHub();
+        services.AddBazaarGitHub(o => o.BaseUrl = GitHubEndpointSettings.ParseApiBaseAddress(configuration[GitHubEndpointSettings.ApiBaseAddressKey]));
     }
 }

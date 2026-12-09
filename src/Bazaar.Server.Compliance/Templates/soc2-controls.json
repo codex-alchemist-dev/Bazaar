@@ -1,0 +1,50 @@
+{
+  "id": "soc2-controls",
+  "version": 1,
+  "title": "Control evidence (SOC 2 style)",
+  "scope": "Evidence for access, change, availability and confidentiality controls, drawn from the audit chain, the incident log, the data inventory, the retention table and the erasure proofs in the date range.",
+  "sections": [
+    {
+      "id": "access",
+      "title": "Access controls",
+      "source": "access-reviews",
+      "text": "Access reviews list who holds which role and when it was last reviewed."
+    },
+    {
+      "id": "access-activity",
+      "title": "Access and sign-in activity",
+      "source": "audit-chain",
+      "text": "Audit entries by kind family. Sign-in, device and role changes appear under their families."
+    },
+    {
+      "id": "change",
+      "title": "Change management",
+      "source": "audit-chain",
+      "text": "Changes to settings, modules and approvals are audit entries. The chain verdict shows whether the log is intact."
+    },
+    {
+      "id": "availability",
+      "title": "Availability",
+      "source": "incidents",
+      "text": "Incidents opened in the range, by severity, and how many are still open."
+    },
+    {
+      "id": "confidentiality",
+      "title": "Confidentiality: data held and retention",
+      "source": "inventory",
+      "text": "Stores that can hold personal data, with purpose."
+    },
+    {
+      "id": "confidentiality-retention",
+      "title": "Confidentiality: retention",
+      "source": "retention",
+      "text": "The retention rule per data category."
+    },
+    {
+      "id": "confidentiality-erasure",
+      "title": "Confidentiality: erasure proofs",
+      "source": "erasure-proofs",
+      "text": "Signed erasure proofs issued in the range."
+    }
+  ]
+}

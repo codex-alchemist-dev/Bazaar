@@ -487,6 +487,7 @@ inbox_item.source_ref
 inbox_item.state
 interrupt_frame.reason_nonce
 interrupt_frame.reason_sealed
+interrupt_frame.resume_request
 interrupt_frame.source
 interrupt_frame.state
 job.dedupe_key
