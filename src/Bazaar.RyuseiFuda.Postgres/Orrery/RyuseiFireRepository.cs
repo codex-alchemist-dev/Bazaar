@@ -1,6 +1,9 @@
 using System.Text.Json.Nodes;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.Server.Agents.Postgres;
+using Bazaar.Server.ColumnSeal.Postgres;
+using Bazaar.Server.ColumnSeal;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Postgres;
@@ -13,10 +16,30 @@ public static class RyuseiFireRepository
 {
     // A fire already recorded for this trigger and instant is a no-op. The unique key is what makes a crash-retried fire safe.
     private const string _insertSql = """
-        INSERT INTO ryusei_fire (fire_id, trigger_id, scheduled_for, outcome, cause, at)
-        VALUES (@fire_id, @trigger_id, @scheduled_for, @outcome, @cause::jsonb, @at)
+        INSERT INTO ryusei_fire (fire_id, trigger_id, scheduled_for, outcome, cause, cause_ct, cause_nonce, cause_key_id, at)
+        VALUES (@fire_id, @trigger_id, @scheduled_for, @outcome, NULL, @cause_ct, @cause_nonce, @cause_key_id, @at)
         ON CONFLICT (trigger_id, scheduled_for) DO NOTHING
         """;
+
+    /// <summary>The seal context of a fire cause (doc 63 section 9, class A): bound to the table, column and the fire's id, so a value cannot be moved.</summary>
+    public static ColumnSealContext CauseContext(Guid fireId) =>
+        new("ryusei_fire", "cause", fireId.ToString("D"), "ryusei");
+
+    /// <summary>
+    /// Reads a fire's cause as JSON text: opened when sealed, as stored when the row is from before migration ryusei/0004. Returns null when
+    /// the fire does not exist or has no cause. Nothing else in the module reads a cause; the Orrery export does, through this.
+    /// </summary>
+    public static async Task<string?> ReadCauseAsync(NpgsqlDataSource dataSource, IColumnSealer sealer, Guid fireId, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(sealer);
+        await using var cmd = dataSource.CreateCommand("SELECT cause::text, cause_ct, cause_nonce, cause_key_id FROM ryusei_fire WHERE fire_id = @fire_id");
+        cmd.Parameters.AddWithValue("fire_id", fireId);
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false)
+            ? await SealedJson.ReadAsync(sealer, reader, 0, 1, CauseContext(fireId), ct).ConfigureAwait(false)
+            : null;
+    }
 
     /// <summary>
     /// Appends one fire row. Returns false, and writes nothing, when this trigger already has a fire for
@@ -24,6 +47,7 @@ public static class RyuseiFireRepository
     /// </summary>
     public static async Task<bool> InsertAsync(
         NpgsqlTransaction tx,
+        IColumnSealer sealer,
         Guid fireId,
         Guid triggerId,
         DateTimeOffset scheduledFor,
@@ -34,12 +58,14 @@ public static class RyuseiFireRepository
     {
         ArgumentNullException.ThrowIfNull(tx);
         ArgumentNullException.ThrowIfNull(cause);
+        ArgumentNullException.ThrowIfNull(sealer);
+        var sealedCause = await SealedJson.SealAsync(sealer, cause.ToJsonString(), CauseContext(fireId), ct).ConfigureAwait(false);
         await using var cmd = new NpgsqlCommand(_insertSql, tx.Connection, tx);
         cmd.Parameters.AddWithValue("fire_id", fireId);
         cmd.Parameters.AddWithValue("trigger_id", triggerId);
         cmd.Parameters.AddWithValue("scheduled_for", scheduledFor);
         cmd.Parameters.AddWithValue("outcome", outcome);
-        cmd.Parameters.AddWithValue("cause", cause.ToJsonString());
+        SealedJson.AddParameters(cmd.Parameters, "cause", sealedCause);
         cmd.Parameters.AddWithValue("at", at);
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }

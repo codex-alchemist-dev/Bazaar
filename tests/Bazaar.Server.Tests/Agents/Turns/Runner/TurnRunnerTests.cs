@@ -28,8 +28,8 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
     private static void SkipWithoutDatabase() =>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
-    private TurnRepository Turns => new(db.DataSource);
-    private TurnStepRepository Steps => new(db.DataSource);
+    private TurnRepository Turns => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
+    private TurnStepRepository Steps => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
     private LeaseRepository Leases => new(db.DataSource);
     private InboxRepository Inbox => new(db.DataSource);
 
@@ -52,8 +52,8 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         public TurnRunner Create(AgentDb db, TurnRunnerOptions options) => new(
             new LeaseRepository(db.DataSource),
             new InboxRepository(db.DataSource),
-            new TurnRepository(db.DataSource),
-            new TurnStepRepository(db.DataSource),
+            new TurnRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
+            new TurnStepRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
             new RunnerGateway(Provider, onCall),
             Assembler,
             Tools,

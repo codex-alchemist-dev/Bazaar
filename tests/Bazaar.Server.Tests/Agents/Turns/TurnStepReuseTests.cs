@@ -13,9 +13,9 @@ public sealed class TurnStepReuseTests(AgentDb db) : IClassFixture<AgentDb>
 
     private AgentRepository Agents => new(db.DataSource);
 
-    private TurnRepository Turns => new(db.DataSource);
+    private TurnRepository Turns => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
-    private TurnStepRepository Steps => new(db.DataSource);
+    private TurnStepRepository Steps => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

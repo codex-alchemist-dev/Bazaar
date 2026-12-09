@@ -29,8 +29,8 @@ internal static class PgTurnRunner
         new(
             new LeaseRepository(dataSource),
             new InboxRepository(dataSource),
-            new TurnRepository(dataSource),
-            new TurnStepRepository(dataSource),
+            new TurnRepository(dataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
+            new TurnStepRepository(dataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
             gateway,
             assembler ?? new HelloAssembler(),
             dispatcher,

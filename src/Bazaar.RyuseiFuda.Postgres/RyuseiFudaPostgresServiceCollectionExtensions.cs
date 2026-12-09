@@ -44,12 +44,15 @@ public static class RyuseiFudaPostgresServiceCollectionExtensions
         // RyuseiFuda schedule (doc 38, Layer 2).
         services.TryAddSingleton<IRyuseiTriggerStore>(sp => new PgRyuseiTriggerStore(
             sp.GetRequiredService<NpgsqlDataSource>(),
+            sp.GetRequiredService<Bazaar.Server.ColumnSeal.IColumnSealer>(),
             sp.GetRequiredService<ITransactionalAuditLog>()));
         services.TryAddSingleton<IRyuseiTickStore>(sp => new PgRyuseiTickStore(
             sp.GetRequiredService<NpgsqlDataSource>(),
+            sp.GetRequiredService<Bazaar.Server.ColumnSeal.IColumnSealer>(),
             sp.GetService<ITransactionalAuditLog>()));
         services.TryAddSingleton<IRyuseiEventStore>(sp => new PgRyuseiEventStore(
             sp.GetRequiredService<NpgsqlDataSource>(),
+            sp.GetRequiredService<Bazaar.Server.ColumnSeal.IColumnSealer>(),
             sp.GetService<ITransactionalAuditLog>()));
         services.TryAddSingleton<IRyuseiEventSource>(sp => new PgRyuseiEventSource(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IRyuseiWakeDepthSource>(sp => new RyuseiWakeDepthSource(sp.GetRequiredService<NpgsqlDataSource>()));

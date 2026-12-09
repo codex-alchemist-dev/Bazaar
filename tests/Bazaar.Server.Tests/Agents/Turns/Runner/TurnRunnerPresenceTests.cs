@@ -32,8 +32,8 @@ public sealed class TurnRunnerPresenceTests(AgentDb db) : IClassFixture<AgentDb>
         public TurnRunner Create(AgentDb db) => new(
             new LeaseRepository(db.DataSource),
             new InboxRepository(db.DataSource),
-            new TurnRepository(db.DataSource),
-            new TurnStepRepository(db.DataSource),
+            new TurnRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
+            new TurnStepRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared),
             new RunnerGateway(Provider),
             new FakeContextAssembler(),
             Tools,

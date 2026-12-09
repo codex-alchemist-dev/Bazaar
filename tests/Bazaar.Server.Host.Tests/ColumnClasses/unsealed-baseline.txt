@@ -15,10 +15,6 @@ job.payload
 mail_message.auth_json
 mail_message.from_addr
 privacy_settings.contact
-ryusei_fire.cause
-ryusei_trigger.spec
 task_events.payload
 tasks.title
-turn.context_manifest
-turn_step.response
 vault_docs.title

@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Server.Security.Audit;
+using Bazaar.Server.ColumnSeal;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Postgres;
@@ -16,16 +17,17 @@ public sealed class PgRyuseiTickStore : IRyuseiTickStore
     private readonly RyuseiTriggerRepository _triggers;
     private readonly RyuseiFireWriter _writer;
 
+    /// <param name="sealer">Seals the trigger spec and the fire cause (doc 63 section 9).</param>
     /// <param name="audit">
     /// The fire audit log. A null audit log is allowed (for example, in tests that build the tick directly): the fire rows are still
     /// written, and the fire audit line is skipped.
     /// </param>
-    public PgRyuseiTickStore(NpgsqlDataSource dataSource, ITransactionalAuditLog? audit = null)
+    public PgRyuseiTickStore(NpgsqlDataSource dataSource, IColumnSealer sealer, ITransactionalAuditLog? audit = null)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         _dataSource = dataSource;
-        _triggers = new RyuseiTriggerRepository(dataSource);
-        _writer = new RyuseiFireWriter(dataSource, audit);
+        _triggers = new RyuseiTriggerRepository(dataSource, sealer);
+        _writer = new RyuseiFireWriter(dataSource, sealer, audit);
     }
 
     /// <inheritdoc />
