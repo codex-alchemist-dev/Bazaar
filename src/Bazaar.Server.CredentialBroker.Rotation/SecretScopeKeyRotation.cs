@@ -10,14 +10,17 @@ namespace Bazaar.Server.CredentialBroker.Rotation;
 /// a new KEK with the existing <see cref="KekRewriter"/>; rows are never re-encrypted. The new KEK stays inactive until
 /// <see cref="RetireOldAsync"/>. The test call unwraps every scope's data key under the new KEK and opens one stored record per scope.
 /// A failed or throwing re-wrap, and <see cref="DiscardAsync"/>, wrap every moved key back under the old KEK, so the old KEK stays the
-/// one that opens everything. Staged candidates live in memory: after a crash a half-moved set is finished by running the rotation again
-/// (the rewriter is resumable) or rolled back by the KEK subcommand. No key material reaches audit, exceptions or <c>ToString</c>.
+/// one that opens everything. Every candidate is recorded in <see cref="IRotationCandidateLog"/> before the first wrap moves (state
+/// <c>staged</c>, then <c>testing</c>, <c>activated</c> or <c>discarded</c>; the record holds the candidate KEK's provider kind, never key
+/// material). After a restart <see cref="RecoverAsync"/> reopens the candidate, finishes the re-wrap and the test call and activates it, or
+/// rolls every wrap back under the old KEK: a staged candidate is never forgotten. No key material reaches audit, exceptions or <c>ToString</c>.
 /// </summary>
 public sealed class SecretScopeKeyRotation(
     IScopeKekRotationTarget target,
     IKekKeyedRewrapStore store,
     IScopeSecretSampleSource samples,
-    IKekAuditSink audit) : IRotatableSecretClass
+    IKekAuditSink audit,
+    IRotationCandidateLog log) : IRotatableSecretClass, IRecoverableRotationClass
 {
     /// <summary>The class name and its setting key segment.</summary>
     public const string ClassName = "secret-scope-key";
@@ -32,12 +35,27 @@ public sealed class SecretScopeKeyRotation(
     /// <inheritdoc />
     public async Task<string> RewrapAsync(CancellationToken ct)
     {
+        // A candidate left open by a crash is finished or rolled back before a new one is staged.
+        await RecoverAsync(ct).ConfigureAwait(false);
+
         var old = target.Active;
         var candidate = await target.CreateCandidateAsync(ct).ConfigureAwait(false);
         if (string.Equals(old.KekId, candidate.KekId, StringComparison.Ordinal))
         {
             await target.AbandonAsync(candidate, CancellationToken.None).ConfigureAwait(false);
             throw new InvalidOperationException("The new KEK has the same id as the active KEK; nothing to rotate.");
+        }
+
+        // Recorded before the first wrap moves, so a crash from here on leaves a row that a restart can find.
+        var id = Guid.NewGuid().ToString("N");
+        try
+        {
+            await log.RecordAsync(ClassName, id, RotationCandidateState.Staged, target.DescribeCandidate(candidate), ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            await target.AbandonAsync(candidate, CancellationToken.None).ConfigureAwait(false);
+            throw;
         }
 
         KekRewrapReport report;
@@ -47,18 +65,17 @@ public sealed class SecretScopeKeyRotation(
         }
         catch
         {
-            await RollBackAsync(old, candidate).ConfigureAwait(false);
+            await RollBackAndRecordAsync(id, old, candidate).ConfigureAwait(false);
             throw;
         }
 
         if (!report.Succeeded)
         {
-            await RollBackAsync(old, candidate).ConfigureAwait(false);
+            await RollBackAndRecordAsync(id, old, candidate).ConfigureAwait(false);
             throw new InvalidOperationException(
                 $"The re-wrap did not complete ({report.FailedKeys.Count} scope(s) failed, {report.Conflicts} conflict(s)); the old KEK stays active.");
         }
 
-        var id = Guid.NewGuid().ToString("N");
         _staged[id] = new Staged(old, candidate);
         return id;
     }
@@ -71,6 +88,7 @@ public sealed class SecretScopeKeyRotation(
             return false;
         }
 
+        await log.RecordAsync(ClassName, candidate, RotationCandidateState.Testing, target.DescribeCandidate(staged.Candidate), ct).ConfigureAwait(false);
         string? after = null;
         while (true)
         {
@@ -104,6 +122,9 @@ public sealed class SecretScopeKeyRotation(
             throw new InvalidOperationException("No such rotation candidate.");
         }
 
+        // The durable record comes first: every wrap is under the candidate, so after a crash from here on the restart reads the
+        // activation and keeps the candidate as the active KEK. If the record cannot be written, nothing is activated.
+        await log.RecordAsync(ClassName, candidate, RotationCandidateState.Activated, target.DescribeCandidate(staged.Candidate), ct).ConfigureAwait(false);
         await target.ActivateAsync(staged.Candidate, ct).ConfigureAwait(false);
         _staged.TryRemove(candidate, out _);
     }
@@ -116,8 +137,74 @@ public sealed class SecretScopeKeyRotation(
             return;
         }
 
-        await RollBackAsync(staged.Old, staged.Candidate).ConfigureAwait(false);
+        await RollBackAndRecordAsync(candidate, staged.Old, staged.Candidate).ConfigureAwait(false);
         _staged.TryRemove(candidate, out _);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> RecoverAsync(CancellationToken ct)
+    {
+        var open = await log.ListOpenAsync(ClassName, ct).ConfigureAwait(false);
+        var handled = 0;
+        foreach (var row in open)
+        {
+            if (_staged.ContainsKey(row.CandidateId))
+            {
+                continue; // A run in this process still owns it.
+            }
+
+            var old = target.Active;
+            var candidate = row.Detail is null ? null : await target.OpenStagedCandidateAsync(row.Detail, ct).ConfigureAwait(false);
+            if (candidate is null)
+            {
+                throw new InvalidOperationException(
+                    "A staged scope-key rotation candidate cannot be reopened; it stays recorded and the old KEK stays active until an operator resolves it.");
+            }
+
+            if (string.Equals(old.KekId, candidate.KekId, StringComparison.Ordinal))
+            {
+                // The candidate is already the active KEK (activation was recorded after the restart read it): nothing is staged any more.
+                await log.RecordAsync(ClassName, row.CandidateId, RotationCandidateState.Activated, row.Detail, ct).ConfigureAwait(false);
+                handled++;
+                continue;
+            }
+
+            _staged[row.CandidateId] = new Staged(old, candidate);
+            if (await FinishAsync(row.CandidateId, old, candidate, ct).ConfigureAwait(false))
+            {
+                await RetireOldAsync(row.CandidateId, ct).ConfigureAwait(false);
+            }
+            else
+            {
+                await DiscardAsync(row.CandidateId, ct).ConfigureAwait(false);
+            }
+
+            handled++;
+        }
+
+        return handled;
+    }
+
+    /// <summary>Completes the re-wrap that a crash interrupted (the rewriter is resumable) and runs the test call. True when the candidate may be activated.</summary>
+    private async Task<bool> FinishAsync(string id, IKekProvider old, IKekProvider candidate, CancellationToken ct)
+    {
+        try
+        {
+            var report = await KekRewriter.RunAsync(old, candidate, [], [store], audit, _batchSize, ct).ConfigureAwait(false);
+            return report.Succeeded && await TestCallAsync(id, ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private async Task RollBackAndRecordAsync(string id, IKekProvider old, IKekProvider candidate)
+    {
+        // Described first: abandoning the candidate lets the target forget it.
+        var description = target.DescribeCandidate(candidate);
+        await RollBackAsync(old, candidate).ConfigureAwait(false);
+        await log.RecordAsync(ClassName, id, RotationCandidateState.Discarded, description, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

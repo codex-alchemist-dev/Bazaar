@@ -88,6 +88,13 @@ public sealed class StatusEndpointsTests
             Assert.NotEqual(HttpStatusCode.MethodNotAllowed, talent.StatusCode);
             var decision = await client.PostAsync("/community/drafts/11111111-1111-1111-1111-111111111111/decision", new StringContent(string.Empty), TestContext.Current.CancellationToken);
             Assert.NotEqual(HttpStatusCode.MethodNotAllowed, decision.StatusCode);
+            // The owner-only compliance routes take POST (doc 48 section 12): data-subject requests and fulfilment.
+            foreach (var route in new[] { "/compliance/dsr", "/compliance/dsr/00000000-0000-7000-8000-000000000001/fulfil" })
+            {
+                var compliance = await client.PostAsync(route, new StringContent("{}"), TestContext.Current.CancellationToken);
+                Assert.NotEqual(HttpStatusCode.MethodNotAllowed, compliance.StatusCode);
+            }
+
             // The Company pane read routes are POST (doc 24 section 5): the clients' pane feeds post to them.
             foreach (var route in new[] { "/company/org", "/company/calendar", "/company/interrupts" })
             {

@@ -31,7 +31,7 @@ public sealed class VmGuestScrubberTests
             return Task.FromResult(true);
         }
 
-        public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, string? guestInterface = null, CancellationToken ct = default) => Task.FromResult(true);
     }
 
     internal sealed class FakeBackend : IVmBackend
