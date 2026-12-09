@@ -39,6 +39,12 @@ public sealed record LinuxUpdaterSettings
     /// <summary>Setting <c>update.skip_versions</c>: SemVer versions that are never offered or installed. Default empty.</summary>
     public IReadOnlyList<string> SkipVersions { get; init; } = [];
 
+    /// <summary>
+    /// When the pinned key is an ECDSA P-256 public key (PEM), the release must carry a signed SBOM that verifies against that key and the
+    /// downloaded package, or the install stops (doc 49 section 3.3, PROPOSED). Default true. It has no effect on an OpenPGP pinned key.
+    /// </summary>
+    public bool RequireSbom { get; init; } = true;
+
     /// <summary>Setting <c>update.gpg_path</c>: the <c>gpg</c> executable. Default <c>gpg</c> on the PATH.</summary>
     public string GpgPath { get; init; } = "gpg";
 

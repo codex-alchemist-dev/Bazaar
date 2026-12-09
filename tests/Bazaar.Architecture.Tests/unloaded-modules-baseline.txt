@@ -8,7 +8,6 @@ Bazaar.Server.DevSandbox.Vm
 Bazaar.Server.Embeddings.Fake
 Bazaar.Server.OpsPorts
 Bazaar.Server.OpsPorts.Postgres
-Bazaar.Server.OutcomeLedger.GitHub
 Bazaar.Server.Portability.Verifier
 Bazaar.Server.Portability.Withdrawal
 Bazaar.Server.SchemaIdentity

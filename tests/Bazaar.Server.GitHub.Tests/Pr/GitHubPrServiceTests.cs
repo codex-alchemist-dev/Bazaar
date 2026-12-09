@@ -191,6 +191,28 @@ public sealed class GitHubPrServiceTests
     }
 
     [Fact]
+    public async Task A_merge_sets_merged_at_once_and_the_merged_lookup_finds_it()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "No test PostgreSQL available.");
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await PgTestDatabase.CreateAsync("ghprmerged", MigrateAsync, ct);
+        var service = Service(db.DataSource, new FakeFactory());
+        var lookup = new Bazaar.Server.GitHub.Postgres.Pr.PgGitHubMergedPrLookup(db.DataSource);
+
+        await service.ApplyAsync(Opened(_t0), ct);
+        Assert.Null(await lookup.FindMergedAsync("codex-alchemist-dev/Bazaar", 42, ct));
+        var merged = Opened(_t0.AddMinutes(20), action: "closed") with { PrState = null, Merged = true, Draft = null };
+        await service.ApplyAsync(merged, ct);
+        await service.ApplyAsync(merged with { UpdatedAt = _t0.AddMinutes(30) }, ct);
+
+        var found = await lookup.FindMergedAsync("codex-alchemist-dev/Bazaar", 42, ct);
+        Assert.NotNull(found);
+        Assert.Equal((_t0.AddMinutes(20), _agentLogin), (found.MergedAt, found.AuthorLogin));
+        Assert.Null(await lookup.FindMergedAsync("codex-alchemist-dev/Bazaar", 43, ct));
+        Assert.Null(await lookup.FindMergedAsync("other/repo", 42, ct));
+    }
+
+    [Fact]
     public async Task A_comment_that_registers_the_PR_does_not_block_an_earlier_opened_event()
     {
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "No test PostgreSQL available.");

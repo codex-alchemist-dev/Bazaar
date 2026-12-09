@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <RootNamespace>Bazaar.Client.OfflineSync.Service</RootNamespace>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Abstractions\Bazaar.Client.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.OfflineSync\Bazaar.Client.OfflineSync.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.OfflineSync.PlatformKeys.Dpapi\Bazaar.Client.OfflineSync.PlatformKeys.Dpapi.csproj" />
+  </ItemGroup>
+</Project>

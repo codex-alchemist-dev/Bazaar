@@ -68,6 +68,8 @@
     <ProjectReference Include="..\Bazaar.Client.Updater.Linux\Bazaar.Client.Updater.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Avalonia\Bazaar.Client.SignIn.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Storage\Bazaar.Client.SignIn.Storage.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Services\Bazaar.Client.Services.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.OfflineSync.Service\Bazaar.Client.OfflineSync.Service.csproj" />
     <ProjectReference Include="..\Bazaar.Client.CompanySetup.Avalonia\Bazaar.Client.CompanySetup.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Walkthrough.Avalonia\Bazaar.Client.Walkthrough.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.FirstTask.Avalonia\Bazaar.Client.FirstTask.Avalonia.csproj" />
