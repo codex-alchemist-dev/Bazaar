@@ -13,6 +13,10 @@ namespace Bazaar.Server.DataVolume.Windows;
 /// </summary>
 public sealed class WindowsDataVolumeComponent : ICdaxModule
 {
+    /// <summary>The same operator settings as the Linux module (<c>Bazaar:DataVolume:CommandTimeout</c>, <c>CommandOutputMaxChars</c>).</summary>
+    internal const string CommandTimeoutKey = "Bazaar:DataVolume:CommandTimeout";
+    internal const string CommandOutputMaxCharsKey = "Bazaar:DataVolume:CommandOutputMaxChars";
+
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "data-volume-windows",
         Version: "0.1.0",
@@ -42,7 +46,11 @@ public sealed class WindowsDataVolumeComponent : ICdaxModule
 
         // The injected guard replaces OperatingSystem.IsWindows(), which the platform analyser tracks; production passes exactly that.
 #pragma warning disable CA1416
-        services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
+        var limits = Bazaar.Server.Processes.BoundedProcessOptions.FromSettings(
+            configuration[CommandTimeoutKey],
+            configuration[CommandOutputMaxCharsKey],
+            ProcessCommandRunner.DefaultLimits);
+        services.AddSingleton<ICommandRunner>(_ => new ProcessCommandRunner(limits));
         services.AddSingleton<IBitLockerVolumes, PowerShellBitLockerVolumes>();
         services.AddSingleton<IVirtualDisks, DiskpartVirtualDisks>();
         services.AddSingleton<IMountPointReader, NativeMountPointReader>();

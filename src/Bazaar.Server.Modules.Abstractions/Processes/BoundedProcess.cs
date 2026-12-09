@@ -68,7 +68,43 @@ public static class BoundedProcess
     /// stderr (and stdin when <paramref name="standardInput"/> is given). The process is not disposed. Cancelling <paramref name="ct"/> kills
     /// the tree and throws; a timeout or an over-long output kills the tree and is reported in the result.
     /// </summary>
-    public static async Task<BoundedProcessResult> RunAsync(Process process, BoundedProcessOptions options, CancellationToken ct, string? standardInput = null)
+    public static Task<BoundedProcessResult> RunAsync(Process process, BoundedProcessOptions options, CancellationToken ct, string? standardInput = null) =>
+        RunCoreAsync(
+            process,
+            options,
+            standardInput is null
+                ? null
+                : async (p, token) =>
+                {
+                    await p.StandardInput.WriteAsync(standardInput.AsMemory(), token).ConfigureAwait(false);
+                    p.StandardInput.Close();
+                },
+            ct);
+
+    /// <summary>
+    /// The same bounded wait with raw bytes on stdin, for a binary secret that must not pass through a string. A program that exits without
+    /// reading its input is not an error here: its exit code says why. The process must have been started with redirected stdin.
+    /// </summary>
+    public static Task<BoundedProcessResult> RunAsync(Process process, BoundedProcessOptions options, ReadOnlyMemory<byte> standardInput, CancellationToken ct) =>
+        RunCoreAsync(
+            process,
+            options,
+            async (p, token) =>
+            {
+                try
+                {
+                    await p.StandardInput.BaseStream.WriteAsync(standardInput, token).ConfigureAwait(false);
+                }
+                catch (IOException)
+                {
+                    // The program closed its input early; its exit code is the answer.
+                }
+
+                p.StandardInput.Close();
+            },
+            ct);
+
+    private static async Task<BoundedProcessResult> RunCoreAsync(Process process, BoundedProcessOptions options, Func<Process, CancellationToken, Task>? writeInput, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(process);
         ArgumentNullException.ThrowIfNull(options);
@@ -90,10 +126,9 @@ public static class BoundedProcess
         var pumps = Task.WhenAll(stdout.PumpAsync(process.StandardOutput, OnExceeded), stderr.PumpAsync(process.StandardError, OnExceeded));
         try
         {
-            if (standardInput is not null)
+            if (writeInput is not null)
             {
-                await process.StandardInput.WriteAsync(standardInput.AsMemory(), limit.Token).ConfigureAwait(false);
-                process.StandardInput.Close();
+                await writeInput(process, limit.Token).ConfigureAwait(false);
             }
 
             await process.WaitForExitAsync(limit.Token).ConfigureAwait(false);

@@ -1,15 +1,20 @@
 using System.Diagnostics;
 using System.Text;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.DataVolume.Windows;
 
 /// <summary>
 /// Runs the few Windows system tools the volume unit needs. The tool is resolved to its absolute path under System32, so a
-/// planted executable on PATH or in the current directory is never launched, and only allow-listed names run.
+/// planted executable on PATH or in the current directory is never launched, and only allow-listed names run. Every run goes
+/// through <see cref="BoundedProcess"/>: a time limit and an output cap, and the whole tree is killed when either is passed.
 /// </summary>
-internal sealed class ProcessCommandRunner : ICommandRunner
+internal sealed class ProcessCommandRunner(BoundedProcessOptions? limits = null) : ICommandRunner
 {
-    private const int _maxOutputChars = 256 * 1024;
+    /// <summary>Ten minutes and 256 Ki characters: the BitLocker and diskpart scripts finish in seconds, so the limit only stops a hung tool.</summary>
+    internal static BoundedProcessOptions DefaultLimits { get; } = new(TimeSpan.FromMinutes(10), 256 * 1024);
+
+    private readonly BoundedProcessOptions _limits = limits ?? DefaultLimits;
 
     private static readonly Dictionary<string, string> _tools = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -39,41 +44,25 @@ internal sealed class ProcessCommandRunner : ICommandRunner
 
         using var process = new Process { StartInfo = info };
         process.Start();
-        try
-        {
-            var stdout = ReadCappedAsync(process.StandardOutput, cancellationToken);
-            var stderr = ReadCappedAsync(process.StandardError, cancellationToken);
-            if (command.StandardInput is not null)
-            {
-                await process.StandardInput.WriteAsync(command.StandardInput.AsMemory(), cancellationToken);
-                process.StandardInput.Close();
-            }
+        var result = await BoundedProcess.RunAsync(process, _limits, cancellationToken, command.StandardInput).ConfigureAwait(false);
+        if (result.TimedOut || result.OutputExceeded)
+            throw new CommandLimitExceededException(command.Tool, result.TimedOut, _limits.Timeout);
 
-            await process.WaitForExitAsync(cancellationToken);
-            return new CommandResult(process.ExitCode, await stdout, await stderr);
-        }
-        catch
-        {
-            if (!process.HasExited)
-                process.Kill(entireProcessTree: true);
-            throw;
-        }
+        return new CommandResult(result.ExitCode, result.StandardOutput, result.StandardError);
     }
+}
 
-    private static async Task<string> ReadCappedAsync(StreamReader reader, CancellationToken cancellationToken)
-    {
-        var text = new StringBuilder();
-        var buffer = new char[4096];
-        int read;
-        while ((read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
-        {
-            // Keep draining so the child never blocks on a full pipe, but keep only a bounded prefix.
-            if (text.Length < _maxOutputChars)
-                text.Append(buffer, 0, Math.Min(read, _maxOutputChars - text.Length));
-        }
-
-        return text.ToString();
-    }
+/// <summary>
+/// A system tool that passed its time limit or wrote more than its output cap, and was killed with its process tree (docs/design/16,
+/// "Bounded host commands"). Its output is never returned, because a cut listing must not be parsed.
+/// </summary>
+internal sealed class CommandLimitExceededException(string tool, bool timedOut, TimeSpan timeout)
+    : InvalidOperationException(timedOut
+        ? $"'{tool}' passed its {timeout.TotalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)} second limit and was stopped."
+        : $"'{tool}' wrote more output than its limit and was stopped.")
+{
+    /// <summary>True when the time limit fired; false when the output cap did.</summary>
+    public bool TimedOut { get; } = timedOut;
 }
 
 /// <summary>The allow-listed system tools.</summary>
