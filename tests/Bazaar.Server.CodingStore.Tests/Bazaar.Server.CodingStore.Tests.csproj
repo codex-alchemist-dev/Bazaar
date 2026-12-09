@@ -14,7 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Test-only: the migration runner and the embedded-component reader (Host) apply coding/0001 and 0002 the way the host does. -->
-    <ProjectReference Include="..\..\src\Bazaar.Server\Bazaar.Server.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingStore\Bazaar.Server.CodingStore.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingStore.Postgres\Bazaar.Server.CodingStore.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Host\Bazaar.Server.Host.csproj" />

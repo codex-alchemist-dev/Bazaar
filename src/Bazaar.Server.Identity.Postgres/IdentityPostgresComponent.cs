@@ -1,3 +1,4 @@
+using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Leases;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
@@ -37,5 +38,8 @@ public sealed class IdentityPostgresComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarPostgresCredentialDirectory();
         services.TryAddSingleton<Cdax.Identity.Signing.ISigningKeyStore>(sp => new PostgresAsymmetricKeyStore(sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
+        // The sealed private keys move off a retained KEK generation in the re-wrap pass (doc 14, "Retired generation cleanup and the re-wrap pass").
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKekKeyedRewrapStore, PostgresAsymmetricKeyRewrapStore>(
+            sp => new PostgresAsymmetricKeyRewrapStore(sp.GetRequiredService<Npgsql.NpgsqlDataSource>())));
     }
 }

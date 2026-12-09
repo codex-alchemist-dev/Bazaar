@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Gateway;
+using Bazaar.Server.Gateway.Usage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -188,5 +189,86 @@ public class ObservatoryServiceTests
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Observatory:NearLimitPercent"] = "0" }).Build();
 
         Assert.Throws<InvalidOperationException>(() => ObservatoryComponent.ReadOptions(config));
+    }
+
+    private static PriceTableCostCalculator TableCalc(params PriceEntry[] entries) =>
+        new(new PriceTable("t", entries), new FakeTimeProvider(_now), staleDays: 30);
+
+    private static PriceEntry Entry(string model, string? source, DateOnly? confirmed) =>
+        new("anthropic", model, new DateOnly(2026, 1, 1), 1m, 2m, sourceUrl: source, confirmedOn: confirmed);
+
+    private sealed class MutableStale(int days) : IPriceStaleDaysSource
+    {
+        public int Current { get; set; } = days;
+    }
+
+    [Fact]
+    public void The_basis_follows_a_run_time_change_of_the_stale_days()
+    {
+        // Confirmed 20 days before _now: fresh at 30 days, stale at 10.
+        var table = new PriceTable("t", [Entry("haiku", "https://example.com/p", DateOnly.FromDateTime(_now.UtcDateTime).AddDays(-20))]);
+        var stale = new MutableStale(30);
+        var calc = PriceTableCostCalculator.FromSource(() => table, new FakeTimeProvider(_now), stale);
+        var record = Row("a1", "haiku", GatewayIdentity.Native, turn: "t1");
+
+        Assert.Equal(PriceBasis.Verified, calc.Basis(record)!.Basis);
+
+        stale.Current = 10;
+
+        Assert.Equal(PriceBasis.Estimate, calc.Basis(record)!.Basis);
+    }
+
+    [Fact]
+    public async Task A_calculator_without_a_basis_source_leaves_every_cost_an_estimate()
+    {
+        var svc = Service(new FakeUsage(Row("a1", "haiku", GatewayIdentity.Native, turn: "t1")));
+
+        var chip = await svc.ChipAsync("t1", TestContext.Current.CancellationToken);
+
+        Assert.Equal("estimate", chip!.CostBasis);
+        Assert.Equal("no price provenance is available", chip.CostBasisReason);
+    }
+
+    [Fact]
+    public async Task The_chip_and_card_carry_verified_when_the_price_is_sourced_and_fresh_and_est_still_follows_token_counts()
+    {
+        var calc = TableCalc(Entry("haiku", "https://example.test/p", new DateOnly(2026, 11, 20)));
+        var svc = Service(new FakeUsage(Row("a1", "haiku", GatewayIdentity.Native, turn: "t1", estimated: true)), calc);
+
+        var chip = await svc.ChipAsync("t1", TestContext.Current.CancellationToken);
+        var card = await svc.CardAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("verified", chip!.CostBasis);
+        Assert.Null(chip.CostBasisReason);
+        Assert.True(chip.IsEstimate);
+        Assert.Equal("verified", card.CostBasis);
+        Assert.Contains(card.Sections[0].Items, i => i.Label == "Cost (est.)");
+    }
+
+    [Fact]
+    public async Task A_stale_or_unsourced_or_mixed_price_gives_an_estimate_with_the_reason()
+    {
+        var stale = Service(new FakeUsage(Row("a1", "haiku", GatewayIdentity.Native, turn: "t1")), TableCalc(Entry("haiku", "https://example.test/p", new DateOnly(2026, 9, 1))));
+        var chip = await stale.ChipAsync("t1", TestContext.Current.CancellationToken);
+        Assert.Equal("estimate", chip!.CostBasis);
+        Assert.Equal("confirmed on 2026-09-01, stale after 30 days", chip.CostBasisReason);
+
+        var mixed = Service(
+            new FakeUsage(Row("a1", "haiku", GatewayIdentity.Native), Row("a1", "sonnet", GatewayIdentity.Native)),
+            TableCalc(Entry("haiku", "https://example.test/p", new DateOnly(2026, 11, 20)), Entry("sonnet", null, null)));
+        var card = await mixed.CardAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("estimate", card.CostBasis);
+        Assert.Equal("no source URL", card.CostBasisReason);
+    }
+
+    [Fact]
+    public async Task Unpriced_rows_do_not_make_the_basis_verified_or_estimate_by_themselves()
+    {
+        var svc = Service(new FakeUsage(Row("a1", "unlisted", GatewayIdentity.Native, turn: "t1")), TableCalc(Entry("haiku", "https://example.test/p", new DateOnly(2026, 11, 20))));
+
+        var chip = await svc.ChipAsync("t1", TestContext.Current.CancellationToken);
+
+        Assert.Null(chip!.CostUsd);
+        Assert.Equal("no price rows", chip.CostBasisReason);
     }
 }

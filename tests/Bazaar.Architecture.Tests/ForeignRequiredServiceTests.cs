@@ -13,7 +13,7 @@ public sealed partial class ForeignRequiredServiceTests
 {
     /// <summary>The projects that compose modules and so legitimately resolve across all of them.</summary>
     private static readonly HashSet<string> _namedHosts =
-        new(StringComparer.Ordinal) { "Bazaar.Server.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin", "Bazaar.Server" };
+        new(StringComparer.Ordinal) { "Bazaar.Server.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin" };
 
     [GeneratedRegex(@"\b(?:public|internal)\s+(?:sealed\s+|static\s+|abstract\s+|partial\s+|readonly\s+)*(?:class|interface|record(?:\s+struct)?|struct|enum)\s+([A-Z]\w*)", RegexOptions.CultureInvariant)]
     private static partial Regex Declaration();

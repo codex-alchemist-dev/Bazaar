@@ -108,6 +108,8 @@
     { "type": "Bazaar.Server.AuditAnomaly.Biometric.AuditAnomalyBiometricComponent", "assembly": "Bazaar.Server.AuditAnomaly.Biometric" },
     { "type": "Bazaar.Server.AuditAnomaly.Http.AuditAnomalyHttpComponent", "assembly": "Bazaar.Server.AuditAnomaly.Http" },
     { "type": "Bazaar.Server.AuditAnomaly.Alerts.AuditAnomalyAlertsComponent", "assembly": "Bazaar.Server.AuditAnomaly.Alerts" },
+    { "type": "Bazaar.Server.AuditAnomaly.Jobs.AuditAnomalyJobsComponent", "assembly": "Bazaar.Server.AuditAnomaly.Jobs" },
+    { "type": "Bazaar.Server.AuditAnomaly.Scope.AuditAnomalyScopeComponent", "assembly": "Bazaar.Server.AuditAnomaly.Scope" },
     { "type": "Bazaar.Server.AuditAnomaly.KillSwitch.AuditAnomalyKillSwitchComponent", "assembly": "Bazaar.Server.AuditAnomaly.KillSwitch" },
     { "type": "Bazaar.Server.StatusIncidents.StatusIncidentsComponent", "assembly": "Bazaar.Server.StatusIncidents" },
     { "type": "Bazaar.Server.StatusIncidents.Sink.FileSystem.FileSystemSinkComponent", "assembly": "Bazaar.Server.StatusIncidents.Sink.FileSystem" },
@@ -195,6 +197,7 @@
     { "type": "Bazaar.Roles.Postgres.RolesPostgresComponent", "assembly": "Bazaar.Roles.Postgres" },
     { "type": "Bazaar.Server.AccountApproval.Postgres.AccountApprovalPostgresComponent", "assembly": "Bazaar.Server.AccountApproval.Postgres" },
     { "type": "Bazaar.Server.DeviceEnrolment.Postgres.DeviceEnrolmentPostgresComponent", "assembly": "Bazaar.Server.DeviceEnrolment.Postgres" },
+    { "type": "Bazaar.Server.OwnerRecovery.Postgres.OwnerRecoveryPostgresComponent", "assembly": "Bazaar.Server.OwnerRecovery.Postgres" },
     // Owner trust (doc 42 D9, doc 48 section 1): the owner approval verifier over the owner device key registry, the durable publisher key
     // trust store, and the biometric and device enrolment features that enrol the owner's keys. The first two replace the module host's
     // fail-closed fallbacks.
@@ -205,6 +208,7 @@
     { "type": "Bazaar.Server.DeviceEnrolment.WebAuthn.DeviceEnrolmentWebAuthnComponent", "assembly": "Bazaar.Server.DeviceEnrolment.WebAuthn" },
     { "type": "Bazaar.Server.DeviceEnrolment.Tpm.DeviceEnrolmentTpmComponent", "assembly": "Bazaar.Server.DeviceEnrolment.Tpm" },
     { "type": "Bazaar.Server.DeviceEnrolment.Http.DeviceEnrolmentHttpComponent", "assembly": "Bazaar.Server.DeviceEnrolment.Http" },
+    { "type": "Bazaar.Server.OwnerRecovery.Http.OwnerRecoveryHttpComponent", "assembly": "Bazaar.Server.OwnerRecovery.Http" },
     { "type": "Bazaar.Server.Identity.Postgres.IdentityPostgresComponent", "assembly": "Bazaar.Server.Identity.Postgres" },
     { "type": "Bazaar.Server.Secrets.Postgres.SecretsPostgresComponent", "assembly": "Bazaar.Server.Secrets.Postgres" },
     { "type": "Bazaar.Server.SignIn.Postgres.SignInPostgresComponent", "assembly": "Bazaar.Server.SignIn.Postgres" },
@@ -489,6 +493,7 @@
     { "type": "Bazaar.Server.Portability.PortabilityImporterTrelloComponent", "assembly": "Bazaar.Server.Portability.Importer.Trello" },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxComponent", "assembly": "Bazaar.Server.Portability.Sandbox" },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxLinuxComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Linux", "os": ["linux"] },
-    { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Windows", "os": ["windows"] }
+    { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Windows", "os": ["windows"] },
+    { "type": "Bazaar.Server.Identity.Kek.Generations.KekGenerationsComponent", "assembly": "Bazaar.Server.Identity.Kek.Generations" }
   ]
 }

@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Bazaar.Server.Portability.Personal;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Bazaar.Server.Diagnostics.Postgres;
 
@@ -25,6 +27,9 @@ public static class DiagnosticsPostgresServiceCollectionExtensions
         services.TryAddSingleton<ICrashErasure>(sp => sp.GetRequiredService<PostgresCrashStore>());
         services.TryAddSingleton<ICrashDiagnosisStore>(sp => sp.GetRequiredService<PostgresCrashStore>());
         services.TryAddSingleton<ICrashReportReader>(sp => sp.GetRequiredService<PostgresCrashStore>());
+        // The personal-field export reads the sealed rows through this contributor (doc 14); it opens through the registered sealer.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPersonalFieldContributor, CrashIntakePersonalFieldContributor>(sp =>
+            new CrashIntakePersonalFieldContributor(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ICrashPayloadSealer>())));
         return services;
     }
 }

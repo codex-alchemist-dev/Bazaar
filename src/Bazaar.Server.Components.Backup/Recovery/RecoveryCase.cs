@@ -63,6 +63,41 @@ public sealed record RecoveryCase
     /// <summary>Distinct members whose assertions were verified.</summary>
     public ImmutableSortedSet<string> AcceptedMembers { get; init; } = ImmutableSortedSet.Create<string>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Rebuilds a stored case (persistence only). No transition runs and nothing is audited; the stored values are trusted as written
+    /// by this type's own transitions, except that an impossible combination is refused.
+    /// </summary>
+    /// <exception cref="ArgumentException">The state and lock time or accepted members cannot come from the state machine.</exception>
+    public static RecoveryCase Rehydrate(
+        string caseId,
+        RecoveryState state,
+        QuorumPolicy policy,
+        string initiatedBy,
+        DateTimeOffset initiatedAt,
+        DateTimeOffset? lockEndsAt,
+        IEnumerable<string> acceptedMembers)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(caseId);
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentException.ThrowIfNullOrWhiteSpace(initiatedBy);
+        ArgumentNullException.ThrowIfNull(acceptedMembers);
+        if (state != RecoveryState.Initiated && lockEndsAt is null && state != RecoveryState.Cancelled)
+        {
+            throw new ArgumentException("A case past Initiated has a lock end.", nameof(lockEndsAt));
+        }
+
+        return new RecoveryCase
+        {
+            CaseId = caseId,
+            State = state,
+            Policy = policy,
+            InitiatedBy = initiatedBy,
+            InitiatedAt = initiatedAt,
+            LockEndsAt = lockEndsAt,
+            AcceptedMembers = acceptedMembers.ToImmutableSortedSet(StringComparer.Ordinal),
+        };
+    }
+
     /// <summary>Starts a case and alerts every owner device and every backup owner.</summary>
     public static RecoveryTransition Initiate(
         string caseId,
