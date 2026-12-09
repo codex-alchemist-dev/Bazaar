@@ -1,4 +1,5 @@
 using Bazaar.Degradation;
+using Cdax.Settings;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.VmEgress.Proxy;
 using Bazaar.Server.Vms.Abstractions;
@@ -35,13 +36,17 @@ public static class VmEgressModule
         services.TryAddSingleton(sp => new EgressAuditor(sp.GetRequiredService<IAuditLog>(), sp.GetRequiredService<VmEgressOptions>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new EgressProxyHost(sp.GetRequiredService<VmEgressOptions>(), sp.GetRequiredService<EgressAuditor>(), sp.GetServices<IProxyRequestFilter>()));
         services.TryAddSingleton<IEgressProxyHost>(sp => sp.GetRequiredService<EgressProxyHost>());
+        services.TryAddSingleton<IEgressApprovalTierSource>(sp => sp.GetService<ISettingStore>() is { } settings
+            ? new StoreEgressApprovalTierSource(settings, sp.GetRequiredService<VmEgressOptions>())
+            : new OptionsEgressApprovalTierSource(sp.GetRequiredService<VmEgressOptions>()));
         services.TryAddSingleton<IEgressPolicy>(sp => new EgressPolicyService(
             sp.GetRequiredService<IEgressAllowlistStore>(),
             sp.GetRequiredService<IEgressEnforcer>(),
             sp.GetRequiredService<IEgressProxyHost>(),
             sp.GetRequiredService<IEgressApprovalGate>(),
             sp.GetRequiredService<EgressAuditor>(),
-            sp.GetRequiredService<VmEgressOptions>()));
+            sp.GetRequiredService<VmEgressOptions>(),
+            sp.GetRequiredService<IEgressApprovalTierSource>()));
         // Type-based on purpose: TryAddEnumerable rejects factory descriptors, and the guard's dependencies resolve by constructor.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IVmStartGuard, EgressStartGuard>());
         return services;

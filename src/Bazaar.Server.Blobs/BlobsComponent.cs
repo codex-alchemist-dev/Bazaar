@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Blobs;
 
-/// <summary>The blobs component (Feature). It registers no services yet; the feature's services are added here as they land.</summary>
+/// <summary>The blobs component (Feature). It registers the read-access check and the store provider startup check itself, so switching it off removes both.</summary>
 public sealed class BlobsComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -28,5 +28,6 @@ public sealed class BlobsComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarBlobs();
     }
 }

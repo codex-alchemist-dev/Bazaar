@@ -17,12 +17,14 @@ public sealed class EditToolHandler : ICodingToolHandler
     private readonly EditToolRouter _router;
     private readonly Func<string, EditFormat> _formatFor;
     private readonly IGuestWorktreeSource _guests;
+    private readonly ReadLedger? _ledger;
+    private readonly bool _requireRead;
 
     /// <summary>
     /// Creates the handler. <paramref name="formatFor"/> maps an agent id to its edit format. <paramref name="guests"/> gives the
     /// worktree's guest wire, and every write goes through it (doc 17: edits go through the guest channel, doc 16).
     /// </summary>
-    public EditToolHandler(EditToolRouter router, Func<string, EditFormat> formatFor, IGuestWorktreeSource guests)
+    public EditToolHandler(EditToolRouter router, Func<string, EditFormat> formatFor, IGuestWorktreeSource guests, ReadLedger? ledger = null, bool requireReadBeforeOverwrite = true)
     {
         ArgumentNullException.ThrowIfNull(router);
         ArgumentNullException.ThrowIfNull(formatFor);
@@ -30,6 +32,8 @@ public sealed class EditToolHandler : ICodingToolHandler
         _router = router;
         _formatFor = formatFor;
         _guests = guests;
+        _ledger = ledger;
+        _requireRead = requireReadBeforeOverwrite;
     }
 
     /// <inheritdoc />
@@ -73,7 +77,28 @@ public sealed class EditToolHandler : ICodingToolHandler
         }
 
         var files = new GuestChannelWorktreeFiles(new GuestChannelFileAdapter(target.Files, target.GuestRoot), target.GuestRoot);
+        var worktreeKey = toolCall.WorktreeKey ?? string.Empty;
+        if (_requireRead && format == EditFormat.WholeFile)
+        {
+            // Prior-read rule (doc 17): overwriting an existing file needs a read of its current bytes. A new file needs none.
+            // No ledger bound means no read can ever be proven, so the rule then refuses every overwrite (fail closed).
+            var jail = await PathJail.AuthorizeAsync(files, path, cancellationToken).ConfigureAwait(false);
+            if (jail.Allowed)
+            {
+                var existing = await files.ReadAsync(jail.Path, cancellationToken).ConfigureAwait(false);
+                if (existing is not null && _ledger?.HasSeen(toolCall.AgentId, worktreeKey, jail.Path, existing.Sha256) != true)
+                {
+                    return new CodingToolOutput(new ExecOutcome(1), Serialise(EditResult.Refused(EditRejectReason.NotRead, jail.Path, "read this file first: an existing file is overwritten only after you have read its current content")));
+                }
+            }
+        }
+
         var result = await _router.ApplyAsync(format, request, files, cancellationToken).ConfigureAwait(false);
+        if (result.Applied && result.AfterSha256 is not null)
+        {
+            // The agent wrote these bytes, so it knows them; a later overwrite needs no extra read.
+            _ledger?.Record(toolCall.AgentId, worktreeKey, result.Path, result.AfterSha256);
+        }
 
         return new CodingToolOutput(new ExecOutcome(result.Applied ? 0 : 1), Serialise(result));
     }

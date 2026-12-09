@@ -22,7 +22,8 @@ public sealed class GitHubVerificationOptions
 public sealed class GitHubVerificationCloneAuth(
     IGitHubAppTokenPort? port,
     GitHubVerificationOptions options,
-    GitHubIngressOptions ingress) : IVerificationCloneAuth
+    GitHubIngressOptions ingress,
+    Uri? webBase = null) : IVerificationCloneAuth
 {
     private static readonly TimeSpan _lifetime = TimeSpan.FromMinutes(20);
     private static readonly Dictionary<string, string> _contentsRead = new(StringComparer.Ordinal) { ["contents"] = "read" };
@@ -55,7 +56,7 @@ public sealed class GitHubVerificationCloneAuth(
         try
         {
             var token = await port.MintInstallationTokenAsync(options.VerifierPrincipalId, ingress.InstallationId, [name], _contentsRead, _lifetime, ct).ConfigureAwait(false);
-            return CloneCredentialResult.Available(new CloneCredential("https://github.com/", "x-access-token", token.Token));
+            return CloneCredentialResult.Available(new CloneCredential((webBase ?? GitHubEndpointSettings.DefaultWebBaseAddress).AbsoluteUri, "x-access-token", token.Token));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

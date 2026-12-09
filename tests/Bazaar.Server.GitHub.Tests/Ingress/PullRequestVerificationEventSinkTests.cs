@@ -52,6 +52,17 @@ public sealed class PullRequestVerificationEventSinkTests
     }
 
     [Fact]
+    public async Task The_clone_location_follows_the_configured_web_address()
+    {
+        var trigger = new RecordingTrigger();
+        var sink = new PullRequestVerificationEventSink(new CountingSink(), trigger, new Uri("https://ghe.example.org/"));
+
+        await sink.DeliverAsync(Delivery(Event("opened")), TestContext.Current.CancellationToken);
+
+        Assert.Equal("https://ghe.example.org/codex-alchemist-dev/Bazaar.git", Assert.Single(trigger.Events).CloneLocation);
+    }
+
+    [Fact]
     public async Task A_failure_to_queue_propagates_so_the_event_is_delivered_again()
     {
         var (sink, _, trigger) = Build();
