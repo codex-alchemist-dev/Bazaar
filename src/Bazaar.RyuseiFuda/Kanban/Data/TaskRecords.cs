@@ -14,6 +14,12 @@ public static class TaskEventKinds
     public const string GateRecorded = "task.gate_recorded";
     public const string ReviewApproved = "task.review_approved";
 
+    /// <summary>Acceptance criteria were added to a task (doc 12, Acceptance contract, PROPOSED).</summary>
+    public const string CriteriaAdded = "task.criteria_added";
+
+    /// <summary>A criterion's pass flag was set by the verifier or a named reviewer: <c>{criterion, by, check_run_id}</c>.</summary>
+    public const string CriterionPassed = "task.criterion_passed";
+
     /// <summary>
     /// The notification channel for task-event wake hints (doc 12, WP8). A notification is a hint only: consumers read the event
     /// rows. The store sends it with each appended event, and the Ryusei event listener listens on it.

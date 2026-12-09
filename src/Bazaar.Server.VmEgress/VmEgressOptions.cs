@@ -54,6 +54,18 @@ public sealed record VmEgressOptions
     /// <summary>A tunnel or request with no bytes in either direction for this long is closed.</summary>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(120);
 
+    /// <summary>
+    /// Time the egress decider has to answer one request (doc 16 WP9, PROPOSED). Expiry is always a deny. Shipped default 5 seconds; the
+    /// setting <c>vm.egress.decider_timeout</c> may change it between 1 and 30 seconds and can never turn expiry into an allow.
+    /// </summary>
+    public TimeSpan DeciderTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>How long a held request waits for the owner's approval before it is denied as <c>hold_expired</c>.</summary>
+    public TimeSpan DeciderHoldTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>How often a held request asks the approval gate again.</summary>
+    public TimeSpan DeciderHoldPoll { get; init; } = TimeSpan.FromSeconds(1);
+
     /// <summary>Audit rows of one kind (allow or deny) per agent in one window. Further events are counted and summarised.</summary>
     public int AuditRowsPerWindow { get; init; } = 20;
 
@@ -71,6 +83,10 @@ public sealed record VmEgressOptions
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(ConnectTimeout, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(IdleTimeout, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(AuditWindow, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(DeciderTimeout, TimeSpan.FromSeconds(VmEgressSettings.DeciderTimeoutMinSeconds));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(DeciderTimeout, TimeSpan.FromSeconds(VmEgressSettings.DeciderTimeoutMaxSeconds));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(DeciderHoldTimeout, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(DeciderHoldPoll, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfNegative(ProxyPort);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(ProxyPort, 65535);
         if (ProxyAddress is not null && !(IPAddress.TryParse(ProxyAddress, out var proxy) && ProxyAddressRules.IsUsable(proxy)))

@@ -8,4 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.ModulePermissions.Abstractions\Bazaar.ModulePermissions.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Enforcement.Abstractions\Bazaar.Server.Enforcement.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

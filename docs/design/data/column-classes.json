@@ -191,6 +191,16 @@
       "sealed": false
     },
     {
+      "table": "task_criteria",
+      "column": "body",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "body_ct",
+        "body_nonce"
+      ]
+    },
+    {
       "table": "vault_docs",
       "column": "title",
       "class": "C",

@@ -205,6 +205,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
         services.AddSingleton<IContextSource>(sp => sp.GetOptional<ISoulCharterSource>("agent-turns", "charter-context") is { } charter
             ? new SoulContextSource(charter)
             : new EmptyContextSource());
+        // The permission snapshot (doc 17). Its source is registered by the coding-permissions component; without one, nothing is appended.
+        services.AddSingleton<IContextSource>(sp => new PermissionSnapshotContextSource(sp.GetService<IPermissionSnapshotSource>()));
         services.TryAddSingleton(ContextBudget.Defaults);
         services.TryAddSingleton<ITurnContextAssembler>(sp => new TurnContextAssembler(
             sp.GetServices<IContextSource>(),
@@ -244,7 +246,11 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // The operator's reply cap (doc 06 runtime.turn_post_max_bytes). Without a settings store the runner's default applies.
             sp.GetService<ISettingStore>() is { } settingStore ? new SettingsTurnPostLimitSource(settingStore) : null,
             sp.GetService<ILogger<TurnRunner>>(),
-            sp.GetService<ITurnInterruptGate>()));
+            sp.GetService<ITurnInterruptGate>(),
+            // Optional and absent in production: only the conformance kit composes a fault injector (doc 06, "Stateless-resume conformance").
+            sp.GetService<ITurnFaultInjector>(),
+            // A turn that cannot be resumed is noticed in its GC when there is a GC log; a host may compose its own sink.
+            sp.GetService<ITurnNoticeSink>() ?? (sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>() is { } gcWriter ? new Posting.GcTurnNoticeSink(gcWriter) : null)));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         // The turn runner needs the gateway and the session registrar. It is built only when the wake loop resolves it, so a host without

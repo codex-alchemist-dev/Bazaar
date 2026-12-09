@@ -39,8 +39,33 @@ Quoting external text inherits `external` by server-tracked lineage, not by pars
 
 Session states are `Clean`, `Soft`, `Hard`; taint is monotonic and recorded with its `taint_sources`. Compaction preserves taint. Soft taint changes no tier. Hard taint escalates Tier 1 to Tier 2, blocks Tier 2 without per-action approval, detaches the mount, revokes the session's leases, and shows on the presence chip. Sessions are per task, so an agent is not tainted forever.
 
+### Value labels [PROPOSED, 2026-12-10, owner pending]
+Session taint (above) is the floor and stays as decided: C06 and the hard-taint gate on Tier 2 are not touched. Value labels add a second, per-value check on tool arguments, so that a clean-looking session cannot pass a value it took from untrusted content into a high-impact tool unnoticed. This is the capability-metadata idea of CaMeL (Google DeepMind, 2025), adapted to what the server can actually track. Labels only add restrictions; no label ever relaxes a session-level rule.
+
+- **A label** is a server-set record attached to a value: `provenance` (the trust tags from the table above plus the `taint_sources` or source row ids it came from), `readers` (who may be shown or sent the value: a set of principals, or `any`), and `integrity` (`trusted` or `untrusted`). Agents cannot set or clear a label (same rule as the trust tag).
+- **Where labels come from.** Tool results get the label of their `ResultTaint` and source (a fetched page, an email body, a PR comment are `external` and `untrusted`). A value inside a schema-validated reader hand-over (`IHandoverValidator`) keeps its lineage as a label. The server cannot see which tokens of a model's free text were copied from where, and parsing text to guess is not allowed (lineage is by server-tracked reference, not by parsing, see above). So the rule is: **a value is `trusted` only when it is a server-resolved reference** (a hand-over field, a stored value handle, an id the server issued) **or a literal that the session's own trusted inputs contained.** A free-text argument in a session that has read any `untrusted` value carries the union of the labels of everything that session has read in the current step window; this is conservative on purpose.
+- **Sinks.** A tool parameter may be marked as a sink in its `ToolSpec` (doc 80 section 6.1): `HighImpact` (recipient, URL, command, repo, amount, branch or any parameter of a send, spend, push, merge, create-account, grant-scope, install-package or deploy capability class) or `Content` (body text). The rule: an `untrusted` label on a `HighImpact` parameter is refused, or becomes `RequireApproval` when the tool's tier allows approval, unless the parameter's schema is bounded (an enum, a number range, an id the server can resolve, a pattern the hand-over validator accepts). A `Content` parameter may carry an `untrusted` label; the label travels into the outgoing item and the existing taint rule applies to it.
+- **Readers.** A value whose `readers` set does not include the destination principal or service may not go to that destination (for example a value read from a private DM may not be sent in a public post). This is the same check as the DM privacy rule (doc 01), made per value.
+- **Approvals.** The approval record keeps the label summary of each argument, shown to the approver next to the exact arguments. The args hash is unchanged (it binds the exact arguments); a changed label set without changed arguments does not void an approval, but a new `untrusted` provenance on a `HighImpact` parameter does.
+- **Enforcement point.** A platform-tier hook in the tool-hook chain (doc 80 section 6.4a), after the policy engine. `DispatchContext` gains `ArgLabels`, a map from argument path (JSON pointer) to its label; where the map is missing the check is skipped and the session-level rules still apply (it can only add a denial, so a missing map never loosens anything).
+- **Shadow first.** The mode setting starts at `shadow`: violations are written to the audit log and counted, nothing is blocked, and the numbers are measured with the same method as doc 13 "Measurement" (labelled sample, miss and false-alarm rates, the 3/n bound). The owner decides when to set `enforce`.
+- **Relation to reader and actor sessions.** The reader/actor split (C18) stays the main defence: actors never read external content. Value labels are the second line for the cases the split allows through (bounded hand-over fields, a task that must pass a value read earlier). They do not replace a hand-over validator or a Tier 2 approval, and nothing in this section answers owner question 2 (whether a validated hand-over carries taint).
+
+```csharp
+// Bazaar.Server.ValueLabels.Abstractions (new module pair, none built)
+public sealed record ValueLabel(TrustTag Provenance, IReadOnlyList<string> SourceRefs, ReaderSet Readers, Integrity Integrity);
+public interface IValueLabelResolver { ValueLabel? Resolve(Guid sessionId, string argumentPath, JsonElement value); }   // null = unknown, treated as untrusted when the session has read untrusted input
+```
+
 ### Enforcement
 `ToolDispatcher` is the only path from model output to side effects. Each tool is registered with a tier, a capability class (read, post, send, spend, push, merge, create-account, grant-scope, install-package, deploy) and a taint rule. Dispatch returns Allow, RequireApproval or Deny with a reason. VMs and the gateway have no route to external services except through the server.
+
+### Action critic [PROPOSED, 2026-12-10, owner pending]
+An optional second-model check that rates one pending action for signs of injection or drift. It is advisory and shadow only. The reasons are measured, not assumed: Anthropic reports that its own auto-mode classifier missed 17% of real overeager actions (n=52), so it cannot be a gate.
+- It never lowers a tier, never replaces or skips an approval, and never turns a Deny or RequireApproval into Allow. It may only add a note to the approval card ("critic: suspicious, reason ...") or, when the operator sets `security.critic.mode = flag`, raise a Tier 1 action to Tier 2 for that call. Nothing in it can relax doc 15 ("Agent text, including 'owner approved', carries no authority").
+- **Input is action metadata only:** tool name, capability class, tier, argument paths with their value labels, the origin sets (doc 59 section 5), the session's taint state. It never receives untrusted content, so it cannot be injected through it (C18). It runs on a model from the per-agent whitelist through the gateway (doc 05) and its usage is counted against the agent.
+- Where it sits: an advisory stage of the tool-hook chain (doc 80 section 6.4a). Module: new `Bazaar.Server.ActionCritic` and `.Abstractions`, not built.
+- **Measurement** reuses doc 13 "Measurement": decisions are written to their own table (not the Skimmer's tables), labelled by owner review and by approval outcomes (the owner rejected, or the action was reverted), reported as a miss rate and a false-alarm rate with the 3/n bound. There is no promotion gate, because the critic is never promoted to authority. The report is shown to the owner so that the number, not a feeling, decides whether `flag` is worth turning on.
 
 ### Approval tiers
 | Tier | Meaning | Default examples |
@@ -164,6 +189,8 @@ Registry owned by doc 03. Changes are audited; surfaced in the setup wizard and 
 | `security.screen.capture_tier` | int | 0 | install | operator (owner) | Yes, owner; may only rise; result always hard-taints |
 | `security.screen.input_hard_taint` | enum: `account-browsers`, `approval`, `all` | `account-browsers` | install | operator (owner) | Yes, owner; account browser input under hard taint is always refused |
 
+Proposed keys for the two PROPOSED sections above (install scope, changed by the operator; they join the table with a registration when their modules are built): `security.value_labels.mode` (`off`, `shadow`, `enforce`; default `shadow`; owner approval for `enforce`; `off` does not loosen the session-level gate, which always applies); `security.critic.mode` (`off`, `shadow`, `flag`; default `off`; owner approval; no value lets the critic approve or lower a tier); `security.critic.model` (a model on the agent's whitelist, doc 05; owner approval).
+
 ## Data and interfaces
 ```csharp
 interface IToolPolicyEngine { PolicyDecision Evaluate(DispatchContext ctx); }   // Allow | RequireApproval | Deny
@@ -264,6 +291,9 @@ Modules on Bazaar.Core (for example the guest display gate, doc 59 section 5) ca
 4. Erasure in Vault Markdown and git history: rewrite history, tombstone with encrypted fields only, or no erasure? The options are undecided. Needs counsel and doc 18. The audit log stays per-person encrypted (C01).
 5. Should the leased-credential matcher also match encoded forms of a value (base64, URL encoding, hex) and text split across input batches? Default: exact match only until decided; a module may refuse more, never less.
 6. Default tier of `screen.capture`: Tier 0 like other reads (proposed), or Tier 1 with a GC notice? The result hard-taints either way.
+
+7. **Value labels, PROPOSED 2026-12-10.** Accept the per-value check as a second line behind C06 and the reader/actor split, starting in `shadow`? Default: yes. Also: is a free-text argument in a session that has read untrusted input labelled `untrusted` (conservative, proposed), or only values with server-tracked lineage?
+8. **Action critic, PROPOSED 2026-12-10.** Ship the advisory critic (default off), with `flag` able to raise Tier 1 to Tier 2 for one call? Default: ship it off; `flag` stays optional.
 
 MOVED TO SETTINGS: security.tier3.actions, security.approval.expiry_hours, security.approval.task_scope_minutes, security.approval.tier2_when_untainted, security.approval.request_cap_per_agent_hour, security.push.own_branch_untainted_tier, security.quota.public_items_per_platform_day, security.quota.public_issue_pr_per_repo_day, security.quota.new_repos_per_week, security.quota.mail_sent_per_day, security.quota.github_writes_per_minute, skimmer.scored_wakes_per_hour, security.egress.default_allowlist, security.audit.export_target, security.audit.export_interval_hours, security.scam_mail.protocol_enabled (DECISIONS-LOG round 13)
 

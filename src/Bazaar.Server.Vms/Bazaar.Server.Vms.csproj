@@ -19,4 +19,7 @@
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\..\external\Module.Settings\src\Cdax.Settings\Cdax.Settings.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Enforcement.Abstractions\Bazaar.Server.Enforcement.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

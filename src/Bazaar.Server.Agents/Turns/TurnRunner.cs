@@ -51,6 +51,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private readonly IAgentWakeGate? _killSwitch;
     private readonly ITurnPostLimitSource? _postLimit;
     private readonly ITurnInterruptGate? _interrupts;
+    private readonly ITurnFaultInjector? _faults;
+    private readonly ITurnNoticeSink? _notices;
     private readonly ILogger? _logger;
 
     private static readonly Action<ILogger, Guid, Guid, string, string, Exception?> _logModelCallFailed = LoggerMessage.Define<Guid, Guid, string, string>(
@@ -77,7 +79,9 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         IAgentWakeGate? killSwitch = null,
         ITurnPostLimitSource? postLimit = null,
         ILogger<TurnRunner>? logger = null,
-        ITurnInterruptGate? interrupts = null)
+        ITurnInterruptGate? interrupts = null,
+        ITurnFaultInjector? faults = null,
+        ITurnNoticeSink? notices = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -101,6 +105,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         _postLimit = postLimit;
         _logger = logger;
         _interrupts = interrupts;
+        _faults = faults;
+        _notices = notices;
     }
 
     public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
@@ -197,6 +203,13 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         {
             run.Reason = TurnEndReason.Interrupted;
         }
+        catch (TurnProcessKilledException)
+        {
+            // A simulated kill (fault injection): the process is gone, so nothing is settled, the lease and claims are not released
+            // and no end is recorded. Only the in-process registration goes, as it would with the process.
+            run.Registration?.Dispose();
+            throw;
+        }
         catch (Exception ex)
         {
             failure = ex;
@@ -241,6 +254,12 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         _activity is not null && run.TurnId != Guid.Empty
             ? _activity.ReportAsync(run.Request.AgentId, run.TurnId, run.Request.TriggerGcId, kind, toolName, ct)
             : ValueTask.CompletedTask;
+
+    /// <summary>Tells the fault injector the run is at a step boundary. A no-op with none composed.</summary>
+    private ValueTask AtBoundaryAsync(RunState run, TurnStepKind kind, TurnBoundaryPoint point, bool idempotent, string? toolName, CancellationToken ct) =>
+        _faults is null
+            ? ValueTask.CompletedTask
+            : _faults.AtBoundaryAsync(new TurnBoundary(run.TurnId, kind, point, idempotent, toolName), ct);
 
     /// <summary>Ends an approval wait the run reported and has not yet ended.</summary>
     private async ValueTask EndApprovalWaitAsync(RunState run, CancellationToken ct)
@@ -398,17 +417,21 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         var snapshot = messages.ToArray();
         var hash = TurnStepHash.ModelRequest(snapshot, tools);
         var reusedJson = await _steps.FindAbandonedModelResponseAsync(run.Request.AgentId, hash, ct).ConfigureAwait(false);
+        await AtBoundaryAsync(run, TurnStepKind.Model, TurnBoundaryPoint.BeforeBegin, false, null, ct).ConfigureAwait(false);
         var n = await _steps.BeginAsync(run.TurnId, TurnStepKind.Model, hash, false, ct).ConfigureAwait(false);
         run.StepCount++;
         run.InFlight = new InFlight(n, TurnStepKind.Model, false);
+        await AtBoundaryAsync(run, TurnStepKind.Model, TurnBoundaryPoint.AfterBegin, false, null, ct).ConfigureAwait(false);
 
         // A completed step with the same request hash from an abandoned turn of this agent is reused, so recovery does not
         // call the model twice for one request (doc 06, "Concurrency and recovery"). A stored response that cannot be read is
         // not reused: the model is called instead.
         if (reusedJson is not null && TryReadModelPayload(reusedJson) is { } reused)
         {
+            await AtBoundaryAsync(run, TurnStepKind.Model, TurnBoundaryPoint.BeforeComplete, false, null, ct).ConfigureAwait(false);
             await CompleteStepAsync(run.TurnId, n, reusedJson, ct).ConfigureAwait(false);
             run.InFlight = null;
+            await AtBoundaryAsync(run, TurnStepKind.Model, TurnBoundaryPoint.AfterComplete, false, null, ct).ConfigureAwait(false);
             run.ReusedSteps++;
             return reused;
         }
@@ -446,6 +469,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         // Reasoning is not part of the stored step. It goes to the Thinking GC when there is a recorder (doc 01, doc 06), even
         // when the stream then failed: what the model thought before the failure is still worth reading.
         await RecordThinkingAsync(run, ThinkingEntryKind.Reasoning, collector.Thinking, ct).ConfigureAwait(false);
+        await AtBoundaryAsync(run, TurnStepKind.Model, TurnBoundaryPoint.BeforeComplete, false, null, ct).ConfigureAwait(false);
         if (payload is null)
         {
             await MarkUnfinishedAsync(run.TurnId, n, TurnStepStatus.Abandoned, ct).ConfigureAwait(false);
@@ -456,6 +480,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         }
 
         run.InFlight = null;
+        if (payload is not null)
+            await AtBoundaryAsync(run, TurnStepKind.Model, TurnBoundaryPoint.AfterComplete, false, null, ct).ConfigureAwait(false);
         return payload;
     }
 
@@ -575,13 +601,16 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             return (stop, string.Empty);
 
         var idempotent = _idempotent.Contains(call.Name);
+        await AtBoundaryAsync(run, TurnStepKind.Tool, TurnBoundaryPoint.BeforeBegin, idempotent, call.Name, ct).ConfigureAwait(false);
         var n = await _steps.BeginAsync(run.TurnId, TurnStepKind.Tool, hash, idempotent, ct).ConfigureAwait(false);
         run.StepCount++;
         run.InFlight = new InFlight(n, TurnStepKind.Tool, idempotent);
+        await AtBoundaryAsync(run, TurnStepKind.Tool, TurnBoundaryPoint.AfterBegin, idempotent, call.Name, ct).ConfigureAwait(false);
 
         var request = new ToolDispatchRequest(run.Request.AgentId, run.TurnId, run.Request.SessionId, run.Request.Role, call, idempotent, run.Request.ChainDepth, run.Request.TriggerGcId);
         await ReportAsync(run, TurnActivityKind.ToolStarted, call.Name, ct).ConfigureAwait(false);
         var result = await _dispatcher.InvokeAsync(request, ct).ConfigureAwait(false);
+        await AtBoundaryAsync(run, TurnStepKind.Tool, TurnBoundaryPoint.BeforeComplete, idempotent, call.Name, ct).ConfigureAwait(false);
         await ReportAsync(run, TurnActivityKind.ToolFinished, call.Name, ct).ConfigureAwait(false);
         if (result.Outcome == ToolDispatchOutcome.PendingApproval)
         {
@@ -595,8 +624,9 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             run.TurnId, n, JsonSerializer.Serialize(new ToolStepPayload(call.Id, result.Outcome, result.ResultJson, result.Reason), TurnRunnerJson.Default.ToolStepPayload), ct)
             .ConfigureAwait(false);
         run.InFlight = null;
+        await AtBoundaryAsync(run, TurnStepKind.Tool, TurnBoundaryPoint.AfterComplete, idempotent, call.Name, ct).ConfigureAwait(false);
         await RecordThinkingAsync(run, ThinkingEntryKind.Tool, $"Tool {call.Name}: {result.Outcome}", ct).ConfigureAwait(false);
-        return (null, ToolContent(result.Outcome, result.ResultJson, result.Reason));
+        return (null, ToolContent(result.Outcome, result.ResultJson, result.Reason, result.Denial));
     }
 
     private async Task<string?> ResolveReplyGcAsync(TurnRunRequest request, CancellationToken ct)
@@ -645,9 +675,11 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             return;
         }
 
+        await AtBoundaryAsync(run, TurnStepKind.Post, TurnBoundaryPoint.BeforeBegin, false, null, ct).ConfigureAwait(false);
         var n = await _steps.BeginAsync(run.TurnId, TurnStepKind.Post, TurnStepHash.Post(gcId, text), false, ct).ConfigureAwait(false);
         run.StepCount++;
         run.InFlight = new InFlight(n, TurnStepKind.Post, false);
+        await AtBoundaryAsync(run, TurnStepKind.Post, TurnBoundaryPoint.AfterBegin, false, null, ct).ConfigureAwait(false);
         await ReportAsync(run, TurnActivityKind.Drafting, null, ct).ConfigureAwait(false);
         try
         {
@@ -662,10 +694,12 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             return;
         }
 
+        await AtBoundaryAsync(run, TurnStepKind.Post, TurnBoundaryPoint.BeforeComplete, false, null, ct).ConfigureAwait(false);
         await CompleteStepAsync(run.TurnId, n, JsonSerializer.Serialize(new PostStepPayload(gcId), TurnRunnerJson.Default.PostStepPayload), ct)
             .ConfigureAwait(false);
         run.InFlight = null;
         run.PostDone = true;
+        await AtBoundaryAsync(run, TurnStepKind.Post, TurnBoundaryPoint.AfterComplete, false, null, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -792,7 +826,12 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         if (turn.AgentId != request.AgentId)
             throw new InvalidOperationException($"Turn '{turnId}' belongs to another agent.");
         if (turn.Status != TurnStatus.Running)
+        {
+            // The turn ended before it finished (recovery abandoned it, or it failed): it cannot be resumed, so the task is told (doc 06).
+            if (_notices is not null)
+                await _notices.NoticeAsync(new TurnNotice(request.AgentId, turn.SessionId, turnId, request.TriggerGcId, TurnNoticeReasons.UnfinishedAtResume), ct).ConfigureAwait(false);
             throw new InvalidOperationException($"Turn '{turnId}' is {turn.Status}; only a running turn can resume.");
+        }
     }
 
     /// <summary>Settles steps the crashed run left pending, with the restart rule of doc 06.</summary>
@@ -851,12 +890,14 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private static long TotalTokens(GatewayTokenUsage usage) =>
         usage.Input + usage.CacheWrite5m + usage.CacheWrite1h + usage.CacheRead + usage.Output + usage.Thinking;
 
-    private static string ToolContent(ToolDispatchOutcome outcome, string? resultJson, string? reason) => outcome switch
+    private static string ToolContent(ToolDispatchOutcome outcome, string? resultJson, string? reason, ToolDenial? denial = null) => outcome switch
     {
         ToolDispatchOutcome.Executed => resultJson ?? "null",
+        ToolDispatchOutcome.Denied when denial is not null => ToolStepPlanner.DenialJson("denied", denial),
         ToolDispatchOutcome.Denied => reason is null
             ? "The tool call was denied by policy and did not run."
             : $"The tool call was denied by policy and did not run: {reason}",
+        ToolDispatchOutcome.PendingApproval when denial is not null => ToolStepPlanner.DenialJson("pending_approval", denial),
         ToolDispatchOutcome.PendingApproval => "The tool call needs owner approval and did not run.",
         ToolDispatchOutcome.Unknown => _unknownContent,
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown tool dispatch outcome."),

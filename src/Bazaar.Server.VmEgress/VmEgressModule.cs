@@ -34,7 +34,21 @@ public static class VmEgressModule
         services.TryAddSingleton<IEgressEnforcer, UnavailableEgressEnforcer>();
         services.TryAddSingleton<IEgressApprovalGate, DenyAllEgressApprovalGate>();
         services.TryAddSingleton(sp => new EgressAuditor(sp.GetRequiredService<IAuditLog>(), sp.GetRequiredService<VmEgressOptions>(), sp.GetRequiredService<TimeProvider>()));
-        services.TryAddSingleton(sp => new EgressProxyHost(sp.GetRequiredService<VmEgressOptions>(), sp.GetRequiredService<EgressAuditor>(), sp.GetServices<IProxyRequestFilter>()));
+        // The shipped decider allows what the static allowlist allowed; a real one replaces it and may only tighten. The default taint source
+        // throws, so every decision is refused until Approvals.Security (or another module) registers a real one: fail closed.
+        services.TryAddSingleton<IEgressDecider, AllowlistFloorEgressDecider>();
+        services.TryAddSingleton<IEgressRequestTaintSource, UnavailableEgressTaintSource>();
+        services.TryAddSingleton(sp => new EgressDeciderPipeline(
+            sp.GetService<IEgressDecider>(),
+            sp.GetService<IEgressRequestTaintSource>(),
+            sp.GetService<IEgressApprovalGate>(),
+            sp.GetRequiredService<VmEgressOptions>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetService<ISettingStore>(),
+            sp.GetService<IEgressApprovalTierSource>()));
+        services.TryAddSingleton(sp => new EgressProxyHost(sp.GetRequiredService<VmEgressOptions>(), sp.GetRequiredService<EgressAuditor>(), sp.GetServices<IProxyRequestFilter>(), sp.GetRequiredService<EgressDeciderPipeline>()));
+        // Type-based on purpose (see below). With no IProxyCredentialSource registered the filter does nothing.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IProxyRequestFilter, CredentialInjectionFilter>());
         services.TryAddSingleton<IEgressProxyHost>(sp => sp.GetRequiredService<EgressProxyHost>());
         services.TryAddSingleton<IEgressApprovalTierSource>(sp => sp.GetService<ISettingStore>() is { } settings
             ? new StoreEgressApprovalTierSource(settings, sp.GetRequiredService<VmEgressOptions>())
