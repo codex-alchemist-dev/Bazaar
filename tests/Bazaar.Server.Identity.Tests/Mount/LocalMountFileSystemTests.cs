@@ -29,6 +29,38 @@ public sealed class LocalMountFileSystemTests : IDisposable
         Assert.Equal(["codex/services.json"], fs.ListFiles("codex"));
     }
 
+    [Fact]
+    public void Overwriting_replaces_the_file_by_a_rename_so_an_open_reader_never_sees_a_torn_secret()
+    {
+        var root = Path.Combine(_base, "mount");
+        var fs = new LocalMountFileSystem(root, []);
+        fs.WriteFile("codex/services.json", "{\"old\":true}"u8.ToArray());
+        var path = Path.Combine(root, "codex", "services.json");
+
+        // A reader that opened the file before the overwrite keeps the old content: the new bytes went to another file.
+        using (var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            fs.WriteFile("codex/services.json", "{}"u8.ToArray());
+
+            Assert.Equal("{\"old\":true}", new StreamReader(reader).ReadToEnd());
+        }
+
+        Assert.Equal("{}", File.ReadAllText(path));
+        Assert.Single(Directory.EnumerateFileSystemEntries(Path.Combine(root, "codex")));
+    }
+
+    [Fact]
+    public void A_write_onto_a_directory_fails_and_leaves_no_temporary_file()
+    {
+        var root = Path.Combine(_base, "mount");
+        var fs = new LocalMountFileSystem(root, []);
+        Directory.CreateDirectory(Path.Combine(root, "codex", "services.json"));
+
+        Assert.ThrowsAny<Exception>(() => fs.WriteFile("codex/services.json", "{}"u8.ToArray()));
+
+        Assert.Single(Directory.EnumerateFileSystemEntries(Path.Combine(root, "codex")));
+    }
+
     [Theory]
     [InlineData("../escape.json")]
     [InlineData("codex/../../escape.json")]

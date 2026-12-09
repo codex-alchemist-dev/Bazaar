@@ -213,6 +213,77 @@ public class WireClientTests : IAsyncLifetime
         Assert.Equal(new StreamCursor(_stream, 5000, 5100), _cursors.Load(_stream));
     }
 
+    private static readonly Guid _otherGc = Guid.Parse("0196a6f0-0000-7000-8000-0000000000ff");
+    private static readonly string _otherStream = WireStreams.Gc(_otherGc);
+
+    [Fact]
+    public async Task Lagged_for_a_stream_that_is_not_subscribed_is_not_resubscribed()
+    {
+        await _client.SubscribeAsync(_stream, TestContext.Current.CancellationToken);
+        Start();
+        await Until(() => _transport.Count == 1 && _transport.Latest.SentOfType(WireTypes.Subscribe).Any());
+        var c = _transport.Latest;
+
+        // Events are handled in order, so the second subscribe shows the first notice was already seen and ignored.
+        c.PushEvent(WireTypes.Lagged, new Lagged(_otherStream, 4), _otherStream);
+        c.PushEvent(WireTypes.Lagged, new Lagged(_stream, 4), _stream);
+
+        await Until(() => c.SentOfType(WireTypes.Subscribe).Count() >= 2);
+        var streams = c.SentOfType(WireTypes.Subscribe).SelectMany(e => _transport.Codec.DecodePayload<Subscribe>(e).Streams.Select(s => s.S));
+        Assert.DoesNotContain(_otherStream, streams);
+    }
+
+    [Fact]
+    public async Task Resync_for_a_stream_that_is_not_subscribed_is_dropped_and_leaves_no_cursor()
+    {
+        await _client.SubscribeAsync(_stream, TestContext.Current.CancellationToken);
+        Start();
+        await Until(() => _transport.Count == 1 && _transport.Latest.SentOfType(WireTypes.Subscribe).Any());
+        var c = _transport.Latest;
+        var stranger = new WireGcMessage(_otherGc, 7, 7, Guid.NewGuid(), _author, "x", DateTimeOffset.UnixEpoch, false, [], null);
+
+        c.PushEvent(WireTypes.Resync, new Resync(_otherStream, 9000, 9000, 3, [stranger]), _otherStream);
+        c.PushEvent(WireTypes.GcMessage, Msg(1, 1), _stream, 1);
+
+        Assert.Equal(_gc, (await Next()).GcId);
+        Assert.Equal(new StreamCursor(_otherStream, 0, 0), _cursors.Load(_otherStream));
+        Assert.False(_client.Resyncs.TryRead(out _));
+        Assert.False(_client.Messages.TryRead(out _));
+    }
+
+    [Fact]
+    public async Task Messages_for_streams_that_were_never_subscribed_are_dropped_and_leave_no_cursor()
+    {
+        await _client.SubscribeAsync(_stream, TestContext.Current.CancellationToken);
+        Start();
+        await Until(() => _transport.Count == 1 && _transport.Latest.SentOfType(WireTypes.Subscribe).Any());
+        var stranger = new WireGcMessage(_otherGc, 7, 7, Guid.NewGuid(), _author, "x", DateTimeOffset.UnixEpoch, false, [], null);
+
+        _transport.Latest.PushEvent(WireTypes.GcMessage, stranger, _otherStream, 7);
+        _transport.Latest.PushEvent(WireTypes.GcMessage, Msg(1, 1), _stream, 1);
+
+        Assert.Equal(_gc, (await Next()).GcId);
+        Assert.Equal(new StreamCursor(_otherStream, 0, 0), _cursors.Load(_otherStream));
+        Assert.False(_client.Messages.TryRead(out _));
+    }
+
+    [Fact]
+    public async Task Resync_after_a_stream_was_revoked_is_dropped()
+    {
+        await _client.SubscribeAsync(_stream, TestContext.Current.CancellationToken);
+        Start();
+        await Until(() => _transport.Count == 1 && _transport.Latest.SentOfType(WireTypes.Subscribe).Any());
+        var c = _transport.Latest;
+
+        c.PushEvent(WireTypes.StreamRevoked, new StreamRevoked(_stream), _stream);
+        c.PushEvent(WireTypes.Resync, new Resync(_stream, 5000, 5100, 3, [Msg(5000, 5100)]), _stream);
+        await Settle();
+
+        Assert.False(_client.Resyncs.TryRead(out _));
+        Assert.False(_client.Messages.TryRead(out _));
+        Assert.Equal(0, _cursors.Load(_stream).After);
+    }
+
     [Fact]
     public async Task Request_is_answered_and_decoded()
     {
@@ -343,5 +414,55 @@ public class WireClientTests : IAsyncLifetime
 
         Assert.Null(_client.Stopped);
         Assert.NotEmpty(_transport.Connections[0].SentOfType(WireTypes.Ping));
+    }
+
+    [Fact]
+    public async Task A_connect_that_is_cancelled_by_the_transport_itself_is_retried_not_treated_as_stop()
+    {
+        _transport.NextConnectThrows = new OperationCanceledException("connect timeout");
+        Start();
+
+        await AdvanceUntil(() => _transport.Count == 1);
+
+        Assert.Null(_client.Stopped);
+        Assert.False(_run.IsCompleted);
+    }
+
+    [Fact]
+    public async Task A_server_that_never_reads_hello_is_dropped_and_retried()
+    {
+        _transport.BlockAllSends = true;
+        Start();
+        await Until(() => _transport.Count == 1);
+
+        await AdvanceUntil(() => _transport.Count == 2);
+
+        Assert.Null(_client.Stopped);
+    }
+
+    [Fact]
+    public async Task A_server_that_stops_reading_after_welcome_is_dropped_by_the_heartbeat()
+    {
+        Start();
+        await Until(() => _transport.Count == 1 && _transport.Latest.SentOfType(WireTypes.Hello).Any());
+        await Settle();
+        _transport.Latest.BlockSends = true;
+
+        await AdvanceUntil(() => _transport.Count == 2);
+
+        Assert.Null(_client.Stopped);
+    }
+
+    [Fact]
+    public async Task A_server_that_stops_reading_while_streams_are_resubscribed_is_dropped_and_retried()
+    {
+        _transport.BlockSendsAfterHello = true;
+        await _client.SubscribeAsync(_stream, TestContext.Current.CancellationToken);
+        Start();
+        await Until(() => _transport.Count == 1);
+
+        await AdvanceUntil(() => _transport.Count == 2);
+
+        Assert.Null(_client.Stopped);
     }
 }

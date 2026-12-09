@@ -1,2 +1,2 @@
 # Bazaar.Server (core) leaks the neutral-plus-provider rule forbids. Only shrinks. DECISIONS-LOG round 39.
-project:Bazaar.Server.Providers
+# Empty since 2026-12-09 (0B.2): the Providers reference is gone and the core holds no source file (BAZAAR-COMPONENTS 3.5, PROPOSED).

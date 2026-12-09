@@ -33,4 +33,15 @@ public sealed class WindowsModulesTests
         Assert.Contains(manifest.Entries, e => e.Type == "Bazaar.Client.Windows.CommunityPanes");
         Assert.Contains(manifest.Entries, e => e.Type == "Bazaar.Client.Athanor.Pane.AthanorPaneModule");
     }
+
+    [Fact]
+    public void The_offline_sync_service_module_ships_in_the_service_role_and_stays_out_of_the_pane_list()
+    {
+        var manifest = DistributionManifest.ReadEmbedded(typeof(WindowsModules).Assembly, WindowsModules.ManifestResource);
+
+        var services = DistributionLoader.LoadRole<Bazaar.Client.Abstractions.Services.IClientServiceModule>(manifest, "service");
+
+        Assert.Equal("offline-sync", Assert.Single(services).Instance.Id);
+        Assert.DoesNotContain(WindowsModules.Create(), m => m.GetType().Name.Contains("OfflineSync", StringComparison.Ordinal));
+    }
 }

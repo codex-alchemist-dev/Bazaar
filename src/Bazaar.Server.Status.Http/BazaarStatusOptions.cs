@@ -20,6 +20,9 @@ public sealed class BazaarStatusOptions
     /// <summary>Owner approval for a non-loopback bind (Tier 2, doc 03). Defaults to false, so only loopback is accepted.</summary>
     public bool OwnerApprovedWideBind { get; set; }
 
+    /// <summary>Longest one readiness check may take before <c>/health/ready</c> reports it not ready (503, detail <c>timeout</c>).</summary>
+    public TimeSpan ReadinessCheckTimeout { get; set; } = TimeSpan.FromSeconds(3);
+
     public IPAddress Address => ParseBind(Bind) ?? throw new InvalidOperationException(
         $"{SectionName}:Bind must be 'loopback' or an IP address, not '{Bind}'.");
 
@@ -48,6 +51,11 @@ public sealed class BazaarStatusOptionsValidator : IValidateOptions<BazaarStatus
         else if (!IPAddress.IsLoopback(address) && !options.OwnerApprovedWideBind)
         {
             failures.Add($"{BazaarStatusOptions.SectionName}:Bind must be 'loopback' unless {BazaarStatusOptions.SectionName}:OwnerApprovedWideBind is true (owner Tier 2 approval).");
+        }
+
+        if (options.ReadinessCheckTimeout <= TimeSpan.Zero)
+        {
+            failures.Add($"{BazaarStatusOptions.SectionName}:ReadinessCheckTimeout must be positive.");
         }
 
         if (options.Port is < 1 or > 65535)

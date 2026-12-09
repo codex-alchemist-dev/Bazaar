@@ -37,8 +37,8 @@ public sealed class ReleaseEligibilityTests
     [Fact]
     public void Beta_install_never_gets_a_stable_only_candidate_and_stable_never_gets_beta()
     {
-        Assert.False(ReleaseEligibility.IsOffered("install-0001", ReleaseChannel.Beta, Rolling(ReleaseChannel.Stable), 100));
-        Assert.False(ReleaseEligibility.IsOffered("install-0001", ReleaseChannel.Stable, Rolling(ReleaseChannel.Beta), 100));
+        Assert.False(ReleaseEligibility.IsOffered(true, ReleaseChannel.Beta, Rolling(ReleaseChannel.Stable)));
+        Assert.False(ReleaseEligibility.IsOffered(true, ReleaseChannel.Stable, Rolling(ReleaseChannel.Beta)));
     }
 
     [Fact]
@@ -48,26 +48,23 @@ public sealed class ReleaseEligibilityTests
         var halted = new ReleaseCandidate("0.1.0", ReleaseChannel.Beta, ReleaseRing.Canary, ReleaseCandidateStatus.Halted, _at, "red");
         var complete = new ReleaseCandidate("0.1.0", ReleaseChannel.Beta, ReleaseRing.Broad, ReleaseCandidateStatus.Complete, _at);
 
-        Assert.False(ReleaseEligibility.IsOffered("install-0001", ReleaseChannel.Beta, proposed, 100));
-        Assert.False(ReleaseEligibility.IsOffered("install-0001", ReleaseChannel.Beta, halted, 100));
-        Assert.False(ReleaseEligibility.IsOffered("install-0001", ReleaseChannel.Beta, complete, 100));
+        Assert.False(ReleaseEligibility.IsOffered(true, ReleaseChannel.Beta, proposed));
+        Assert.False(ReleaseEligibility.IsOffered(true, ReleaseChannel.Beta, halted));
+        Assert.False(ReleaseEligibility.IsOffered(true, ReleaseChannel.Beta, complete));
     }
 
     [Fact]
-    public void Rolling_candidate_is_offered_only_inside_the_ring_percentage()
+    public void Rolling_candidate_is_offered_only_when_the_install_is_inside_the_ring()
     {
         var candidate = Rolling(ReleaseChannel.Beta);
 
-        Assert.False(ReleaseEligibility.IsOffered("install-0001", ReleaseChannel.Beta, candidate, 0));
-        Assert.True(ReleaseEligibility.IsOffered("install-0001", ReleaseChannel.Beta, candidate, 100));
-
-        var inside = RingBucket.IsInRing("install-0001", 10);
-        Assert.Equal(inside, ReleaseEligibility.IsOffered("install-0001", ReleaseChannel.Beta, candidate, 10));
+        Assert.False(ReleaseEligibility.IsOffered(false, ReleaseChannel.Beta, candidate));
+        Assert.True(ReleaseEligibility.IsOffered(true, ReleaseChannel.Beta, candidate));
     }
 
     [Fact]
     public void IsOffered_rejects_a_null_candidate()
     {
-        Assert.Throws<ArgumentNullException>(() => ReleaseEligibility.IsOffered("install-0001", ReleaseChannel.Beta, null!, 10));
+        Assert.Throws<ArgumentNullException>(() => ReleaseEligibility.IsOffered(true, ReleaseChannel.Beta, null!));
     }
 }
