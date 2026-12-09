@@ -10,7 +10,7 @@ public sealed class RotationCandidateLogTests
 {
     private const string _skipReason = "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.";
 
-    private static PostgresRotationCandidateLog Log(NpgsqlDataSource dataSource, TimeProvider? time = null) => new(dataSource, time ?? TimeProvider.System);
+    private static PostgresRotationCandidateLog Log(NpgsqlDataSource dataSource, TimeProvider? time = null) => new(dataSource, time ?? TimeProvider.System, BrokerSeal.Shared);
 
     [Fact]
     public async Task A_staged_candidate_survives_a_new_log_instance_and_moves_through_its_states()
@@ -94,6 +94,7 @@ public sealed class RotationCandidateLogTests
 
         var with = new ServiceCollection();
         with.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=none"));
+        with.AddSingleton<Bazaar.Server.ColumnSeal.IColumnSealer>(BrokerSeal.NewSealer());
         with.AddBazaarCredentialBrokerPostgres();
         using var provider = with.BuildServiceProvider();
         Assert.IsType<PostgresRotationCandidateLog>(provider.GetRequiredService<IRotationCandidateLog>());
