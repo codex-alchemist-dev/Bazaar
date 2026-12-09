@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Bazaar.Server.Agents.Data;
 
 namespace Bazaar.Server.Agents.Turns;
@@ -52,16 +53,30 @@ public static class ToolStepPlanner
     /// The tool message content the model reads for a call's outcome. A refused call says it did not run, so the model does not
     /// assume that it did.
     /// </summary>
-    public static string ResultText(ToolDispatchOutcome outcome, string? resultJson, string? reason) => outcome switch
+    public static string ResultText(ToolDispatchOutcome outcome, string? resultJson, string? reason, ToolDenial? denial = null) => outcome switch
     {
         ToolDispatchOutcome.Executed => resultJson ?? "null",
+        ToolDispatchOutcome.Denied when denial is not null => DenialJson("denied", denial),
         ToolDispatchOutcome.Denied => reason is null
             ? "The tool call was denied by policy and did not run."
             : $"The tool call was denied by policy and did not run: {reason}",
+        ToolDispatchOutcome.PendingApproval when denial is not null => DenialJson("pending_approval", denial),
         ToolDispatchOutcome.PendingApproval => "The tool call needs owner approval and did not run.",
         ToolDispatchOutcome.Unknown => UnknownResult,
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown tool dispatch outcome."),
     };
+
+    /// <summary>
+    /// The typed denial as the model reads it (doc 17): a status, a closed reason code, the tier it would need and whether it may
+    /// ask for approval. Built from the record's own fields only, so no policy text or taint source reaches the model.
+    /// </summary>
+    public static string DenialJson(string status, ToolDenial denial) => new JsonObject
+    {
+        ["status"] = status,
+        ["reason"] = denial.Reason,
+        ["needed_tier"] = denial.NeededTier,
+        ["can_request_approval"] = denial.CanRequestApproval,
+    }.ToJsonString();
 
     /// <summary>
     /// The request hash of a tool step. It covers the model request the call came from and the call as the model sent it, so a
