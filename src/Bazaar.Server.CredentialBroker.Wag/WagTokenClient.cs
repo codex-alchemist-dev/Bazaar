@@ -5,10 +5,10 @@ namespace Bazaar.Server.CredentialBroker.Wag;
 /// <summary>
 /// The RFC 7523 token request over an <see cref="HttpClient"/> (doc 97 item 3). It sends <c>grant_type</c>, <c>assertion</c> and
 /// <c>resource</c> as a form POST, sends no client credentials, and reads only <c>access_token</c>, <c>expires_in</c> and
-/// <c>token_type</c>; a <c>refresh_token</c> is ignored and never returned (the draft says the AS must not issue one). A response with no
+/// <c>token_type</c>. The endpoint must be https, or loopback http when the operator set <see cref="WagOptions.AllowLoopbackHttp"/>; a <c>refresh_token</c> is ignored and never returned (the draft says the AS must not issue one). A response with no
 /// <c>access_token</c> is refused. Neither the assertion nor the token is logged or put in an error text.
 /// </summary>
-public sealed class WagTokenClient(HttpClient http) : IWagTokenClient
+public sealed class WagTokenClient(HttpClient http, bool allowLoopbackHttp = false) : IWagTokenClient
 {
     private const int _maxBodyBytes = 64 * 1024;
     private const int _maxTextLength = 512;
@@ -17,7 +17,7 @@ public sealed class WagTokenClient(HttpClient http) : IWagTokenClient
     public async ValueTask<WagTokenResult> RequestTokenAsync(WagTokenRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.TokenEndpoint.Scheme != Uri.UriSchemeHttps || string.IsNullOrWhiteSpace(request.Assertion))
+        if (!EndpointAllowed(request.TokenEndpoint) || string.IsNullOrWhiteSpace(request.Assertion))
         {
             return new WagTokenResult { Failure = WagTokenFailure.InvalidRequest };
         }
@@ -46,6 +46,16 @@ public sealed class WagTokenClient(HttpClient http) : IWagTokenClient
             return new WagTokenResult { Failure = WagTokenFailure.Transport };
         }
     }
+
+    // https always; plain http only to a loopback IP literal, and only when the operator allowed it (never a name such as localhost).
+    private bool EndpointAllowed(Uri endpoint) =>
+        endpoint.IsAbsoluteUri
+        && endpoint.UserInfo.Length == 0
+        && (endpoint.Scheme == Uri.UriSchemeHttps
+            || (allowLoopbackHttp
+                && endpoint.Scheme == Uri.UriSchemeHttp
+                && System.Net.IPAddress.TryParse(endpoint.IdnHost, out var ip)
+                && System.Net.IPAddress.IsLoopback(ip)));
 
     private static async Task<byte[]> ReadBoundedAsync(HttpResponseMessage response, CancellationToken ct)
     {
