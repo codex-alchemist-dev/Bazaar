@@ -2,4 +2,8 @@
   <PropertyGroup>
     <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The setting keys live here so the setup wizard can know them without the module (doc 48 section 7a). -->
+    <ProjectReference Include="..\..\external\Module.Settings\src\Cdax.Settings\Cdax.Settings.csproj" />
+  </ItemGroup>
 </Project>
