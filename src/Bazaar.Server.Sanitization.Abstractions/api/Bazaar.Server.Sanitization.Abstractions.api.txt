@@ -9,7 +9,6 @@ F:Bazaar.Sanitization.RedactionKind.Repository
 F:Bazaar.Sanitization.RedactionKind.Secret
 F:Bazaar.Sanitization.RedactionKind.VaultLink
 F:Bazaar.Sanitization.RedactionKind.VaultPath
-F:Bazaar.Sanitization.RedactionKind.value__
 M:Bazaar.Sanitization.ITextSanitizer.Sanitize(System.String,Bazaar.Sanitization.SensitiveTerms)
 M:Bazaar.Sanitization.Redaction.#ctor(Bazaar.Sanitization.RedactionKind,System.Int32)
 M:Bazaar.Sanitization.Redaction.Deconstruct(Bazaar.Sanitization.RedactionKind&,System.Int32&)

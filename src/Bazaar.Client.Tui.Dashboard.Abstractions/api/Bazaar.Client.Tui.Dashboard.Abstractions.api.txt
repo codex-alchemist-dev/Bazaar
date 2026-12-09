@@ -11,14 +11,12 @@ F:Bazaar.Client.Tui.Dashboard.OpsEventKind.Recovery
 F:Bazaar.Client.Tui.Dashboard.OpsEventKind.RestartWorked
 F:Bazaar.Client.Tui.Dashboard.OpsEventKind.SelfHeal
 F:Bazaar.Client.Tui.Dashboard.OpsEventKind.SlotRollback
-F:Bazaar.Client.Tui.Dashboard.OpsEventKind.value__
 F:Bazaar.Client.Tui.Dashboard.OpsLogLevel.Critical
 F:Bazaar.Client.Tui.Dashboard.OpsLogLevel.Debug
 F:Bazaar.Client.Tui.Dashboard.OpsLogLevel.Error
 F:Bazaar.Client.Tui.Dashboard.OpsLogLevel.Information
 F:Bazaar.Client.Tui.Dashboard.OpsLogLevel.Trace
 F:Bazaar.Client.Tui.Dashboard.OpsLogLevel.Warning
-F:Bazaar.Client.Tui.Dashboard.OpsLogLevel.value__
 M:Bazaar.Client.Tui.Dashboard.IOpsAlertSource.ReadOpenAsync(System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Client.Tui.Dashboard.IOpsApprovalDecider.DecideAsync(System.Guid,System.String,System.Boolean,System.String,System.Threading.CancellationToken)
 M:Bazaar.Client.Tui.Dashboard.IOpsAuthorizer.MayUseOpsAsync(Bazaar.Server.WebAdmin.AdminIdentity,System.Threading.CancellationToken)

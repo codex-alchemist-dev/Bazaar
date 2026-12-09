@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind.Browser
 F:Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind.Linux
 F:Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind.Windows
-F:Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind.value__
 F:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.HardMaxActions
 F:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.HardMaxImageBytes
 F:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.HardMaxTextLength

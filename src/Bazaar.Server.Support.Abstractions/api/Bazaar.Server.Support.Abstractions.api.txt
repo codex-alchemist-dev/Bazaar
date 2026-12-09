@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Server.Support.Abstractions.MessageVisibility.Internal
 F:Bazaar.Server.Support.Abstractions.MessageVisibility.Public
-F:Bazaar.Server.Support.Abstractions.MessageVisibility.value__
 F:Bazaar.Server.Support.Abstractions.SupportCapabilities.File
 F:Bazaar.Server.Support.Abstractions.SupportCapabilities.Reassign
 F:Bazaar.Server.Support.Abstractions.SupportCapabilities.Settings
@@ -14,13 +13,11 @@ F:Bazaar.Server.Support.Abstractions.SupportEventKind.Message
 F:Bazaar.Server.Support.Abstractions.SupportEventKind.Opened
 F:Bazaar.Server.Support.Abstractions.SupportEventKind.Reassigned
 F:Bazaar.Server.Support.Abstractions.SupportEventKind.StatusChanged
-F:Bazaar.Server.Support.Abstractions.SupportEventKind.value__
 F:Bazaar.Server.Support.Abstractions.TicketCategory.AccessRequest
 F:Bazaar.Server.Support.Abstractions.TicketCategory.Feedback
 F:Bazaar.Server.Support.Abstractions.TicketCategory.PlatformProblem
 F:Bazaar.Server.Support.Abstractions.TicketCategory.Problem
 F:Bazaar.Server.Support.Abstractions.TicketCategory.Question
-F:Bazaar.Server.Support.Abstractions.TicketCategory.value__
 F:Bazaar.Server.Support.Abstractions.TicketError.CategoryNotAllowed
 F:Bazaar.Server.Support.Abstractions.TicketError.Closed
 F:Bazaar.Server.Support.Abstractions.TicketError.Conflict
@@ -33,7 +30,6 @@ F:Bazaar.Server.Support.Abstractions.TicketError.InvalidInput
 F:Bazaar.Server.Support.Abstractions.TicketError.InvalidTransition
 F:Bazaar.Server.Support.Abstractions.TicketError.NotFound
 F:Bazaar.Server.Support.Abstractions.TicketError.QuotaExceeded
-F:Bazaar.Server.Support.Abstractions.TicketError.value__
 F:Bazaar.Server.Support.Abstractions.TicketId.Prefix
 F:Bazaar.Server.Support.Abstractions.TicketId.SuffixLength
 F:Bazaar.Server.Support.Abstractions.TicketLinkKind.AccessRequest
@@ -49,12 +45,10 @@ F:Bazaar.Server.Support.Abstractions.TicketLinkKind.Module
 F:Bazaar.Server.Support.Abstractions.TicketLinkKind.PullRequest
 F:Bazaar.Server.Support.Abstractions.TicketLinkKind.StatusIncident
 F:Bazaar.Server.Support.Abstractions.TicketLinkKind.VaultNote
-F:Bazaar.Server.Support.Abstractions.TicketLinkKind.value__
 F:Bazaar.Server.Support.Abstractions.TicketStatus.Closed
 F:Bazaar.Server.Support.Abstractions.TicketStatus.InProgress
 F:Bazaar.Server.Support.Abstractions.TicketStatus.Open
 F:Bazaar.Server.Support.Abstractions.TicketStatus.Resolved
-F:Bazaar.Server.Support.Abstractions.TicketStatus.value__
 M:Bazaar.Server.Support.Abstractions.ISupportCapabilityChecker.HasAsync(Cdax.Core.Principal,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Support.Abstractions.ISupportEventSink.OnEventAsync(Bazaar.Server.Support.Abstractions.SupportEvent,System.Threading.CancellationToken)
 M:Bazaar.Server.Support.Abstractions.ISupportReasonLinks.CreateFromReasonAsync(Bazaar.Server.Support.Abstractions.NewTicket,Cdax.Core.Principal,System.Threading.CancellationToken)

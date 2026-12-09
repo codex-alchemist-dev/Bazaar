@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 E:Bazaar.Client.Abstractions.Wire.WireClient.Connected
 E:Bazaar.Client.Abstractions.Wire.WireClient.PresenceUpdateReceived
 E:Bazaar.Client.Abstractions.Wire.WireClient.ReactionReceived
@@ -7,7 +7,6 @@ F:Bazaar.Client.Abstractions.Wire.WireClientStopReason.AuthFailed
 F:Bazaar.Client.Abstractions.Wire.WireClientStopReason.Cancelled
 F:Bazaar.Client.Abstractions.Wire.WireClientStopReason.Revoked
 F:Bazaar.Client.Abstractions.Wire.WireClientStopReason.UpgradeRequired
-F:Bazaar.Client.Abstractions.Wire.WireClientStopReason.value__
 M:Bazaar.Client.Abstractions.Panes.HttpPaneModelFeed.#ctor(System.String,System.Net.Http.HttpClient,System.Func`1[System.String],System.Net.Http.HttpMethod,System.String,System.String,System.String)
 M:Bazaar.Client.Abstractions.Panes.HttpPaneModelFeed.Create(System.String,Bazaar.Client.Abstractions.Server.ServerEndpoint,System.Net.Http.HttpMethod,System.String,System.String,System.String)
 M:Bazaar.Client.Abstractions.Panes.HttpPaneModelFeed.LoadModelAsync(System.Threading.CancellationToken)
@@ -41,6 +40,16 @@ M:Bazaar.Client.Abstractions.Server.ServerEndpoint.Equals(System.Object)
 M:Bazaar.Client.Abstractions.Server.ServerEndpoint.GetHashCode()
 M:Bazaar.Client.Abstractions.Server.ServerEndpoint.RefusalReason()
 M:Bazaar.Client.Abstractions.Server.ServerEndpoint.ToString()
+M:Bazaar.Client.Abstractions.Services.ClientServiceContext.#ctor(System.Func`1[System.Net.Http.HttpClient],System.Func`1[System.String],System.Func`2[System.Threading.CancellationToken,System.Threading.Tasks.Task`1[System.Nullable`1[System.Guid]]],System.String,System.Action`1[System.String],Bazaar.Client.Abstractions.Services.ClientServiceRegistry,System.Func`2[System.String,System.String])
+M:Bazaar.Client.Abstractions.Services.ClientServiceContext.CreateHttpClient()
+M:Bazaar.Client.Abstractions.Services.ClientServiceHost.#ctor(System.Collections.Generic.IEnumerable`1[Bazaar.Client.Abstractions.Services.IClientServiceModule])
+M:Bazaar.Client.Abstractions.Services.ClientServiceHost.DisposeAsync()
+M:Bazaar.Client.Abstractions.Services.ClientServiceHost.StartAsync(Bazaar.Client.Abstractions.Services.ClientServiceContext,System.Threading.CancellationToken)
+M:Bazaar.Client.Abstractions.Services.ClientServiceRegistry.#ctor()
+M:Bazaar.Client.Abstractions.Services.ClientServiceRegistry.Get`1()
+M:Bazaar.Client.Abstractions.Services.ClientServiceRegistry.Register`1(T)
+M:Bazaar.Client.Abstractions.Services.ClientServiceRegistry.Unregister`1(T)
+M:Bazaar.Client.Abstractions.Services.IClientServiceModule.StartAsync(Bazaar.Client.Abstractions.Services.ClientServiceContext,System.Threading.CancellationToken)
 M:Bazaar.Client.Abstractions.Wire.FileCursorStore.#ctor(System.String)
 M:Bazaar.Client.Abstractions.Wire.FileCursorStore.Load(System.String)
 M:Bazaar.Client.Abstractions.Wire.FileCursorStore.Save(Bazaar.Contracts.Wire.StreamCursor)
@@ -100,12 +109,21 @@ P:Bazaar.Client.Abstractions.Server.ServerEndpoint.BaseAddress
 P:Bazaar.Client.Abstractions.Server.ServerEndpoint.Credential
 P:Bazaar.Client.Abstractions.Server.ServerEndpoint.Development
 P:Bazaar.Client.Abstractions.Server.ServerEndpoint.KeyHashPin
+P:Bazaar.Client.Abstractions.Services.ClientServiceContext.Credential
+P:Bazaar.Client.Abstractions.Services.ClientServiceContext.DataDirectory
+P:Bazaar.Client.Abstractions.Services.ClientServiceContext.Log
+P:Bazaar.Client.Abstractions.Services.ClientServiceContext.ResolveDeviceId
+P:Bazaar.Client.Abstractions.Services.ClientServiceContext.Services
+P:Bazaar.Client.Abstractions.Services.ClientServiceContext.Setting
+P:Bazaar.Client.Abstractions.Services.ClientServiceHost.Running
+P:Bazaar.Client.Abstractions.Services.IClientServiceModule.Id
 P:Bazaar.Client.Abstractions.Wire.FileCursorStore.LastWriteError
 P:Bazaar.Client.Abstractions.Wire.IProfiledWireConnection.Codec
 P:Bazaar.Client.Abstractions.Wire.IProfiledWireConnection.Transport
 P:Bazaar.Client.Abstractions.Wire.NegotiatingWireTransportFactory.DefaultTransportOrder
 P:Bazaar.Client.Abstractions.Wire.NegotiatingWireTransportFactory.Transports
 P:Bazaar.Client.Abstractions.Wire.WireClient.ConnectionCount
+P:Bazaar.Client.Abstractions.Wire.WireClient.IsConnected
 P:Bazaar.Client.Abstractions.Wire.WireClient.Messages
 P:Bazaar.Client.Abstractions.Wire.WireClient.PrincipalId
 P:Bazaar.Client.Abstractions.Wire.WireClient.Resyncs
@@ -143,6 +161,10 @@ T:Bazaar.Client.Abstractions.Server.ClientCredential
 T:Bazaar.Client.Abstractions.Server.ClientHttpProfiles
 T:Bazaar.Client.Abstractions.Server.ClientServer
 T:Bazaar.Client.Abstractions.Server.ServerEndpoint
+T:Bazaar.Client.Abstractions.Services.ClientServiceContext
+T:Bazaar.Client.Abstractions.Services.ClientServiceHost
+T:Bazaar.Client.Abstractions.Services.ClientServiceRegistry
+T:Bazaar.Client.Abstractions.Services.IClientServiceModule
 T:Bazaar.Client.Abstractions.Wire.FileCursorStore
 T:Bazaar.Client.Abstractions.Wire.ICursorStore
 T:Bazaar.Client.Abstractions.Wire.IProfiledWireConnection

@@ -1,0 +1,17 @@
+api-version: 1.0.0
+M:Bazaar.Server.Portability.Personal.ContributedEnvelope.#ctor(System.String,System.Guid,System.Byte[],System.Byte[])
+M:Bazaar.Server.Portability.Personal.ContributedEnvelope.Deconstruct(System.String&,System.Guid&,System.Byte[]&,System.Byte[]&)
+M:Bazaar.Server.Portability.Personal.ContributedEnvelope.Equals(Bazaar.Server.Portability.Personal.ContributedEnvelope)
+M:Bazaar.Server.Portability.Personal.ContributedEnvelope.Equals(System.Object)
+M:Bazaar.Server.Portability.Personal.ContributedEnvelope.GetHashCode()
+M:Bazaar.Server.Portability.Personal.ContributedEnvelope.ToString()
+M:Bazaar.Server.Portability.Personal.IPersonalFieldContributor.DecryptAsync(System.Guid,Bazaar.Server.Portability.Personal.ContributedEnvelope,System.Threading.CancellationToken)
+M:Bazaar.Server.Portability.Personal.IPersonalFieldContributor.Owns(System.String)
+M:Bazaar.Server.Portability.Personal.IPersonalFieldContributor.ReadEnvelopesAsync(System.Guid,System.Threading.CancellationToken)
+P:Bazaar.Server.Portability.Personal.ContributedEnvelope.Ciphertext
+P:Bazaar.Server.Portability.Personal.ContributedEnvelope.Field
+P:Bazaar.Server.Portability.Personal.ContributedEnvelope.KeyId
+P:Bazaar.Server.Portability.Personal.ContributedEnvelope.Nonce
+P:Bazaar.Server.Portability.Personal.IPersonalFieldContributor.Area
+T:Bazaar.Server.Portability.Personal.ContributedEnvelope
+T:Bazaar.Server.Portability.Personal.IPersonalFieldContributor

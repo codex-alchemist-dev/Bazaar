@@ -6,11 +6,9 @@ E:Bazaar.Client.Athanor.IEditorHost.Ready
 E:Bazaar.Client.Athanor.IEditorHost.SaveRequested
 F:Bazaar.Client.Athanor.EditorConflictResolution.KeptMine
 F:Bazaar.Client.Athanor.EditorConflictResolution.TookTheirs
-F:Bazaar.Client.Athanor.EditorConflictResolution.value__
 F:Bazaar.Client.Athanor.EditorCrashReason.BridgeFault
 F:Bazaar.Client.Athanor.EditorCrashReason.RendererExited
 F:Bazaar.Client.Athanor.EditorCrashReason.Unknown
-F:Bazaar.Client.Athanor.EditorCrashReason.value__
 M:Bazaar.Client.Athanor.CreateOutcome+Created.#ctor(System.String)
 M:Bazaar.Client.Athanor.CreateOutcome+Created.Deconstruct(System.String&)
 M:Bazaar.Client.Athanor.CreateOutcome+Created.Equals(Bazaar.Client.Athanor.CreateOutcome)

@@ -9,12 +9,10 @@ F:Bazaar.Server.Valkey.ValkeyChildState.Running
 F:Bazaar.Server.Valkey.ValkeyChildState.Starting
 F:Bazaar.Server.Valkey.ValkeyChildState.Stopped
 F:Bazaar.Server.Valkey.ValkeyChildState.Tripped
-F:Bazaar.Server.Valkey.ValkeyChildState.value__
 F:Bazaar.Server.Valkey.ValkeyProbeKind.Dependencies
 F:Bazaar.Server.Valkey.ValkeyProbeKind.Liveness
 F:Bazaar.Server.Valkey.ValkeyProbeKind.Readiness
 F:Bazaar.Server.Valkey.ValkeyProbeKind.SelfTest
-F:Bazaar.Server.Valkey.ValkeyProbeKind.value__
 F:Bazaar.Server.Valkey.ValkeySupervisionOptions.SectionName
 M:Bazaar.Server.Valkey.IValkeyChild.Kill()
 M:Bazaar.Server.Valkey.IValkeyClient.DeleteAsync(System.String,System.Threading.CancellationToken)

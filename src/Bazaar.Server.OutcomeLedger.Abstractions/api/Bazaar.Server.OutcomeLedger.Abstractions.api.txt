@@ -1,12 +1,12 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind.CiFirstRun
 F:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind.Manual
 F:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind.OwnerAccept
 F:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind.OwnerReject
 F:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind.PostMergeDefect
 F:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind.Revert
-F:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind.value__
 F:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeLedgerStoreKeys.Fallback
+M:Bazaar.Server.OutcomeLedger.Abstractions.IOutcomeLedgerReader.CountsAsync(System.Collections.Generic.IReadOnlyList`1[System.String],System.DateTimeOffset,System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.OutcomeLedger.Abstractions.IOutcomeLedgerStore.AppendAsync(Bazaar.Server.OutcomeLedger.Abstractions.OutcomeRecord,System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.OutcomeLedger.Abstractions.IOutcomeListener.OnRecordedAsync(System.Guid,Bazaar.Server.OutcomeLedger.Abstractions.OutcomeRecord,System.Threading.CancellationToken)
 M:Bazaar.Server.OutcomeLedger.Abstractions.IOutcomeRecorder.RecordAsync(Bazaar.Server.OutcomeLedger.Abstractions.OutcomeRecord,System.Threading.CancellationToken)
@@ -16,6 +16,12 @@ M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution.Equals(Bazaar.Serv
 M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution.Equals(System.Object)
 M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution.GetHashCode()
 M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution.ToString()
+M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.#ctor(System.Int32,System.Int32,System.Int32,System.Int32,System.Int32)
+M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.Deconstruct(System.Int32&,System.Int32&,System.Int32&,System.Int32&,System.Int32&)
+M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.Equals(Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts)
+M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.Equals(System.Object)
+M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.GetHashCode()
+M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.ToString()
 M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeDedupeKey.For(System.String,System.String)
 M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeRecord.#ctor(Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind,System.String,System.Decimal,System.String,System.DateTimeOffset,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution],System.Nullable`1[System.Decimal],System.String)
 M:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeRecord.Deconstruct(Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind&,System.String&,System.Decimal&,System.String&,System.DateTimeOffset&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution]&,System.Nullable`1[System.Decimal]&,System.String&)
@@ -35,6 +41,11 @@ P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution.AgentId
 P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution.Role
 P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution.Tag
 P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution.W
+P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.AcceptedPrs
+P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.CiFirstRuns
+P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.CiFirstRunsPassed
+P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.RejectedPrs
+P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts.RevertedPrs
 P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeRecord.Attributions
 P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeRecord.DedupeKey
 P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeRecord.Kind
@@ -51,10 +62,12 @@ P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeWeights.OwnerAccept
 P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeWeights.OwnerReject
 P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeWeights.PostMergeDefect
 P:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeWeights.Revert
+T:Bazaar.Server.OutcomeLedger.Abstractions.IOutcomeLedgerReader
 T:Bazaar.Server.OutcomeLedger.Abstractions.IOutcomeLedgerStore
 T:Bazaar.Server.OutcomeLedger.Abstractions.IOutcomeListener
 T:Bazaar.Server.OutcomeLedger.Abstractions.IOutcomeRecorder
 T:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeAttribution
+T:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeCounts
 T:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeDedupeKey
 T:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeKind
 T:Bazaar.Server.OutcomeLedger.Abstractions.OutcomeLedgerStoreKeys

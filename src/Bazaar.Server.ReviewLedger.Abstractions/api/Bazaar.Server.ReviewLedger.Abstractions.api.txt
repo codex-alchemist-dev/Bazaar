@@ -4,7 +4,6 @@ F:Bazaar.Server.ReviewLedger.Abstractions.ReviewRefusal.SelfReview
 F:Bazaar.Server.ReviewLedger.Abstractions.ReviewRefusal.SupersedesMismatch
 F:Bazaar.Server.ReviewLedger.Abstractions.ReviewRefusal.SupersedesUnknown
 F:Bazaar.Server.ReviewLedger.Abstractions.ReviewRefusal.TooManyReviewers
-F:Bazaar.Server.ReviewLedger.Abstractions.ReviewRefusal.value__
 M:Bazaar.Server.ReviewLedger.Abstractions.IReviewRecorder.RecordAsync(Bazaar.Server.ReviewLedger.Abstractions.ReviewRecord,System.Threading.CancellationToken)
 M:Bazaar.Server.ReviewLedger.Abstractions.IReviewStore.AppendAsync(Bazaar.Server.ReviewLedger.Abstractions.ReviewRecord,System.Int32,System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.ReviewLedger.Abstractions.ReviewCaptureSettings.#ctor()

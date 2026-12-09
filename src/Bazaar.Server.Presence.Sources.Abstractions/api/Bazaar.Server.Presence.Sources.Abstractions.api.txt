@@ -7,12 +7,10 @@ F:Bazaar.Server.Presence.Sources.Abstractions.TurnActivityKind.ToolFinished
 F:Bazaar.Server.Presence.Sources.Abstractions.TurnActivityKind.ToolStarted
 F:Bazaar.Server.Presence.Sources.Abstractions.TurnActivityKind.TurnEnded
 F:Bazaar.Server.Presence.Sources.Abstractions.TurnActivityKind.TurnStarted
-F:Bazaar.Server.Presence.Sources.Abstractions.TurnActivityKind.value__
 F:Bazaar.Server.Presence.Sources.Abstractions.TurnGcKind.Council
 F:Bazaar.Server.Presence.Sources.Abstractions.TurnGcKind.Other
 F:Bazaar.Server.Presence.Sources.Abstractions.TurnGcKind.Project
 F:Bazaar.Server.Presence.Sources.Abstractions.TurnGcKind.Vote
-F:Bazaar.Server.Presence.Sources.Abstractions.TurnGcKind.value__
 M:Bazaar.Server.Presence.Sources.Abstractions.AgentAvailabilityState.#ctor(System.Guid,Bazaar.Server.WorkLife.AvailabilitySnapshot)
 M:Bazaar.Server.Presence.Sources.Abstractions.AgentAvailabilityState.Deconstruct(System.Guid&,Bazaar.Server.WorkLife.AvailabilitySnapshot&)
 M:Bazaar.Server.Presence.Sources.Abstractions.AgentAvailabilityState.Equals(Bazaar.Server.Presence.Sources.Abstractions.AgentAvailabilityState)
