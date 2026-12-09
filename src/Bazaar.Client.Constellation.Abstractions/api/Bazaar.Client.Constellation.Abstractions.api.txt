@@ -1,0 +1,3 @@
+api-version: 1.0.0
+M:Bazaar.Client.Constellation.Abstractions.IConstellationTileSource.GetFrameAsync(Bazaar.Contracts.Graph.ViewportRequest,System.Threading.CancellationToken)
+T:Bazaar.Client.Constellation.Abstractions.IConstellationTileSource

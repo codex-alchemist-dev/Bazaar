@@ -1,0 +1,9 @@
+api-version: 1.0.0
+M:Bazaar.Client.Backup.IRestoreWizardSource.ConfirmWritesAsync(System.String,Bazaar.Contracts.Restore.RestoreConfirmWritesDto,System.Threading.CancellationToken)
+M:Bazaar.Client.Backup.IRestoreWizardSource.GetStateAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Client.Backup.IRestoreWizardSource.StartAsync(Bazaar.Contracts.Restore.RestoreStartDto,System.Threading.CancellationToken)
+M:Bazaar.Client.Backup.RestoreSourceException.#ctor(System.Int32,System.String)
+P:Bazaar.Client.Backup.RestoreSourceException.Code
+P:Bazaar.Client.Backup.RestoreSourceException.StatusCode
+T:Bazaar.Client.Backup.IRestoreWizardSource
+T:Bazaar.Client.Backup.RestoreSourceException

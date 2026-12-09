@@ -1,0 +1,12 @@
+api-version: 1.0.0
+F:Bazaar.Server.MailPolicy.MailBackendKind.BazaarClient
+F:Bazaar.Server.MailPolicy.MailBackendKind.BuiltinServer
+F:Bazaar.Server.MailPolicy.MailBackendKind.Cloudflare
+F:Bazaar.Server.MailPolicy.MailBackendKind.ImapSmtp
+F:Bazaar.Server.MailPolicy.MailBackendKind.None
+F:Bazaar.Server.MailPolicy.MailBackendKind.value__
+F:Bazaar.Server.MailPolicy.MailPolicySettingNames.Backend
+F:Bazaar.Server.MailPolicy.MailPolicySettingNames.BackendIds
+F:Bazaar.Server.MailPolicy.MailPolicySettingNames.Enabled
+T:Bazaar.Server.MailPolicy.MailBackendKind
+T:Bazaar.Server.MailPolicy.MailPolicySettingNames

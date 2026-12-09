@@ -28,12 +28,12 @@ public sealed class RyuseiTickServiceTests(KanbanDb db) : IClassFixture<KanbanDb
     private static void SkipWithoutDatabase() =>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
-    private RyuseiTriggerRepository Repo => new(db.DataSource);
+    private RyuseiTriggerRepository Repo => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
     /// <summary>A clock per test. Rows due before its instant are picked up by the pass.</summary>
     private static FakeTimeProvider Clock(DateTimeOffset now) => new(now);
 
-    private RyuseiTickService Tick(TimeProvider time) => RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits(), time);
+    private RyuseiTickService Tick(TimeProvider time) => RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new RyuseiLimits(), time);
 
     private async Task InsertAgentAsync(Guid agentId, string state)
     {
@@ -157,9 +157,9 @@ public sealed class RyuseiTickServiceTests(KanbanDb db) : IClassFixture<KanbanDb
 
         await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
         await using var tx = await conn.BeginTransactionAsync(Ct);
-        var first = await RyuseiFireRepository.InsertAsync(tx, Guid.CreateVersion7(), row.TriggerId, _base, "woke", cause, _base, Ct);
-        var second = await RyuseiFireRepository.InsertAsync(tx, Guid.CreateVersion7(), row.TriggerId, _base, "woke", cause, _base, Ct);
-        var later = await RyuseiFireRepository.InsertAsync(tx, Guid.CreateVersion7(), row.TriggerId, _base.AddHours(1), "woke", cause, _base, Ct);
+        var first = await RyuseiFireRepository.InsertAsync(tx, Bazaar.Server.Tests.Souls.SoulDb.Shared, Guid.CreateVersion7(), row.TriggerId, _base, "woke", cause, _base, Ct);
+        var second = await RyuseiFireRepository.InsertAsync(tx, Bazaar.Server.Tests.Souls.SoulDb.Shared, Guid.CreateVersion7(), row.TriggerId, _base, "woke", cause, _base, Ct);
+        var later = await RyuseiFireRepository.InsertAsync(tx, Bazaar.Server.Tests.Souls.SoulDb.Shared, Guid.CreateVersion7(), row.TriggerId, _base.AddHours(1), "woke", cause, _base, Ct);
         await tx.CommitAsync(Ct);
 
         Assert.True(first);
@@ -338,7 +338,7 @@ public sealed class RyuseiTickServiceTests(KanbanDb db) : IClassFixture<KanbanDb
         var row = await InsertCommittedAsync(trigger);
 
         var gcLog = new RecordingGcLog(seq: 7);
-        var tick = RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits(), Clock(_base), gcLog: gcLog);
+        var tick = RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new RyuseiLimits(), Clock(_base), gcLog: gcLog);
         await tick.TickAsync(Ct);
 
         // One line, in the attach GC, system kind, carrying the trigger id and the target id.
@@ -379,7 +379,7 @@ public sealed class RyuseiTickServiceTests(KanbanDb db) : IClassFixture<KanbanDb
 
         // The cap was 8 when the trigger was made; the operator has since lowered it to 1.
         var gcLog = new RecordingGcLog(seq: 9);
-        var tick = RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits { MaxPingFanout = 1 }, Clock(_base), gcLog: gcLog);
+        var tick = RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new RyuseiLimits { MaxPingFanout = 1 }, Clock(_base), gcLog: gcLog);
         await tick.TickAsync(Ct);
 
         // No line is posted and nobody is woken, but the fire is on record with its reason.
@@ -401,7 +401,7 @@ public sealed class RyuseiTickServiceTests(KanbanDb db) : IClassFixture<KanbanDb
         var row = await InsertCommittedAsync(trigger);
 
         var gcLog = new RecordingGcLog(seq: 1);
-        var tick = RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits(), Clock(_base), gcLog: gcLog, gcCreate: new GcCreateService(db.DataSource));
+        var tick = RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new RyuseiLimits(), Clock(_base), gcLog: gcLog, gcCreate: new GcCreateService(db.DataSource));
         await tick.TickAsync(Ct);
 
         // The line goes into the GC that was just created: the same deterministic id the service derives.

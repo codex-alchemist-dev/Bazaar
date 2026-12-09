@@ -1,4 +1,6 @@
 using Bazaar.Components.ManagedPostgres;
+using Bazaar.Host.Database;
+using Bazaar.Host.Database.Postgres;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Secrets;
@@ -17,6 +19,7 @@ public sealed class ManagedDatabaseConnectionTests
         await using var database = new DatabaseConnection(
             Options.Create(new BazaarHostOptions { DataRoot = Path.GetTempPath(), DatabaseConnectionReference = "env:DB" }),
             resolver,
+            new PostgresDatabaseComponent(),
             provider);
 
         var source = await database.GetAsync(TestContext.Current.CancellationToken);
@@ -31,7 +34,8 @@ public sealed class ManagedDatabaseConnectionTests
         var resolver = new CountingResolver();
         await using var database = new DatabaseConnection(
             Options.Create(new BazaarHostOptions { DataRoot = Path.GetTempPath(), DatabaseConnectionReference = "env:DB" }),
-            resolver);
+            resolver,
+            new PostgresDatabaseComponent());
 
         await database.GetAsync(TestContext.Current.CancellationToken);
 
