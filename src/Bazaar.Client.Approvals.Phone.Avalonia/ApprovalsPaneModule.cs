@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Avalonia.Controls;
 using Bazaar.Client.Abstractions.Panes;
+using Bazaar.Client.Approvals.Broker;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.TalentPool;
@@ -24,7 +25,7 @@ public sealed class ApprovalsPaneModule : IPaneModule
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(context);
 
-        registry.Register(PaneKinds.Approvals, descriptor => new ApprovalsPaneViewModel(descriptor, context.Get<ApprovalGate>(), context.Get<IPendingApprovalSource>(), context.Get<ToolGrantGate>(), context.Get<IPendingToolGrantSource>()));
+        registry.Register(PaneKinds.Approvals, descriptor => new ApprovalsPaneViewModel(descriptor, context.Get<ApprovalGate>(), context.Get<IPendingApprovalSource>(), context.Get<ToolGrantGate>(), context.Get<IPendingToolGrantSource>(), context.Get<IGrantApplySender>(), context.Get<IGitHubAppKeyUploadClient>()));
         registry.RegisterView<ApprovalsPaneViewModel>(pane =>
         {
             _ = pane.RefreshAsync();

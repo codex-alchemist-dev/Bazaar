@@ -113,6 +113,9 @@ public class GcMessageEditorUseSourceTests
                 PlaintextGcBodyCodec.PlaintextKeyId,
                 ReadOnlyMemory<byte>.Empty,
                 FirstSeq: 5));
+
+        public Task<(long Seq, int Version)?> FindPriorEditAsync(Guid gcId, Guid messageId, Guid editorId, string clientMsgId, CancellationToken ct) =>
+            Task.FromResult<(long Seq, int Version)?>(null);
     }
 
     [Fact]

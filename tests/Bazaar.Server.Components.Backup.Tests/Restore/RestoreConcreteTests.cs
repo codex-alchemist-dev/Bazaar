@@ -184,6 +184,17 @@ public sealed class DirectoryLiveDataPreserverTests
     }
 
     [Fact]
+    public async Task A_restore_id_with_a_trailing_line_break_is_rejected()
+    {
+        using var dir = new TempDir();
+        var p = new DirectoryLiveDataPreserver([Make(dir, "souls")], _time);
+
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => p.PreserveAsync("r1\n", TestContext.Current.CancellationToken));
+
+        Assert.True(Directory.Exists(Path.Combine(dir.Path, "souls")));
+    }
+
+    [Fact]
     public void No_directories_is_rejected() =>
         Assert.Throws<ArgumentException>(() => new DirectoryLiveDataPreserver([]));
 }

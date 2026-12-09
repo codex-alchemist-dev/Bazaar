@@ -16,12 +16,18 @@ namespace Bazaar.Distribution;
 /// means every system.
 /// </param>
 /// <param name="Note">Optional free text for the people who read the file. No behaviour.</param>
+/// <param name="Role">
+/// Optional role name for an entry that is not part of the program's main module list (PROPOSED, docs/design/BAZAAR-COMPONENTS.md section 2.3):
+/// <c>service</c> marks a client module that has no pane (<c>IClientServiceModule</c>). <see cref="DistributionLoader.Load{T}"/> skips every
+/// entry that has a role, so existing loaders see the same list as before; <see cref="DistributionLoader.LoadRole{T}"/> loads one role.
+/// </param>
 public sealed record DistributionEntry(
     string Type,
     string Assembly,
     string? Member = null,
     IReadOnlyList<string>? Os = null,
-    string? Note = null)
+    string? Note = null,
+    string? Role = null)
 {
     /// <summary>True when the entry is registered on the running operating system.</summary>
     public bool AppliesHere() => Os is null or { Count: 0 } || Os.Any(os => OperatingSystem.IsOSPlatform(os));

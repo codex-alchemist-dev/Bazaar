@@ -19,7 +19,8 @@ public static class CredentialBrokerRotationPostgresServiceCollectionExtensions
     /// and the audit registration, and before the rotation component:
     /// <list type="bullet">
     /// <item><see cref="IScopeSecretSampleSource"/>: with a data source and the secret store's re-wrap store (<see cref="IKekKeyedRewrapStore"/>).</item>
-    /// <item><see cref="IScopeKekRotationTarget"/> and <see cref="IScopeKekProviderSource"/>: additionally with <c>secret-scope-key:CandidateKekProvider</c> set.</item>
+    /// <item><see cref="IScopeKekRotationTarget"/> and <see cref="IScopeKekProviderSource"/>: additionally with <c>secret-scope-key:CandidateKekProvider</c> set (a move to another kind),
+    /// or with it blank when the host's KEK kind holds generations (<c>file</c>, <c>dpapi</c>, <c>tpm</c>: a rotation within the kind, the default).</item>
     /// <item><see cref="IGitHubAppRotationRoster"/>, the manual-upload <see cref="IGitHubAppKeyIssuer"/>, <see cref="IGitHubAppKeyUploads"/> and the owner-only
     /// routes: with the secret store, an audit log and <c>github-app-key:TestInstallationId</c> and <c>TestRepository</c> set.</item>
     /// </list>
@@ -41,7 +42,11 @@ public static class CredentialBrokerRotationPostgresServiceCollectionExtensions
         {
             services.TryAddSingleton<IScopeSecretSampleSource>(sp => new PostgresScopeSecretSampleSource(sp.GetRequiredService<NpgsqlDataSource>()));
 
-            if (options.CandidateKekProvider is { } candidateKind)
+            // With CandidateKekProvider set the scope keys move to a KEK of that kind. With it blank they rotate within the host's own kind, which needs a
+            // provider that holds generations (file, dpapi, tpm); any other configured kind offers nothing (fail closed) until a candidate kind is set.
+            var candidateKind = options.CandidateKekProvider;
+            var activeKind = KekProviderFactory.NormaliseKind(configuration[KekComponent.KekProviderKey]);
+            if (candidateKind is not null || HostScopeKekOpener.IsSupportedKind(activeKind))
             {
                 services.TryAddSingleton<IScopeKekOpener>(sp => new HostScopeKekOpener(
                     configuration, sp.GetServices<IKekProviderRegistration>().ToList(), sp));
@@ -53,7 +58,10 @@ public static class CredentialBrokerRotationPostgresServiceCollectionExtensions
                     sp.GetRequiredService<IRotationCandidateLog>()));
                 services.TryAddSingleton<IScopeKekProviderSource>(sp => sp.GetRequiredService<ScopeKekRouter>());
                 services.TryAddSingleton<IScopeKekRotationTarget>(sp => new ScopeKekRotationTarget(
-                    sp.GetRequiredService<ScopeKekRouter>(), sp.GetRequiredService<IScopeKekOpener>(), candidateKind));
+                    sp.GetRequiredService<ScopeKekRouter>(),
+                    sp.GetRequiredService<IScopeKekOpener>(),
+                    candidateKind,
+                    sp.GetService<IAuditLog>() is { } log ? new AuditLogKekSink(log, "credential-broker", sp.GetService<TimeProvider>()) : null));
             }
         }
 

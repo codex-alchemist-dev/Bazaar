@@ -161,6 +161,20 @@ message ClusterGlyph {
   float z = 5;
 }
 
+message CoworkerEscalateRequest {
+  string correlation_id = 1;
+  string kind = 2;
+  string input = 3;
+  int32 max_output_tokens = 4;
+}
+
+message CoworkerEscalateResult {
+  string correlation_id = 1;
+  string text = 2;
+  string tier = 3;
+  optional string error = 4;
+}
+
 message EditorCreateReply {
   string revision = 1;
 }
