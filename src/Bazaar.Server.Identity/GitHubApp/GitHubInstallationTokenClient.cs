@@ -33,12 +33,12 @@ public interface IGitHubInstallationTokenClient
 /// <summary>
 /// <see cref="IGitHubInstallationTokenClient"/> over <see cref="HttpClient"/>. The caller supplies the
 /// <see cref="HttpMessageHandler"/> (owned by the caller, not disposed here) and the base address (default
-/// <c>https://api.github.com/</c>). Error messages carry the HTTP status only, never the response body or any token.
+/// <see cref="GitHubEndpointSettings.DefaultApiBaseAddress"/>). Error messages carry the HTTP status only, never the response body or any token.
 /// </summary>
 public sealed class HttpGitHubInstallationTokenClient : IGitHubInstallationTokenClient, IDisposable
 {
     /// <summary>The GitHub REST API base address.</summary>
-    public static readonly Uri DefaultBaseAddress = new("https://api.github.com/");
+    public static Uri DefaultBaseAddress => GitHubEndpointSettings.DefaultApiBaseAddress;
 
     private readonly HttpClient _http;
 

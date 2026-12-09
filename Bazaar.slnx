@@ -37,6 +37,10 @@
     <Project Path="src/Bazaar.Client.Alerts.Avalonia/Bazaar.Client.Alerts.Avalonia.csproj" />
     <Project Path="tests/Bazaar.Client.Alerts.Tests/Bazaar.Client.Alerts.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Alerts.Avalonia.Tests/Bazaar.Client.Alerts.Avalonia.Tests.csproj" />
+    <Project Path="src/Bazaar.Client.Observatory/Bazaar.Client.Observatory.csproj" />
+    <Project Path="src/Bazaar.Client.Observatory.Avalonia/Bazaar.Client.Observatory.Avalonia.csproj" />
+    <Project Path="tests/Bazaar.Client.Observatory.Tests/Bazaar.Client.Observatory.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Observatory.Avalonia.Tests/Bazaar.Client.Observatory.Avalonia.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Settings.Abstractions/Bazaar.Client.Settings.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Settings/Bazaar.Client.Settings.csproj" />
     <Project Path="src/Bazaar.Client.Settings.Avalonia/Bazaar.Client.Settings.Avalonia.csproj" />
@@ -314,7 +318,9 @@
     <Project Path="src/Bazaar.Server.Settings.IncidentFreeze/Bazaar.Server.Settings.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.InstalledModules.IncidentFreeze/Bazaar.Server.InstalledModules.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf.Postgres/Bazaar.Server.WhatIf.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.WhatIf.Host/Bazaar.Server.WhatIf.Host.csproj" />
     <Project Path="src/Bazaar.Server.Walkthrough.Postgres/Bazaar.Server.Walkthrough.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Playtest.Host/Bazaar.Server.Playtest.Host.csproj" />
     <Project Path="src/Bazaar.Server.Playtest.Postgres/Bazaar.Server.Playtest.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Org.Postgres/Bazaar.Server.Org.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.GeneticMemory.Postgres/Bazaar.Server.GeneticMemory.Postgres.csproj" />
@@ -357,6 +363,10 @@
     <Project Path="src/Bazaar.Server.MailDns/Bazaar.Server.MailDns.csproj" />
     <Project Path="src/Bazaar.Server.Privacy.Abstractions/Bazaar.Server.Privacy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Privacy/Bazaar.Server.Privacy.csproj" />
+    <Project Path="src/Bazaar.Server.Compliance/Bazaar.Server.Compliance.csproj" />
+    <Project Path="src/Bazaar.Server.Compliance.Abstractions/Bazaar.Server.Compliance.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Compliance.Http/Bazaar.Server.Compliance.Http.csproj" />
+    <Project Path="src/Bazaar.Server.Compliance.Postgres/Bazaar.Server.Compliance.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Modules.Abstractions/Bazaar.Server.Modules.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Modules/Bazaar.Server.Modules.csproj" />
     <Project Path="src/Bazaar.Diagnostics/Bazaar.Diagnostics.csproj" />
@@ -387,6 +397,7 @@
     <Project Path="src/Bazaar.Server.DataVolume.Linux/Bazaar.Server.DataVolume.Linux.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Windows/Bazaar.Server.DataVolume.Windows.csproj" />
     <Project Path="src/Bazaar.Server.AuditAnomaly.Abstractions/Bazaar.Server.AuditAnomaly.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.AuditAnomaly.Biometric/Bazaar.Server.AuditAnomaly.Biometric.csproj" />
     <Project Path="src/Bazaar.Server.AuditAnomaly/Bazaar.Server.AuditAnomaly.csproj" />
     <Project Path="src/Bazaar.Server.ReadAudit/Bazaar.Server.ReadAudit.csproj" />
     <Project Path="src/Bazaar.Server.ReadAudit.Npgsql/Bazaar.Server.ReadAudit.Npgsql.csproj" />
@@ -780,6 +791,8 @@
     <Project Path="src/Bazaar.Server.Coding/Bazaar.Server.Coding.csproj" />
     <Project Path="src/Bazaar.Server.Vms.Abstractions/Bazaar.Server.Vms.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Vms/Bazaar.Server.Vms.csproj" />
+    <Project Path="src/Bazaar.Server.CredentialBroker.Abstractions/Bazaar.Server.CredentialBroker.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.CredentialBroker/Bazaar.Server.CredentialBroker.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Abstractions/Bazaar.Server.VmEgress.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress/Bazaar.Server.VmEgress.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Abstractions/Bazaar.Server.VmMounts.Abstractions.csproj" />
@@ -1079,6 +1092,7 @@
     <Project Path="tests/Bazaar.Server.Providers.ClaudeCode.FakeCli/Bazaar.Server.Providers.ClaudeCode.FakeCli.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.ClaudeCode.Windows.Tests/Bazaar.Server.Providers.ClaudeCode.Windows.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditAnomaly.Tests/Bazaar.Server.AuditAnomaly.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.AuditAnomaly.Biometric.Tests/Bazaar.Server.AuditAnomaly.Biometric.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ReadAudit.Tests/Bazaar.Server.ReadAudit.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ReadAudit.Npgsql.Tests/Bazaar.Server.ReadAudit.Npgsql.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Blobs.Tests/Bazaar.Server.Blobs.Tests.csproj" />
@@ -1132,6 +1146,9 @@
     <Project Path="tests/Bazaar.Server.MailPolicy.Tests/Bazaar.Server.MailPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailDns.Tests/Bazaar.Server.MailDns.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Privacy.Tests/Bazaar.Server.Privacy.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Compliance.Tests/Bazaar.Server.Compliance.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Compliance.Http.Tests/Bazaar.Server.Compliance.Http.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Compliance.Postgres.Tests/Bazaar.Server.Compliance.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Modules.Tests/Bazaar.Server.Modules.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Tests/Bazaar.Server.DataVolume.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Linux.Tests/Bazaar.Server.DataVolume.Linux.Tests.csproj" />
@@ -1364,8 +1381,10 @@
     <Project Path="tests/Bazaar.Server.DevSandbox.Wasm.Wasmtime.Tests/Bazaar.Server.DevSandbox.Wasm.Wasmtime.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TimeMachine.Tests/Bazaar.Server.TimeMachine.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TimeMachine.Wire.Tests/Bazaar.Server.TimeMachine.Wire.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Playtest.Host.Tests/Bazaar.Server.Playtest.Host.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Playtest.Tests/Bazaar.Server.Playtest.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WhatIf.Tests/Bazaar.Server.WhatIf.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.WhatIf.Host.Tests/Bazaar.Server.WhatIf.Host.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constellation.AgentContext.Tests/Bazaar.Server.Constellation.AgentContext.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constellation.Tests/Bazaar.Server.Constellation.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GraphRetrieval.Tests/Bazaar.Server.GraphRetrieval.Tests.csproj" />
@@ -1530,6 +1549,7 @@
     <Project Path="tests/Bazaar.Client.Updater.Linux.Tests/Bazaar.Client.Updater.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Shell.Tests/Bazaar.Client.Shell.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.Tests/Bazaar.Server.Vms.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CredentialBroker.Tests/Bazaar.Server.CredentialBroker.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Tests/Bazaar.Server.VmEgress.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Postgres.Tests/Bazaar.Server.VmEgress.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Updates.Tests/Bazaar.Client.Updates.Tests.csproj" />
