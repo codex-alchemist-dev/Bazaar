@@ -137,6 +137,7 @@
     <ProjectReference Include="..\Bazaar.Server.Council\Bazaar.Server.Council.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.Postgres\Bazaar.Server.Council.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment.Postgres\Bazaar.Server.DeviceEnrolment.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.OwnerRecovery.Postgres\Bazaar.Server.OwnerRecovery.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment\Bazaar.Server.DeviceEnrolment.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment.Http\Bazaar.Server.DeviceEnrolment.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment.WebAuthn\Bazaar.Server.DeviceEnrolment.WebAuthn.csproj" />

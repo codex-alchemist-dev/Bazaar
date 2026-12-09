@@ -182,6 +182,7 @@
     { "type": "Bazaar.Roles.Postgres.RolesPostgresComponent", "assembly": "Bazaar.Roles.Postgres" },
     { "type": "Bazaar.Server.AccountApproval.Postgres.AccountApprovalPostgresComponent", "assembly": "Bazaar.Server.AccountApproval.Postgres" },
     { "type": "Bazaar.Server.DeviceEnrolment.Postgres.DeviceEnrolmentPostgresComponent", "assembly": "Bazaar.Server.DeviceEnrolment.Postgres" },
+    { "type": "Bazaar.Server.OwnerRecovery.Postgres.OwnerRecoveryPostgresComponent", "assembly": "Bazaar.Server.OwnerRecovery.Postgres" },
     // Owner trust (doc 42 D9, doc 48 section 1): the owner approval verifier over the owner device key registry, the durable publisher key
     // trust store, and the biometric and device enrolment features that enrol the owner's keys. The first two replace the module host's
     // fail-closed fallbacks.
