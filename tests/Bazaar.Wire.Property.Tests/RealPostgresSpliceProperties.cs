@@ -1,3 +1,4 @@
+using System.Text;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Gc.Body;
@@ -7,7 +8,6 @@ using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Tests.Gc;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Testing;
-using System.Text;
 
 namespace Bazaar.WireProperties;
 

@@ -10,7 +10,7 @@ namespace Bazaar.WireProperties;
 internal static class PropertySeeds
 {
     public const string SweepVariable = "BAZAAR_PROPERTY_SWEEP";
-    private const int DefaultSweep = 6;
+    private const int _defaultSweep = 6;
 
     /// <summary>Seeds that caught bugs or cover edge shapes. Never remove one.</summary>
     private static ulong[] Regression => [1, 2, 3, 42];
@@ -22,7 +22,7 @@ internal static class PropertySeeds
             yield return new TestSeed(value);
         }
 
-        var sweep = int.TryParse(Environment.GetEnvironmentVariable(SweepVariable), out var n) && n >= 0 ? n : DefaultSweep;
+        var sweep = int.TryParse(Environment.GetEnvironmentVariable(SweepVariable), out var n) && n >= 0 ? n : _defaultSweep;
         var derive = new DeterministicIds(new TestSeed(0x6A09E667F3BCC908));
         for (var i = 0; i < sweep; i++)
         {

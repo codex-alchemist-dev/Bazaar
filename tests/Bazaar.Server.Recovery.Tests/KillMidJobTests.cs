@@ -9,7 +9,7 @@ namespace Bazaar.Server.Recovery.Tests;
 /// </summary>
 public sealed class KillMidJobTests
 {
-    private const string Kind = "retention.sweep"; // An idempotent job the host runs (doc 48 section 9); a rerun after an expired lease finds nothing new.
+    private const string _kind = "retention.sweep"; // An idempotent job the host runs (doc 48 section 9); a rerun after an expired lease finds nothing new.
 
     [Fact]
     public async Task A_kill_while_a_job_is_running_leaves_it_leased_and_the_restarted_host_runs_it_to_success_once()
@@ -27,7 +27,7 @@ public sealed class KillMidJobTests
             """);
         await rig.ExecuteAsync("CREATE TRIGGER rig_stall_completion BEFORE UPDATE ON job FOR EACH ROW EXECUTE FUNCTION rig_stall_completion()");
         await rig.ExecuteAsync(
-            "INSERT INTO job (kind, dedupe_key, run_at, state, payload) VALUES ($1, 'rig-mid-job', now(), 'queued', '{\"rig\":\"stall\"}'::jsonb)", Kind);
+            "INSERT INTO job (kind, dedupe_key, run_at, state, payload) VALUES ($1, 'rig-mid-job', now(), 'queued', '{\"rig\":\"stall\"}'::jsonb)", _kind);
 
         // The poller claims it (state running, lease held) and its completion write stalls inside the trigger.
         await rig.UntilAsync(

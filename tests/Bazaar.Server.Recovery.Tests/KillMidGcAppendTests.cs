@@ -15,8 +15,8 @@ namespace Bazaar.Server.Recovery.Tests;
 /// </summary>
 public sealed class KillMidGcAppendTests
 {
-    private const int Messages = 60;
-    private const int InFlight = 2;
+    private const int _messageCount = 60;
+    private const int _inFlight = 2;
 
     public static TheoryData<ulong> Seeds => new() { 1UL, 2UL, 3UL };
 
@@ -66,15 +66,15 @@ public sealed class KillMidGcAppendTests
         all.CancelAfter(TimeSpan.FromSeconds(150));
 
         var draw = new DeterministicIds(seed);
-        var killAfterAcks = 3 + draw.NextInt(Messages - 20);
+        var killAfterAcks = 3 + draw.NextInt(_messageCount - 20);
         var port = rig.Host.Port;
 
         var client = rig.NewClient();
         var run = client.RunAsync(all.Token);
         var acks = new ConcurrentDictionary<int, long>();
         var refused = new ConcurrentDictionary<int, string>();
-        var gate = new SemaphoreSlim(InFlight);
-        var senders = Enumerable.Range(0, Messages).Select(i => Task.Run(async () =>
+        var gate = new SemaphoreSlim(_inFlight);
+        var senders = Enumerable.Range(0, _messageCount).Select(i => Task.Run(async () =>
         {
             await gate.WaitAsync(all.Token);
             try
@@ -94,7 +94,7 @@ public sealed class KillMidGcAppendTests
             }
         }, CancellationToken.None)).ToArray();
 
-        await rig.UntilAsync(() => Task.FromResult(acks.Count >= killAfterAcks || acks.Count + refused.Count >= Messages), $"{killAfterAcks} sends acknowledged before the kill", TimeSpan.FromSeconds(60));
+        await rig.UntilAsync(() => Task.FromResult(acks.Count >= killAfterAcks || acks.Count + refused.Count >= _messageCount), $"{killAfterAcks} sends acknowledged before the kill", TimeSpan.FromSeconds(60));
         var ackedBeforeKill = acks.Count;
         if (kill)
         {
@@ -122,7 +122,7 @@ public sealed class KillMidGcAppendTests
 
         var inLog = await rig.ScalarAsync<long>("SELECT count(*) FROM gc_message WHERE gc_id = $1 AND author_id = $2", RecoveryRig.GcId, RecoveryRig.OwnerId);
         Assert.Equal(inLog, rows.Count);
-        Assert.True(inLog <= Messages, $"{inLog} messages in the log for {Messages} sends: a send was applied twice");
+        Assert.True(inLog <= _messageCount, $"{inLog} messages in the log for {_messageCount} sends: a send was applied twice");
         Assert.All(acks, kv => Assert.True(rows.ContainsKey(kv.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)), $"acknowledged send {kv.Key} (n={kv.Value}) is not in the log"));
         Assert.Equal(acks.Count, acks.Values.Distinct().Count());
         Assert.True(inLog >= acks.Count);
