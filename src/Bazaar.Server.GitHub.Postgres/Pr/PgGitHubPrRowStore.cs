@@ -10,8 +10,8 @@ namespace Bazaar.Server.GitHub.Postgres.Pr;
 public sealed class PgGitHubPrRowStore(NpgsqlDataSource dataSource) : IGitHubPrRowStore
 {
     private const string _insert = """
-        INSERT INTO github_pr (pr_node_id, repo_node_id, number, gc_id, head_sha, head_ref, base_ref, state, draft, updated_at, title, author_login, repo_full_name)
-        VALUES (@node, @repo, @number, @gc, @head, @headref, @base, COALESCE(@state, 'open'), COALESCE(@draft, false), @updated, @title, @author, @fullname)
+        INSERT INTO github_pr (pr_node_id, repo_node_id, number, gc_id, head_sha, head_ref, base_ref, state, draft, updated_at, title, author_login, repo_full_name, merged_at)
+        VALUES (@node, @repo, @number, @gc, @head, @headref, @base, COALESCE(@state, 'open'), COALESCE(@draft, false), @updated, @title, @author, @fullname, @merged)
         ON CONFLICT DO NOTHING
         """;
 
@@ -25,6 +25,7 @@ public sealed class PgGitHubPrRowStore(NpgsqlDataSource dataSource) : IGitHubPrR
             base_ref = COALESCE(@base, base_ref),
             author_login = COALESCE(author_login, @author),
             repo_full_name = COALESCE(repo_full_name, @fullname),
+            merged_at = COALESCE(merged_at, @merged),
             updated_at = @updated
         WHERE pr_node_id = @node
         """;
@@ -54,7 +55,8 @@ public sealed class PgGitHubPrRowStore(NpgsqlDataSource dataSource) : IGitHubPrR
         Guid rowGc;
         DateTimeOffset lastApplied;
         string? lastHead;
-        await using (var select = new NpgsqlCommand("SELECT gc_id, updated_at, head_sha FROM github_pr WHERE pr_node_id = @node FOR UPDATE", conn, tx))
+        DateTimeOffset? lastMerged;
+        await using (var select = new NpgsqlCommand("SELECT gc_id, updated_at, head_sha, merged_at FROM github_pr WHERE pr_node_id = @node FOR UPDATE", conn, tx))
         {
             select.Parameters.AddWithValue("node", prNodeId);
             await using var reader = await select.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -63,10 +65,11 @@ public sealed class PgGitHubPrRowStore(NpgsqlDataSource dataSource) : IGitHubPrR
             rowGc = reader.GetGuid(0);
             lastApplied = reader.GetFieldValue<DateTimeOffset>(1);
             lastHead = reader.IsDBNull(2) ? null : reader.GetString(2).Trim();
+            lastMerged = reader.IsDBNull(3) ? null : reader.GetFieldValue<DateTimeOffset>(3);
         }
 
         var updated = false;
-        if (!inserted && update(new GitHubPrRowState(rowGc, lastApplied, lastHead)) is { } next)
+        if (!inserted && update(new GitHubPrRowState(rowGc, lastApplied, lastHead, lastMerged)) is { } next)
         {
             await using var cmd = new NpgsqlCommand(_update, conn, tx);
             Bind(cmd, next);
@@ -93,5 +96,6 @@ public sealed class PgGitHubPrRowStore(NpgsqlDataSource dataSource) : IGitHubPrR
         cmd.Parameters.AddWithValue("title", (object?)row.Title ?? DBNull.Value);
         cmd.Parameters.AddWithValue("author", (object?)row.AuthorLogin ?? DBNull.Value);
         cmd.Parameters.AddWithValue("fullname", (object?)row.RepoFullName ?? DBNull.Value);
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset?>("merged", row.MergedAt) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.TimestampTz });
     }
 }
