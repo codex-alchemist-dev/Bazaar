@@ -64,6 +64,28 @@ public sealed class CollectorTests(AnalyticsDb db) : IClassFixture<AnalyticsDb>
     }
 
     [Fact]
+    public async Task Sealed_events_count_from_the_plain_state_columns()
+    {
+        SkipWithoutDatabase();
+        var agent = Guid.CreateVersion7();
+        var task = await TaskAsync(agent);
+        // A row as the Kanban writer stores it since kanban/0006: no plain payload, the states in their own columns.
+        await Exec("""
+            INSERT INTO task_events (task_id, kind, actor, payload, from_state, to_state, payload_ct, payload_nonce, payload_key_id, at)
+            VALUES (@t, 'task.transitioned', 'system', NULL, 'review', 'done', '\x01'::bytea, '\x02'::bytea, @k, @at)
+            """, ("t", task), ("k", Guid.CreateVersion7()), ("at", _now - TimeSpan.FromDays(1)));
+        await Exec("""
+            INSERT INTO task_events (task_id, kind, actor, payload, from_state, to_state, payload_ct, payload_nonce, payload_key_id, at)
+            VALUES (@t, 'task.transitioned', 'system', NULL, 'review', 'in_progress', '\x01'::bytea, '\x02'::bytea, @k, @at)
+            """, ("t", task), ("k", Guid.CreateVersion7()), ("at", _now - TimeSpan.FromDays(1)));
+
+        var events = (await new KanbanWorkEventCollector(db.DataSource).CollectAsync(_window, Ct)).Where(e => e.AgentId == agent.ToString()).ToArray();
+
+        Assert.Equal(1, events.Count(e => e.Kind == AgentWorkEventKind.TaskCompleted));
+        Assert.Equal(1, events.Count(e => e.Kind == AgentWorkEventKind.ReviewChangesRequested));
+    }
+
+    [Fact]
     public async Task Kanban_events_become_completed_review_and_merge_events_for_the_owner_agent()
     {
         SkipWithoutDatabase();

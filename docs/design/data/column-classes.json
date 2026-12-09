@@ -58,7 +58,11 @@
       "table": "task_events",
       "column": "payload",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "payload_ct",
+        "payload_nonce"
+      ]
     },
     {
       "table": "entry_ref",

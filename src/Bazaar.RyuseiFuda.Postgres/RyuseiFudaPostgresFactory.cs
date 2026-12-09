@@ -19,6 +19,7 @@ public static class RyuseiFudaPostgresFactory
 {
     public static TaskService CreateTaskService(
         NpgsqlDataSource dataSource,
+        IColumnSealer sealer,
         TaskServiceOptions? options = null,
         IGcLogWriter? gcLog = null,
         IGcExistence? gcExistence = null,
@@ -26,10 +27,10 @@ public static class RyuseiFudaPostgresFactory
         Action<Exception>? onWaitSinkFailure = null,
         TimeProvider? time = null,
         IEnumerable<IKanbanChangeObserver>? changeObservers = null) =>
-        new(new PgKanbanTaskStore(dataSource), options, gcLog, gcExistence, waitSink, onWaitSinkFailure, time, changeObservers);
+        new(new PgKanbanTaskStore(dataSource, sealer), options, gcLog, gcExistence, waitSink, onWaitSinkFailure, time, changeObservers);
 
-    public static DeadlineScanHandler CreateDeadlineScanHandler(NpgsqlDataSource dataSource, DeadlineScanOptions options) =>
-        new(new PgKanbanDeadlineStore(dataSource), options);
+    public static DeadlineScanHandler CreateDeadlineScanHandler(NpgsqlDataSource dataSource, IColumnSealer sealer, DeadlineScanOptions options) =>
+        new(new PgKanbanDeadlineStore(dataSource, sealer), options);
 
     public static RyuseiTriggerService CreateTriggerService(
         NpgsqlDataSource dataSource,
@@ -70,12 +71,13 @@ public static class RyuseiFudaPostgresFactory
 
     public static RyuseiEventListener CreateEventListener(
         NpgsqlDataSource dataSource,
+        IColumnSealer sealer,
         RyuseiEventBridge bridge,
         IGcWakeSource gc,
         GcListenerOptions? options = null,
         TimeProvider? timeProvider = null,
         Microsoft.Extensions.Logging.ILogger<RyuseiEventListener>? logger = null) =>
-        new(new PgRyuseiEventSource(dataSource), bridge, gc, options, timeProvider, logger);
+        new(new PgRyuseiEventSource(dataSource, sealer), bridge, gc, options, timeProvider, logger);
 
     public static RoadmapSnapshotService CreateRoadmapSnapshotService(NpgsqlDataSource dataSource) =>
         new(new PgRoadmapStore(dataSource));

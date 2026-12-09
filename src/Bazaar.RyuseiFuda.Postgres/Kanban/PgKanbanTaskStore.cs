@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.Server.ColumnSeal;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Postgres;
@@ -24,14 +25,15 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
     private readonly TaskGateRepository _gates;
     private readonly SqlGcExistence _gcExistence;
 
-    public PgKanbanTaskStore(NpgsqlDataSource dataSource)
+    public PgKanbanTaskStore(NpgsqlDataSource dataSource, IColumnSealer sealer)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(sealer);
         _dataSource = dataSource;
         _tasks = new TaskRepository(dataSource);
         _edges = new TaskEdgeRepository(dataSource);
         _links = new TaskLinkRepository(dataSource);
-        _events = new TaskEventRepository(dataSource);
+        _events = new TaskEventRepository(dataSource, sealer);
         _gates = new TaskGateRepository(dataSource);
         _gcExistence = new SqlGcExistence(dataSource);
     }
