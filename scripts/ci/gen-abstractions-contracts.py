@@ -46,6 +46,7 @@ VERSIONS = {
     "Bazaar.Server.OwnerRecovery.Abstractions": "1, 1, 0",
     "Bazaar.Server.Playtest.Abstractions": "1, 1, 0",
     "Bazaar.Server.WhatIf.Abstractions": "1, 1, 0",
+    "Bazaar.Server.Compliance.Abstractions": "1, 1, 0",
 }
 
 

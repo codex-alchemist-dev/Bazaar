@@ -8,6 +8,8 @@ using Bazaar.Server.Modules.Postgres;
 using Bazaar.Server.RateLimits;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup.Constitution;
+using Bazaar.Server.InstanceIdentity;
+using Bazaar.Server.InstanceIdentity.Postgres;
 using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Http;
@@ -149,6 +151,10 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         // The first-run seed (doc 45 section 1.15) with its Postgres stores. It needs the owner step's row, so it runs after it.
         services.AddFirstRunPostgres();
         services.AddFirstRunSeed();
+
+        // The instance id (doc 48 section 12): created once at setup, and again at startup for installs set up before this step existed.
+        services.AddInstanceIdentityPostgres();
+        services.AddInstanceIdentitySetup();
     }
 }
 

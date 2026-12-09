@@ -54,6 +54,6 @@ public sealed class AccessReportBuilder(
         if (!recipientsConfigured)
             missing.Add(ProcessorSource);
 
-        return new AccessReport(_time.GetUtcNow(), categories, recipients, recipientsConfigured, missing);
+        return new AccessReport(_time.GetUtcNow(), categories, recipients, recipientsConfigured, missing, AccessReportScopeNotes.Embedded);
     }
 }

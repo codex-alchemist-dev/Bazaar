@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Compliance.ComplianceSettingNames.DefaultDsrDueDays
 F:Bazaar.Server.Compliance.ComplianceSettingNames.DsrDueDays
 F:Bazaar.Server.Compliance.ComplianceSettingNames.MaxDsrDueDays
@@ -22,8 +22,8 @@ M:Bazaar.Server.Compliance.AccessCategory.Equals(Bazaar.Server.Compliance.Access
 M:Bazaar.Server.Compliance.AccessCategory.Equals(System.Object)
 M:Bazaar.Server.Compliance.AccessCategory.GetHashCode()
 M:Bazaar.Server.Compliance.AccessCategory.ToString()
-M:Bazaar.Server.Compliance.AccessReport.#ctor(System.DateTimeOffset,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Compliance.AccessCategory],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Compliance.ProcessorEntry],System.Boolean,System.Collections.Generic.IReadOnlyList`1[System.String])
-M:Bazaar.Server.Compliance.AccessReport.Deconstruct(System.DateTimeOffset&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Compliance.AccessCategory]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Compliance.ProcessorEntry]&,System.Boolean&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
+M:Bazaar.Server.Compliance.AccessReport.#ctor(System.DateTimeOffset,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Compliance.AccessCategory],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Compliance.ProcessorEntry],System.Boolean,System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String])
+M:Bazaar.Server.Compliance.AccessReport.Deconstruct(System.DateTimeOffset&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Compliance.AccessCategory]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Compliance.ProcessorEntry]&,System.Boolean&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
 M:Bazaar.Server.Compliance.AccessReport.Equals(Bazaar.Server.Compliance.AccessReport)
 M:Bazaar.Server.Compliance.AccessReport.Equals(System.Object)
 M:Bazaar.Server.Compliance.AccessReport.GetHashCode()
@@ -117,6 +117,7 @@ P:Bazaar.Server.Compliance.AccessReport.GeneratedAt
 P:Bazaar.Server.Compliance.AccessReport.MissingSources
 P:Bazaar.Server.Compliance.AccessReport.Recipients
 P:Bazaar.Server.Compliance.AccessReport.RecipientsConfigured
+P:Bazaar.Server.Compliance.AccessReport.ScopeNotes
 P:Bazaar.Server.Compliance.AuditChainSummary.ChainVerified
 P:Bazaar.Server.Compliance.AuditChainSummary.CountsByKindFamily
 P:Bazaar.Server.Compliance.AuditChainSummary.Records
