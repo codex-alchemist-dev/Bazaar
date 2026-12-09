@@ -1,0 +1,27 @@
+api-version: 1.0.0
+F:Bazaar.Server.ThinkingGc.ThinkingEntryKind.Reasoning
+F:Bazaar.Server.ThinkingGc.ThinkingEntryKind.Tool
+F:Bazaar.Server.ThinkingGc.ThinkingEntryKind.TurnEnd
+F:Bazaar.Server.ThinkingGc.ThinkingEntryKind.value__
+M:Bazaar.Server.ThinkingGc.IThinkingGcLookup.IsThinkingGcAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.ThinkingGc.IThinkingGcStore.EnsureWithStatusAsync(System.Guid,System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.ThinkingGc.IThinkingPointerPolicy.IsEnabledAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.ThinkingGc.IThinkingRecorder.RecordAsync(Bazaar.Server.ThinkingGc.ThinkingEntry,System.Threading.CancellationToken)
+M:Bazaar.Server.ThinkingGc.ThinkingEntry.#ctor(System.Guid,System.Guid,System.String,System.Int32,Bazaar.Server.ThinkingGc.ThinkingEntryKind,System.String)
+M:Bazaar.Server.ThinkingGc.ThinkingEntry.Deconstruct(System.Guid&,System.Guid&,System.String&,System.Int32&,Bazaar.Server.ThinkingGc.ThinkingEntryKind&,System.String&)
+M:Bazaar.Server.ThinkingGc.ThinkingEntry.Equals(Bazaar.Server.ThinkingGc.ThinkingEntry)
+M:Bazaar.Server.ThinkingGc.ThinkingEntry.Equals(System.Object)
+M:Bazaar.Server.ThinkingGc.ThinkingEntry.GetHashCode()
+M:Bazaar.Server.ThinkingGc.ThinkingEntry.ToString()
+P:Bazaar.Server.ThinkingGc.ThinkingEntry.AgentId
+P:Bazaar.Server.ThinkingGc.ThinkingEntry.Kind
+P:Bazaar.Server.ThinkingGc.ThinkingEntry.Ordinal
+P:Bazaar.Server.ThinkingGc.ThinkingEntry.Text
+P:Bazaar.Server.ThinkingGc.ThinkingEntry.TurnId
+P:Bazaar.Server.ThinkingGc.ThinkingEntry.WorkingGcId
+T:Bazaar.Server.ThinkingGc.IThinkingGcLookup
+T:Bazaar.Server.ThinkingGc.IThinkingGcStore
+T:Bazaar.Server.ThinkingGc.IThinkingPointerPolicy
+T:Bazaar.Server.ThinkingGc.IThinkingRecorder
+T:Bazaar.Server.ThinkingGc.ThinkingEntry
+T:Bazaar.Server.ThinkingGc.ThinkingEntryKind

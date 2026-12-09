@@ -84,9 +84,10 @@ if (args.Length > 0 && args[0].Equals("storage", StringComparison.OrdinalIgnoreC
     return await StorageSubcommand.RunAsync(args[1..], Console.Out);
 }
 
-if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIgnoreCase))
+// Operator commands that components contribute (BAZAAR-COMPONENTS section 3.3, PROPOSED): the host names none of them.
+if (await HostSubcommands.TryRunAsync(args, Console.Out) is { } subcommandExit)
 {
-    return await MemoryGraphSubcommand.RunAsync(args[1..], Console.Out);
+    return subcommandExit;
 }
 
 var builder = WebApplication.CreateBuilder(args);

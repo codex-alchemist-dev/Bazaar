@@ -256,6 +256,23 @@ public sealed class PresetLoaderTests
         AssertHas(Reject(Set(Preset(id: id))), PresetIssueCode.InvalidId);
     }
 
+    [Theory]
+    [InlineData("p1\\n")]
+    [InlineData("p1\\r")]
+    public void A_preset_id_with_a_trailing_line_break_is_rejected(string escapedId)
+    {
+        // The id text is JSON-escaped here, so the parsed id ends in a real line break.
+        AssertHas(Reject(Set(Preset(id: escapedId))), PresetIssueCode.InvalidId);
+    }
+
+    [Fact]
+    public void A_specialty_with_a_trailing_line_break_is_rejected()
+    {
+        var json = Set("""{ "id": "p1", "schemaVersion": 1, "name": "T", "role": "r", "description": "d", "specialties": ["testing\n"], "modelPolicy": { "route": "custom/x", "whitelist": ["anthropic-direct:claude-haiku-5-5"] } }""");
+
+        AssertHas(Reject(json), PresetIssueCode.InvalidValue);
+    }
+
     [Fact]
     public void A_missing_required_key_is_rejected()
     {

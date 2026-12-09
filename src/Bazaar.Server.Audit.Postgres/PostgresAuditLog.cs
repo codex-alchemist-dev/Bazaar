@@ -10,7 +10,7 @@ namespace Bazaar.Server.Security.Audit.Db;
 /// only persists the records and reads them back. Works under the runtime role (<c>bazaar_app</c>): it needs INSERT and
 /// SELECT, never UPDATE or DELETE.
 /// </summary>
-public sealed class PostgresAuditLog(NpgsqlDataSource dataSource) : ITransactionalAuditLog
+public sealed class PostgresAuditLog(NpgsqlDataSource dataSource) : ITransactionalAuditLog, IAuditLogLookup
 {
     /// <summary>Advisory-lock key that serialises appends. Distinct from the migration lock and the GC locks ("BAUDITLG").</summary>
     public const long AppendLockKey = 0x4241554449544C47;
@@ -78,6 +78,27 @@ public sealed class PostgresAuditLog(NpgsqlDataSource dataSource) : ITransaction
             insert.Parameters.Add(new NpgsqlParameter<short> { TypedValue = (short)record.HashFormat });
             await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// The newest row of one of the given kinds whose top-level payload text field equals the value (<see cref="IAuditLogLookup"/>). The
+    /// partial index of audit/0004 serves the sealed-storage anchor's <c>scope</c> lookups.
+    /// </summary>
+    public async Task<AuditRecord?> FindLatestAsync(IReadOnlyList<string> kinds, string payloadField, string payloadValue, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(kinds);
+        ArgumentException.ThrowIfNullOrWhiteSpace(payloadField);
+        ArgumentNullException.ThrowIfNull(payloadValue);
+        if (kinds.Count == 0)
+            return null;
+
+        await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var cmd = new NpgsqlCommand($"SELECT {_columns} FROM audit_log WHERE kind = ANY($1) AND (payload ->> $2) = $3 ORDER BY seq DESC LIMIT 1", conn);
+        cmd.Parameters.Add(new NpgsqlParameter<string[]> { TypedValue = [.. kinds], NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Text });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = payloadField });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = payloadValue });
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? Map(reader) : null;
     }
 
     /// <summary>The newest record, or null for an empty log.</summary>

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Bazaar.Release.Sbom;
 using Bazaar.Server.Modules.Releases;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
@@ -30,6 +31,9 @@ public static class RolloutOutcomes
     /// <summary>Healthy, but the probation is not over.</summary>
     public const string HeldProbation = "held_probation";
 
+    /// <summary>The release's SBOM shows a blocking vulnerability or licence, has no SBOM, or could not be scanned (doc 49 section 3). The ring holds.</summary>
+    public const string HeldSecurity = "held_security";
+
     /// <summary>The ring cleared and the next one started.</summary>
     public const string Advanced = "advanced";
 
@@ -59,8 +63,9 @@ public static class RolloutOutcomes
 /// <remarks>
 /// Failure rules. No collector data holds the ring, never clears it (doc 46 16.6: no halt or clearance by silence). A halt is saved first,
 /// then audited and alerted; a failed alert is retried every tick until it is delivered. A halt never touches an installed build.
-/// The driver does no automatic rollback: doc 49 section 6 (<c>release.auto_rollback.rings</c>, on by default) and doc 46 section 16.6
-/// (<c>kodo.release.auto_rollback_canary</c>, off by default) disagree, so the alert carries the manual-rollback offer and the owner decides.
+/// Rollback (owner decision 2026-12-09): a halt in the canary or early ring asks <see cref="IRolloutRollbackRequester"/> to roll back the
+/// installs in those rings (setting <c>AutoRollbackRings</c>); a halt in broad never does, and the alert carries the manual-rollback offer.
+/// A request that is not accepted is retried every tick. With no requester composed the audit log says so and the owner rolls back by hand.
 /// </remarks>
 public sealed class RolloutDriver : IRolloutService
 {
@@ -71,6 +76,8 @@ public sealed class RolloutDriver : IRolloutService
     private readonly IRolloutAlertSink? _alerts;
     private readonly IAuditLog? _audit;
     private readonly IRingResumeGate? _resumeGate;
+    private readonly IRolloutRollbackRequester? _rollback;
+    private readonly IReleasePromotionGate? _promotionGate;
     private readonly RolloutOptions _options;
     private readonly TimeProvider _time;
     private readonly ReleaseCandidateLifecycle _lifecycle;
@@ -86,7 +93,9 @@ public sealed class RolloutDriver : IRolloutService
         ICohortSignalSource? signals = null,
         IRolloutAlertSink? alerts = null,
         IAuditLog? audit = null,
-        IRingResumeGate? resumeGate = null)
+        IRingResumeGate? resumeGate = null,
+        IReleasePromotionGate? promotionGate = null,
+        IRolloutRollbackRequester? rollback = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(options);
@@ -101,6 +110,8 @@ public sealed class RolloutDriver : IRolloutService
         _alerts = alerts;
         _audit = audit;
         _resumeGate = resumeGate;
+        _rollback = rollback;
+        _promotionGate = promotionGate;
         _lifecycle = new ReleaseCandidateLifecycle(time);
         _monitor = new ReleaseRingMonitor(options.Profiles, time);
     }
@@ -297,7 +308,7 @@ public sealed class RolloutDriver : IRolloutService
             }
 
             ReleaseCandidate candidate = _lifecycle.Resume(state.Candidate, hadStarted: true);
-            RolloutRecord next = RolloutMapping.WithCandidate(record, candidate) with { RolloutJson = RolloutMapping.ToJson(resumed.Rollout), HaltAlerted = true };
+            RolloutRecord next = RolloutMapping.WithCandidate(record, candidate) with { RolloutJson = RolloutMapping.ToJson(resumed.Rollout), HaltAlerted = true, RollbackPending = false };
             if (!await _store.TryReplaceAsync(next, record.Revision, cancellationToken).ConfigureAwait(false))
             {
                 return new RolloutResult(record, RolloutRefusals.Conflict);
@@ -356,6 +367,7 @@ public sealed class RolloutDriver : IRolloutService
                 RolloutOutcomes.Advanced or RolloutOutcomes.Completed => new RolloutResult(result.Record, null),
                 RolloutOutcomes.Conflict => new RolloutResult(record, RolloutRefusals.Conflict),
                 RolloutOutcomes.HeldProbation => new RolloutResult(record, RolloutRefusals.WrongState, "probation_not_over"),
+                RolloutOutcomes.HeldSecurity => new RolloutResult(record, RolloutRefusals.WrongState, "sbom_gate_holds"),
                 _ => new RolloutResult(record, RolloutRefusals.WrongState, result.Outcome),
             };
         }
@@ -434,7 +446,7 @@ public sealed class RolloutDriver : IRolloutService
         {
             if (state.Candidate.Status == ReleaseCandidateStatus.Halted)
             {
-                return new RolloutEvaluation(RolloutOutcomes.Idle, await RetryHaltAlertAsync(record, state, cancellationToken).ConfigureAwait(false));
+                return new RolloutEvaluation(RolloutOutcomes.Idle, await RetryHaltWorkAsync(record, cancellationToken).ConfigureAwait(false));
             }
 
             if (state.Candidate.Status != ReleaseCandidateStatus.Rolling || RolloutMapping.LiveRing(state.Rollout) is not { } live)
@@ -500,6 +512,17 @@ public sealed class RolloutDriver : IRolloutService
         ReleaseRing ring = RolloutMapping.FromKodo(live.Ring);
         RingChannelProfile profile = _options.Profiles[state.Rollout.Channel];
         DateTimeOffset now = _time.GetUtcNow();
+        if (_promotionGate is not null)
+        {
+            // A build leaves its ring only when its SBOM scan is clean (doc 49 section 3). Not even the owner's advance skips a known critical.
+            PromotionVerdict verdict2 = await _promotionGate.CheckAsync(record.Version, RolloutMapping.Word(ring), cancellationToken).ConfigureAwait(false);
+            if (!verdict2.Allowed)
+            {
+                RolloutLog.PromotionHeld(_log, record.ReleaseId, verdict2.Reason);
+                return new RolloutEvaluation(RolloutOutcomes.HeldSecurity, record);
+            }
+        }
+
         RingTransition cleared = RingRollouts.Clear(state.Rollout, live.Ring, verdict, profile, now);
         if (!cleared.Applied)
         {
@@ -589,7 +612,10 @@ public sealed class RolloutDriver : IRolloutService
             RolloutJson = RolloutMapping.ToJson(haltedRollout),
             HaltDecisionJson = RolloutMapping.ToJson(decision),
             HaltAlerted = false,
+            RollbackPending = false,
         };
+        bool wantsRollback = RolloutMapping.TryRing(next.Ring, out ReleaseRing haltedRing) && _options.AutoRollsBack(haltedRing);
+        next = next with { RollbackPending = wantsRollback && _rollback is not null };
         if (!await _store.TryReplaceAsync(next, record.Revision, cancellationToken).ConfigureAwait(false))
         {
             return new RolloutResult(record, RolloutRefusals.Conflict);
@@ -603,18 +629,71 @@ public sealed class RolloutDriver : IRolloutService
             next.Ring,
             new { decisionId = decision.DecisionId, decisionDigest = decision.Digest, rules = decision.Reasons.Select(r => r.RuleId), modules = decision.Modules, probes = decision.Probes },
             cancellationToken).ConfigureAwait(false);
-        return new RolloutResult(await SendHaltAlertAsync(next, decision, cancellationToken).ConfigureAwait(false), null);
+        if (wantsRollback && _rollback is null)
+        {
+            await AuditAsync("rollout.rollback_unavailable", actor, record.ReleaseId, next.Ring, new { decisionDigest = decision.Digest }, cancellationToken).ConfigureAwait(false);
+        }
+
+        next = await SendHaltAlertAsync(next, decision, cancellationToken).ConfigureAwait(false);
+        return new RolloutResult(await RequestRollbackAsync(next, decision, cancellationToken).ConfigureAwait(false), null);
     }
 
-    private async ValueTask<RolloutRecord> RetryHaltAlertAsync(RolloutRecord record, State state, CancellationToken cancellationToken)
+    private async ValueTask<RolloutRecord> RetryHaltWorkAsync(RolloutRecord record, CancellationToken cancellationToken)
     {
-        if (record.HaltAlerted || RolloutMapping.ParseDecision(record.HaltDecisionJson) is not { } decision)
+        if (RolloutMapping.ParseDecision(record.HaltDecisionJson) is not { } decision)
         {
             return record;
         }
 
-        _ = state;
-        return await SendHaltAlertAsync(record, decision, cancellationToken).ConfigureAwait(false);
+        if (!record.HaltAlerted)
+        {
+            record = await SendHaltAlertAsync(record, decision, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await RequestRollbackAsync(record, decision, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Asks for the automatic rollback of a halt in the canary or early ring. The rings named are every ring up to the halted one that auto-rolls
+    /// back, so a halt in early also names canary. Broad is never named. A refused or failed request leaves the record pending for the next tick.
+    /// </summary>
+    private async ValueTask<RolloutRecord> RequestRollbackAsync(RolloutRecord record, RingHaltDecision decision, CancellationToken cancellationToken)
+    {
+        if (!record.RollbackPending || _rollback is null || !RolloutMapping.TryRing(record.Ring, out ReleaseRing haltedRing))
+        {
+            return record;
+        }
+
+        string[] rings = [.. Enum.GetValues<ReleaseRing>().Where(r => r <= haltedRing && _options.AutoRollsBack(r)).Select(RolloutMapping.Word)];
+        bool accepted;
+        try
+        {
+            accepted = rings.Length == 0
+                || await _rollback.RequestRollbackAsync(new RolloutRollbackRequest(record.ReleaseId, record.Version, record.Channel, rings, decision.Digest), cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            RolloutLog.RollbackFailed(_log, ex, record.ReleaseId);
+            return record;
+        }
+
+        if (!accepted)
+        {
+            return record;
+        }
+
+        RolloutRecord done = record with { RollbackPending = false };
+        if (!await _store.TryReplaceAsync(done, record.Revision, cancellationToken).ConfigureAwait(false))
+        {
+            return record;
+        }
+
+        await AuditAsync("rollout.rollback_requested", _actor, record.ReleaseId, record.Ring, new { rings, decisionDigest = decision.Digest }, cancellationToken).ConfigureAwait(false);
+        return done with { Revision = record.Revision + 1 };
     }
 
     private async ValueTask<RolloutRecord> SendHaltAlertAsync(RolloutRecord record, RingHaltDecision decision, CancellationToken cancellationToken)

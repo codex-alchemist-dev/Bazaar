@@ -393,10 +393,12 @@ public sealed class WireClient(
                 break;
             case (EnvelopeKind.Event, WireTypes.Lagged):
                 // Live delivery stopped for this stream; resubscribe from the cursor so nothing is lost.
-                await SendSubscribeAsync(conn, [codec.DecodePayload<Lagged>(env).S], ct).ConfigureAwait(false);
+                var lagged = codec.DecodePayload<Lagged>(env).S;
+                if (IsSubscribed(lagged)) await SendSubscribeAsync(conn, [lagged], ct).ConfigureAwait(false);
                 break;
             case (EnvelopeKind.Event, WireTypes.Resync):
                 var resync = codec.DecodePayload<Resync>(env);
+                if (!IsSubscribed(resync.S)) break; // never asked for, or revoked: no tail, no notice, and no cursor grows for it
                 foreach (var m in resync.Tail) Apply(m);
                 var cur = cursors.Load(resync.S);
                 cursors.Save(new StreamCursor(resync.S, Math.Max(cur.After, resync.LatestN), Math.Max(cur.EditAfter, resync.LatestEv)));
@@ -443,15 +445,17 @@ public sealed class WireClient(
     {
         string stream = WireStreams.Gc(m.GcId);
         // A message for a stream this client no longer holds (unsubscribed, or revoked) is dropped, not delivered.
-        lock (_gate)
-        {
-            if (!_streams.Contains(stream)) return;
-        }
+        if (!IsSubscribed(stream)) return;
 
         var cur = cursors.Load(stream);
         if (m.N <= cur.After && m.Ev <= cur.EditAfter) return;
         cursors.Save(new StreamCursor(stream, Math.Max(cur.After, m.N), Math.Max(cur.EditAfter, m.Ev)));
         _messages.Writer.TryWrite(m);
+    }
+
+    private bool IsSubscribed(string stream)
+    {
+        lock (_gate) return _streams.Contains(stream);
     }
 
     private ValueTask SendSubscribeAsync(IWireConnection conn, IEnumerable<string> streams, CancellationToken ct)

@@ -302,6 +302,13 @@ public sealed class RyuseiTriggerServiceRuleTests
         Assert.Equal(RyuseiRefusal.InvalidPurpose, Check(Request(Agent(_self), [Target(_self, _project)], purpose: purpose)));
     }
 
+    // NUL cannot be stored in the purpose column (Postgres text): a refusal, not a failed insert.
+    [Fact]
+    public void A_purpose_with_a_nul_character_is_refused()
+    {
+        Assert.Equal(RyuseiRefusal.InvalidPurpose, Check(Request(Agent(_self), [Target(_self, _project)], purpose: "check\0the build")));
+    }
+
     // Active-trigger cap arithmetic.
 
     [Fact]
@@ -374,7 +381,7 @@ public sealed class RyuseiTriggerServiceRefusalTests
         var audit = new CapturingAuditLog();
         var project = Guid.CreateVersion7();
         var creator = Guid.CreateVersion7();
-        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), audit);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), Bazaar.Server.Tests.Souls.SoulDb.Shared, audit);
 
         var result = await service.CreateAsync(
             RyuseiActor.ForAgent(creator, project),
@@ -405,7 +412,7 @@ public sealed class RyuseiTriggerServiceRefusalTests
         var audit = new CapturingAuditLog();
         var project = Guid.CreateVersion7();
         var creator = Guid.CreateVersion7();
-        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), audit);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), Bazaar.Server.Tests.Souls.SoulDb.Shared, audit);
 
         var result = await service.CreateAsync(
             RyuseiActor.ForAgent(creator, project),
@@ -431,7 +438,7 @@ public sealed class RyuseiTriggerServiceRefusalTests
     {
         var audit = new CapturingAuditLog();
         var project = Guid.CreateVersion7();
-        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), audit);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(UnreachableSource(), Bazaar.Server.Tests.Souls.SoulDb.Shared, audit);
         var spec = new RyuseiEventTriggerSpec(new RyuseiPredicate { Kind = "not.a.kind" });
 
         var result = await service.CreateAsync(

@@ -1,0 +1,13 @@
+api-version: 1.0.0
+M:Bazaar.Client.Navigation.Abstractions.ICommandRunner.RunAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Client.Navigation.Abstractions.IPaneNavigator.NavigateAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Client.Navigation.Abstractions.IPaneNavigator.OpenPaneAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Client.Navigation.Abstractions.IPaneSurface.CanShow(System.String)
+M:Bazaar.Client.Navigation.Abstractions.IPaneSurface.ShowAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Client.Navigation.Abstractions.NavigationException.#ctor()
+M:Bazaar.Client.Navigation.Abstractions.NavigationException.#ctor(System.String)
+M:Bazaar.Client.Navigation.Abstractions.NavigationException.#ctor(System.String,System.Exception)
+T:Bazaar.Client.Navigation.Abstractions.ICommandRunner
+T:Bazaar.Client.Navigation.Abstractions.IPaneNavigator
+T:Bazaar.Client.Navigation.Abstractions.IPaneSurface
+T:Bazaar.Client.Navigation.Abstractions.NavigationException

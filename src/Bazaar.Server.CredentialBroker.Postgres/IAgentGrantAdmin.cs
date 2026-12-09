@@ -5,7 +5,7 @@ namespace Bazaar.Server.CredentialBroker.Postgres;
 /// <summary>
 /// The writer side of agent grants (doc 48 section 10). A grant is the owner's decision, so every write carries the id of the
 /// owner approval behind it (capability class <c>grant-scope</c>, doc 15) and records an audit entry in the same transaction. This
-/// interface is for the owner-approved action path only: it is not wired to any route and agents never receive it.
+/// interface is for the owner-approved action path only: its only caller is the owner-approved grant route in Bazaar.Server.CredentialBroker.Grants, and agents never receive it.
 /// </summary>
 public interface IAgentGrantAdmin
 {

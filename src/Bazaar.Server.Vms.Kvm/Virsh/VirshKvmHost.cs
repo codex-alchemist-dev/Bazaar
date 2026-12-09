@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -29,6 +30,7 @@ public sealed partial class VirshKvmHost : IKvmHost
 {
     private const string _diskFileName = "disk.qcow2";
     private const string _domainFileName = "domain.xml";
+    private const string _networksDirectoryName = "networks";
 
     private readonly IKvmCommandRunner _runner;
     private readonly VirshKvmOptions _options;
@@ -374,6 +376,144 @@ public sealed partial class VirshKvmHost : IKvmHost
         if (_files.IsSymbolicLink(directory))
         {
             throw new InvalidOperationException($"The domain directory '{directory}' is a symbolic link; refusing to use it.");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task EnsureBridgeAsync(string bridgeName, CancellationToken ct)
+    {
+        RequireBridge(bridgeName);
+        var info = await RunVirshAsync(["net-info", bridgeName], ct);
+        if (info.ExitCode == 0)
+        {
+            // Defined already. Start it if it is down (a host reboot leaves an inactive network).
+            if (!NetworkActive(info.StdOut))
+                await VirshAsync(["net-start", bridgeName], ct);
+            return;
+        }
+
+        if (!IsNetworkMissing(info))
+            throw Failure("virsh net-info", info);
+
+        // An isolated libvirt network: a bridge with no forward element (no uplink) and no ip element (no DHCP).
+        var directory = Path.Combine(_options.VmDirectory, _networksDirectoryName);
+        if (_files.IsSymbolicLink(directory))
+            throw new InvalidOperationException($"The network directory '{directory}' is a symbolic link; refusing to use it.");
+        var file = Path.Combine(directory, bridgeName + ".xml");
+        _files.CreateDirectory(directory);
+        await _files.WriteAllTextAsync(file, NetworkXml(bridgeName), ct);
+        await VirshAsync(["net-define", file], ct);
+        await VirshAsync(["net-autostart", bridgeName], ct);
+        await VirshAsync(["net-start", bridgeName], ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> GetBridgeAsync(string domainName, CancellationToken ct)
+    {
+        RequireDomain(domainName);
+        var result = await RunVirshAsync(["dumpxml", domainName], ct);
+        if (result.ExitCode != 0)
+        {
+            if (IsMissing(result))
+                return null;
+            throw Failure("virsh dumpxml", result);
+        }
+
+        return ParseBridge(domainName, result.StdOut);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> RemoveBridgeIfUnusedAsync(string bridgeName, CancellationToken ct)
+    {
+        RequireBridge(bridgeName);
+        var info = await RunVirshAsync(["net-info", bridgeName], ct);
+        if (info.ExitCode != 0)
+        {
+            if (IsNetworkMissing(info))
+                return true;
+            throw Failure("virsh net-info", info);
+        }
+
+        // Any defined Bazaar domain still on this bridge keeps it. A domain's bridge is read from its own XML, so no list is trusted.
+        var list = await RunVirshAsync(["list", "--all", "--name"], ct);
+        Ensure(list, "virsh list");
+        foreach (var line in list.StdOut.Split('\n'))
+        {
+            var name = line.Trim();
+            if (KvmNames.IsDomainName(name) && await GetBridgeAsync(name, ct) == bridgeName)
+                return false;
+        }
+
+        if (NetworkActive(info.StdOut))
+            await VirshAsync(["net-destroy", bridgeName], ct);
+        await VirshAsync(["net-undefine", bridgeName], ct);
+        var file = Path.Combine(_options.VmDirectory, _networksDirectoryName, bridgeName + ".xml");
+        if (_files.FileExists(file) && !_files.IsFileLink(file))
+            _files.DeleteFile(file);
+        return true;
+    }
+
+    private static string NetworkXml(string bridgeName)
+    {
+        var settings = new XmlWriterSettings { Indent = true, IndentChars = "  ", OmitXmlDeclaration = true, Encoding = new UTF8Encoding(false) };
+        using var buffer = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
+        using (var xml = XmlWriter.Create(buffer, settings))
+        {
+            xml.WriteStartElement("network");
+            xml.WriteElementString("name", bridgeName);
+            xml.WriteStartElement("bridge");
+            xml.WriteAttributeString("name", bridgeName);
+            xml.WriteAttributeString("stp", "off");
+            xml.WriteAttributeString("delay", "0");
+            xml.WriteEndElement();
+            xml.WriteEndElement();
+        }
+
+        return buffer.ToString();
+    }
+
+    private static bool NetworkActive(string infoText)
+    {
+        foreach (var line in infoText.Split('\n'))
+        {
+            var colon = line.IndexOf(':', StringComparison.Ordinal);
+            if (colon > 0
+                && line[..colon].Trim().Equals("Active", StringComparison.OrdinalIgnoreCase)
+                && line[(colon + 1)..].Trim().Equals("yes", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsNetworkMissing(KvmCommandResult result) =>
+        result.StdErr.Contains("Network not found", StringComparison.OrdinalIgnoreCase)
+        || result.StdErr.Contains("failed to get network", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Reads <c>devices/interface[@type='bridge']/source/@bridge</c> from a domain XML. Never echoes the XML in an exception.</summary>
+    private static string? ParseBridge(string domainName, string xml)
+    {
+        XDocument document;
+        try
+        {
+            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+            using var reader = XmlReader.Create(new StringReader(xml), settings);
+            document = XDocument.Load(reader);
+        }
+        catch (XmlException ex)
+        {
+            throw new KvmCommandException($"virsh dumpxml returned malformed XML for '{domainName}'.", ex);
+        }
+
+        var nic = document.Root?.Element("devices")?.Elements("interface").FirstOrDefault(e => (string?)e.Attribute("type") == "bridge");
+        return (string?)nic?.Element("source")?.Attribute("bridge");
+    }
+
+    private static void RequireBridge(string name)
+    {
+        if (!KvmNames.IsBridgeName(name))
+        {
+            throw new ArgumentException("Not an agent bridge name.", nameof(name));
         }
     }
 

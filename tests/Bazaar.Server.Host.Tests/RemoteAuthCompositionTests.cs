@@ -1,11 +1,11 @@
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.Remote.Postgres;
+using Bazaar.Server.SignIn.Tokens;
 using Cdax.Identity.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,7 +47,12 @@ public sealed class RemoteAuthCompositionTests
         services.AddSingleton<IHostEnvironment>(new FakeEnvironment(environment));
         services.AddSingleton(TimeProvider.System);
         if (withKek) services.AddSingleton<IKekProvider>(new TestKek());
-        if (withDatabase) services.AddSingleton(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none"));
+        if (withDatabase)
+        {
+            // The host shares one DbDataSource; the database provider exposes it to the store projects as the Npgsql type.
+            services.AddSingleton<System.Data.Common.DbDataSource>(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none"));
+            new Bazaar.Host.Database.Postgres.PostgresDatabaseComponent().RegisterDataSourceServices(services);
+        }
         services.AddBazaarRemoteAuth(Config());
         return services.BuildServiceProvider();
     }

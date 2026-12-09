@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Updater.Linux\Bazaar.Client.Updater.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Release.Sbom\Bazaar.Release.Sbom.csproj" />
   </ItemGroup>
 </Project>

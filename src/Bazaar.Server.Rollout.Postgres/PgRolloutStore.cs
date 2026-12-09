@@ -10,20 +10,20 @@ namespace Bazaar.Server.Rollout.Postgres;
 /// </summary>
 public sealed class PgRolloutStore(NpgsqlDataSource dataSource) : IRolloutStore
 {
-    internal const string Columns = "release_id, version, channel, ring, status, status_changed_at, halt_reason, rollout_json, halt_decision_json, halt_alerted, revision";
+    internal const string Columns = "release_id, version, channel, ring, status, status_changed_at, halt_reason, rollout_json, halt_decision_json, halt_alerted, revision, rollback_pending";
 
     internal const string GetSql = "SELECT " + Columns + " FROM rollout_release WHERE release_id = $1";
 
     internal const string InsertSql =
-        "INSERT INTO rollout_release (release_id, version, channel, ring, status, status_changed_at, halt_reason, rollout_json, halt_decision_json, halt_alerted, revision) " +
-        "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1) ON CONFLICT (release_id) DO NOTHING";
+        "INSERT INTO rollout_release (release_id, version, channel, ring, status, status_changed_at, halt_reason, rollout_json, halt_decision_json, halt_alerted, revision, rollback_pending) " +
+        "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1, $11) ON CONFLICT (release_id) DO NOTHING";
 
     internal const string ReplaceSql =
         "UPDATE rollout_release SET ring = $2, status = $3, status_changed_at = $4, halt_reason = $5, rollout_json = $6, halt_decision_json = $7, " +
-        "halt_alerted = $8, revision = revision + 1 WHERE release_id = $1 AND revision = $9";
+        "halt_alerted = $8, rollback_pending = $10, revision = revision + 1 WHERE release_id = $1 AND revision = $9";
 
     internal const string AttentionSql =
-        "SELECT " + Columns + " FROM rollout_release WHERE status = 'rolling' OR (status = 'halted' AND NOT halt_alerted) ORDER BY status_changed_at, release_id LIMIT 500";
+        "SELECT " + Columns + " FROM rollout_release WHERE status = 'rolling' OR (status = 'halted' AND (NOT halt_alerted OR rollback_pending)) ORDER BY status_changed_at, release_id LIMIT 500";
 
     internal const string ByVersionSql = "SELECT " + Columns + " FROM rollout_release WHERE version = $1 ORDER BY release_id";
 
@@ -53,6 +53,7 @@ public sealed class PgRolloutStore(NpgsqlDataSource dataSource) : IRolloutStore
                 new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.TimestampTz, Value = record.StatusChangedAt.UtcDateTime },
                 Text(record.HaltReason), Text(record.RolloutJson), Text(record.HaltDecisionJson),
                 new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Boolean, Value = record.HaltAlerted },
+                new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Boolean, Value = record.RollbackPending },
             ]);
             return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
         }
@@ -76,6 +77,7 @@ public sealed class PgRolloutStore(NpgsqlDataSource dataSource) : IRolloutStore
                 Text(record.HaltReason), Text(record.RolloutJson), Text(record.HaltDecisionJson),
                 new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Boolean, Value = record.HaltAlerted },
                 new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Bigint, Value = expectedRevision },
+                new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Boolean, Value = record.RollbackPending },
             ]);
             return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
         }
@@ -123,7 +125,7 @@ public sealed class PgRolloutStore(NpgsqlDataSource dataSource) : IRolloutStore
                     reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
                     new DateTimeOffset(reader.GetDateTime(5), TimeSpan.Zero),
                     reader.IsDBNull(6) ? null : reader.GetString(6), reader.GetString(7), reader.IsDBNull(8) ? null : reader.GetString(8),
-                    reader.GetBoolean(9), reader.GetInt64(10)));
+                    reader.GetBoolean(9), reader.GetInt64(10), reader.GetBoolean(11)));
             }
 
             return records;

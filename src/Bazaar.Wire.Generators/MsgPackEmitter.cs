@@ -156,31 +156,31 @@ internal static class MsgPackEmitter
             switch (type.Kind)
             {
                 case WireKind.String:
-                    Simple(id, display, "w.Write(v);", "Rt.ReadText(ref r, l)");
+                    Simple(id, display, "w.WriteString(v);", "Rt.ReadText(ref r, l)");
                     break;
                 case WireKind.Bool:
-                    Simple(id, display, "w.Write(v);", "r.ReadBoolean()");
+                    Simple(id, display, "w.WriteBoolean(v);", "r.ReadBoolean()");
                     break;
                 case WireKind.Byte:
-                    Simple(id, display, "w.Write(v);", "Rt.ReadByte(ref r)");
+                    Simple(id, display, "w.WriteByte(v);", "Rt.ReadByte(ref r)");
                     break;
                 case WireKind.Int32:
-                    Simple(id, display, "w.Write(v);", "r.ReadInt32()");
+                    Simple(id, display, "w.WriteInt32(v);", "r.ReadInt32()");
                     break;
                 case WireKind.Int64:
-                    Simple(id, display, "w.Write(v);", "r.ReadInt64()");
+                    Simple(id, display, "w.WriteInt64(v);", "r.ReadInt64()");
                     break;
                 case WireKind.Single:
-                    Simple(id, display, "w.Write(v);", "r.ReadSingle()");
+                    Simple(id, display, "w.WriteSingle(v);", "r.ReadSingle()");
                     break;
                 case WireKind.Double:
-                    Simple(id, display, "w.Write(v);", "r.ReadDouble()");
+                    Simple(id, display, "w.WriteDouble(v);", "r.ReadDouble()");
                     break;
                 case WireKind.Decimal:
                     Simple(id, display, "Rt.WriteDecimal(ref w, v);", "Rt.ReadDecimal(ref r, l)");
                     break;
                 case WireKind.Guid:
-                    Simple(id, display, "w.Write(v.ToString(\"D\"));", "Rt.ReadGuid(ref r, l)");
+                    Simple(id, display, "w.WriteString(v.ToString(\"D\"));", "Rt.ReadGuid(ref r, l)");
                     break;
                 case WireKind.DateTimeOffset:
                     Simple(id, display, "Rt.WriteDateTimeOffset(ref w, v);", "Rt.ReadDateTimeOffset(ref r, l)");
@@ -236,7 +236,7 @@ internal static class MsgPackEmitter
 
             Methods.AppendLine($"    private static void W{id}(ref MessagePackWriter w, {display} v)");
             Methods.AppendLine("    {");
-            Methods.AppendLine("        w.Write(v switch");
+            Methods.AppendLine("        w.WriteString(v switch");
             Methods.AppendLine("        {");
             foreach (var (field, wire) in members) Methods.AppendLine($"            {display}.{field} => \"{Escape(wire)}\",");
             Methods.AppendLine("            _ => throw new global::System.ArgumentOutOfRangeException(nameof(v)),");
@@ -272,7 +272,7 @@ internal static class MsgPackEmitter
             Methods.AppendLine("        var count = Rt.ReadArrayStart(ref r, l);");
             Methods.AppendLine($"        var list = new global::System.Collections.Generic.List<{elementDisplay}>(count);");
             Methods.AppendLine($"        for (var i = 0; i < count; i++) list.Add(R{elementId}(ref r, l));");
-            Methods.AppendLine("        Rt.Leave(ref r);");
+            Methods.AppendLine("        Rt.Leave(l);");
             Methods.AppendLine(type.Kind == WireKind.Array ? "        return list.ToArray();" : "        return list;");
             Methods.AppendLine("    }");
             Methods.AppendLine();
@@ -314,9 +314,10 @@ internal static class MsgPackEmitter
                 Methods.AppendLine($"        {f.ReadType.Display()} {f.Local} = {RecordShape.InitialValue(f)}; var h{f.Local} = false;");
             }
 
+            Methods.AppendLine("        global::System.Span<byte> ks = stackalloc byte[64];");
             Methods.AppendLine("        for (var i = 0; i < count; i++)");
             Methods.AppendLine("        {");
-            Methods.AppendLine("            var key = Rt.ReadKey(ref r, l);");
+            Methods.AppendLine("            var key = ks[..Rt.ReadKey(ref r, l, ks)];");
             var first = true;
             foreach (var f in readable)
             {
@@ -327,7 +328,7 @@ internal static class MsgPackEmitter
 
             Methods.AppendLine($"            {(first ? "" : "else ")}Rt.SkipValue(ref r, l);");
             Methods.AppendLine("        }");
-            Methods.AppendLine("        Rt.Leave(ref r);");
+            Methods.AppendLine("        Rt.Leave(l);");
             foreach (var f in readable)
             {
                 if (f.ReadType.Nullable || f.ReadType.Symbol.IsValueType) continue;

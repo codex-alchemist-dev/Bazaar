@@ -37,7 +37,17 @@ public static class UndoRoutes
             return Status(StatusCodes.Status403Forbidden);
 
         var sp = http.RequestServices;
-        var service = sp.GetService<ContainmentService>();
+        ContainmentService? service;
+        try
+        {
+            service = sp.GetService<ContainmentService>();
+        }
+        catch (InvalidOperationException)
+        {
+            // A port of the containment service has no host binding (fail closed).
+            return Status(StatusCodes.Status503ServiceUnavailable);
+        }
+
         var verifier = sp.GetService<IOwnerSignatureVerifier>();
         var source = sp.GetService<AmbientUndoAssertionSource>();
         if (service is null || verifier is null || source is null)

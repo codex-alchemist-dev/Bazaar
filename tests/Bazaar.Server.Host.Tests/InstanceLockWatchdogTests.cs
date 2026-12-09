@@ -1,3 +1,4 @@
+using Bazaar.Host.Database;
 using Bazaar.Server.Host.Startup;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;

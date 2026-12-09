@@ -1,4 +1,6 @@
+using Bazaar.Release.Sbom;
 using Bazaar.Server.Rollout;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
@@ -16,9 +18,54 @@ public class RolloutDriverTests
     private readonly FakeAlerts _alerts = new();
     private readonly FakeAudit _audit = new();
     private readonly FakeResumeGate _gate = new();
+    private readonly FakeRollback _rollback = new();
 
-    private RolloutDriver Driver(RolloutOptions? options = null, bool signals = true, bool gate = true) =>
-        new(_store, options ?? new RolloutOptions(), _time, NullLogger<RolloutDriver>.Instance, signals ? _signals : null, _alerts, _audit, gate ? _gate : null);
+    private sealed class FakePromotionGate(PromotionVerdict verdict) : IReleasePromotionGate
+    {
+        public List<string> Rings { get; } = [];
+
+        public ValueTask<PromotionVerdict> CheckAsync(string version, string ring, CancellationToken cancellationToken = default)
+        {
+            Rings.Add(ring);
+            return ValueTask.FromResult(verdict);
+        }
+    }
+
+    private RolloutDriver Driver(RolloutOptions? options = null, bool signals = true, bool gate = true, IReleasePromotionGate? promotion = null, bool rollback = true) =>
+        new(_store, options ?? new RolloutOptions(), _time, NullLogger<RolloutDriver>.Instance, signals ? _signals : null, _alerts, _audit, gate ? _gate : null, promotion, rollback ? _rollback : null);
+
+    [Fact]
+    public async Task A_critical_vulnerability_in_the_sbom_holds_the_build_in_canary_even_when_healthy_and_for_the_owner_too()
+    {
+        PreviousBuild();
+        HealthyEverywhere();
+        var block = new FakePromotionGate(new PromotionVerdict(false, "critical_vulnerability", ["CVE-1"]));
+        RolloutDriver driver = Driver(promotion: block);
+        Assert.True((await driver.ProposeAsync(_version, "stable", "owner", Ct)).Applied);
+        Assert.True((await driver.StartAsync(_id, "owner", Ct)).Applied);
+        _time.Advance(TimeSpan.FromHours(25));
+
+        Assert.Equal(RolloutOutcomes.HeldSecurity, (await driver.EvaluateAsync(_id, Ct)).Outcome);
+        RolloutResult owner = await driver.AdvanceAsync(_id, "owner", "override_try", Ct);
+
+        Assert.Equal("canary", _store.Row(_id).Ring);
+        Assert.Equal("sbom_gate_holds", owner.Detail);
+        Assert.Equal(["canary", "canary"], block.Rings);
+    }
+
+    [Fact]
+    public async Task A_clean_sbom_lets_the_build_advance_past_canary()
+    {
+        PreviousBuild();
+        HealthyEverywhere();
+        RolloutDriver driver = Driver(promotion: new FakePromotionGate(new PromotionVerdict(true, "clean", [])));
+        Assert.True((await driver.ProposeAsync(_version, "stable", "owner", Ct)).Applied);
+        Assert.True((await driver.StartAsync(_id, "owner", Ct)).Applied);
+        _time.Advance(TimeSpan.FromHours(25));
+
+        Assert.Equal(RolloutOutcomes.Advanced, (await driver.EvaluateAsync(_id, Ct)).Outcome);
+        Assert.Equal("early", _store.Row(_id).Ring);
+    }
 
     private async Task<RolloutDriver> RollingAsync(RolloutOptions? options = null)
     {
@@ -321,5 +368,122 @@ public class RolloutDriverTests
 
         Assert.Equal(RolloutOutcomes.Conflict, (await driver.EvaluateAsync(_id, Ct)).Outcome);
         Assert.Equal("canary", _store.Row(_id).Ring);
+    }
+
+    private async Task<RolloutDriver> HaltedInAsync(string ring, bool withRollback = true)
+    {
+        PreviousBuild();
+        HealthyEverywhere();
+        RolloutDriver driver = withRollback ? await RollingAsync() : Driver(rollback: false);
+        if (!withRollback)
+        {
+            await driver.ProposeAsync(_version, "stable", "owner", Ct);
+            await driver.StartAsync(_id, "owner", Ct);
+        }
+
+        if (ring != "canary")
+        {
+            _time.Advance(TimeSpan.FromHours(25));
+            await driver.EvaluateAsync(_id, Ct);
+        }
+
+        if (ring == "broad")
+        {
+            _time.Advance(TimeSpan.FromHours(25));
+            await driver.EvaluateAsync(_id, Ct);
+        }
+
+        Assert.Equal(ring, _store.Row(_id).Ring);
+        _signals.Cohort = FakeSignals.WithRedProbe;
+        _time.Advance(TimeSpan.FromHours(2));
+        await driver.EvaluateAsync(_id, Ct);
+        return driver;
+    }
+
+    [Fact]
+    public async Task A_halt_in_the_canary_ring_requests_a_rollback_of_canary_installs()
+    {
+        await HaltedInAsync("canary");
+
+        RolloutRollbackRequest request = Assert.Single(_rollback.Requests);
+        Assert.Equal(_id, request.ReleaseId);
+        Assert.Equal(["canary"], request.Rings);
+        Assert.False(_store.Row(_id).RollbackPending);
+        Assert.Contains(_audit.Entries, e => e.Kind == "rollout.rollback_requested");
+    }
+
+    [Fact]
+    public async Task A_halt_in_the_early_ring_rolls_back_canary_and_early()
+    {
+        await HaltedInAsync("early");
+
+        Assert.Equal(["canary", "early"], Assert.Single(_rollback.Requests).Rings);
+    }
+
+    [Fact]
+    public async Task A_halt_in_the_broad_ring_never_rolls_back_and_offers_the_manual_rollback()
+    {
+        await HaltedInAsync("broad");
+
+        Assert.Empty(_rollback.Requests);
+        Assert.False(_store.Row(_id).RollbackPending);
+        Assert.True(Assert.Single(_alerts.Sent).ManualRollbackOffered);
+    }
+
+    [Fact]
+    public async Task A_rollback_that_is_not_accepted_stays_pending_and_is_asked_again_each_tick()
+    {
+        _rollback.Accept = false;
+        RolloutDriver driver = await HaltedInAsync("canary");
+        Assert.True(_store.Row(_id).RollbackPending);
+
+        _rollback.Throw = true;
+        await driver.EvaluateAllAsync(Ct);
+        Assert.True(_store.Row(_id).RollbackPending);
+
+        _rollback.Throw = false;
+        _rollback.Accept = true;
+        Assert.Single(await driver.EvaluateAllAsync(Ct));
+        Assert.False(_store.Row(_id).RollbackPending);
+        Assert.Equal(1, _audit.Entries.Count(e => e.Kind == "rollout.rollback_requested"));
+        Assert.Empty(await driver.EvaluateAllAsync(Ct));
+    }
+
+    [Fact]
+    public async Task With_no_requester_composed_the_halt_is_audited_as_unrolled_and_nothing_stays_pending()
+    {
+        await HaltedInAsync("canary", withRollback: false);
+
+        Assert.False(_store.Row(_id).RollbackPending);
+        Assert.Contains(_audit.Entries, e => e.Kind == "rollout.rollback_unavailable");
+    }
+
+    [Fact]
+    public async Task Switching_auto_rollback_off_for_canary_requests_nothing()
+    {
+        RolloutOptions options = RolloutOptions.Read(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Rollout:AutoRollbackRings"] = "early" }).Build().GetSection(RolloutOptions.SectionName));
+        PreviousBuild();
+        _signals.Cohort = FakeSignals.WithRedProbe;
+        _signals.Baseline = FakeSignals.Healthy;
+        RolloutDriver driver = Driver(options);
+        await driver.ProposeAsync(_version, "stable", "owner", Ct);
+        await driver.StartAsync(_id, "owner", Ct);
+        _time.Advance(TimeSpan.FromMinutes(5));
+        await driver.EvaluateAsync(_id, Ct);
+
+        Assert.Equal(RolloutStatuses.Halted, _store.Row(_id).Status);
+        Assert.Empty(_rollback.Requests);
+    }
+
+    [Fact]
+    public async Task A_resume_clears_a_pending_rollback()
+    {
+        _rollback.Accept = false;
+        RolloutDriver driver = await HaltedInAsync("canary");
+        _gate.Refusal = null;
+
+        Assert.True((await driver.ResumeAsync(_id, "owner", _approver, "fixed", Ct)).Applied);
+
+        Assert.False(_store.Row(_id).RollbackPending);
     }
 }

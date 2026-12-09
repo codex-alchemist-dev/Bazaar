@@ -153,7 +153,8 @@ public sealed partial class GitHubPrService(
         isState ? ev.UpdatedAt : DateTimeOffset.UnixEpoch,
         Truncate(NonBlank(ev.Title), 1024),
         Truncate(NonBlank(ev.PrAuthorLogin), 256),
-        ValidFullName(ev.RepoFullName));
+        ValidFullName(ev.RepoFullName),
+        isState && ev.Action == "closed" && ev.Merged ? ev.UpdatedAt : null);
 
     /// <summary>The <c>owner/name</c> of the repo when it has that shape, else null (the table rejects anything else).</summary>
     private static string? ValidFullName(string? value) =>
