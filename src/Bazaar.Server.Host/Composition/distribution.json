@@ -257,6 +257,7 @@
     { "type": "Bazaar.Server.Privacy.PrivacyComponent", "assembly": "Bazaar.Server.Privacy" },
     { "type": "Bazaar.Server.Compliance.ComplianceComponent", "assembly": "Bazaar.Server.Compliance" },
     { "type": "Bazaar.Server.Compliance.Postgres.CompliancePostgresComponent", "assembly": "Bazaar.Server.Compliance.Postgres" },
+    { "type": "Bazaar.Server.Audit.Compliance.Postgres.AuditComplianceComponent", "assembly": "Bazaar.Server.Audit.Compliance.Postgres" },
     { "type": "Bazaar.Server.Compliance.Http.ComplianceHttpComponent", "assembly": "Bazaar.Server.Compliance.Http" },
     { "type": "Bazaar.Server.Portability.Personal.PortabilityPersonalComponent", "assembly": "Bazaar.Server.Portability.Personal" },
     { "type": "Bazaar.Server.Portability.Personal.Postgres.PortabilityPersonalPostgresComponent", "assembly": "Bazaar.Server.Portability.Personal.Postgres" },
