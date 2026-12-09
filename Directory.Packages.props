@@ -16,18 +16,18 @@
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.1" />
     <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="11.0.1" />
     <!-- Host options (doc 03 WP1) and bootstrap secrets (WP3): library-side Options, DI, logging and hosted-service abstractions. -->
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
     <!-- Repo map C# symbol extraction (doc 17 WP7): syntax trees only, no semantic model. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
     <!-- Windows provider module (doc 03 WP8): DPAPI bootstrap resolver and Event Log writer. Compiles everywhere; calls are guarded. -->
-    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
-    <PackageVersion Include="System.Diagnostics.EventLog" Version="11.0.0" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
+    <PackageVersion Include="System.Diagnostics.EventLog" Version="11.0.1" />
     <!-- Windows client updater (doc 28, Client updater): Velopack, newest stable on nuget.org (2026-11-22). Behind IVelopackAdapter. -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
     <!-- Server TUI (doc 58 WP1): Terminal.Gui v2, MIT. Pinned after the spike restored and built it on the net11.0 SDK; only Bazaar.Client.Tui.TerminalGui references it (the shell sits behind IPromptWidgets). -->
@@ -42,7 +42,7 @@
     <!-- Cache provider (doc 03 WP12): StackExchange.Redis 3.4.5 (stable, published 2026-10-13) talks to Valkey on Linux. Behind IValkeyClient. -->
     <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
     <!-- Wave 0 pins (docs/implementation-plan.md): data layer, test support, AI abstractions. -->
-    <PackageVersion Include="MimeKit" Version="5.0.0" />
+    <PackageVersion Include="MimeKit" Version="5.1.0" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <!-- Built-in mail server (doc 22 WP9): SmtpServer 11.1.0 (cosullivan, MIT, netstandard2.1). Only Bazaar.Server.Mail.BuiltIn references it, behind its own listener seam. -->
     <PackageVersion Include="SmtpServer" Version="11.1.0" />
@@ -50,10 +50,10 @@
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <!-- Constellation Vulkan backend (doc 19, WP7; owner direction 2026-10-30). Published 2026-09-29. -->
     <PackageVersion Include="Vortice.Vulkan" Version="3.4.0" />
-    <!-- 3.2.x, not 4.0.x: Avalonia.Headless.XUnit 12.2.0 (rechecked 2026-11-30) is still binary-incompatible with xunit.v3 4.0.3 (MissingMethodException in AvaloniaFactDiscoverer at discovery). Module repos run xunit.v3 4.0.3; see scripts/ci/package-version-exceptions.txt. -->
+    <!-- 3.2.x, not 4.0.x: Avalonia.Headless.XUnit 12.2.1 (rechecked 2026-12-09) is still binary-incompatible with xunit.v3 4.0.4 (MissingMethodException in TestIntrospectionHelper.GetTestCaseDetails at discovery). Module repos run xunit.v3 4.0.4; see scripts/ci/package-version-exceptions.txt. -->
     <PackageVersion Include="Wasmtime" Version="50.0.1" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="3.2.2" />
     <!-- Library-side xUnit v3 for module contract base classes (doc 46 section 10.3). Same version as the test host. -->
@@ -71,9 +71,10 @@
     <!-- Android approval biometric prompt (doc 29, Approvals): AndroidX BiometricPrompt bindings, newest stable (androidx.biometric 1.1.0). Android head only. -->
     <PackageVersion Include="Xamarin.AndroidX.Biometric" Version="1.1.0.33" />
     <!-- CBOR codec (doc 90 WP2): RFC 8949 reader and writer from the .NET team. A package, not part of the shared framework, even on .NET 11. -->
-    <PackageVersion Include="System.Formats.Cbor" Version="11.0.0" />
+    <PackageVersion Include="System.Formats.Cbor" Version="11.0.1" />
     <!-- MessagePack codec (doc 90 WP3): only the low-level MessagePackReader and MessagePackWriter are used, called from generated code. No resolvers, no typeless mode. -->
     <PackageVersion Include="MessagePack" Version="3.1.12" />
+    <!-- MessagePack 4.0.0 (2026-12-09) removes MessagePackReader.Depth and the MessagePackWriter(IBufferWriter) constructor; the codec needs a code change first. -->
     <!-- Wire codec generator (doc 90 WP1): build-time Roslyn only, netstandard2.0 analyzer. 4.14 runs inside every current SDK. -->
     <!-- Reusable codec conformance suite (doc 90 WP1): xunit v3 extensibility and assert, for a library of tests. Same version as xunit.v3.mtp-v2. -->
     <!-- gRPC and gRPC-Web transport modules (doc 90 section 9): Grpc.Tools is allowed in those two modules only. Newest stable as of 2026-11-20. -->
@@ -83,7 +84,7 @@
     <PackageVersion Include="Grpc.Net.Client.Web" Version="2.85.0" />
     <PackageVersion Include="Grpc.Tools" Version="2.86.0" />
     <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
     <!-- Protobuf codec (doc 90 WP2): Google.Protobuf runtime and the Grpc.Tools protoc build step. Only Bazaar.Wire.Codec.Protobuf (and later the gRPC module) may reference them; newest stable on 2026-11-20. -->
     <!-- MemoryPack codec (doc 90 WP3): the runtime for the module, the full package (with its source generator) for the layout cross-check in the tests. 1.22.0 published 2026-11-11, MIT. -->
     <PackageVersion Include="MemoryPack.Core" Version="1.22.0" />
