@@ -54,6 +54,7 @@
     <ProjectReference Include="..\Bazaar.Server.Transport.WebTransport\Bazaar.Server.Transport.WebTransport.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire.Codecs\Bazaar.Server.Wire.Codecs.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.Restic\Bazaar.Server.Components.Backup.Restic.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.OwnerRecovery\Bazaar.Server.OwnerRecovery.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.PgBasebackup\Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.DirectoryTarget\Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.Http\Bazaar.Server.Components.Backup.Http.csproj" />
