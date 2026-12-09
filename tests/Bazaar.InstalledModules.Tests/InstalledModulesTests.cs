@@ -31,6 +31,27 @@ public sealed class InstalledModulesTests : IDisposable
     }
 
     [Fact]
+    public async Task Uninstall_then_reinstall_leaves_no_trace_and_the_module_is_on_again()
+    {
+        // BAZAAR-COMPONENTS section 3 (uninstall keeps data, reinstall is the same switch): the file holds only differences from the manifest.
+        var path = Path.Combine(_dir, InstalledModulesFile.FileName);
+        var svc = Service(M("core", ComponentKind.Kernel), M("lucky"), M("dependent", soft: ["lucky"]));
+        var ct = TestContext.Current.CancellationToken;
+        var off = await svc.SetEnabledAsync("user:dom", "lucky", false, 0, ct);
+        Assert.True(off.Committed);
+        Assert.False(svc.List().Single(m => m.Id == "lucky").Enabled);
+        Assert.Contains("lucky", File.ReadAllText(path));
+
+        var on = await svc.SetEnabledAsync("user:dom", "lucky", true, off.Revision, ct);
+        Assert.True(on.Committed);
+        Assert.True(svc.List().Single(m => m.Id == "lucky").Enabled);
+        Assert.DoesNotContain("lucky", File.ReadAllText(path));
+        var config = new ConfigurationBuilder().AddInstalledModules(new InstalledModulesFile(path)).Build();
+        Assert.True(CdaxModuleRegistration.IsEnabled(config, "lucky"));
+        Assert.True(CdaxModuleRegistration.IsEnabled(config, "dependent"));
+    }
+
+    [Fact]
     public async Task Hard_dependents_block_and_soft_dependents_only_degrade()
     {
         var svc = Service(M("a"), M("hard", dep: ["a"]), M("soft", soft: ["a"]));
