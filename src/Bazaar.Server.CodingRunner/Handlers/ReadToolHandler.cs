@@ -10,7 +10,7 @@ namespace Bazaar.Server.CodingRunner.Handlers;
 /// can name lines for line-anchored edits). The path goes through <see cref="PathJail"/>. Files over 1 MiB and files
 /// with a NUL byte are refused. The text is repository content and is returned as data only, flagged untrusted.
 /// </summary>
-public sealed class ReadToolHandler(IWorktreeFilesSource source, ICodingToolHostContext host) : ICodingToolHandler
+public sealed class ReadToolHandler(IWorktreeFilesSource source, ICodingToolHostContext host, ReadLedger? ledger = null) : ICodingToolHandler
 {
     /// <summary>The tool name.</summary>
     public const string ToolName = "read";
@@ -100,6 +100,9 @@ public sealed class ReadToolHandler(IWorktreeFilesSource source, ICodingToolHost
         {
             return CodingToolResults.Failure("binary_file", "The file contains binary data, so it is not returned as text.");
         }
+
+        // The whole file was loaded and is text, so the agent has now seen exactly these bytes (prior-read rule for whole-file overwrite).
+        ledger?.Record(toolCall.AgentId, toolCall.WorktreeKey ?? string.Empty, jail.Path, file.Sha256);
 
         var lines = SplitLines(Encoding.UTF8.GetString(file.Content));
         var total = lines.Count;

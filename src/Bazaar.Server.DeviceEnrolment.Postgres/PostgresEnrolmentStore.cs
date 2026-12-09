@@ -73,8 +73,20 @@ public sealed class PostgresEnrolmentStore(NpgsqlDataSource dataSource, ITransac
             await lockCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
 
+        if (commit.ConsoleCodeHash is not null)
+        {
+            // The console code starts the owner's FIRST device only (doc 32 5b). One lock per human, so two devices holding two
+            // codes cannot both enrol; a further device needs an enrolled device's owner-signed approval instead.
+            await using var humanLock = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", conn, tx);
+            humanLock.Parameters.Add(new NpgsqlParameter<string> { TypedValue = "human_enrol:" + commit.HumanId.ToString("D") });
+            await humanLock.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
         if (!await DeviceMatchesAsync(conn, tx, commit.DeviceId, commit.HumanId, commit.Class, ct).ConfigureAwait(false))
             return EnrolmentCommitResult.DeviceUnknown;
+
+        if (commit.ConsoleCodeHash is not null && await HumanHasLiveKeyAsync(conn, tx, commit.HumanId, ct).ConfigureAwait(false))
+            return EnrolmentCommitResult.CodeSpent;
 
         if (!await SpendAsync(conn, tx, "UPDATE enrolment_challenge SET spent_at = $4 WHERE nonce = $1 AND human_id = $2 AND device_id = $3 AND spent_at IS NULL AND expires_at > $4",
                 commit.Nonce, commit.HumanId, commit.DeviceId, commit.At, ct).ConfigureAwait(false))
@@ -116,6 +128,13 @@ public sealed class PostgresEnrolmentStore(NpgsqlDataSource dataSource, ITransac
             cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = d });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = at });
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+    }
+
+    private static async Task<bool> HumanHasLiveKeyAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid humanId, CancellationToken ct)
+    {
+        await using var cmd = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM approval_key WHERE human_id = $1 AND revoked_at IS NULL)", conn, tx);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = humanId });
+        return (bool)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
     }
 
     private static async Task<bool> HasLivePairAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid deviceId, CancellationToken ct)

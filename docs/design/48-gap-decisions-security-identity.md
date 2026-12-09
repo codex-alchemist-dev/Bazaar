@@ -435,6 +435,24 @@ Design consequences:
 
 OPEN: the default lease lifetime and the rotation schedule per class. These are settings. Token lifetime for GitHub App tokens is still unverified (`21` test T4).
 
+Credential broker settings (the module `Bazaar.Server.CredentialBroker`; configuration section `Bazaar:CredentialBroker`). The values below are shipped defaults of the OPEN item above, not decisions. The floor on the upper bound is part of the DECIDED rule: a setting may only tighten it. A value above the floor is clamped to it and the clamp is audited (`credential.broker.setting_clamped`).
+
+| Setting | Shipped default | Floor or range | Meaning |
+|---|---|---|---|
+| `Bazaar:CredentialBroker:DefaultLeaseMinutes` | 5 | 1 up to the effective maximum | Lease lifetime when the request names none. |
+| `Bazaar:CredentialBroker:MaxLeaseMinutes` | 15 | 1 up to 60 (the shipped ceiling) | Upper bound. A request with a longer ttl is refused with a typed reason (`TtlAboveCeiling`), never clamped. |
+| `Bazaar:CredentialBroker:Rotation:<class>:IntervalHours` | 720 | 1 up to 8760 | Scheduled rotation interval for one secret class (for example `provider-key`, `app-key`, `kek`). On-demand rotation is always available. |
+
+Behaviour of the broker in short: a lease is for one agent; a GitHub lease names exactly one bare repository and explicit permissions no wider than the agent's grant; the owner-class credential is never leased; every call re-checks the kill switch and revocation first, so a revoke (by lease, agent, secret or globally) takes effect at the next call; a rotation re-wraps, test-calls the new key and only then retires the old one (a failed test call keeps the old key and is audited); with no database the broker is an unavailable stand-in that refuses and reports degraded health. Every issue, refusal, revoke and rotation step is audited.
+
+**Credential broker: grants, durable stores and rotation classes [PROPOSED, owner sign-off pending; no new owner choice, this fills the gaps the built module left].**
+
+- **Agent id type.** Doc 15's sketch writes `ICredentialBroker.LeaseAsync(AgentId a, string service, string purpose, TimeSpan ttl)`. The built broker uses the string agent id that Identity (`ICredentialLeaseStore`, `IGitHubAppTokenPort`) already uses, and takes one request record (agent, service, purpose, ttl, credential kind, one bare repository, explicit permissions) instead of loose arguments, because a GitHub lease must name one repository and its permissions. The doc 15 line is a sketch; this is the contract.
+- **Who owns grants.** A grant says what one agent may be leased for one service (credential kind, installation, the bare repositories, the widest permissions). Grants are the owner's decision, so they are written only through an owner-approved action (capability class `grant-scope`, doc 15) and never by an agent or by a module on its own. Storage is the broker's own Postgres provider (`Bazaar.Server.CredentialBroker.Postgres`, table `broker_agent_grant`, migration namespace `credential_broker`). With no grant a lease is refused, and an owner-class credential is refused whatever a row says.
+- **Durable revocation.** One lease or one secret is revoked by a row in `broker_revocation` (lease or credential id, revoked_at, reason). Every broker call reads it. With no database the store throws and the broker refuses. Rows are never deleted.
+- **Rotation state.** `broker_rotation_state` holds the last successful rotation per secret class so the schedule survives a restart.
+- **Rotation classes.** Each rotatable class is a plug-in of the broker (`IRotatableSecretClass`) that lives in `Bazaar.Server.CredentialBroker.Rotation`: `secret-scope-key` (re-wraps the data keys of `ISecretStore` scopes under a new key; rows are not re-encrypted; the test call decrypts one record per scope under the new wrap before the old wrap is retired) and `github-app-key` (mints the new App key, the test call mints and discards an installation token with it, only then is the old key retired). A class whose collaborator is not configured is not registered, so it is never offered.
+
 ## 11. AI agent safety
 
 **Status: DECIDED.** Agents operate under permissions, token budgets, a kill switch, approval gates, dry runs in a sandbox copy, and replayable runs. Untrusted input taints a session, and high-impact actions then need owner approval (`15`).
