@@ -55,6 +55,9 @@ public sealed class IdentityLeaseWiringTests
         var directory = new InMemoryCredentialDirectory();
         directory.Add("agent-a", "github", new CredentialId(Guid.NewGuid()));
         services.AddSingleton<ICredentialDirectory>(directory);
+        // Without the Postgres provider the component's own lease store is a degraded stand-in that refuses; this test is about the
+        // missing approval store, so the lease store is the in-memory one.
+        services.AddSingleton<ICredentialLeaseStore>(new InMemoryCredentialLeaseStore(TimeProvider.System));
         services.AddSingleton<IAuditLog>(new MemoryAudit());
         services.AddSingleton<IAgentStateReader>(new CleanAgents());
         new IdentityComponent().AddServices(services, configuration);

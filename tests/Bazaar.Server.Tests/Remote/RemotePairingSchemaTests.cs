@@ -1,4 +1,5 @@
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -16,14 +17,10 @@ public sealed class RemotePairingSchemaTests : PgFixture, IAsyncLifetime
         await cmd.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 
-    private static string ReadMigration()
-    {
-        var assembly = typeof(Bazaar.Server.Sql.SqlAssembly).Assembly;
-        using var stream = assembly.GetManifestResourceStream("Bazaar.Server.Data.Sql.remote.0001_pairing_auth.sql")
-            ?? throw new InvalidOperationException("remote/0001_pairing_auth.sql is not embedded.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
+    private static string ReadMigration() =>
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly).Load("remote")
+            .SingleOrDefault(f => f.Version == 1 && f.Name == "pairing_auth")?.Sql
+        ?? throw new InvalidOperationException("remote/0001_pairing_auth.sql is not embedded.");
 
     [Fact]
     public async Task SecondOwnerIsRejected()

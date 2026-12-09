@@ -59,7 +59,7 @@ public class PostgresAdminSessionStoreTests
         var created = await Store(db.DataSource).CreateAsync(_who, _t0, ct);
 
         // The restart: a new store over a new data source, nothing in memory.
-        await using var other = NpgsqlDataSource.Create(db.DataSource.ConnectionString);
+        await using var other = NpgsqlDataSource.Create(db.ConnectionString);
         var session = await Store(other).ValidateAsync(created.CookieValue, _t0.AddMinutes(1), ct);
 
         Assert.NotNull(session);
@@ -146,7 +146,7 @@ public class PostgresAdminSessionStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await OpenAsync(ct);
         var c = await Store(db.DataSource).CreateAsync(_who, _t0, ct);
-        await using var other = NpgsqlDataSource.Create(db.DataSource.ConnectionString);
+        await using var other = NpgsqlDataSource.Create(db.ConnectionString);
 
         await Store(other).RevokeAsync(c.Session.Id, ct);
 

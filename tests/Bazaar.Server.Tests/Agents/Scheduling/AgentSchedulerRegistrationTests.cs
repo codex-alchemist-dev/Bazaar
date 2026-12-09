@@ -23,6 +23,8 @@ public sealed class AgentSchedulerRegistrationTests
             .Build();
         var services = new ServiceCollection();
         services.AddLogging();
+        // The Postgres agent services read settings (the default tool grants), as the host's configuration provides them.
+        services.AddSingleton<IConfiguration>(configuration);
         services.AddSingleton(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar"));
         services.AddBazaarAgentsPostgres();
         services.AddCdaxModules(configuration, [new AgentTurnsComponent()]);
@@ -192,6 +194,8 @@ public sealed class AgentSchedulerRegistrationTests
     {
         var services = Compose(("Enabled", "true"), ("Route", "claude"));
         services.AddSingleton<ITurnRunner>(new FakeTurnRunner());
+        // The component registers its own loop guard facade, so take it out to stand for a host that replaced it with nothing.
+        services.RemoveAll<ILoopGuard>();
         await using var provider = services.BuildServiceProvider();
 
         var ex = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IAgentScheduler>());

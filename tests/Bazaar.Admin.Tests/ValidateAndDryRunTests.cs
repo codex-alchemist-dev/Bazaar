@@ -26,14 +26,14 @@ public sealed class ValidateCommandTests
     public async Task Invalid_file_exits_invalid_input_and_names_the_key_and_rule_only()
     {
         using var folder = new TempSetupFolder();
-        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"nightly\""));
+        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"latest-commit\""));
 
         var run = await AdminRun.Async("setup", "validate", "--config", config);
 
         Assert.Equal((int)SetupExitCode.InvalidInput, run.ExitCode);
-        Assert.Contains("Error at install.releaseChannel: must be alpha, beta, stable, ltsc or latest-commit.", run.Stdout);
+        Assert.Contains("Error at install.releaseChannel: must be ltsc, stable, beta or nightly.", run.Stdout);
         Assert.Contains("Plan hash: not computed, because the file has errors.", run.Stdout);
-        Assert.DoesNotContain("nightly", run.All);
+        Assert.DoesNotContain("latest-commit", run.All);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class ValidateCommandTests
     public async Task Json_invalid_file_lists_issues_with_path_and_message()
     {
         using var folder = new TempSetupFolder();
-        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"nightly\""));
+        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"latest-commit\""));
 
         var run = await AdminRun.Async("setup", "validate", "--config", config, "--json");
 
@@ -84,7 +84,7 @@ public sealed class ValidateCommandTests
         var issue = root.GetProperty("issues")[0];
         Assert.Equal("error", issue.GetProperty("severity").GetString());
         Assert.Equal("install.releaseChannel", issue.GetProperty("path").GetString());
-        Assert.DoesNotContain("nightly", run.All);
+        Assert.DoesNotContain("latest-commit", run.All);
     }
 }
 
@@ -167,7 +167,7 @@ public sealed class DryRunCommandTests
     public async Task Invalid_file_lists_no_changes()
     {
         using var folder = new TempSetupFolder();
-        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"nightly\""));
+        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"latest-commit\""));
 
         var run = await AdminRun.Async("setup", "--dry-run", "--config", config);
 
