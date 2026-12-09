@@ -114,4 +114,27 @@ public sealed class WagTokenClientTests
         Assert.Equal(WagTokenFailure.InvalidRequest, (await client.RequestTokenAsync(new WagTokenRequest(_endpoint, " "), Ct)).Failure);
         Assert.Null(stub.Request);
     }
+
+    [Theory]
+    [InlineData("http://127.0.0.1:8080/t", true, true)]
+    [InlineData("http://[::1]:8080/t", true, true)]
+    [InlineData("http://127.0.0.1:8080/t", false, false)]
+    [InlineData("http://localhost:8080/t", true, false)]
+    [InlineData("http://10.0.0.5/t", true, false)]
+    [InlineData("http://as.example.test/t", true, false)]
+    [InlineData("https://as.example.test/t", false, true)]
+    public async Task Plain_http_is_allowed_only_to_a_loopback_address_and_only_when_the_option_is_on(string endpoint, bool allowLoopback, bool expectedSent)
+    {
+        var stub = new Stub(HttpStatusCode.OK, """{"access_token":"tok"}""");
+        using var http = new HttpClient(stub);
+
+        var r = await new WagTokenClient(http, allowLoopback).RequestTokenAsync(new WagTokenRequest(new Uri(endpoint), "a.b.c"), Ct);
+
+        Assert.Equal(expectedSent, stub.Request is not null);
+        Assert.Equal(expectedSent, r.Ok);
+        if (!expectedSent)
+        {
+            Assert.Equal(WagTokenFailure.InvalidRequest, r.Failure);
+        }
+    }
 }

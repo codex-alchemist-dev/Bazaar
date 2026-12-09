@@ -1,4 +1,5 @@
 using Bazaar.Resilience;
+using Bazaar.Server.CredentialBroker;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
@@ -55,7 +56,20 @@ public sealed class CredentialBrokerWagComponent : ICdaxModule
             sp.GetRequiredService<IWagClaimSource>(),
             sp.GetRequiredService<TimeProvider>()));
         services.AddBazaarHttpClient(HttpClientName, HttpResilienceProfile.Api());
-        services.TryAddSingleton<IWagTokenClient>(sp => new WagTokenClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName)));
+        services.TryAddSingleton<IWagTokenClient>(sp => new WagTokenClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName), options.AllowLoopbackHttp));
+
+        // The lease kind exists only when the module is switched on: with it off (or the module absent) the broker has no handler for
+        // WagAccessToken and refuses the request Unavailable. The grant store defaults to one that fails closed; a database provider replaces it.
+        if (options.Enabled)
+        {
+            services.TryAddSingleton<IWagGrantStore, UnavailableWagGrantStore>();
+            services.AddSingleton<IBrokerLeaseKindHandler>(sp => new WagLeaseKindHandler(
+                sp.GetRequiredService<IWagGrantStore>(),
+                sp.GetRequiredService<IWagIssuer>(),
+                sp.GetRequiredService<IWagTokenClient>(),
+                sp.GetRequiredService<TimeProvider>()));
+        }
+
         services.AddModuleHealth(Manifest, ModuleProbe.Of(
             "wag-issuer-usable (needs Enabled, an https Issuer, the signing service and the audit log)",
             sp => !options.Enabled

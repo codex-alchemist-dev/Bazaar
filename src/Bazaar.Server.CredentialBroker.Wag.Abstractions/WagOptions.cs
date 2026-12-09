@@ -63,6 +63,12 @@ public sealed record WagOptions
     /// <summary>Publishes issuer metadata and the JWKS. Owner choice 2026-12-09: paste-only by default. This module only carries the flag.</summary>
     public bool PublishMetadata { get; init; }
 
+    /// <summary>
+    /// Lets the token client send the request over plain http, but only to <c>127.0.0.1</c> or <c>::1</c> (a loopback authorization server in tests
+    /// or a local sidecar). Off by default; every other host still needs https.
+    /// </summary>
+    public bool AllowLoopbackHttp { get; init; }
+
     /// <summary>Null when the options are usable, else the refusal and a fixed reason text.</summary>
     public (WagRefusal Refusal, string Reason)? Check()
     {
@@ -117,6 +123,7 @@ public sealed record WagOptions
             IncludeNickname = Flag(get("IncludeNickname")),
             IncludeRoles = Flag(get("IncludeRoles")),
             PublishMetadata = Flag(get("PublishMetadata")),
+            AllowLoopbackHttp = Flag(get("AllowLoopbackHttp")),
         };
     }
 

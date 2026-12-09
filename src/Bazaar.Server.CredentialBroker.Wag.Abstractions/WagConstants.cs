@@ -32,4 +32,10 @@ public static class WagConstants
 
     /// <summary>The prefix of the <c>sub</c> claim; the agent id follows.</summary>
     public const string SubjectPrefix = "agent/";
+
+    /// <summary>The lease kind id of a WAG access token (written to the audit entry, so it never changes).</summary>
+    public const string LeaseKindId = "WagAccessToken";
+
+    /// <summary>The scope prefix of a WAG lease in the lease store.</summary>
+    public const string LeaseScopePrefix = "wag-token:";
 }
