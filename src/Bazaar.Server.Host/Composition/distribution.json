@@ -143,6 +143,7 @@
     { "type": "Bazaar.Server.WhatIf.Host.WhatIfHostComponent", "assembly": "Bazaar.Server.WhatIf.Host" },
     { "type": "Bazaar.Server.Playtest.PlaytestComponent", "assembly": "Bazaar.Server.Playtest" },
     { "type": "Bazaar.Server.Playtest.Postgres.PlaytestPostgresComponent", "assembly": "Bazaar.Server.Playtest.Postgres" },
+    { "type": "Bazaar.Server.Playtest.Host.PlaytestHostComponent", "assembly": "Bazaar.Server.Playtest.Host" },
     { "type": "Bazaar.Server.Embeddings.EmbeddingsComponent", "assembly": "Bazaar.Server.Embeddings" },
     { "type": "Bazaar.Server.Embeddings.EmbeddingsRemoteComponent", "assembly": "Bazaar.Server.Embeddings.Remote" },
     { "type": "Bazaar.Server.Embeddings.EmbeddingsGatewayComponent", "assembly": "Bazaar.Server.Embeddings.Gateway" },
