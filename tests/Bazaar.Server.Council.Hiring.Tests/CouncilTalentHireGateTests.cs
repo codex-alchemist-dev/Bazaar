@@ -34,6 +34,43 @@ public class CouncilTalentHireGateTests
     }
 
     [Fact]
+    public async Task The_owner_release_needs_no_vote_and_records_an_owner_approved_decision()
+    {
+        var gate = Gate();
+
+        var state = await gate.ReleaseByOwnerAsync("code-reviewer@1", "owner-1", CancellationToken.None);
+
+        Assert.Empty(_council.Opened);
+        Assert.Equal(HireStatus.Released, state.Status);
+        Assert.Equal(MembershipDecision.OwnerApproved, state.Decision);
+        Assert.True(await gate.IsReleasedAsync("code-reviewer@1", CancellationToken.None));
+        Assert.Equal(state, await gate.ReleaseByOwnerAsync("code-reviewer@1", "owner-1", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_owner_release_withdraws_an_open_vote_and_a_late_outcome_changes_nothing()
+    {
+        var gate = Gate();
+        var pending = await gate.RequestAsync(Samples.Request("talent-analyst-v2"), CancellationToken.None);
+
+        var released = await gate.ReleaseByOwnerAsync("talent-analyst-v2", "owner-1", CancellationToken.None);
+        await new HireOutcomeSink(_store, _time).PublishAsync(
+            Samples.Outcome(pending.VoteId, "talent-analyst-v2", ApprovalChoices.No), CancellationToken.None);
+
+        Assert.Equal((pending.VoteId, "owner-1"), Assert.Single(_council.Withdrawn));
+        Assert.Equal(HireStatus.Released, released.Status);
+        Assert.True(await gate.IsReleasedAsync("talent-analyst-v2", CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("", "owner-1")]
+    [InlineData("code-reviewer@1", " ")]
+    public async Task The_owner_release_refuses_a_blank_template_or_owner(string template, string owner)
+    {
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => Gate().ReleaseByOwnerAsync(template, owner, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task A_second_request_for_a_pending_template_opens_no_second_vote()
     {
         var gate = Gate();

@@ -55,6 +55,8 @@ public sealed class CodingSetupStep(Func<string> dataRoot, IAuditLog? audit, Tim
         var repo = plan.Settings.TryGetValue(CodingSetupSettings.RepoName, out var r) ? r.GetString() ?? string.Empty : string.Empty;
         var email = plan.Settings.TryGetValue(CodingSetupSettings.NoreplyEmailName, out var m) ? m.GetString() ?? string.Empty : string.Empty;
 
+        var checks = plan.Settings.TryGetValue(CodingSetupSettings.ChecksName, out var c) ? c.GetString() ?? CodingSetupContract.DotnetChecks : CodingSetupContract.DotnetChecks;
+
         if (enabled && repo.Length == 0)
         {
             return new SetupStepResult(false, "coding.repo is required when coding.enabled is true.");
@@ -73,7 +75,7 @@ public sealed class CodingSetupStep(Func<string> dataRoot, IAuditLog? audit, Tim
         (byte[]? Previous, bool Changed) written;
         try
         {
-            written = CodingHostConfig.Write(dataRoot(), CodingHostConfig.Render(enabled, repo, email));
+            written = CodingHostConfig.Write(dataRoot(), CodingHostConfig.Render(enabled, repo, email, checks));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -85,7 +87,7 @@ public sealed class CodingSetupStep(Func<string> dataRoot, IAuditLog? audit, Tim
         {
             try
             {
-                await audit.AppendAsync(new AuditEntry(_clock.GetUtcNow(), _actor, AuditKind, AuditPayload(enabled, repo.Length > 0, email.Length > 0, context.PlanHash), context.OperatorIdentity), cancellationToken).ConfigureAwait(false);
+                await audit.AppendAsync(new AuditEntry(_clock.GetUtcNow(), _actor, AuditKind, AuditPayload(enabled, repo.Length > 0, email.Length > 0, checks, context.PlanHash), context.OperatorIdentity), cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -113,7 +115,7 @@ public sealed class CodingSetupStep(Func<string> dataRoot, IAuditLog? audit, Tim
     }
 
     // Flags and the plan hash only: no repository id, no address.
-    private static string AuditPayload(bool enabled, bool hasRepo, bool hasEmail, string planHash)
+    private static string AuditPayload(bool enabled, bool hasRepo, bool hasEmail, string checks, string planHash)
     {
         using var stream = new MemoryStream();
         using (var w = new Utf8JsonWriter(stream))
@@ -123,6 +125,7 @@ public sealed class CodingSetupStep(Func<string> dataRoot, IAuditLog? audit, Tim
             w.WriteBoolean("enabled", enabled);
             w.WriteBoolean("repoSet", hasRepo);
             w.WriteBoolean("addressSet", hasEmail);
+            w.WriteString("checks", checks);
             w.WriteString("planHash", planHash);
             w.WriteEndObject();
         }

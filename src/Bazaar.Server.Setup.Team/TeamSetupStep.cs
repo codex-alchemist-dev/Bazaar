@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
+using Bazaar.Server.Projects;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.TalentPool;
@@ -7,17 +9,21 @@ using Cdax.Setup;
 namespace Bazaar.Server.Setup.Team;
 
 /// <summary>
-/// Setup step <c>team.roster</c> (doc 45 section 1.15a, PROPOSED): submits the roster template's manifests to the Talent Pool, opens a
-/// Council hire vote for each in the general GC, and instantiates those whose vote passed. It never creates an agent outside the hiring gate
-/// and never asks for a tool grant. A second apply is a reconcile: released entries are hired once (recorded in <see cref="TeamRosterState"/>),
-/// pending ones stay pending, blocked ones are reported and not proposed again.
+/// Setup step <c>team.roster</c> (doc 45 section 1.15a, PROPOSED). The owner adds the starting roster directly, with no Council vote
+/// (owner, 2026-12-10): each role is submitted to the Talent Pool and hired through <see cref="ITalentPool.HireByOwnerAsync"/>. A hire never
+/// grants a tool by itself; with <c>team.intake</c> on, the plan is the owner's approval of exactly <c>kanban.create_task</c> for the Architect,
+/// and the step wires <c>Bazaar:Intake:ProjectId</c> and <c>VaultId</c> (doc 12). A second apply is a reconcile: roles already hired are skipped
+/// (recorded in <see cref="TeamRosterState"/>).
 /// </summary>
 public sealed class TeamSetupStep(
     ITalentPool pool,
     IFirstRunOwner owner,
-    IGeneralGcReader generalGc,
     IDefaultAgentRoutes routes,
     TeamRosterState state,
+    IToolGrantRecorder? grants,
+    IProjectStore? projects,
+    Func<string> dataRoot,
+    Func<string, string?> config,
     IAuditLog? audit,
     TimeProvider? clock = null) : ISetupStep
 {
@@ -34,9 +40,9 @@ public sealed class TeamSetupStep(
     public const string Profile = "balanced";
 
     private const string _actor = "setup:team";
-    private static readonly TimeSpan _voteWindow = TimeSpan.FromDays(7);
 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly ConcurrentDictionary<string, (byte[]? Previous, bool Changed)> _intakeByPlanHash = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
     public string Id => StepId;
@@ -50,17 +56,21 @@ public sealed class TeamSetupStep(
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(context);
 
-        if (!plan.Settings.TryGetValue(TeamSetupSettings.TemplateName, out var element))
+        if (!TeamSetupSettings.All.Any(d => plan.Settings.ContainsKey(d.Name)))
         {
-            return new SetupStepResult(true, "No team template in the plan; no roster is hired.");
+            return new SetupStepResult(true, "No team settings in the plan; no roster is hired.");
         }
 
-        if (TeamSetupSettings.Template.CheckValue(element) is { } invalid)
+        foreach (var definition in TeamSetupSettings.All)
         {
-            return new SetupStepResult(false, $"{TeamSetupSettings.TemplateName} {invalid}");
+            if (plan.Settings.TryGetValue(definition.Name, out var element) && definition.CheckValue(element) is { } invalid)
+            {
+                return new SetupStepResult(false, $"{definition.Name} {invalid}");
+            }
         }
 
-        var slug = element.GetString() ?? TeamRosterTemplates.None;
+        var slug = plan.Settings.TryGetValue(TeamSetupSettings.TemplateName, out var t) ? t.GetString() ?? TeamRosterTemplates.None : TeamRosterTemplates.None;
+        var intake = plan.Settings.TryGetValue(TeamSetupSettings.IntakeName, out var i) && i.GetBoolean();
         var entries = TeamRosterTemplates.Entries(slug);
         if (entries.Count == 0)
         {
@@ -72,22 +82,45 @@ public sealed class TeamSetupStep(
             return new SetupStepResult(false, "No owner exists yet. The owner step must run before the team step.");
         }
 
-        if (await generalGc.GetGeneralGcIdAsync(cancellationToken).ConfigureAwait(false) is not { } gcId)
-        {
-            return new SetupStepResult(false, "There is no general group chat to hold the hire votes. Enable firstRun.seedGeneralGc first.");
-        }
-
         var models = await routes.GetWhitelistAsync([], Profile, cancellationToken).ConfigureAwait(false);
         if (models.Count == 0)
         {
             return new SetupStepResult(true, "No Claude model source is available, so no roster is hired yet. Apply again once the gateway has one.");
         }
 
+        if (intake)
+        {
+            if (grants is null || projects is null)
+            {
+                return new SetupStepResult(false, "team.intake needs the Talent Pool grant store and the Projects module, and one is not installed. Nothing was hired.");
+            }
+
+            if (!Guid.TryParse(config(TeamSetupContract.VaultIdConfigKey), out var vaultId))
+            {
+                return new SetupStepResult(false, $"team.intake needs {TeamSetupContract.VaultIdConfigKey} (the Vault the Constitution step uses). Nothing was hired.");
+            }
+
+            if (await EnsureProjectAsync(projects, cancellationToken).ConfigureAwait(false) is not { } projectId)
+            {
+                return new SetupStepResult(false, "The company project could not be made. Nothing was hired.");
+            }
+
+            try
+            {
+                _intakeByPlanHash.TryAdd(context.PlanHash, IntakeHostConfig.Write(dataRoot(), IntakeHostConfig.Render(projectId, vaultId)));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return new SetupStepResult(false, "The intake host configuration file could not be written. Nothing was hired.");
+            }
+        }
+
+        var owned = ownerId.ToString("D");
         var hired = state.Load();
-        int submitted = 0, pending = 0, released = 0, newlyHired = 0, blocked = 0, refused = 0;
+        int submitted = 0, newlyHired = 0, total = 0, refused = 0;
         foreach (var entry in entries)
         {
-            var manifest = new SoulManifest(entry.Name, entry.Prompt, [], models, []);
+            var manifest = new SoulManifest(entry.Name, entry.Prompt, entry.Tools(intake), models, []);
             TemplateSubmitResult submit;
             try
             {
@@ -107,39 +140,25 @@ public sealed class TeamSetupStep(
             var hireKey = $"{submit.TemplateId}@{submit.Version}";
             if (hired.Contains(hireKey))
             {
-                released++;
+                total++;
                 continue;
             }
 
-            var view = await pool.GetAsync(submit.TemplateId, submit.Version, cancellationToken).ConfigureAwait(false);
-            var standing = view?.Standing ?? TemplateStanding.Quarantined;
-            if (standing == TemplateStanding.Quarantined)
+            try
             {
-                standing = await pool.ProposeHireAsync(submit.TemplateId, submit.Version, gcId, ownerId.ToString("D"), _clock.GetUtcNow() + _voteWindow, cancellationToken).ConfigureAwait(false);
+                if (manifest.ToolAllowlist.Count > 0 && grants is not null)
+                {
+                    await grants.RecordAsync(hireKey, manifest.ToolAllowlist, owned, cancellationToken).ConfigureAwait(false);
+                }
+
+                await pool.HireByOwnerAsync(submit.TemplateId, submit.Version, owned, cancellationToken).ConfigureAwait(false);
+                state.Add(hireKey);
+                newlyHired++;
+                total++;
             }
-
-            switch (standing)
+            catch (InstantiationRefusedException)
             {
-                case TemplateStanding.Released:
-                    try
-                    {
-                        await pool.InstantiateAsync(submit.TemplateId, submit.Version, _actor, cancellationToken).ConfigureAwait(false);
-                        state.Add(hireKey);
-                        newlyHired++;
-                        released++;
-                    }
-                    catch (InstantiationRefusedException)
-                    {
-                        refused++;
-                    }
-
-                    break;
-                case TemplateStanding.Blocked:
-                    blocked++;
-                    break;
-                default:
-                    pending++;
-                    break;
+                refused++;
             }
         }
 
@@ -147,7 +166,7 @@ public sealed class TeamSetupStep(
         {
             try
             {
-                await audit.AppendAsync(new AuditEntry(_clock.GetUtcNow(), _actor, AuditKind, AuditPayload(slug, submitted, pending, released, newlyHired, blocked, refused, context.PlanHash), context.OperatorIdentity), cancellationToken).ConfigureAwait(false);
+                await audit.AppendAsync(new AuditEntry(_clock.GetUtcNow(), _actor, AuditKind, AuditPayload(slug, intake, submitted, newlyHired, total, refused, context.PlanHash), context.OperatorIdentity), cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -156,13 +175,39 @@ public sealed class TeamSetupStep(
             }
         }
 
-        return new SetupStepResult(true, $"Team roster {slug}: {entries.Count} roles, {submitted} newly submitted, {pending} waiting for their Council vote, {newlyHired} hired now, {released} hired in total, {blocked} blocked, {refused} refused.");
+        return new SetupStepResult(true, $"Team roster {slug}: {entries.Count} roles, {submitted} newly submitted, {newlyHired} hired now, {total} hired in total, {refused} refused{(intake ? ", intake wired" : string.Empty)}.");
     }
 
     /// <inheritdoc />
-    public Task RollbackAsync(SetupPlan plan, SetupApplyContext context, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task RollbackAsync(SetupPlan plan, SetupApplyContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (_intakeByPlanHash.TryRemove(context.PlanHash, out var written) && written.Changed)
+        {
+            IntakeHostConfig.Restore(dataRoot(), written.Previous);
+        }
 
-    private static string AuditPayload(string slug, int submitted, int pending, int released, int hired, int blocked, int refused, string planHash)
+        return Task.CompletedTask;
+    }
+
+    private static async Task<Guid?> EnsureProjectAsync(IProjectStore projects, CancellationToken ct)
+    {
+        var existing = await projects.GetAsync(TeamSetupContract.IntakeProjectSlug, ct).ConfigureAwait(false);
+        if (existing is null)
+        {
+            var made = await projects.CreateAsync(ProjectActor.Owner(), TeamSetupContract.IntakeProjectSlug, "Company", ct).ConfigureAwait(false);
+            if (!made.Succeeded && made.Error != ProjectError.SlugTaken)
+            {
+                return null;
+            }
+
+            existing = await projects.GetAsync(TeamSetupContract.IntakeProjectSlug, ct).ConfigureAwait(false);
+        }
+
+        return existing?.State == ProjectState.Active ? existing.Id : null;
+    }
+
+    private static string AuditPayload(string slug, bool intake, int submitted, int hiredNow, int total, int refused, string planHash)
     {
         using var stream = new MemoryStream();
         using (var w = new Utf8JsonWriter(stream))
@@ -170,11 +215,10 @@ public sealed class TeamSetupStep(
             w.WriteStartObject();
             w.WriteString("step", StepId);
             w.WriteString("template", slug);
+            w.WriteBoolean("intake", intake);
             w.WriteNumber("submitted", submitted);
-            w.WriteNumber("pending", pending);
-            w.WriteNumber("released", released);
-            w.WriteNumber("hiredNow", hired);
-            w.WriteNumber("blocked", blocked);
+            w.WriteNumber("hiredNow", hiredNow);
+            w.WriteNumber("hiredTotal", total);
             w.WriteNumber("refused", refused);
             w.WriteString("planHash", planHash);
             w.WriteEndObject();

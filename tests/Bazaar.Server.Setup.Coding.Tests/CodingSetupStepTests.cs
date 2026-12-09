@@ -51,6 +51,33 @@ public sealed class CodingSetupStepTests : IDisposable
     }
 
     [Fact]
+    public async Task The_default_profile_configures_dotnet_build_test_and_format_commands()
+    {
+        await Step().ApplyAsync(Enabled(), Plans.Context(), default);
+
+        using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(ConfigPath));
+        var commands = json.RootElement.GetProperty("Coding").GetProperty("Harness").GetProperty("Checks").GetProperty("Commands");
+        Assert.Equal("Build", commands.GetProperty("0").GetProperty("Kind").GetString());
+        Assert.Equal("Test", commands.GetProperty("1").GetProperty("Kind").GetString());
+        Assert.Equal(["dotnet", "format", "--verify-no-changes"], commands.GetProperty("2").GetProperty("Argv").EnumerateArray().Select(e => e.GetString()));
+        Assert.All(commands.EnumerateObject(), c => Assert.True(c.Value.GetProperty("TimeoutSeconds").GetInt32() > 0));
+    }
+
+    [Fact]
+    public async Task The_none_profile_configures_no_command_and_an_unknown_one_is_refused()
+    {
+        await Step().ApplyAsync(Plans.With(("coding.enabled", "true"), ("coding.repo", "\"r\""), ("coding.git_noreply_email", "\"a@b.example\""), ("coding.checks", "\"none\"")), Plans.Context(), default);
+        using (var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(ConfigPath)))
+        {
+            Assert.False(json.RootElement.GetProperty("Coding").GetProperty("Harness").TryGetProperty("Checks", out _));
+        }
+
+        var bad = await Step().ApplyAsync(Plans.With(("coding.checks", "\"make\"")), Plans.Context("b"), default);
+        Assert.False(bad.Succeeded);
+        Assert.Contains("coding.checks", bad.Message!, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_second_apply_of_the_same_plan_changes_nothing_and_audits_nothing_more()
     {
         await Step().ApplyAsync(Enabled(), Plans.Context(), default);

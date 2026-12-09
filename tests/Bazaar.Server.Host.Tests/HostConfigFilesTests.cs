@@ -115,6 +115,6 @@ public sealed class HostConfigFilesTests : IDisposable
 
         builder.AddKekHostConfig().AddKekHostConfig();
 
-        Assert.Equal(5, builder.Sources.Count);
+        Assert.Equal(6, builder.Sources.Count);
     }
 }

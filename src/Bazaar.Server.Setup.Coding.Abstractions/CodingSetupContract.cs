@@ -18,6 +18,15 @@ public static class CodingSetupContract
     /// <summary>Plan setting: the GitHub App noreply address.</summary>
     public const string NoreplyEmailName = "coding.git_noreply_email";
 
+    /// <summary>Plan setting: the default <c>run_checks</c> profile, <c>dotnet</c> (default) or <c>none</c>.</summary>
+    public const string ChecksName = "coding.checks";
+
+    /// <summary>The profile that configures dotnet build, test and format.</summary>
+    public const string DotnetChecks = "dotnet";
+
+    /// <summary>The profile that configures no command.</summary>
+    public const string NoChecks = "none";
+
     /// <summary>Configuration key the step projects for the switch.</summary>
     public const string EnabledConfigKey = "Coding:Harness:Enabled";
 
