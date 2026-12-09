@@ -322,6 +322,7 @@
     <Project Path="src/Bazaar.Server.Kodo.Incidents.Postgres/Bazaar.Server.Kodo.Incidents.Postgres.csproj" />
     <Project Path="src/Bazaar.Release.Sbom.Abstractions/Bazaar.Release.Sbom.Abstractions.csproj" />
     <Project Path="src/Bazaar.Release.Sbom/Bazaar.Release.Sbom.csproj" />
+    <Project Path="src/Bazaar.Release.Sbom.Verification/Bazaar.Release.Sbom.Verification.csproj" />
     <Project Path="src/Bazaar.Release.Sbom.Osv/Bazaar.Release.Sbom.Osv.csproj" />
     <Project Path="src/Bazaar.Server.Rollout.Abstractions/Bazaar.Server.Rollout.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Rollout/Bazaar.Server.Rollout.csproj" />
