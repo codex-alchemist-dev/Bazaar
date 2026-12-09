@@ -1,9 +1,11 @@
 using System.Text.Json;
 using Bazaar.Admin.Composition;
 using Bazaar.Conduit.Settings;
+using Bazaar.Server.Alerts;
 using Bazaar.Server.BackupPolicy;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.MailPolicy;
+using Bazaar.Server.OwnerRecovery;
 using Bazaar.Server.Modules.Settings;
 using Bazaar.Server.Settings;
 using Cdax.Setup;
@@ -23,7 +25,7 @@ public sealed class RegistrySetupSettingCatalogTests
         var catalog = RegistrySetupSettingCatalog.Known;
 
         var registry = BuiltInSettingRegistries.WithContributions(
-            [new ModuleManagerSettingContribution(), new BackupPolicySettingContribution(), new MailPolicySettingContribution(), new ConduitSettingContribution(), new GatewaySettingContribution()]);
+            [new ModuleManagerSettingContribution(), new BackupPolicySettingContribution(), new MailPolicySettingContribution(), new ConduitSettingContribution(), new GatewaySettingContribution(), new AlertSettingContribution(), new OwnerRecoverySettingContribution()]);
 
         // The built-in keys plus the module contributions the admin tool composes (module manager, backup policy, mail policy, Conduit).
         Assert.Equal(registry.Definitions.Count, catalog.Definitions.Count);

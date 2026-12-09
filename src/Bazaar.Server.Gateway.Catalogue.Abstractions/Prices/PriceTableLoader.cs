@@ -47,6 +47,17 @@ public static class PriceTableLoader
             throw new InvalidDataException($"Effective date '{row.EffectiveFrom}' for {row.Provider}:{row.Model} must be yyyy-MM-dd.");
         }
 
+        DateOnly? confirmedOn = null;
+        if (row.ConfirmedOn is not null)
+        {
+            if (!DateOnly.TryParseExact(row.ConfirmedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var confirmed))
+            {
+                throw new InvalidDataException($"Confirmed-on date '{row.ConfirmedOn}' for {row.Provider}:{row.Model} must be yyyy-MM-dd.");
+            }
+
+            confirmedOn = confirmed;
+        }
+
         try
         {
             return new PriceEntry(
@@ -57,7 +68,9 @@ public static class PriceTableLoader
                 row.OutputPerMillion,
                 row.CacheReadPerMillion,
                 row.CacheWrite5mPerMillion,
-                row.CacheWrite1hPerMillion);
+                row.CacheWrite1hPerMillion,
+                row.SourceUrl,
+                confirmedOn);
         }
         catch (ArgumentException ex)
         {
@@ -102,6 +115,14 @@ public sealed class PriceEntryFile
 
     [JsonPropertyName("cache_write_1h_per_mtok")]
     public decimal? CacheWrite1hPerMillion { get; init; }
+
+    /// <summary>Optional https URL the price was read from. Never filled in by Bazaar.</summary>
+    [JsonPropertyName("source_url")]
+    public string? SourceUrl { get; init; }
+
+    /// <summary>Optional <c>yyyy-MM-dd</c> date the price was last confirmed against the source.</summary>
+    [JsonPropertyName("confirmed_on")]
+    public string? ConfirmedOn { get; init; }
 }
 
 [JsonSourceGenerationOptions(

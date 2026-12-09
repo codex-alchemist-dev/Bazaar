@@ -39,7 +39,10 @@ public sealed class ObservatoryComponent : ICdaxModule
         // The dashboard card and cost chip routes belong to this module (BAZAAR-COMPONENTS 3.2, PROPOSED): switched off, nothing maps and the paths answer 404.
         services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, ObservatoryEndpoints>();
         services.AddSingleton(_ => ReadOptions(configuration));
-        services.TryAddSingleton<IUsageCostCalculator>(sp => PriceTableCostCalculator.FromSource(() => sp.GetService<PriceTable>()));
+        var staleDays = PriceStaleDays.Parse(configuration[PriceStaleDays.ConfigKey]);
+        // The stale-days value is read for each basis from the live source (the catalogue registers one over the settings store); without it, the config value.
+        services.TryAddSingleton<IUsageCostCalculator>(sp => PriceTableCostCalculator.FromSource(
+            () => sp.GetService<PriceTable>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<IPriceStaleDaysSource>() ?? new FixedPriceStaleDays(staleDays)));
         services.AddSingleton<IObservatoryService>(sp => new ObservatoryService(
             sp.GetRequiredService<IUsageReader>(),
             sp.GetRequiredService<IUsageCostCalculator>(),

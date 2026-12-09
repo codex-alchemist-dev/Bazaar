@@ -9,8 +9,17 @@ public interface IPersonalExportOutput
     /// <summary>True when an output place is configured. When false the adapter refuses before it reads any personal data.</summary>
     Task<bool> IsConfiguredAsync(CancellationToken ct);
 
-    /// <summary>Stores the files as one export and returns an opaque reference. Throws when it cannot store; nothing partial may remain.</summary>
-    Task<string> StoreAsync(string exportId, IReadOnlyList<BundleFile> files, CancellationToken ct);
+    /// <summary>
+    /// Opens a private staging area for one export and returns its path. The bundle is assembled and signed there, then
+    /// <see cref="PublishAsync"/> moves it into place, so no partial or unsigned export is ever visible. Throws when none is configured.
+    /// </summary>
+    Task<string> BeginAsync(string exportName, CancellationToken ct);
+
+    /// <summary>Moves the finished bundle directory from staging to its final place and returns the opaque reference. Removes the staging area.</summary>
+    Task<string> PublishAsync(string exportName, string stagedBundleDirectory, CancellationToken ct);
+
+    /// <summary>Discards the staging area of a failed export. Never throws.</summary>
+    Task AbortAsync(string exportName);
 }
 
 /// <summary>
@@ -25,8 +34,17 @@ public static class ComplianceExportSettings
         "Directory that receives data-subject export bundles (ciphertext envelopes and tombstones). Empty means not configured, and exports are refused.",
         validate: value => value.Length <= 1024 && !value.Contains('\0', StringComparison.Ordinal) ? null : "must be a path of at most 1024 characters.");
 
+    /// <summary>
+    /// The instance id written to each export's manifest and directory name. No instance identity source exists in the code yet, so the
+    /// operator sets it. Empty means not configured, and exports are refused (fail closed).
+    /// </summary>
+    public static readonly SettingKey<string> InstanceId = new(
+        "compliance.export.instance_id", string.Empty, SettingScope.Install, SettingRole.Owner,
+        "Instance id written to data-subject export manifests and directory names (letters, digits, dot, dash, underscore). Empty means not configured, and exports are refused.",
+        validate: value => value.Length <= 64 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_') ? null : "must be at most 64 letters, digits, dots, dashes or underscores.");
+
     /// <summary>Every setting of the module.</summary>
-    public static IReadOnlyList<SettingDefinition> All { get; } = [OutputDirectory];
+    public static IReadOnlyList<SettingDefinition> All { get; } = [OutputDirectory, InstanceId];
 }
 
 /// <summary>The module's contribution to the settings registry (doc 03).</summary>
@@ -37,9 +55,8 @@ public sealed class ComplianceExportSettingContribution : ISettingContribution
 }
 
 /// <summary>
-/// Writes an export to a directory named by <see cref="ComplianceExportSettings.OutputDirectory"/>. The files are written into a hidden
-/// working directory and renamed into place when all are written, so no partial export is left. On Unix the directories and files are
-/// owner-only.
+/// Stages an export in a hidden owner-only directory under <see cref="ComplianceExportSettings.OutputDirectory"/> and renames the
+/// finished bundle into place, so no partial export is left. On Unix the directories are owner-only.
 /// </summary>
 public sealed class DirectoryPersonalExportOutput(ISettingStore settings) : IPersonalExportOutput
 {
@@ -48,46 +65,58 @@ public sealed class DirectoryPersonalExportOutput(ISettingStore settings) : IPer
         !string.IsNullOrWhiteSpace(await settings.GetAsync(ComplianceExportSettings.OutputDirectory, cancellationToken: ct).ConfigureAwait(false));
 
     /// <inheritdoc />
-    public async Task<string> StoreAsync(string exportId, IReadOnlyList<BundleFile> files, CancellationToken ct)
+    public async Task<string> BeginAsync(string exportName, CancellationToken ct)
     {
-        if (string.IsNullOrEmpty(exportId) || !exportId.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
-            throw new ArgumentException("The export id is not a safe name.", nameof(exportId));
+        CheckName(exportName);
+        var root = await RootAsync(ct).ConfigureAwait(false);
+        var work = WorkDirectory(root, exportName);
+        if (Directory.Exists(Path.Combine(root, exportName)) || Directory.Exists(work))
+            throw new IOException("The export already exists.");
+        CreateOwnerOnly(root);
+        CreateOwnerOnly(work);
+        return Path.Combine(work, exportName);
+    }
+
+    /// <inheritdoc />
+    public async Task<string> PublishAsync(string exportName, string stagedBundleDirectory, CancellationToken ct)
+    {
+        CheckName(exportName);
+        var root = await RootAsync(ct).ConfigureAwait(false);
+        var work = WorkDirectory(root, exportName);
+        var staged = Path.GetFullPath(stagedBundleDirectory);
+        if (!staged.StartsWith(work + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new InvalidOperationException("The staged bundle is not inside the export's staging area.");
+        var target = Path.Combine(root, exportName);
+        if (Directory.Exists(target))
+            throw new IOException("The export already exists.");
+        Directory.Move(staged, target);
+        TryDelete(work);
+        return exportName;
+    }
+
+    /// <inheritdoc />
+    public async Task AbortAsync(string exportName)
+    {
+        // The root is the same setting value BeginAsync read; a changed setting only leaves a hidden partial directory behind.
+        var configured = await settings.GetAsync(ComplianceExportSettings.OutputDirectory).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(configured) && exportName.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.'))
+            TryDelete(WorkDirectory(Path.GetFullPath(configured), exportName));
+    }
+
+    private async Task<string> RootAsync(CancellationToken ct)
+    {
         var configured = await settings.GetAsync(ComplianceExportSettings.OutputDirectory, cancellationToken: ct).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(configured))
             throw new InvalidOperationException("No export output directory is configured.");
+        return Path.GetFullPath(configured);
+    }
 
-        var root = Path.GetFullPath(configured);
-        var target = Path.Combine(root, exportId);
-        var work = Path.Combine(root, "." + exportId + ".partial");
-        if (Directory.Exists(target) || Directory.Exists(work))
-            throw new IOException("The export already exists.");
+    private static string WorkDirectory(string root, string exportName) => Path.Combine(root, "." + exportName + ".partial");
 
-        CreateOwnerOnly(root);
-        CreateOwnerOnly(work);
-        try
-        {
-            foreach (var file in files)
-            {
-                var path = Path.GetFullPath(Path.Combine(work, file.Path));
-                if (file.Path.Length == 0 || Path.IsPathRooted(file.Path) || !path.StartsWith(work + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-                    throw new InvalidOperationException("An export file path leaves the export directory.");
-                CreateOwnerOnly(Path.GetDirectoryName(path)!);
-                var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
-                if (!OperatingSystem.IsWindows())
-                    options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-                await using var stream = new FileStream(path, options);
-                await stream.WriteAsync(file.Content, ct).ConfigureAwait(false);
-            }
-
-            Directory.Move(work, target);
-        }
-        catch
-        {
-            TryDelete(work);
-            throw;
-        }
-
-        return exportId;
+    private static void CheckName(string exportName)
+    {
+        if (string.IsNullOrEmpty(exportName) || !exportName.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.') || exportName.StartsWith('.'))
+            throw new ArgumentException("The export name is not a safe name.", nameof(exportName));
     }
 
     private static void CreateOwnerOnly(string directory)
@@ -104,7 +133,8 @@ public sealed class DirectoryPersonalExportOutput(ISettingStore settings) : IPer
     {
         try
         {
-            Directory.Delete(directory, recursive: true);
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
         }
         catch (IOException)
         {

@@ -1,3 +1,6 @@
+using Npgsql;
+using Bazaar.Server.Portability.Personal;
+using Bazaar.Server.Gc.Body;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -15,6 +18,9 @@ public static class CalendarPostgresServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<CalendarRepository>();
         services.TryAddSingleton<ICalendarEventStore>(sp => sp.GetRequiredService<CalendarRepository>());
+        // The personal-field export reads the sealed titles through this contributor (doc 14); it opens through the host's body codec.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IPersonalFieldContributor, CalendarPersonalFieldContributor>(sp =>
+            new CalendarPersonalFieldContributor(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IGcBodyCodec>())));
         return services;
     }
 }

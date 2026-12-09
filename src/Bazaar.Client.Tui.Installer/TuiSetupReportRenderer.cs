@@ -1,5 +1,5 @@
 using System.Globalization;
-using Bazaar.Server.Setup;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Client.Tui.Installer;
@@ -21,9 +21,9 @@ public sealed class TuiSetupReportRenderer : ISetupReportRenderer
             report.PlanHash is null ? "Plan hash: not computed, because the answers have errors." : $"Plan hash: {report.PlanHash}",
         };
 
-        if (report.Outcome == SetupOrchestrator.ApplyUnavailableOutcome)
+        if (report.Outcome == SetupApplyUnavailable.Outcome)
         {
-            lines.Add(SetupOrchestrator.ApplyUnavailableMessage);
+            lines.Add(SetupApplyUnavailable.Message);
         }
         else
         {
@@ -40,7 +40,7 @@ public sealed class TuiSetupReportRenderer : ISetupReportRenderer
             AddUnapplied(report, lines, "An apply would be held");
             lines.Add("Writes: none.");
         }
-        else if (report.Command == "apply" && report.Outcome != SetupOrchestrator.ApplyUnavailableOutcome)
+        else if (report.Command == "apply" && report.Outcome != SetupApplyUnavailable.Outcome)
         {
             AddUnapplied(report, lines, "Held");
             lines.Add(report.AppliedSteps.Count == 0 ? "Applied steps: none." : $"Applied steps: {string.Join(", ", report.AppliedSteps)}");

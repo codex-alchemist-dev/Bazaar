@@ -17,18 +17,18 @@ public sealed class AlertTiersStepTests
 
     // Answers up to and including the email question, then the alert tier answers, then the three remote answers and the hash.
     private static string[] Answers(params string[] alerts) =>
-        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", .. alerts, "", "", "", ""];
+        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", .. alerts, "", "", "", "", ""];
 
     private static Task<SetupWizardResult> RunAsync(params string[] alerts) =>
         new SetupWizardEngine(new ScriptedWizardPrompter(Answers(alerts)), new CatalogBackend()).RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
-    public void The_step_sits_between_scam_mail_and_remote_access()
+    public void The_step_sits_between_scam_mail_and_owner_recovery()
     {
         var ids = SetupWizardSteps.Create().Select(step => step.Id).ToList();
 
         Assert.Equal(ids.IndexOf("scamMail") + 1, ids.IndexOf(AlertTiersStep.StepId));
-        Assert.Equal(ids.IndexOf(RemoteAccessStep.StepId) - 1, ids.IndexOf(AlertTiersStep.StepId));
+        Assert.Equal(ids.IndexOf(OwnerRecoveryQuorumStep.StepId) - 1, ids.IndexOf(AlertTiersStep.StepId));
     }
 
     [Fact]

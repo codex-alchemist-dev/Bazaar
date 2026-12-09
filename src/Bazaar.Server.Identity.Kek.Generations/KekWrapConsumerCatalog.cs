@@ -1,0 +1,75 @@
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Bazaar.Server.Identity.Kek.Generations;
+
+/// <summary>
+/// A consumer of the host KEK that keeps wraps outside <c>secret_scope_key</c> and has no <see cref="IKekRewrapStore"/> yet. While it is part of
+/// the install, no retained generation may be deleted: nothing can show that no wrap of it still names the generation.
+/// </summary>
+/// <param name="Name">The name the job result gives.</param>
+/// <param name="ServiceType">Full name of the service type whose presence in the container means the consumer is installed.</param>
+/// <param name="PersistentImplementations">Full names of the implementations that keep wraps; null means any implementation does.</param>
+/// <param name="Reason">Why it cannot be re-wrapped by the jobs.</param>
+public sealed record KekWrapConsumer(string Name, string ServiceType, IReadOnlyList<string>? PersistentImplementations, string Reason);
+
+/// <summary>
+/// The consumers of <c>IKekProvider</c> found in <c>src</c> that hold wraps and have no re-wrap store (checked by searching every <c>IKekProvider</c> and
+/// <c>KekId</c> use). They are matched by type name so this module references none of them. The consumers that do have a path are covered by
+/// <see cref="IKekRewrapStore"/> (<c>person_key</c>: GC person keys, council, mirror and Constellation memory person keys; <c>soul_dek</c>) and
+/// <see cref="IKekKeyedRewrapStore"/> (<c>secret_scope_key</c>).
+/// </summary>
+public sealed class KekWrapConsumerCatalog
+{
+    /// <summary>The consumers known to hold wraps without a re-wrap store.</summary>
+    public static IReadOnlyList<KekWrapConsumer> Known { get; } =
+    [
+        new("sealed-storage", "Bazaar.Server.SealedStorage.ISealedStore", null,
+            "SealedScopeRewrapStore needs the host stopped and a (from, to) pair, so it is not a registered store; use the kek rewrap command"),
+        new("data-volume", "Bazaar.Server.DataVolume.IDataVolumeGuard", null,
+            "the data volume descriptor wraps the volume key on the boot root and has no IKekRewrapStore"),
+    ];
+
+    private readonly IServiceCollection _services;
+
+    /// <summary>Reads the registrations of <paramref name="services"/> when asked, so modules composed after this one are seen.</summary>
+    public KekWrapConsumerCatalog(IServiceCollection services) => _services = services ?? throw new ArgumentNullException(nameof(services));
+
+    /// <summary>The known consumers that are installed (a consumer that cannot be resolved counts as installed).</summary>
+    public IReadOnlyList<KekWrapConsumer> Installed(IServiceProvider provider)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        var present = new List<KekWrapConsumer>();
+        foreach (var consumer in Known)
+        {
+            var descriptor = _services.LastOrDefault(d => string.Equals(d.ServiceType.FullName, consumer.ServiceType, StringComparison.Ordinal));
+            if (descriptor is null)
+            {
+                continue;
+            }
+
+            if (consumer.PersistentImplementations is null)
+            {
+                present.Add(consumer);
+                continue;
+            }
+
+            try
+            {
+                var implementation = provider.GetService(descriptor.ServiceType)?.GetType().FullName;
+                if (implementation is not null && !consumer.PersistentImplementations.Contains(implementation, StringComparer.Ordinal))
+                {
+                    continue; // an in-memory or other store that keeps no wraps
+                }
+            }
+#pragma warning disable CA1031 // a consumer that cannot be resolved is treated as present: never guess that it holds nothing
+            catch (Exception)
+#pragma warning restore CA1031
+            {
+            }
+
+            present.Add(consumer);
+        }
+
+        return present;
+    }
+}

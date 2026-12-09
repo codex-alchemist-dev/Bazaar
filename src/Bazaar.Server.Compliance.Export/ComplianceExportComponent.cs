@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -21,7 +22,7 @@ public sealed class ComplianceExportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        SoftDependsOn: ["compliance", "portability-personal"],
+        SoftDependsOn: ["compliance", "portability-personal", "identity-signing", "export-framework"],
         Provides: ["provider:compliance-export"],
         Description: "Adapter that serves the compliance data-subject export from the portability personal-field exporter.",
         Tags: ["privacy", "compliance", "provider"]);
@@ -36,6 +37,8 @@ public sealed class ComplianceExportComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton<ISettingContribution, ComplianceExportSettingContribution>();
+        services.AddClientVisibleSettings("compliance.export.output_dir", "compliance.export.instance_id");
+        services.AddClientWritableSettings("compliance.export.output_dir", "compliance.export.instance_id");
         services.TryAddSingleton<IPersonalExportOutput, DirectoryPersonalExportOutput>();
 
         var existing = services.FirstOrDefault(d => d.ServiceType == typeof(IDataSubjectExporter));

@@ -216,6 +216,7 @@ public static class SetupWizardSteps
         EmailStep(),
         ScamMailStep(),
         AlertTiersStep.Create(),
+        OwnerRecoveryQuorumStep.Create(),
         RemoteAccessStep.Create(),
     ];
 
@@ -252,6 +253,8 @@ public static class SetupWizardSteps
         {
             "email.backend" or ScamMailConsiderQuestionId => IsYes(answers, EmailEnabledQuestionId),
             AlertTiersStep.TiersQuestionId => IsYes(answers, AlertTiersStep.ChangeQuestionId),
+            OwnerRecoveryQuorumStep.CountQuestionId or OwnerRecoveryQuorumStep.ThresholdQuestionId or OwnerRecoveryQuorumStep.TimeLockQuestionId
+                or OwnerRecoveryQuorumStep.SealQuestionId => IsYes(answers, OwnerRecoveryQuorumStep.ChangeQuestionId),
             ScamMailAcknowledgeQuestionId => IsYes(answers, EmailEnabledQuestionId) && IsYes(answers, ScamMailConsiderQuestionId),
             _ => true,
         };

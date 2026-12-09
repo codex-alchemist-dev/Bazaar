@@ -1,3 +1,5 @@
+using Bazaar.Server.Gateway.Usage;
+using Bazaar.Server.Observatory;
 using static Bazaar.Server.WorkLife.Reports.Tests.Fixtures;
 
 namespace Bazaar.Server.WorkLife.Reports.Tests;
@@ -20,7 +22,8 @@ public sealed class ShiftCostReportTests
         };
         var report = await Service(rows, [Entry(AgentA, "UTC", _weekdays)]).BuildAsync(Request(Utc(2026, 12, 7), Utc(2026, 12, 8)), TestContext.Current.CancellationToken);
 
-        Assert.Equal("estimate: price table has no provenance", report.CostBasis);
+        Assert.Equal("estimate", report.CostBasis);
+        Assert.Equal("no price provenance is available", report.CostBasisReason);
         Assert.False(report.IsEmpty);
         Assert.Equal(1, report.Body.ShiftCount);
         Assert.Equal(8m, report.Body.ShiftHours);
@@ -124,7 +127,70 @@ public sealed class ShiftCostReportTests
         Assert.Equal(0m, report.Body.Total.CostUsd);
         Assert.Null(report.Body.CostPerShift.Value);
         Assert.Contains(report.Notes, n => n.Contains("no rows", StringComparison.Ordinal));
-        Assert.Equal("estimate: price table has no provenance", report.CostBasis);
+        Assert.Equal("estimate", report.CostBasis);
+        Assert.Equal("no price rows", report.CostBasisReason);
+    }
+
+    private static ShiftCostReportService TableService(UsageHourRow[] rows, params PriceEntry[] entries) =>
+        Service(
+            rows,
+            [Entry(AgentA, "UTC", _weekdays)],
+            prices: new PriceTableCostCalculator(
+                new PriceTable("t", entries),
+                new Microsoft.Extensions.Time.Testing.FakeTimeProvider(Utc(2026, 12, 9)),
+                staleDays: 30));
+
+    private static PriceEntry Entry2(string model, string? source, DateOnly? confirmed) =>
+        new("anthropic", model, new DateOnly(2026, 1, 1), 1m, 2m, sourceUrl: source, confirmedOn: confirmed);
+
+    private static Task<ShiftCostReport> Build(ShiftCostReportService service) =>
+        service.BuildAsync(Request(Utc(2026, 12, 7), Utc(2026, 12, 8)), TestContext.Current.CancellationToken).AsTask();
+
+    [Fact]
+    public async Task A_table_row_with_no_source_gives_an_estimate_with_that_reason()
+    {
+        var report = await Build(TableService([Row(AgentA, Utc(2026, 12, 7, 9), 1000)], Entry2("priced", null, null)));
+
+        Assert.Equal("estimate", report.CostBasis);
+        Assert.Equal("no source URL", report.CostBasisReason);
+    }
+
+    [Fact]
+    public async Task A_sourced_row_confirmed_recently_gives_verified()
+    {
+        var report = await Build(TableService([Row(AgentA, Utc(2026, 12, 7, 9), 1000)], Entry2("priced", "https://example.test/p", new DateOnly(2026, 12, 1))));
+
+        Assert.Equal("verified", report.CostBasis);
+        Assert.Null(report.CostBasisReason);
+    }
+
+    [Fact]
+    public async Task A_stale_confirmation_gives_an_estimate_with_the_stale_reason()
+    {
+        var report = await Build(TableService([Row(AgentA, Utc(2026, 12, 7, 9), 1000)], Entry2("priced", "https://example.test/p", new DateOnly(2026, 10, 1))));
+
+        Assert.Equal("estimate", report.CostBasis);
+        Assert.Equal("confirmed on 2026-10-01, stale after 30 days", report.CostBasisReason);
+    }
+
+    [Fact]
+    public async Task One_unverified_row_among_verified_ones_gives_an_estimate_and_unpriced_rows_do_not_count()
+    {
+        var rows = new[]
+        {
+            Row(AgentA, Utc(2026, 12, 7, 9), 1000),
+            Row(AgentA, Utc(2026, 12, 7, 10), 1000, model: "other"),
+            Row(AgentA, Utc(2026, 12, 7, 11), 1000, model: "unlisted"),
+        };
+        var good = Entry2("priced", "https://example.test/p", new DateOnly(2026, 12, 1));
+        var report = await Build(TableService(rows, good, Entry2("other", null, null)));
+
+        Assert.Equal("estimate", report.CostBasis);
+        Assert.Equal("no source URL", report.CostBasisReason);
+        Assert.Equal(10m, report.Body.Total.UnpricedCalls);
+
+        var verifiedOnly = await Build(TableService(rows, good, Entry2("other", "https://example.test/o", new DateOnly(2026, 12, 8))));
+        Assert.Equal("verified", verifiedOnly.CostBasis);
     }
 
     [Fact]
