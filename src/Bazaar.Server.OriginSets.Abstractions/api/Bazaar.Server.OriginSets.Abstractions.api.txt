@@ -1,8 +1,9 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.OriginSets.AccountCrossOriginWrite.Ask
 F:Bazaar.Server.OriginSets.AccountCrossOriginWrite.Refuse
 F:Bazaar.Server.OriginSets.BrowserActionKind.Read
 F:Bazaar.Server.OriginSets.BrowserActionKind.Write
+F:Bazaar.Server.OriginSets.BrowserHosts.Unknown
 F:Bazaar.Server.OriginSets.OriginSetMode.Enforce
 F:Bazaar.Server.OriginSets.OriginSetMode.Off
 F:Bazaar.Server.OriginSets.OriginSetMode.Shadow
@@ -12,7 +13,9 @@ M:Bazaar.Server.OriginSets.BrowserAction.Equals(Bazaar.Server.OriginSets.Browser
 M:Bazaar.Server.OriginSets.BrowserAction.Equals(System.Object)
 M:Bazaar.Server.OriginSets.BrowserAction.GetHashCode()
 M:Bazaar.Server.OriginSets.BrowserAction.ToString()
+M:Bazaar.Server.OriginSets.IBrowserPageHostSource.GetHostAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.OriginSets.IBrowserToolClassifier.Classify(Bazaar.Server.ToolHooks.HookCallContext,System.String)
+M:Bazaar.Server.OriginSets.IBrowserToolClassifier.ClassifyAsync(Bazaar.Server.ToolHooks.HookCallContext,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.OriginSets.IOriginSetOptionsSource.GetAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.OriginSets.IOriginSetStore.AddRead(System.String,System.String)
 M:Bazaar.Server.OriginSets.IOriginSetStore.AddWrite(System.String,System.String)
@@ -49,6 +52,8 @@ P:Bazaar.Server.OriginSets.OriginSets.Write
 T:Bazaar.Server.OriginSets.AccountCrossOriginWrite
 T:Bazaar.Server.OriginSets.BrowserAction
 T:Bazaar.Server.OriginSets.BrowserActionKind
+T:Bazaar.Server.OriginSets.BrowserHosts
+T:Bazaar.Server.OriginSets.IBrowserPageHostSource
 T:Bazaar.Server.OriginSets.IBrowserToolClassifier
 T:Bazaar.Server.OriginSets.IOriginSetOptionsSource
 T:Bazaar.Server.OriginSets.IOriginSetStore

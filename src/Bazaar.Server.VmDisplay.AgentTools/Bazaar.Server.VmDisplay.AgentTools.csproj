@@ -15,6 +15,12 @@
     <ProjectReference Include="..\Bazaar.Server.VmDisplay.AgentTools.Abstractions\Bazaar.Server.VmDisplay.AgentTools.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.OriginSets.Abstractions\Bazaar.Server.OriginSets.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ToolHooks.Abstractions\Bazaar.Server.ToolHooks.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Browser.Abstractions\Bazaar.Server.Browser.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.VmDisplay.Gate.Abstractions\Bazaar.Server.VmDisplay.Gate.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
   </ItemGroup>
 </Project>

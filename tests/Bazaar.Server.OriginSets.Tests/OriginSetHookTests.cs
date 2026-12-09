@@ -171,3 +171,51 @@ public class OriginSetHookTests
         Assert.Empty(store.GetSets("x").Write);
     }
 }
+
+public class OriginSetAsyncClassifierTests
+{
+    private sealed class AsyncOnly : IBrowserToolClassifier
+    {
+        public async ValueTask<BrowserAction?> ClassifyAsync(HookCallContext context, string? resultJson, CancellationToken cancellationToken)
+        {
+            await Task.Yield();
+            return context.Tool switch
+            {
+                "screen.capture" => new BrowserAction("s1", BrowserActionKind.Read, BrowserHosts.Unknown, BrowserProfileClass.Anonymous),
+                "screen.input" => new BrowserAction("s1", BrowserActionKind.Write, "shop.example.com", BrowserProfileClass.Anonymous),
+                _ => null,
+            };
+        }
+    }
+
+    private static HookCallContext Call(string tool) =>
+        new("a1", Guid.NewGuid(), tool, null, new PolicyDecision(PolicyOutcome.Allow, PolicyReason.Autonomous), JsonElement.Parse("{}"),
+            new Dictionary<string, IReadOnlySet<string>>(), SessionTaint.Clean);
+
+    [Fact]
+    public async Task An_async_only_classifier_works_and_an_unreadable_page_host_counts_as_an_unrelated_read()
+    {
+        var store = new LiveSessionOriginSetStore();
+        var hook = new OriginSetHook([new AsyncOnly()], store, new SimpleRegistrableDomainResolver(), new StaticOriginSetOptionsSource(OriginSetMode.Enforce, AccountCrossOriginWrite.Ask));
+        store.AddWrite("s1", "example.com");
+        Assert.Equal(HookVerdict.Allow, (await hook.OnCallAsync(Call("screen.input"), TestContext.Current.CancellationToken)).Verdict);
+
+        await hook.OnResultAsync(new HookResultContext(Call("screen.capture"), """{"ok":true}"""), TestContext.Current.CancellationToken);
+        Assert.Contains(BrowserHosts.Unknown, store.GetSets("s1").Read);
+
+        // The write domain is in the write set, so it still goes through; a write elsewhere would now be a finding.
+        Assert.Equal(HookVerdict.Allow, (await hook.OnCallAsync(Call("screen.input"), TestContext.Current.CancellationToken)).Verdict);
+        store.Forget("s1");
+        store.AddWrite("s1", "other.example.net");
+        await hook.OnResultAsync(new HookResultContext(Call("screen.capture"), """{"ok":true}"""), TestContext.Current.CancellationToken);
+        Assert.Equal(HookVerdict.Deny, (await hook.OnCallAsync(Call("screen.input"), TestContext.Current.CancellationToken)).Verdict);
+    }
+
+    [Fact]
+    public async Task The_default_sync_member_answers_null_so_a_classifier_may_implement_only_the_async_one()
+    {
+        IBrowserToolClassifier c = new AsyncOnly();
+        Assert.Null(c.Classify(Call("screen.input"), null));
+        await Task.CompletedTask;
+    }
+}

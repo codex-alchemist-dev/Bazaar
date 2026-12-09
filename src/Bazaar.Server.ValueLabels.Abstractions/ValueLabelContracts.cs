@@ -49,8 +49,37 @@ public interface IValueLabelResolver
 /// <param name="BoundedPaths">Parameters whose schema is bounded (enum, range, resolvable id, validated pattern): never a violation.</param>
 public sealed record SinkSpec(string Tool, IReadOnlyList<string> HighImpactPaths, IReadOnlyList<string> ContentPaths, IReadOnlyList<string> BoundedPaths);
 
+/// <summary>Which rule a finding came from.</summary>
+public enum ValueLabelViolationKind
+{
+    /// <summary>An untrusted value in a high-impact argument.</summary>
+    Integrity,
+
+    /// <summary>A value whose readers set excludes the destination (doc 15 "Readers").</summary>
+    Readers,
+}
+
 /// <summary>One shadow or enforced finding. Holds paths, never values.</summary>
-public sealed record ValueLabelViolation(string AgentId, Guid SessionId, string Tool, IReadOnlyList<string> Paths, ValueLabelMode Mode);
+public sealed record ValueLabelViolation(string AgentId, Guid SessionId, string Tool, IReadOnlyList<string> Paths, ValueLabelMode Mode)
+{
+    /// <summary>The rule that produced the finding. Defaults to <see cref="ValueLabelViolationKind.Integrity"/>.</summary>
+    public ValueLabelViolationKind Kind { get; init; } = ValueLabelViolationKind.Integrity;
+}
+
+/// <summary>Who a call sends its arguments to, as the server resolved it (never from argument text).</summary>
+/// <param name="Principals">The principals who will see the values (for a GC post, its members; for an email, the recipients).</param>
+/// <param name="Public">The destination is open to anyone (a public post, a public repository, a web form).</param>
+public sealed record ToolDestination(IReadOnlyList<string> Principals, bool Public);
+
+/// <summary>
+/// Gives the destination of a call, from the server's own records. Null means unknown; a value whose readers are restricted then counts as a
+/// finding, because it cannot be shown to be allowed. Several may be registered; the first non-null answer is used.
+/// </summary>
+public interface IToolDestinationResolver
+{
+    /// <summary>The destination of the call, or null when this resolver does not know it.</summary>
+    ToolDestination? Resolve(Guid sessionId, string tool, JsonElement arguments);
+}
 
 /// <summary>Where findings go (the audit log, with a counter).</summary>
 public interface IValueLabelViolationSink

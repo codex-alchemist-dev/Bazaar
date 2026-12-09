@@ -63,6 +63,11 @@ public sealed class VmDisplayAgentToolsComponent : ICdaxModule
 
         services.AddSingleton(sp => new ToolRegistration(ScreenCaptureTool.ToolName, sp.GetRequiredService<ScreenCaptureTool>()));
         services.AddSingleton(sp => new ToolRegistration(ScreenInputTool.ToolName, sp.GetRequiredService<ScreenInputTool>()));
+        // The origin-set hook (doc 59 section 5) asks this which screen calls are browser actions. Inert unless the hook is loaded.
+        services.AddSingleton<Bazaar.Server.OriginSets.IBrowserToolClassifier>(sp => new ScreenBrowserToolClassifier(
+            sp.GetRequiredService<IAgentDisplayTargets>(),
+            sp.GetService<Bazaar.Server.VmDisplay.Gate.IBrowserSessionClassifier>(),
+            sp.GetService<Bazaar.Server.OriginSets.IBrowserPageHostSource>()));
         services.AddSingleton(ScreenCaptureTool.Definition);
         services.AddSingleton(ScreenInputTool.Definition);
     }
