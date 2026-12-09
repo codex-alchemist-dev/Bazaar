@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- Every wait here is bounded, and the calls run against a real guest agent on in-process pipes. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingGuestHost\Bazaar.Server.CodingGuestHost.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.VmTransport\Bazaar.Server.VmTransport.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Guest.Agent\Bazaar.Guest.Agent.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Verification\Bazaar.Server.Verification.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingStore.Abstractions\Bazaar.Server.CodingStore.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Contracts\Bazaar.Contracts.csproj" />
+  </ItemGroup>
+</Project>

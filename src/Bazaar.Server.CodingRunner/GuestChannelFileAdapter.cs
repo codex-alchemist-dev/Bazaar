@@ -93,6 +93,7 @@ public sealed class GuestChannelFileAdapter : IGuestFileChannel
 
     private static bool IsMissing(GuestFileException ex) =>
         ex.Message.Contains("not found", StringComparison.OrdinalIgnoreCase)
+        || ex.Message.Contains("is missing", StringComparison.OrdinalIgnoreCase)
         || ex.Message.Contains("no such file", StringComparison.OrdinalIgnoreCase);
 
     // Returns the path relative to the worktree root, or "." for the root. A path outside the root is refused.

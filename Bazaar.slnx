@@ -690,6 +690,7 @@
     <Project Path="src/Bazaar.Server.CodingWorkspace/Bazaar.Server.CodingWorkspace.csproj" />
     <Project Path="src/Bazaar.Server.CodingWorkspace.GitHub/Bazaar.Server.CodingWorkspace.GitHub.csproj" />
     <Project Path="src/Bazaar.Server.CodingGit.GitHub/Bazaar.Server.CodingGit.GitHub.csproj" />
+    <Project Path="src/Bazaar.Server.CodingGuestHost/Bazaar.Server.CodingGuestHost.csproj" />
     <Project Path="src/Bazaar.Server.CodingPermissions.Git/Bazaar.Server.CodingPermissions.Git.csproj" />
     <Project Path="src/Bazaar.Server.CodingPermissions.Postgres/Bazaar.Server.CodingPermissions.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.CodingReview.Abstractions/Bazaar.Server.CodingReview.Abstractions.csproj" />
@@ -1693,6 +1694,7 @@
     <Project Path="tests/Bazaar.Server.VmGuestLink.Tests/Bazaar.Server.VmGuestLink.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Tests/Bazaar.Server.VmTransport.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Vms.Tests/Bazaar.Server.VmTransport.Vms.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CodingGuestHost.Tests/Bazaar.Server.CodingGuestHost.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.HyperVSocket.Tests/Bazaar.Server.VmTransport.HyperVSocket.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Vsock.Tests/Bazaar.Server.VmTransport.Vsock.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Identity.Kek.Generations.Tests/Bazaar.Server.Identity.Kek.Generations.Tests.csproj" />

@@ -1,0 +1,61 @@
+using Bazaar.Degradation;
+using Bazaar.Server.CodingReview;
+using Bazaar.Server.RepoMap;
+
+namespace Bazaar.Server.Host.Composition;
+
+/// <summary>
+/// The repo workspace until a worktree-aware binding exists. The repo map and search tools read one worktree through this singleton, and the
+/// port carries no worktree key, so nothing can bind it without a design (open). Search and repo map answer a tool error; the host and the
+/// rest of the harness are unaffected (docs/design/BAZAAR-COMPONENTS.md section 4.3, degrade rule).
+/// </summary>
+internal sealed class UnavailableRepoWorkspace(DegradedPart part) : IRepoWorkspace
+{
+    /// <inheritdoc />
+    public Task<WorkspaceOutput> RunAsync(IReadOnlyList<string> argv, TimeSpan timeout, int maxOutputBytes, CancellationToken ct) =>
+        throw new RepoToolException("The repo workspace is " + part.Reason + ".");
+
+    /// <inheritdoc />
+    public Task<byte[]?> ReadFileAsync(string relativePath, int maxBytes, CancellationToken ct) =>
+        throw new RepoToolException("The repo workspace is " + part.Reason + ".");
+}
+
+/// <summary>The review context sources until the pull request, task card, chat and check sources are bound: every read says the part is unavailable.</summary>
+internal sealed class UnavailableReviewContextSources(DegradedPart part) : IReviewContextSources
+{
+    /// <inheritdoc />
+    public Task<IReadOnlyList<DiffFile>> GetDiffAsync(ReviewPullRequestRef pullRequest, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public Task<TaskCardSummary?> GetTaskCardAsync(ReviewPullRequestRef pullRequest, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public Task<GcThreadExcerpt?> GetGcThreadAsync(ReviewPullRequestRef pullRequest, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public Task<ReviewCheckSummary?> GetCheckSummaryAsync(ReviewPullRequestRef pullRequest, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+}
+
+/// <summary>The reviewer model directory until a source of reviewer pools is bound: no pool is known, so a review finds no reviewer and does not run.</summary>
+internal sealed class UnavailableReviewModelDirectory : IReviewModelDirectory
+{
+    /// <inheritdoc />
+    public Task<ReviewerPool?> GetPoolAsync(string authorModelId, CancellationToken cancellationToken) => Task.FromResult<ReviewerPool?>(null);
+}
+
+/// <summary>The reviewer session until the agent runtime can run a read-only reviewer: a review that reaches it is not approved (fail closed).</summary>
+internal sealed class UnavailableReviewerSession(DegradedPart part) : IReviewerSession
+{
+    /// <inheritdoc />
+    public Task<ReviewerSessionResult> RunAsync(ReviewerSessionRequest request, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+}
+
+/// <summary>The review result sink until review reports and the approval flag have a destination: nothing is posted and no flag is set.</summary>
+internal sealed class UnavailableReviewResultSink(DegradedPart part) : IReviewResultSink
+{
+    /// <inheritdoc />
+    public Task PostReviewAsync(ReviewReport report, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public Task SetApprovalFlagAsync(ReviewPullRequestRef pullRequest, bool approved, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+}
