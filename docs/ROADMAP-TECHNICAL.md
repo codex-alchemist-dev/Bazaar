@@ -1,6 +1,6 @@
 # Technical roadmap
 
-Status: DRAFT (2026-11-12). Compiled from the merged PR history on `main`, the design set (`docs/design/`, with `DECISIONS-LOG.md` authoritative), the spikes (`docs/spikes/`), `docs/FORWARD-FACING.md` and `docs/FEATURES.md`. Each row cites its source. Nothing here is a date promise. Where a date comes from a vendor or an upstream schedule, the row says so.
+Status: DRAFT (2026-11-12). Re-anchored 2026-12-09 to `origin/main` at `6a3ce767`: cited paths were checked, and the rows named in the 2026-12-09 change list were re-verified against `src/Bazaar.Server.Host/Composition/distribution.json`. Other rows are not re-verified. Compiled from the merged PR history on `main`, the design set (`docs/design/`, with `DECISIONS-LOG.md` authoritative), the spikes (`docs/spikes/`), `docs/FORWARD-FACING.md` and `docs/FEATURES.md`. Each row cites its source. Nothing here is a date promise. Where a date comes from a vendor or an upstream schedule, the row says so.
 
 The feature view and the Beta stages are in [`ROADMAP.md`](ROADMAP.md). This document lists the technical milestones those features rest on: the database, the wire, modularity, performance, packaging, security and CI.
 
@@ -58,16 +58,16 @@ The rule is in `docs/FORWARD-FACING.md`: code and tests cover the newest release
 
 | Item | Status | Source |
 |---|---|---|
-| Embedded, versioned SQL migrations; `migrate` subcommand | Done | `src/Bazaar.Server.Host/Program.cs`; `src/Bazaar.Server/Data/Sql` |
-| Common schema, migrations `common/0001` to `0020` | Done | `src/Bazaar.Server/Data/Sql/common/` |
-| Per-area migration folders (`mail/0021`, `ryusei`, `souls`, `interrupts`, `kanban`, `council`, `roadmap`, `turns_inflight`, `community`, `remote`, `mentions`, `agent_turns`, `company_memory`) | Done | same folder |
+| Embedded, versioned SQL migrations; `migrate` subcommand | Done | `src/Bazaar.Server.Host/Program.cs`; `src/Bazaar.Server.Data.Migrations`; `src/Bazaar.Server.Sql/Data/Sql/` |
+| Common schema, migrations in `common/` (last file `0020_constellation_views.sql`) | Done | `src/Bazaar.Server.Sql/Data/Sql/common/` |
+| Per-area migration folders, one per module (for example `src/Bazaar.Server.Twin.Postgres/Sql`, `src/Bazaar.Server.Council.SiteAccess.Postgres/Sql`, `src/Bazaar.Server.CompanyMemory.Postgres/Sql`) | Done | each module's `Sql/` folder |
 | Architecture test freezing the migration namespace (`common` frozen to new migrations) | Done | `tests/Bazaar.Architecture.Tests` |
 | GC log in its own tables, hash-partitioned by GC, per-GC sequence numbers | Done (schema and reader/writer abstractions) | `docs/design/04`; PRs #374, #383, #437 |
 | Postgres `NOTIFY` fan-out with one `LISTEN` connection, reconnect and resync | Done | `GcLogServiceCollectionExtensions`; `CoalescingGcNotifier` / `GcNotifyListener` |
 | Per-person encrypted GC message bodies | Done | PR #437 |
 | Append-only enforcement by triggers, roles and column grants; audit role tested | Done | `docs/design/04` and migrations 0001, 0004, 0008 |
 | Audit hash chain under an advisory lock | Done | migration `common/0004`, `Security/Audit` |
-| Vault (Markdown in git) with Postgres as index | Planned (index tables exist; writer and access layer open) | `docs/design/18`, `docs/FEATURES.md` |
+| Vault (Markdown in git) with Postgres as index | Partial. Composed by the Host (`Bazaar.Server.Vault`, `Bazaar.Server.Vault.Git`). `VaultWriter`, reads, index and search exist. End-to-end write path not re-verified | `docs/design/18`, `src/Bazaar.Server.Vault`, `docs/FEATURES.md` |
 | Full-text search provider (Postgres FTS) on Windows | Done (search document migration `0007`) | `docs/FEATURES.md` section 10 |
 | `pg_search` provider for Linux | Blocked on counsel review | `docs/FEATURES.md` section 15 |
 | Erasure mechanics (per-person key erasure) | Blocked on OPEN design; the erase function and role exist | `docs/design/14`; migration `0001` |
@@ -96,7 +96,7 @@ The target is one module contract for all modules, first-party and third-party a
 
 | Item | Status | Source |
 |---|---|---|
-| Kernel component runtime (discovery, graph validation, ordering, lifecycle) | Done (wave 0) | `src/Bazaar.Server/Components`; `docs/design/BAZAAR-COMPONENTS.md` |
+| Kernel component runtime (discovery, graph validation, ordering, lifecycle) | Done (wave 0) | `src/Bazaar.Distribution` and `external/Cdax.Core` (no `src/Bazaar.Server/Components` folder on `main`); `docs/design/BAZAAR-COMPONENTS.md` |
 | Core-module audit; RyuseiFuda declares its gc and audit dependencies | Done | PR #360 |
 | Split RyuseiFuda server code into `Bazaar.RyuseiFuda`; scheduling namespace `Bazaar.RyuseiFuda.Orrery` | Done | PRs #384, #452 |
 | GC log abstractions in `Bazaar.GC.Abstractions` | Done | PR #374 |
@@ -105,7 +105,7 @@ The target is one module contract for all modules, first-party and third-party a
 | Soft-dependency flag and `common` migration freeze | Done | Project memory; architecture test |
 | Rename of the kernel folder to `Bazaar.Core`, and the migration order | Planned (wave 3 in `BAZAAR-COMPONENTS`) | `docs/FEATURES.md` section 12 |
 | Parts naming `<Module>.<Part>` (RyuseiFuda.Workday, RyuseiFuda.Orrery, RyuseiFuda.Roadmap) | In progress. Orrery renamed; Workday and Roadmap still use older paths in places | PR #452; `docs/FEATURES.md` |
-| Conduit (`IReachabilityProvider`, `ITransportModule`; Conduit.Cloudflared, Conduit.P2P, Conduit.Lan) | Planned. Design doc 39 is in an open PR, not on `main` | Doc 39 (PR #358 per `docs/FEATURES.md`) |
+| Conduit (`IReachabilityProvider`, `ITransportModule`; Conduit.Cloudflared, Conduit.P2P, Conduit.Lan) | Transports planned. Design doc 39 is on `main` (`docs/design/39-conduit-remote-connectivity.md`); `Bazaar.Conduit` is composed (distribution.json) | Doc 39 (PR #358 per `docs/FEATURES.md`) |
 | Client module contract, trust from manifest, layout and theme as typed versioned JSON with the sandboxed DSL | Planned. Design doc 41 is in draft PR #483; the DSL name needs a clearance check | Project memory |
 | Per-company client builds with extra modules compiled in | Planned. Install by QR or link is not designed | Project memory |
 
@@ -151,12 +151,12 @@ The target is one module contract for all modules, first-party and third-party a
 
 | Item | Status | Source |
 |---|---|---|
-| Identity Service: single chokepoint for provider and GitHub App keys | Partial | `docs/design/14`; `src/Bazaar.Server/Identity`, `Secrets` |
+| Identity Service: single chokepoint for provider and GitHub App keys | Partial | `docs/design/14`; `src/Bazaar.Server.Identity`, `Secrets` |
 | Bootstrap secret resolver (`env:` and `file:`) | Planned (`H2`) | `docs/design/03` |
 | Audit hash chain and DB writer role that cannot UPDATE audit rows | Done (chain and role tests, migration `0004`) | `docs/design/15` |
 | Taint tracking and approvals; reader sessions for untrusted input | Partial (rules, policy, audit chain, approval service; approval card UI open) | `docs/FEATURES.md` section 3 |
 | SoulGuard secrets scan on memory writes | Partial | `docs/FEATURES.md` |
-| Remote access, TLS termination and key pinning, rate limits | Partial | `src/Bazaar.Server/Remote`, `Tls`, `RateLimits`; `docs/design/32` |
+| Remote access, TLS termination and key pinning, rate limits | Partial | `src/Bazaar.Server.Remote`, `src/Bazaar.Server.Tls`, `src/Bazaar.Server.RateLimits`; `docs/design/32` |
 | Keystore-sealed credentials on Android | Done | PR #324 |
 | CodeQL advanced workflow on every PR | Done | PR #287; `.github/workflows/codeql.yml` |
 | Secret scanning path allowlist for test fixtures only | Done | Project memory |
@@ -247,7 +247,7 @@ The target is one module contract for all modules, first-party and third-party a
 | QEMU/KVM backend, Linux as a first-class tested host | Planned (after v1 candidates) | `docs/ROADMAP.md` |
 | Guest agent project | Partial (project exists) | `src/Bazaar.Guest.Agent` |
 | Browser profiles with credential leases | Planned | `docs/design/16`, `docs/design/14` |
-| Godot headless adapter; Roblox Studio bridge | Partial | `src/Bazaar.Server.Engines` |
+| Godot headless adapter; Roblox Studio bridge | Partial | `src/Bazaar.Server.Godot`; `src/Bazaar.Server.Engines` (Roblox) |
 
 ## T14. Backup, restore and export
 
