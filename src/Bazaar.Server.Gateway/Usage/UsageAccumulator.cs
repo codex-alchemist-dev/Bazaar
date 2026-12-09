@@ -88,7 +88,7 @@ public sealed class UsageAccumulator
             case ModelEvent.UsageReported usage:
                 // A report with any negative count is not trusted: a provider bug or a hostile upstream must not make a
                 // row negative or cancel out other tokens. The call is then estimated from its characters instead.
-                if (HasNegativeCount(usage.Usage))
+                if (IsImpossible(usage.Usage))
                 {
                     _usage = null;
                     _untrustedUsage = true;
@@ -156,8 +156,10 @@ public sealed class UsageAccumulator
     /// <summary>Gives the claim back after a failed append, so the row can be recorded again.</summary>
     internal void ReleaseRecording() => Interlocked.Exchange(ref _recorded, 0);
 
-    private static bool HasNegativeCount(GatewayTokenUsage usage) =>
-        usage.Input < 0 || usage.CacheWrite5m < 0 || usage.CacheWrite1h < 0 || usage.CacheRead < 0 || usage.Output < 0 || usage.Thinking < 0;
+    /// <summary>True for a report that cannot be true: a negative count, or more thinking than output (gw_usage rejects both with CHECK constraints).</summary>
+    internal static bool IsImpossible(GatewayTokenUsage usage) =>
+        usage.Input < 0 || usage.CacheWrite5m < 0 || usage.CacheWrite1h < 0 || usage.CacheRead < 0 || usage.Output < 0 || usage.Thinking < 0
+        || usage.Thinking > usage.Output;
 
     private GatewayTokenUsage EstimateTokens() => new(
         _estimatedInputTokens,

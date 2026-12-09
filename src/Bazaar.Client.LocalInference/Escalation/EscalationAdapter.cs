@@ -12,9 +12,10 @@ public sealed class EscalationAdapter
 {
     private readonly IEscalationTransport _transport;
     private readonly EscalationMode _mode;
+    private readonly IConnectivity? _connectivity;
     private readonly ConcurrentDictionary<string, EscalationRequest> _pending = new(StringComparer.Ordinal);
 
-    public EscalationAdapter(IEscalationTransport transport, EscalationOptions options)
+    public EscalationAdapter(IEscalationTransport transport, EscalationOptions options, IConnectivity? connectivity = null)
     {
         ArgumentNullException.ThrowIfNull(transport);
         ArgumentNullException.ThrowIfNull(options);
@@ -25,6 +26,7 @@ public sealed class EscalationAdapter
 
         _transport = transport;
         _mode = options.Mode;
+        _connectivity = connectivity;
     }
 
     /// <summary>
@@ -38,6 +40,9 @@ public sealed class EscalationAdapter
         {
             case EscalationMode.Off:
                 return new EscalationRefused(EscalationRefusalReason.Disabled);
+            case EscalationMode.Explicit when IsOffline:
+            case EscalationMode.Automatic when IsOffline:
+                return new EscalationRefused(EscalationRefusalReason.Offline);
             case EscalationMode.Explicit:
                 var token = EscalationConfirmationToken.New();
                 _pending[token.Value] = request;
@@ -59,8 +64,16 @@ public sealed class EscalationAdapter
                 : EscalationRefusalReason.UnknownConfirmation);
         }
 
+        if (IsOffline)
+        {
+            // The pending request is already removed: offline refuses, it does not queue.
+            return new EscalationRefused(EscalationRefusalReason.Offline);
+        }
+
         return await SendAsync(request, ct);
     }
+
+    private bool IsOffline => _connectivity is { IsOnline: false };
 
     private async Task<EscalationOutcome> SendAsync(EscalationRequest request, CancellationToken ct)
     {
