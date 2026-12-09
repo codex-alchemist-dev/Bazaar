@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Diagnostics.Abstractions\Bazaar.Server.Diagnostics.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Diagnostics\Bazaar.Server.Diagnostics.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Portability.Personal.Abstractions\Bazaar.Server.Portability.Personal.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
