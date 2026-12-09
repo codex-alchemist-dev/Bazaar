@@ -58,7 +58,7 @@ public static class DiagnosticsModule
     /// <summary>The resilience client name of the crash issue filer (doc 05 "Outbound resilience").</summary>
     public const string CrashFilerClientName = "crash-filer";
 
-    private const string Module = "diagnostics-adapters";
+    private const string _module = "diagnostics-adapters";
 
     private static readonly Type[] _intakeNeeds = [typeof(ICrashIntakeStore), typeof(ICrashInstallRegistry)];
 
@@ -148,8 +148,8 @@ public static class DiagnosticsModule
             sp.GetRequiredService<CrashDiagnosisOptions>()));
         // The stores come from the diagnostics-postgres provider, which is a soft dependency. Without them the erasure reports itself
         // unavailable (fail closed), the wire handlers answer "unsupported" and the maintenance service idles (doc BAZAAR-COMPONENTS 4.3).
-        services.AddDegradationNeed(Module, "erasure", _erasureNeeds);
-        services.AddSingleton<IErasureParticipant>(sp => sp.Missing(Module, "erasure", _erasureNeeds) is { } degraded
+        services.AddDegradationNeed(_module, "erasure", _erasureNeeds);
+        services.AddSingleton<IErasureParticipant>(sp => sp.Missing(_module, "erasure", _erasureNeeds) is { } degraded
             ? new UnavailableCrashErasureParticipant(degraded)
             : ActivatorUtilities.CreateInstance<CrashErasureParticipant>(sp));
         services.TryAddSingleton(new AttachmentUploadOptions
@@ -163,16 +163,16 @@ public static class DiagnosticsModule
         services.TryAddSingleton<AttachmentUploadAssembler>();
         services.TryAddSingleton<ICrashConnectionRelease, CrashConnectionRelease>();
         services.TryAddSingleton<IPendingAttachmentStore, InMemoryPendingAttachmentStore>();
-        services.AddDegradationNeed(Module, "intake", _intakeNeeds);
-        services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler>(sp => sp.Missing(Module, "intake", _intakeNeeds) is { } degraded
+        services.AddDegradationNeed(_module, "intake", _intakeNeeds);
+        services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler>(sp => sp.Missing(_module, "intake", _intakeNeeds) is { } degraded
             ? new UnavailableCrashWireHandler(CrashWireTypes.Submit, degraded)
             : ActivatorUtilities.CreateInstance<CrashSubmitHandler>(sp));
         services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler, CrashAttachmentBeginHandler>();
         services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler, CrashAttachmentChunkHandler>();
-        services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler>(sp => sp.Missing(Module, "intake", _intakeNeeds) is { } degraded
+        services.AddSingleton<Bazaar.Server.Wire.Connection.IWireRequestHandler>(sp => sp.Missing(_module, "intake", _intakeNeeds) is { } degraded
             ? new UnavailableCrashWireHandler(CrashWireTypes.AttachmentEnd, degraded)
             : ActivatorUtilities.CreateInstance<CrashAttachmentEndHandler>(sp));
-        services.AddHostedServiceOrIdle(Module, "maintenance", _maintenanceNeeds, sp => ActivatorUtilities.CreateInstance<CrashMaintenanceService>(sp));
+        services.AddHostedServiceOrIdle(_module, "maintenance", _maintenanceNeeds, sp => ActivatorUtilities.CreateInstance<CrashMaintenanceService>(sp));
         return services;
     }
 }
