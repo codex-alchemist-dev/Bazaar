@@ -1,5 +1,7 @@
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Approvals;
+using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -33,7 +35,12 @@ public sealed class CodingPermissionsComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
 
         // The permission snapshot source (doc 17). Without a session-taint reader it reports no snapshot, so the agent sees nothing extra.
-        services.TryAddSingleton<IPermissionSnapshotSource>(sp => new PermissionSnapshotProvider(sp.GetService<IAgentSessionTaintReader>()));
+        services.TryAddSingleton<IPermissionSnapshotSource>(sp => new PermissionSnapshotProvider(
+            sp.GetService<IAgentSessionTaintReader>(),
+            sp.GetService<CapabilityRegistry>(),
+            sp.GetService<IToolPolicyEngine>(),
+            sp.GetService<IGrantedApprovalReader>(),
+            sp.GetService<TimeProvider>()));
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

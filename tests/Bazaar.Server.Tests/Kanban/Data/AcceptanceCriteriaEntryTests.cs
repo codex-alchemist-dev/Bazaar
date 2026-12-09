@@ -98,6 +98,37 @@ public sealed class AcceptanceCriteriaEntryTests(KanbanDb db) : IClassFixture<Ka
         Assert.Empty(await Service().GetAcceptanceCriteriaAsync(card, Ct));
     }
 
+    [Fact]
+    public async Task The_owner_lists_a_board_s_criteria_and_other_principals_get_not_found()
+    {
+        SkipWithoutDatabase();
+        var service = Service();
+        var handler = new BoardCriteriaListHandler(service);
+        var owner = new FakeConnection(new PrincipalRef(Guid.CreateVersion7(), "owner"));
+        var (project, card) = await AddCardAsync();
+        await AddCardAsync();
+        await SendAsync(new BoardCriteriaAddHandler(service), owner, new KanbanCriteriaAddRequest(project, card,
+            [new KanbanCriterionInput("builds", ["run it"], "gate"), new KanbanCriterionInput("reads well", [], "reviewer")]));
+
+        WireRequestContext Ask(FakeConnection who, Guid projectId) => new(who, new Envelope(1, WireTypes.BoardCriteriaList, EnvelopeKind.Request, "req-1", null, null, null, null,
+            _codec.EncodePayload(new KanbanCriteriaListRequest(projectId))));
+
+        var reply = await handler.HandleAsync(Ask(owner, project), Ct);
+        Assert.True(reply.IsOk, reply.Error?.Message);
+        var body = _codec.DecodePayload<KanbanCriteriaListReply>(new Envelope(1, WireTypes.BoardCriteriaList, EnvelopeKind.Response, "req-1", "req-1", null, null, null, reply.Payload));
+        var only = Assert.Single(body.Cards);
+        Assert.Equal(card, only.CardId);
+        Assert.Equal(["builds", "reads well"], only.Criteria.Select(c => c.Text));
+        Assert.Equal(["gate", "reviewer"], only.Criteria.Select(c => c.VerifiedBy));
+        Assert.All(only.Criteria, c => Assert.False(c.Passes));
+
+        var agent = new FakeConnection(new PrincipalRef(Guid.CreateVersion7(), "agent"));
+        Assert.False((await handler.HandleAsync(Ask(agent, project), Ct)).IsOk);
+        Assert.False((await handler.HandleAsync(Ask(owner, Guid.Empty), Ct)).IsOk);
+        var empty = await handler.HandleAsync(Ask(owner, Guid.CreateVersion7()), Ct);
+        Assert.Empty(_codec.DecodePayload<KanbanCriteriaListReply>(new Envelope(1, WireTypes.BoardCriteriaList, EnvelopeKind.Response, "req-1", "req-1", null, null, null, empty.Payload)).Cards);
+    }
+
     private static async Task<JsonElement> RunAsync(KanbanAddCriteriaTool tool, Guid agent, string argsJson) =>
         JsonElement.Parse(await tool.ExecuteAsync(JsonElement.Parse(argsJson), new ToolCallContext(agent, Guid.CreateVersion7(), Guid.CreateVersion7()), Ct));
 

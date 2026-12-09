@@ -28,6 +28,7 @@ public class PaneModuleTests
             [typeof(RoadmapPaneModule)] = PaneKinds.Roadmap,
             [typeof(WorkdayPaneModule)] = PaneKinds.Workday,
             [typeof(KanbanBoardCommandsPaneModule)] = PaneKinds.RyuseiBoardCommands,
+            [typeof(KanbanCriteriaPaneModule)] = PaneKinds.RyuseiCriteria,
             [typeof(EnginePaneModule)] = null,
         };
 
@@ -66,6 +67,7 @@ public class PaneModuleTests
                 PaneKinds.Roadmap,
                 PaneKinds.Workday,
                 PaneKinds.RyuseiBoardCommands,
+                PaneKinds.RyuseiCriteria,
             ],
             registry.Kinds);
     }
@@ -100,6 +102,7 @@ public class PaneModuleTests
                 PaneKinds.Roadmap,
                 PaneKinds.Workday,
                 PaneKinds.RyuseiBoardCommands,
+                PaneKinds.RyuseiCriteria,
             ],
             registry.Kinds);
     }
