@@ -161,12 +161,24 @@ public sealed record DotnetPublishOptions(string ProjectPath, string WorkRoot, s
 }
 
 /// <summary>
+/// Renders the server's distribution manifest (the list of modules a build ships) for a module selection, so a module the owner uninstalled is
+/// not in the new build at all. A seam: the implementation loads the shipped manifest, which the producer does not.
+/// </summary>
+public interface IServerDistributionTrimmer
+{
+    /// <summary>The distribution manifest JSON for <paramref name="selectedModuleIds"/>.</summary>
+    /// <exception cref="InvalidOperationException">The trim would leave a shipped module without a hard dependency; nothing is built.</exception>
+    string Trim(IReadOnlyCollection<string> selectedModuleIds);
+}
+
+/// <summary>
 /// The real <see cref="IServerBuildProducer"/>: publishes the server project with <c>dotnet publish</c> into a work folder, reads every file
 /// into the artifact, and adds <c>installed-modules.json</c> rendered for the selection, so the new slot starts with the owner's module set
-/// (BAZAAR-COMPONENTS section 3). The install set is a file, not a trimmed distribution, so removing a module from the build itself is a
-/// later step; here a removed module is off and its data stays. A selection the install-set rules refuse fails before any build runs.
+/// (BAZAAR-COMPONENTS section 3). With a trimmer, the build also embeds a distribution manifest without the uninstalled modules (MSBuild property
+/// <c>BazaarDistributionFile</c>), so they are not loaded, have no manifest entry and no routes or hosted services; their data stays. Without one a
+/// removed module is only off. A selection the install-set rules refuse fails before any build runs.
 /// </summary>
-public sealed class DotnetPublishProducer(DotnetPublishOptions options, IInstalledModules installed, IProcessRunner runner) : IServerBuildProducer
+public sealed class DotnetPublishProducer(DotnetPublishOptions options, IInstalledModules installed, IProcessRunner runner, IServerDistributionTrimmer? trimmer = null) : IServerBuildProducer
 {
     /// <summary>The file name the install set is carried in, inside the slot.</summary>
     public const string InstalledModulesFileName = "installed-modules.json";
@@ -189,10 +201,21 @@ public sealed class DotnetPublishProducer(DotnetPublishOptions options, IInstall
         }
 
         Directory.CreateDirectory(output);
+        var arguments = new List<string> { "publish", options.ProjectPath, "-c", options.Configuration, "-o", output, "--nologo" };
+        if (trimmer is not null)
+        {
+            // Kept beside the output folder, never inside it, so it is not part of the artifact.
+            var trimmedDirectory = Path.Combine(options.WorkRoot, ".distribution");
+            Directory.CreateDirectory(trimmedDirectory);
+            var trimmedFile = Path.Combine(trimmedDirectory, request.BuildId + ".json");
+            await File.WriteAllTextAsync(trimmedFile, trimmer.Trim(request.SelectedModuleIds), ct).ConfigureAwait(false);
+            arguments.Add("-p:BazaarDistributionFile=" + trimmedFile);
+        }
+
         var limit = options.Timeout is { } t && t > TimeSpan.Zero ? t : DotnetPublishOptions.DefaultTimeout;
         var result = await runner.RunAsync(
             options.Dotnet,
-            ["publish", options.ProjectPath, "-c", options.Configuration, "-o", output, "--nologo"],
+            arguments,
             Path.GetDirectoryName(Path.GetFullPath(options.ProjectPath)) ?? ".",
             limit,
             ct).ConfigureAwait(false);

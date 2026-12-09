@@ -29,6 +29,17 @@ public sealed class ModuleRebuildComponent : ICdaxModule
         Description: "Rebuilds the server and clients for the owner's committed module selection and swaps the server in through Kodo's A/B slots.",
         Tags: ["platform", "optional"]);
 
+    /// <summary>
+    /// The distribution trimmer, only when <c>ModuleRebuild:Build:TrimDistribution</c> is true (default false: an uninstalled module is then off in the
+    /// new build, as before). <c>ModuleRebuild:Build:DistributionPath</c> names the shipped manifest; the default is <c>Composition/distribution.json</c> beside the server project.
+    /// </summary>
+    private static ManifestDistributionTrimmer? Trimmer(IConfiguration configuration, string projectPath) =>
+        bool.TryParse(configuration["ModuleRebuild:Build:TrimDistribution"], out var trim) && trim
+            ? new ManifestDistributionTrimmer(configuration["ModuleRebuild:Build:DistributionPath"] is { Length: > 0 } path
+                ? path
+                : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(projectPath)) ?? ".", "Composition", "distribution.json"))
+            : null;
+
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -44,7 +55,8 @@ public sealed class ModuleRebuildComponent : ICdaxModule
                 ? new DotnetPublishProducer(
                     new DotnetPublishOptions(project, work, configuration["ModuleRebuild:Build:Dotnet"] ?? "dotnet", Version: configuration["ModuleRebuild:Build:Version"] ?? "0.0.0", Timeout: BuildTimeout(configuration)),
                     installed,
-                    new SystemProcessRunner(int.TryParse(configuration["ModuleRebuild:Build:OutputMaxKib"], out var kib) && kib >= 1 ? kib : SystemProcessRunner.DefaultOutputMaxKib))
+                    new SystemProcessRunner(int.TryParse(configuration["ModuleRebuild:Build:OutputMaxKib"], out var kib) && kib >= 1 ? kib : SystemProcessRunner.DefaultOutputMaxKib),
+                    Trimmer(configuration, project))
                 : new UnconfiguredServerBuildProducer());
         }
 
