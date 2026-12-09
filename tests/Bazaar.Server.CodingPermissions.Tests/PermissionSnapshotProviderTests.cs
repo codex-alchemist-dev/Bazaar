@@ -59,8 +59,19 @@ public sealed class PermissionSnapshotProviderTests
 
     private sealed class FakeGrants(params GrantedApproval[] rows) : IGrantedApprovalReader
     {
-        public ValueTask<IReadOnlyList<GrantedApproval>> ListGrantedAsync(string agentId, DateTimeOffset now, CancellationToken ct = default) =>
-            ValueTask.FromResult<IReadOnlyList<GrantedApproval>>(rows);
+        public IReadOnlyCollection<Guid>? AskedFor { get; private set; }
+
+        public ValueTask<IReadOnlyList<GrantedApproval>> ListGrantedAsync(string agentId, IReadOnlyCollection<Guid> sessionIds, DateTimeOffset now, CancellationToken ct = default)
+        {
+            AskedFor = sessionIds;
+            return ValueTask.FromResult<IReadOnlyList<GrantedApproval>>(rows);
+        }
+    }
+
+    private sealed class FakeSessions(params Guid[] active) : IAgentSessionDirectory
+    {
+        public ValueTask<IReadOnlyList<Guid>> ListActiveAsync(string agentId, CancellationToken ct = default) =>
+            ValueTask.FromResult<IReadOnlyList<Guid>>(active);
     }
 
     [Fact]
@@ -71,11 +82,14 @@ public sealed class PermissionSnapshotProviderTests
             new ToolCapability("fs.read", ToolTier.Autonomous, CapabilityClass.Read, SessionRoles.Actor),
         ]);
         var expiry = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        var session = Guid.CreateVersion7();
+        var grants = new FakeGrants(new GrantedApproval("mail.send", expiry));
         var provider = new PermissionSnapshotProvider(
             new FakeTaintReader(TaintState.Soft),
+            new FakeSessions(session),
             registry,
             new FakeProbe("fs.read"),
-            new FakeGrants(new GrantedApproval("mail.send", expiry)),
+            grants,
             TimeProvider.System);
 
         var snapshot = await provider.ReadAsync(Guid.CreateVersion7(), Ct);
@@ -83,12 +97,24 @@ public sealed class PermissionSnapshotProviderTests
         Assert.NotNull(snapshot);
         Assert.Equal(["fs.read"], snapshot.Withheld);
         Assert.Equal("mail.send", Assert.Single(snapshot.Granted).Tool);
+        Assert.Equal([session], grants.AskedFor!.ToArray());
+    }
+
+    [Fact]
+    public async Task Without_a_session_directory_no_approvals_are_listed()
+    {
+        var grants = new FakeGrants(new GrantedApproval("mail.send", new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero)));
+        var snapshot = await new PermissionSnapshotProvider(new FakeTaintReader(TaintState.Clean), null, null, null, grants).ReadAsync(Guid.CreateVersion7(), Ct);
+
+        Assert.NotNull(snapshot);
+        Assert.Empty(snapshot.Granted);
+        Assert.Null(grants.AskedFor);
     }
 
     [Fact]
     public async Task Without_a_registry_or_grant_reader_those_parts_are_empty_but_the_taint_still_shows()
     {
-        var snapshot = await new PermissionSnapshotProvider(new FakeTaintReader(TaintState.Hard)).ReadAsync(Guid.CreateVersion7(), Ct);
+        var snapshot = await new PermissionSnapshotProvider(new FakeTaintReader(TaintState.Hard), null).ReadAsync(Guid.CreateVersion7(), Ct);
 
         Assert.NotNull(snapshot);
         Assert.Equal(TaintState.Hard, snapshot.Taint);

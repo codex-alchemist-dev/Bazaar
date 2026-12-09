@@ -21,6 +21,7 @@ namespace Bazaar.Server.CodingPermissions;
 /// </remarks>
 public sealed class PermissionSnapshotProvider(
     IAgentSessionTaintReader? taint,
+    IAgentSessionDirectory? sessions = null,
     CapabilityRegistry? registry = null,
     IToolPolicyEngine? policy = null,
     IGrantedApprovalReader? grants = null,
@@ -29,6 +30,7 @@ public sealed class PermissionSnapshotProvider(
     private static readonly JsonElement _noArgs = JsonElement.Parse("{}");
 
     private readonly IAgentSessionTaintReader? _taint = taint;
+    private readonly IAgentSessionDirectory? _sessions = sessions;
     private readonly CapabilityRegistry? _registry = registry;
     private readonly IToolPolicyEngine? _policy = policy;
     private readonly IGrantedApprovalReader? _grants = grants;
@@ -47,11 +49,21 @@ public sealed class PermissionSnapshotProvider(
         var now = _time.GetUtcNow();
 
         var withheld = WithheldFor(agent, level, now);
-        var granted = _grants is null
-            ? []
-            : await _grants.ListGrantedAsync(agent, now, cancellationToken).ConfigureAwait(false);
+        var granted = await GrantedFor(agent, now, cancellationToken).ConfigureAwait(false);
 
         return new PermissionSnapshot(level, withheld, granted);
+    }
+
+    /// <summary>Live approvals of the agent's active sessions. Without a directory or a grant reader there is nothing to list.</summary>
+    private async Task<IReadOnlyList<GrantedApproval>> GrantedFor(string agent, DateTimeOffset now, CancellationToken ct)
+    {
+        if (_grants is null || _sessions is null)
+        {
+            return [];
+        }
+
+        var active = await _sessions.ListActiveAsync(agent, ct).ConfigureAwait(false);
+        return await _grants.ListGrantedAsync(agent, active, now, ct).ConfigureAwait(false);
     }
 
     private List<string> WithheldFor(string agent, TaintState level, DateTimeOffset now)

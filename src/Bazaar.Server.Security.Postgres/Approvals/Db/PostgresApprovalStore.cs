@@ -92,13 +92,21 @@ public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource, IColumnSe
 
     /// <inheritdoc />
     /// <remarks>Reads only the tool and the expiry, so it never touches the sealed payload or target columns.</remarks>
-    public async ValueTask<IReadOnlyList<GrantedApproval>> ListGrantedAsync(string agentId, DateTimeOffset now, CancellationToken ct = default)
+    public async ValueTask<IReadOnlyList<GrantedApproval>> ListGrantedAsync(
+        string agentId, IReadOnlyCollection<Guid> sessionIds, DateTimeOffset now, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
+        ArgumentNullException.ThrowIfNull(sessionIds);
+        if (sessionIds.Count == 0)
+        {
+            return [];
+        }
+
         await using var cmd = dataSource.CreateCommand(
-            "SELECT tool, expires_at FROM approval WHERE agent_id = $1 AND status = 'approved' AND consumed_at IS NULL " +
-            "AND expires_at > $2 ORDER BY expires_at");
+            "SELECT tool, expires_at FROM approval WHERE agent_id = $1 AND session_id = ANY($2) AND status = 'approved' " +
+            "AND consumed_at IS NULL AND expires_at > $3 ORDER BY expires_at");
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = agentId });
+        cmd.Parameters.Add(new NpgsqlParameter<Guid[]> { TypedValue = sessionIds.ToArray() });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = TruncateToMicroseconds(now) });
         var rows = new List<GrantedApproval>();
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
