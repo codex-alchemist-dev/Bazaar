@@ -100,7 +100,8 @@ public class RegistrationAndSqlTests
             .Select(f => (string)f.GetRawConstantValue()!)
             .ToArray();
 
-        Assert.Equal(5, statements.Length);
+        // Upsert, try-consume, has-pending and delete: one constant per store operation.
+        Assert.Equal(4, statements.Length);
         foreach (var sql in statements)
         {
             Assert.DoesNotContain('\'', sql);
