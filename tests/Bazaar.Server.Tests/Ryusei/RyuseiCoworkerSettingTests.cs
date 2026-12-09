@@ -49,7 +49,7 @@ public sealed class RyuseiCoworkerSettingTests
 
     /// <summary>Never reached by the refusal path; it points at a closed port so a call would fail loudly.</summary>
     private static RyuseiTriggerService Service(CapturingAuditLog audit) =>
-        RyuseiFudaPostgresFactory.CreateTriggerService(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1"), audit);
+        RyuseiFudaPostgresFactory.CreateTriggerService(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1"), Bazaar.Server.Tests.Souls.SoulDb.Shared, audit);
 
     private static async Task<JsonNode> RunAsync(RyuseiScheduleTool tool, string json)
     {

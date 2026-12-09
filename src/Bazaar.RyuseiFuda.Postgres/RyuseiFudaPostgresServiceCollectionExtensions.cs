@@ -1,10 +1,10 @@
 using Bazaar.RyuseiFuda.Kanban;
-using Bazaar.Server.Constellation.Tiles;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,12 +44,15 @@ public static class RyuseiFudaPostgresServiceCollectionExtensions
         // RyuseiFuda schedule (doc 38, Layer 2).
         services.TryAddSingleton<IRyuseiTriggerStore>(sp => new PgRyuseiTriggerStore(
             sp.GetRequiredService<NpgsqlDataSource>(),
+            (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer)),
             sp.GetRequiredService<ITransactionalAuditLog>()));
         services.TryAddSingleton<IRyuseiTickStore>(sp => new PgRyuseiTickStore(
             sp.GetRequiredService<NpgsqlDataSource>(),
+            (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer)),
             sp.GetService<ITransactionalAuditLog>()));
         services.TryAddSingleton<IRyuseiEventStore>(sp => new PgRyuseiEventStore(
             sp.GetRequiredService<NpgsqlDataSource>(),
+            (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer)),
             sp.GetService<ITransactionalAuditLog>()));
         services.TryAddSingleton<IRyuseiEventSource>(sp => new PgRyuseiEventSource(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IRyuseiWakeDepthSource>(sp => new RyuseiWakeDepthSource(sp.GetRequiredService<NpgsqlDataSource>()));

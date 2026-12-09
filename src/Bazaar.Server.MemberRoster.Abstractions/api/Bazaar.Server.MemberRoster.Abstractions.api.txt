@@ -1,0 +1,27 @@
+api-version: 1.0.0
+M:Bazaar.Server.MemberRoster.IMemberRowSource.FetchAsync(System.String,System.Int32,System.Int32,System.Threading.CancellationToken)
+M:Bazaar.Server.MemberRoster.MemberRawPage.#ctor(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.MemberRoster.MemberRawRow],System.Int64)
+M:Bazaar.Server.MemberRoster.MemberRawPage.Deconstruct(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.MemberRoster.MemberRawRow]&,System.Int64&)
+M:Bazaar.Server.MemberRoster.MemberRawPage.Equals(Bazaar.Server.MemberRoster.MemberRawPage)
+M:Bazaar.Server.MemberRoster.MemberRawPage.Equals(System.Object)
+M:Bazaar.Server.MemberRoster.MemberRawPage.GetHashCode()
+M:Bazaar.Server.MemberRoster.MemberRawPage.ToString()
+M:Bazaar.Server.MemberRoster.MemberRawRow.#ctor(System.Guid,System.String,System.String,System.String,System.String,System.Nullable`1[System.DateTimeOffset],System.String,System.Int64)
+M:Bazaar.Server.MemberRoster.MemberRawRow.Deconstruct(System.Guid&,System.String&,System.String&,System.String&,System.String&,System.Nullable`1[System.DateTimeOffset]&,System.String&,System.Int64&)
+M:Bazaar.Server.MemberRoster.MemberRawRow.Equals(Bazaar.Server.MemberRoster.MemberRawRow)
+M:Bazaar.Server.MemberRoster.MemberRawRow.Equals(System.Object)
+M:Bazaar.Server.MemberRoster.MemberRawRow.GetHashCode()
+M:Bazaar.Server.MemberRoster.MemberRawRow.ToString()
+P:Bazaar.Server.MemberRoster.MemberRawPage.Rows
+P:Bazaar.Server.MemberRoster.MemberRawPage.Total
+P:Bazaar.Server.MemberRoster.MemberRawRow.Id
+P:Bazaar.Server.MemberRoster.MemberRawRow.Kind
+P:Bazaar.Server.MemberRoster.MemberRawRow.LastSeen
+P:Bazaar.Server.MemberRoster.MemberRawRow.Model
+P:Bazaar.Server.MemberRoster.MemberRawRow.Name
+P:Bazaar.Server.MemberRoster.MemberRawRow.Role
+P:Bazaar.Server.MemberRoster.MemberRawRow.Status
+P:Bazaar.Server.MemberRoster.MemberRawRow.Tokens24h
+T:Bazaar.Server.MemberRoster.IMemberRowSource
+T:Bazaar.Server.MemberRoster.MemberRawPage
+T:Bazaar.Server.MemberRoster.MemberRawRow

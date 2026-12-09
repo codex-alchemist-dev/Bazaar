@@ -1,0 +1,11 @@
+api-version: 1.0.0
+F:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions.SectionName
+M:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions.#ctor()
+M:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration)
+M:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions.Equals(Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions)
+M:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions.Equals(System.Object)
+M:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions.GetHashCode()
+M:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions.ToString()
+P:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions.MaxReasonLength
+P:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions.WriteTimeoutSeconds
+T:Bazaar.Server.VmDisplay.Audit.DisplayAuditOptions

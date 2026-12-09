@@ -1,0 +1,3 @@
+api-version: 1.0.0
+M:Bazaar.Client.Commands.ICommandRouter.Register(System.String,System.Action)
+T:Bazaar.Client.Commands.ICommandRouter

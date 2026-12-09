@@ -1,0 +1,11 @@
+api-version: 1.0.0
+M:Bazaar.Server.CodingStore.ICheckRunStore.AppendAsync(Bazaar.Contracts.Coding.CheckRunRecord,System.Threading.CancellationToken)
+M:Bazaar.Server.CodingStore.ICheckRunStore.GetAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.CodingStore.ICheckRunStore.ListByCommitAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.CodingStore.IToolCallLog.AppendAsync(Bazaar.Contracts.Coding.ToolCallRecord,System.Threading.CancellationToken)
+M:Bazaar.Server.CodingStore.IToolCallLog.CompleteAsync(System.Guid,Bazaar.Contracts.Coding.ToolCallStatus,System.Nullable`1[System.Int32],System.Threading.CancellationToken)
+M:Bazaar.Server.CodingStore.IToolCallReader.GetAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.CodingStore.IToolCallReader.ListBySessionAsync(System.String,System.Threading.CancellationToken)
+T:Bazaar.Server.CodingStore.ICheckRunStore
+T:Bazaar.Server.CodingStore.IToolCallLog
+T:Bazaar.Server.CodingStore.IToolCallReader

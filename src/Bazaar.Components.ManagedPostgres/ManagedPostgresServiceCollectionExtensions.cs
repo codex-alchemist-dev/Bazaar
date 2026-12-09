@@ -9,7 +9,7 @@ namespace Bazaar.Components.ManagedPostgres;
 /// <summary>The one public registration for the managed PostgreSQL Bazaar Component. Only the host composition root calls it.</summary>
 public static class ManagedPostgresServiceCollectionExtensions
 {
-    // TODO(component): move this registration behind the component model when it lands.
+    // Called from ManagedPostgresComponent.AddServices, so a switched-off component leaves no hosted service behind.
     public static IServiceCollection AddBazaarManagedPostgres(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -27,7 +27,7 @@ public static class ManagedPostgresServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<ManagedPostgresBackupService>();
 
-        // Linux and macOS keep the password encrypted with AES-256-GCM. Windows registers DPAPI before this call (see the host composition).
+        // Linux and macOS keep the password encrypted with AES-256-GCM. Windows gets DPAPI from the providers-windows component.
         if (!OperatingSystem.IsWindows())
         {
             services.TryAddSingleton<Secrets.IManagedPasswordStore>(sp =>

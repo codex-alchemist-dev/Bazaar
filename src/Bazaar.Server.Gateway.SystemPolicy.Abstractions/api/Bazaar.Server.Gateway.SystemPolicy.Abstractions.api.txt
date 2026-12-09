@@ -1,0 +1,14 @@
+api-version: 1.0.0
+M:Bazaar.Server.Gateway.SystemPolicy.ISystemAgentPolicySource.DeclareAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String)
+M:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&)
+M:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration.Equals(Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration)
+M:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration.Equals(System.Object)
+M:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration.GetHashCode()
+M:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration.ToString()
+P:Bazaar.Server.Gateway.SystemPolicy.ISystemAgentPolicySource.AgentId
+P:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration.AgentId
+P:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration.DefaultRoute
+P:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration.Entries
+T:Bazaar.Server.Gateway.SystemPolicy.ISystemAgentPolicySource
+T:Bazaar.Server.Gateway.SystemPolicy.SystemAgentPolicyDeclaration

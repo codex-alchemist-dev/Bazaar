@@ -1,0 +1,15 @@
+api-version: 1.0.0
+M:Bazaar.Client.Projects.ClientProject.#ctor(System.Guid,System.String)
+M:Bazaar.Client.Projects.ClientProject.Deconstruct(System.Guid&,System.String&)
+M:Bazaar.Client.Projects.ClientProject.Equals(Bazaar.Client.Projects.ClientProject)
+M:Bazaar.Client.Projects.ClientProject.Equals(System.Object)
+M:Bazaar.Client.Projects.ClientProject.GetHashCode()
+M:Bazaar.Client.Projects.ClientProject.ToString()
+M:Bazaar.Client.Projects.IProjectSelectionStore.Load()
+M:Bazaar.Client.Projects.IProjectSelectionStore.Save(System.Guid)
+M:Bazaar.Client.Projects.IProjectSource.ListAsync(System.Threading.CancellationToken)
+P:Bazaar.Client.Projects.ClientProject.Id
+P:Bazaar.Client.Projects.ClientProject.Name
+T:Bazaar.Client.Projects.ClientProject
+T:Bazaar.Client.Projects.IProjectSelectionStore
+T:Bazaar.Client.Projects.IProjectSource
