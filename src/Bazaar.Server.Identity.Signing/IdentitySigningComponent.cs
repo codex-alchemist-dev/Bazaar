@@ -55,6 +55,8 @@ public sealed class IdentitySigningComponent : ICdaxModule
                 : new RefusingRebuildApproval());
         services.AddSingleton<ISnapshotSigner>(sp =>
             sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new ExportSnapshotSigner(keys) : NullSnapshotSigner.Instance);
+        services.AddSingleton<IBundleManifestSigner>(sp =>
+            sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new ExportBundleManifestSigner(keys) : NullBundleManifestSigner.Instance);
     }
 
     private sealed class RefusingRebuildApproval : Bazaar.ModuleRebuild.IRebuildSigningApproval

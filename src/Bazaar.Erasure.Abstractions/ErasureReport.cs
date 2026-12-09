@@ -43,6 +43,19 @@ public sealed record ErasureReport(
     /// <summary>The tombstone step threw; the exception type is here and the erasure is incomplete. Set by the coordinator.</summary>
     public string? TombstoneError { get; init; }
 
+    /// <summary>
+    /// True when this run appended a signed erasure proof (<c>erasure.proof</c>) to the audit chain in the key destruction's
+    /// transaction. Set by the coordinator. A run with no proof is still a valid erasure; see <see cref="ProofNotIssuedReason"/>.
+    /// </summary>
+    public bool ProofIssued { get; init; }
+
+    /// <summary>
+    /// Why no proof was issued: a fixed reason code (no signer, no salt, no backup expiry, no transactional audit log, provider
+    /// without a shared transaction, key not destroyed by this run). Null when <see cref="ProofIssued"/> is true. Never affects
+    /// <see cref="IsComplete"/>.
+    /// </summary>
+    public string? ProofNotIssuedReason { get; init; }
+
     /// <summary>True when the person's key is destroyed now or was destroyed by an earlier run.</summary>
     public bool KeyDestroyed => KeyOutcome is PersonKeyOutcome.Destroyed or PersonKeyOutcome.AlreadyDestroyed;
 

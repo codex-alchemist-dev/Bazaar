@@ -12,8 +12,8 @@ namespace Bazaar.Server.Portability.Personal.Postgres;
 /// <remarks>
 /// Envelopes are the bodies of the subject's live (not tombstoned) message versions. The field name is
 /// <c>gc.message_body.&lt;gc&gt;.&lt;message&gt;.&lt;version&gt;</c>: ids of structure, never text. Other personal fields (calendar titles,
-/// mirror rows, interrupt reasons, memory spool, and <c>gc_event.payload_ct</c>, which has no nonce column) are owned by other modules
-/// and are not read here; see the report on this change for the gap.
+/// mirror rows, interrupt reasons, council reasoning) are owned by other modules and arrive through <see cref="IPersonalFieldContributor"/>
+/// (merged by <see cref="CompositePersonalFieldSource"/>), not here.
 /// </remarks>
 public sealed class PostgresPersonalFieldSource(NpgsqlDataSource dataSource) : IPersonalFieldSource
 {

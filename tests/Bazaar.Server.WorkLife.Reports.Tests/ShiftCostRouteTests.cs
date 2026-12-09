@@ -66,7 +66,8 @@ public sealed class ShiftCostRouteTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var root = json.RootElement;
-        Assert.Equal("estimate: price table has no provenance", root.GetProperty("costBasis").GetString());
+        Assert.Equal("estimate", root.GetProperty("costBasis").GetString());
+        Assert.Equal("no price provenance is available", root.GetProperty("costBasisReason").GetString());
         Assert.Equal(_now.AddDays(-14).ToUnixTimeSeconds(), root.GetProperty("fromUtc").GetDateTimeOffset().ToUnixTimeSeconds());
         Assert.Equal(2m, root.GetProperty("totals").GetProperty("inShift").GetProperty("costUsd").GetDecimal());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("comparison").ValueKind);

@@ -1,5 +1,8 @@
 using Bazaar.Server.Compliance;
+using System.Security.Cryptography;
 using Bazaar.Server.Compliance.Export;
+using Bazaar.Server.ExportFramework;
+using Bazaar.Server.Portability.Verifier;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Security.Audit;
 using Cdax.Settings;
@@ -20,15 +23,24 @@ public sealed class PersonalExportTests : IDisposable
     private readonly CapturingAuditLog _audit = new();
     private readonly TestSettingStore _settings = new();
     private readonly TempDir _dir = new();
+    private readonly EcdsaManifestSigner _signer = new();
     private const string _secretText = "my private diary line";
 
-    public void Dispose() => _dir.Dispose();
+    public void Dispose()
+    {
+        _signer.Dispose();
+        _dir.Dispose();
+    }
 
-    private ServiceProvider Build(bool outputConfigured = true, bool withSource = true, bool exportFirst = false)
+    private ServiceProvider Build(bool outputConfigured = true, bool withSource = true, bool exportFirst = false, bool withSigner = true, bool withInstance = true)
     {
         if (outputConfigured)
             _settings.Values[ComplianceExportSettings.OutputDirectory.Name] = _dir.Path;
         var services = new ServiceCollection();
+        if (withInstance)
+            _settings.Values[ComplianceExportSettings.InstanceId.Name] = "inst-1";
+        if (withSigner)
+            services.AddSingleton<IBundleManifestSigner>(_signer);
         services.AddSingleton<IAuditLog>(_audit);
         services.AddSingleton<ISettingStore>(_settings);
         services.AddSingleton<IGcBodyCodec>(_codec);
@@ -246,15 +258,156 @@ public sealed class PersonalExportTests : IDisposable
     }
 
     [Fact]
-    public async Task The_directory_output_refuses_a_path_that_leaves_the_export()
+    public async Task The_directory_output_refuses_a_name_that_leaves_the_export_root()
     {
         _settings.Values[ComplianceExportSettings.OutputDirectory.Name] = _dir.Path;
         var output = new DirectoryPersonalExportOutput(_settings);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => output.StoreAsync("e1", [new BundleFile("../escape.txt", [1])], Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => output.BeginAsync("../escape", Ct));
 
-        Assert.False(File.Exists(Path.Combine(_dir.Path, "escape.txt")));
-        Assert.False(Directory.Exists(Path.Combine(_dir.Path, "e1")));
-        Assert.False(Directory.Exists(Path.Combine(_dir.Path, ".e1.partial")));
+        Assert.False(Directory.Exists(Path.Combine(_dir.Path, "..", "escape")));
     }
+
+    private async Task<(string Root, VerifyReport Report)> ExportAndVerifyAsync()
+    {
+        Seed();
+        using var sp = Build();
+        var result = await sp.GetRequiredService<IDataSubjectExporter>().ExportAsync(_person, "owner", Ct);
+        Assert.True(result.Succeeded, result.RefusalReason);
+        var root = Path.Combine(_dir.Path, result.ResultRef!);
+        return (root, BundleVerifier.Verify(root, new VerifyOptions(PinnedSigningKey: _signer.PublicKey), Ct));
+    }
+
+    [Fact]
+    public async Task The_export_is_a_signed_bundle_that_the_offline_verifier_accepts_with_the_pinned_identity_key()
+    {
+        var (root, report) = await ExportAndVerifyAsync();
+
+        Assert.True(report.Verified, string.Join("; ", report.Problems.Select(p => p.Code)));
+        Assert.Equal("pinned", report.SigningKeySource);
+        Assert.True(File.Exists(Path.Combine(root, "manifest.json")));
+        Assert.Equal(_signer.PublicKey, await File.ReadAllBytesAsync(Path.Combine(root, "manifest.pub"), Ct));
+        Assert.Equal(1, _signer.Signed);
+        Assert.DoesNotContain(Directory.EnumerateDirectories(_dir.Path), d => Path.GetFileName(d).StartsWith('.'));
+    }
+
+    [Fact]
+    public async Task The_manifest_names_the_configured_instance_id()
+    {
+        var (root, report) = await ExportAndVerifyAsync();
+
+        Assert.Equal("inst-1", report.InstanceId);
+        Assert.Contains("\"instanceId\":\"inst-1\"", await File.ReadAllTextAsync(Path.Combine(root, "manifest.json"), Ct), StringComparison.Ordinal);
+        Assert.Contains("bazaar-export-inst-1-", Path.GetFileName(root), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("personal/__SUBJECT__.enc.jsonl")]
+    [InlineData("manifest.json")]
+    public async Task Changing_one_byte_of_the_bundle_fails_verification(string file)
+    {
+        var (root, _) = await ExportAndVerifyAsync();
+        var path = Path.Combine(root, file.Replace("__SUBJECT__", Subject(_person)));
+        var bytes = await File.ReadAllBytesAsync(path, Ct);
+        bytes[bytes.Length / 2] ^= 0x01;
+        await File.WriteAllBytesAsync(path, bytes, Ct);
+
+        var report = BundleVerifier.Verify(root, new VerifyOptions(PinnedSigningKey: _signer.PublicKey), Ct);
+
+        Assert.False(report.Verified);
+    }
+
+    [Fact]
+    public async Task A_bundle_re_signed_with_another_key_fails_against_the_pinned_identity_key()
+    {
+        var (root, _) = await ExportAndVerifyAsync();
+        var manifest = await File.ReadAllBytesAsync(Path.Combine(root, "manifest.json"), Ct);
+        using var other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var (signature, publicKey) = BundleSigner.SignManifest(manifest, other);
+        await File.WriteAllBytesAsync(Path.Combine(root, "manifest.sig"), signature, Ct);
+        await File.WriteAllBytesAsync(Path.Combine(root, "manifest.pub"), publicKey, Ct);
+
+        Assert.True(BundleVerifier.Verify(root, null, Ct).Verified);
+        Assert.False(BundleVerifier.Verify(root, new VerifyOptions(PinnedSigningKey: _signer.PublicKey), Ct).Verified);
+    }
+
+    [Fact]
+    public async Task Without_a_signer_it_refuses_before_reading_any_personal_data_and_writes_nothing()
+    {
+        Seed();
+        using var sp = Build(withSigner: false);
+
+        var result = await sp.GetRequiredService<IDataSubjectExporter>().ExportAsync(_person, "owner", Ct);
+
+        Assert.Equal(PersonalDataSubjectExporter.ReasonSigningNotConfigured, result.RefusalReason);
+        Assert.Equal("export_signing_not_configured", result.RefusalReason);
+        Assert.Empty(_source.ReadFor);
+        Assert.Empty(_audit.Entries);
+        Assert.False(Directory.Exists(_dir.Path));
+    }
+
+    [Fact]
+    public async Task A_signer_that_is_unavailable_refuses_the_same_way()
+    {
+        Seed();
+        _signer.Available = false;
+        using var sp = Build();
+
+        var result = await sp.GetRequiredService<IDataSubjectExporter>().ExportAsync(_person, "owner", Ct);
+
+        Assert.Equal(PersonalDataSubjectExporter.ReasonSigningNotConfigured, result.RefusalReason);
+        Assert.Empty(_source.ReadFor);
+    }
+
+    [Fact]
+    public async Task A_signer_that_fails_at_signing_time_leaves_no_bundle_and_no_staging()
+    {
+        Seed();
+        _signer.FailSigning = true;
+        using var sp = Build();
+
+        var result = await sp.GetRequiredService<IDataSubjectExporter>().ExportAsync(_person, "owner", Ct);
+
+        Assert.Equal(PersonalDataSubjectExporter.ReasonSigningNotConfigured, result.RefusalReason);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_dir.Path));
+    }
+
+    [Fact]
+    public async Task Without_an_instance_id_it_refuses_before_reading_any_personal_data()
+    {
+        Seed();
+        using var sp = Build(withInstance: false);
+
+        var result = await sp.GetRequiredService<IDataSubjectExporter>().ExportAsync(_person, "owner", Ct);
+
+        Assert.Equal(PersonalDataSubjectExporter.ReasonInstanceNotConfigured, result.RefusalReason);
+        Assert.Empty(_source.ReadFor);
+    }
+}
+
+/// <summary>A real ECDSA P-256 manifest signer standing in for the Identity-held export key.</summary>
+internal sealed class EcdsaManifestSigner : IBundleManifestSigner, IDisposable
+{
+    private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    public bool Available { get; set; } = true;
+
+    public bool FailSigning { get; set; }
+
+    public int Signed { get; private set; }
+
+    public byte[] PublicKey => _key.ExportSubjectPublicKeyInfo();
+
+    public ValueTask<bool> IsAvailableAsync(CancellationToken ct) => ValueTask.FromResult(Available);
+
+    public ValueTask<ManifestSignatureResult> SignManifestAsync(ReadOnlyMemory<byte> manifest, CancellationToken ct)
+    {
+        if (FailSigning)
+            return ValueTask.FromResult(ManifestSignatureResult.Failed("signing_key_refused"));
+        Signed++;
+        var (signature, publicKey) = BundleSigner.SignManifest(manifest.Span, _key);
+        return ValueTask.FromResult(ManifestSignatureResult.Success(signature, publicKey));
+    }
+
+    public void Dispose() => _key.Dispose();
 }

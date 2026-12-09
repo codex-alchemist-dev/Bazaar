@@ -512,7 +512,7 @@ public sealed class Bazaar_Erasure_Abstractions_ApiContract : ModuleApiSurfaceCo
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Erasure.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Erasure.Abstractions");
 }
@@ -1106,7 +1106,7 @@ public sealed class Bazaar_Server_ExportFramework_Abstractions_ApiContract : Mod
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.ExportFramework.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.ExportFramework.Abstractions");
 }
@@ -1322,7 +1322,7 @@ public sealed class Bazaar_Server_Kodo_Incidents_Abstractions_ApiContract : Modu
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.Kodo.Incidents.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Kodo.Incidents.Abstractions");
 }
