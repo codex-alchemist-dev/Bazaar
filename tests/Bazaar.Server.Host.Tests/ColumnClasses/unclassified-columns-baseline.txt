@@ -282,6 +282,7 @@ engine_projects.gui_host_id
 engine_projects.root_path
 enrolment_challenge.nonce
 enrolment_code.code_hash
+entry_ref.media_type
 entry_ref.ref_id
 entry_ref.ref_kind
 environment_checkpoint.backend_ref

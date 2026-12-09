@@ -2,7 +2,6 @@
 bot_profile.contact
 constellation_memory_revision.title
 device.label
-entry_ref.snapshot
 gc.metadata
 gc.title
 gc_event.payload
