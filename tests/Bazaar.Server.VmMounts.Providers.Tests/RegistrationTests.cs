@@ -53,8 +53,9 @@ public sealed class RegistrationTests : IDisposable
     }
 
     [Fact]
-    public void A_host_override_registered_first_wins()
+    public void A_host_override_registered_first_wins_except_the_canary_sink()
     {
+        // Doc 16 (Host-port registration): every port is TryAdd except the canary sink, which replaces the host's registration.
         var provider = new DirectoryMountProvider(_env.Options, Microsoft.Extensions.Logging.Abstractions.NullLogger<DirectoryMountProvider>.Instance);
         var channel = new GuestChannelMountAdapter(new FakeChannelProvider(null), new FakeStore(), _env.Options, _env.Options);
         var sink = new OverrideSink();
@@ -68,7 +69,8 @@ public sealed class RegistrationTests : IDisposable
 
         Assert.Same(provider, sp.GetRequiredService<IMountProvider>());
         Assert.Same(channel, sp.GetRequiredService<IMountGuestChannel>());
-        Assert.Same(sink, sp.GetRequiredService<ICanarySink>());
+        Assert.IsType<ContainingCanarySink>(sp.GetRequiredService<ICanarySink>());
+        Assert.NotSame(sink, sp.GetRequiredService<ICanarySink>());
     }
 
     [Fact]

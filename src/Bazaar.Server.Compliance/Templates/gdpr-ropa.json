@@ -1,0 +1,50 @@
+{
+  "id": "gdpr-ropa",
+  "version": 1,
+  "title": "Records of processing and data-subject handling (GDPR style)",
+  "scope": "Processing activities recorded in the data inventory, the retention table, the processors listed by the operator, and the data-subject requests handled in the date range.",
+  "sections": [
+    {
+      "id": "processing-records",
+      "title": "Records of processing",
+      "source": "inventory",
+      "text": "Each row is a store that can hold personal data, with its category and purpose. Stores listed as not holding personal data are shown so a reader sees they were reviewed."
+    },
+    {
+      "id": "retention",
+      "title": "Retention",
+      "source": "retention",
+      "text": "The retention rule per data category."
+    },
+    {
+      "id": "recipients",
+      "title": "Recipients and processors",
+      "source": "processors",
+      "text": "Model providers and other processors that receive data, as the operator listed them."
+    },
+    {
+      "id": "data-subject-requests",
+      "title": "Data-subject request handling",
+      "source": "dsr-handling",
+      "text": "Counts of export, deletion and access requests received in the range and where they stand. Overdue is computed at generation time."
+    },
+    {
+      "id": "erasure",
+      "title": "Erasure proofs",
+      "source": "erasure-proofs",
+      "text": "Signed proofs that a person's key was destroyed. Counts only; no subject is named."
+    },
+    {
+      "id": "audit-chain",
+      "title": "Audit trail",
+      "source": "audit-chain",
+      "text": "Summary of the tamper-evident audit chain in the range."
+    },
+    {
+      "id": "incidents",
+      "title": "Incident log",
+      "source": "incidents",
+      "text": "Incidents opened in the range, by severity."
+    }
+  ]
+}

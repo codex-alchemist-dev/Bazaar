@@ -24,7 +24,7 @@ internal static class MsgPackWireRuntime
     {
         if (r.NextMessagePackType != MessagePackType.Map) throw new WireFormatException("Expected a MessagePack map.");
         var count = r.ReadMapHeader();
-        Enter(ref r, l, count);
+        Enter(l, count);
         return count;
     }
 
@@ -33,32 +33,67 @@ internal static class MsgPackWireRuntime
     {
         if (r.NextMessagePackType != MessagePackType.Array) throw new WireFormatException("Expected a MessagePack array.");
         var count = r.ReadArrayHeader();
-        Enter(ref r, l, count);
+        Enter(l, count);
         return count;
     }
 
     /// <summary>Closes the container opened by the last <c>Read*Start</c>.</summary>
-    public static void Leave(ref MessagePackReader r) => r.Depth--;
+    public static void Leave(MsgPackLimits l) => l.Depth--;
 
-    /// <summary>Reads one map key as its UTF-8 bytes. Keys must be strings.</summary>
-    public static ReadOnlySpan<byte> ReadKey(ref MessagePackReader r, MsgPackLimits l)
+    /// <summary>
+    /// Reads one map key as its UTF-8 bytes into <paramref name="scratch"/> and returns the byte count. Keys must be strings. A key longer than the scratch
+    /// buffer cannot equal any known field name, so it is consumed and 0 is returned, which the callers treat as an
+    /// unknown key.
+    /// </summary>
+    public static int ReadKey(ref MessagePackReader r, MsgPackLimits l, scoped Span<byte> scratch)
     {
         if (r.NextMessagePackType != MessagePackType.String) throw new WireFormatException("A map key is not text.");
-        return ReadUtf8(ref r, l);
+        var length = ReadStringLength(ref r, l);
+        if (length > scratch.Length)
+        {
+            _ = r.ReadRaw(length);
+            return 0;
+        }
+
+        r.ReadRaw(scratch[..length]);
+        return length;
     }
 
-    /// <summary>Reads a string's bytes without decoding them, refusing one over the byte cap.</summary>
-    public static ReadOnlySpan<byte> ReadUtf8(ref MessagePackReader r, MsgPackLimits l)
+    /// <summary>Reads a string header and refuses a string over the byte cap; the payload follows.</summary>
+    private static int ReadStringLength(ref MessagePackReader r, MsgPackLimits l)
     {
-        if (!r.TryReadStringSpan(out var span)) throw new WireFormatException("A string is split across buffers.");
-        if (span.Length > l.MaxStringBytes) throw new WireFormatException("A string is longer than the decode limit.");
-        return span;
+        var length = r.ReadStringHeader();
+        if (length > l.MaxStringBytes) throw new WireFormatException("A string is longer than the decode limit.");
+        return length;
     }
+
+    /// <summary>Reads a string item and skips its bytes, refusing one over the byte cap.</summary>
+    private static void SkipString(ref MessagePackReader r, MsgPackLimits l) => _ = r.ReadRaw(ReadStringLength(ref r, l));
 
     public static string ReadText(ref MessagePackReader r, MsgPackLimits l)
     {
         if (r.NextMessagePackType != MessagePackType.String) throw new WireFormatException("Expected a string.");
-        return _strictUtf8.GetString(ReadUtf8(ref r, l));
+        var length = ReadStringLength(ref r, l);
+        if (length == 0) return string.Empty;
+        if (length <= 256)
+        {
+            Span<byte> stack = stackalloc byte[256];
+            var slice = stack[..length];
+            r.ReadRaw(slice);
+            return _strictUtf8.GetString(slice);
+        }
+
+        var rented = ArrayPool<byte>.Shared.Rent(length);
+        try
+        {
+            var slice = rented.AsSpan(0, length);
+            r.ReadRaw(slice);
+            return _strictUtf8.GetString(slice);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(rented);
+        }
     }
 
     /// <summary>Reads text that may be nil, for optional envelope fields.</summary>
@@ -73,7 +108,7 @@ internal static class MsgPackWireRuntime
 
     /// <summary>A DateTimeOffset is the ISO 8601 round-trip string, so a payload keeps its offset exactly as JSON does.</summary>
     public static void WriteDateTimeOffset(ref MessagePackWriter w, DateTimeOffset value) =>
-        w.Write(value.ToString("O", CultureInfo.InvariantCulture));
+        w.WriteString(value.ToString("O", CultureInfo.InvariantCulture));
 
     public static DateTimeOffset ReadDateTimeOffset(ref MessagePackReader r, MsgPackLimits l)
     {
@@ -87,7 +122,7 @@ internal static class MsgPackWireRuntime
     }
 
     /// <summary>A decimal is its invariant text form: MessagePack has no decimal type and the text is exact.</summary>
-    public static void WriteDecimal(ref MessagePackWriter w, decimal value) => w.Write(value.ToString(CultureInfo.InvariantCulture));
+    public static void WriteDecimal(ref MessagePackWriter w, decimal value) => w.WriteString(value.ToString(CultureInfo.InvariantCulture));
 
     public static decimal ReadDecimal(ref MessagePackReader r, MsgPackLimits l)
     {
@@ -107,23 +142,23 @@ internal static class MsgPackWireRuntime
     {
         if (BitConverter.IsLittleEndian)
         {
-            w.Write(MemoryMarshal.AsBytes(values));
+            w.WriteBinary(MemoryMarshal.AsBytes(values));
             return;
         }
 
         var bytes = new byte[values.Length * sizeof(float)];
         for (var i = 0; i < values.Length; i++) BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(i * sizeof(float)), values[i]);
-        w.Write(bytes);
+        w.WriteBinary(bytes);
     }
 
     public static float[] ReadFloat32Array(ref MessagePackReader r, MsgPackLimits l)
     {
         if (r.NextMessagePackType != MessagePackType.Binary) throw new WireFormatException("A float array is not a binary item.");
-        var sequence = r.ReadBytes() ?? throw new WireFormatException("A float array is nil.");
-        if (sequence.Length % sizeof(float) != 0) throw new WireFormatException("A float array is not a whole number of floats.");
-        var count = sequence.Length / sizeof(float);
+        var length = r.ReadBinHeader();
+        if (length % sizeof(float) != 0) throw new WireFormatException("A float array is not a whole number of floats.");
+        var count = length / sizeof(float);
         if (count > l.MaxItems) throw new WireFormatException("A float array is longer than the decode limit.");
-        var bytes = sequence.IsSingleSegment ? sequence.First.Span : sequence.ToArray();
+        var bytes = r.ReadRaw(length).AsSpan();
         var values = new float[count];
         for (var i = 0; i < count; i++) values[i] = BinaryPrimitives.ReadSingleLittleEndian(bytes.Slice(i * sizeof(float), sizeof(float)));
         return values;
@@ -138,7 +173,7 @@ internal static class MsgPackWireRuntime
                 {
                     var count = ReadArrayStart(ref r, l);
                     for (var i = 0; i < count; i++) SkipValue(ref r, l);
-                    Leave(ref r);
+                    Leave(l);
                     break;
                 }
 
@@ -151,18 +186,21 @@ internal static class MsgPackWireRuntime
                         SkipValue(ref r, l);
                     }
 
-                    Leave(ref r);
+                    Leave(l);
                     break;
                 }
 
             case MessagePackType.String:
-                _ = ReadUtf8(ref r, l);
+                SkipString(ref r, l);
                 break;
             case MessagePackType.Binary:
-                if ((r.ReadBytes() ?? default).Length > l.MaxStringBytes) throw new WireFormatException("A binary item is longer than the decode limit.");
+                if (r.ReadBinHeader() is var binLength && binLength > l.MaxStringBytes) throw new WireFormatException("A binary item is longer than the decode limit.");
+                _ = r.ReadRaw(binLength);
                 break;
             case MessagePackType.Extension:
-                if (r.ReadExtensionFormat().Data.Length > l.MaxStringBytes) throw new WireFormatException("An extension item is longer than the decode limit.");
+                var (_, extLength) = r.ReadExtHeader();
+                if (extLength > l.MaxStringBytes) throw new WireFormatException("An extension item is longer than the decode limit.");
+                _ = r.ReadRaw(extLength);
                 break;
             default:
                 r.Skip();
@@ -176,9 +214,9 @@ internal static class MsgPackWireRuntime
 
     public static WireFormatException UnknownEnum(string type, string value) => new($"'{value}' is not a known {type}.");
 
-    private static void Enter(ref MessagePackReader r, MsgPackLimits l, int count)
+    private static void Enter(MsgPackLimits l, int count)
     {
-        if (++r.Depth > l.MaxDepth) throw new WireFormatException("Data nests deeper than the decode limit.");
+        if (++l.Depth > l.MaxDepth) throw new WireFormatException("Data nests deeper than the decode limit.");
         if (count > l.MaxItems) throw new WireFormatException("A collection is longer than the decode limit.");
     }
 }
