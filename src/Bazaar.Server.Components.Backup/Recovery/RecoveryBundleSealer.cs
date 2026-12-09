@@ -23,6 +23,9 @@ public static class RecoveryBundleSealer
     /// <summary>KDF id for PBKDF2-HMAC-SHA256, the only KDF in version 1.</summary>
     public const byte KdfPbkdf2HmacSha256 = 1;
 
+    /// <summary>KDF id for PBKDF2 mixed with a quorum secret (PROPOSED, doc 48 section 7a).</summary>
+    public const byte KdfPbkdf2QuorumMixed = 2;
+
     /// <summary>The largest bundle <see cref="Unseal"/> accepts. Larger input is rejected before any allocation or key derivation.</summary>
     public const int MaxBundleBytes = 64 * 1024 * 1024;
 
@@ -44,7 +47,25 @@ public static class RecoveryBundleSealer
 
     /// <summary>Seals a payload under a key derived from the passphrase. Each call uses a fresh salt and nonce.</summary>
     /// <exception cref="ArgumentException">The passphrase is empty, or the payload version is not current.</exception>
-    public static byte[] Seal(RecoveryBundlePayload payload, string passphrase, KdfOptions kdf)
+    public static byte[] Seal(RecoveryBundlePayload payload, string passphrase, KdfOptions kdf) =>
+        SealCore(payload, passphrase, kdf, KdfPbkdf2HmacSha256, default);
+
+    /// <summary>
+    /// PROPOSED (doc 48 section 7a): seals under the passphrase key mixed with a quorum secret (the combined Shamir secret), KDF id 2.
+    /// Off by default (<see cref="QuorumSettings.SealBundleWithQuorumKey"/>). Unsealing then needs both the passphrase and k shares.
+    /// </summary>
+    /// <exception cref="ArgumentException">The quorum secret is empty.</exception>
+    public static byte[] SealWithQuorumSecret(RecoveryBundlePayload payload, string passphrase, ReadOnlySpan<byte> quorumSecret, KdfOptions kdf)
+    {
+        if (quorumSecret.IsEmpty)
+        {
+            throw new ArgumentException("The quorum secret must not be empty.", nameof(quorumSecret));
+        }
+
+        return SealCore(payload, passphrase, kdf, KdfPbkdf2QuorumMixed, quorumSecret);
+    }
+
+    private static byte[] SealCore(RecoveryBundlePayload payload, string passphrase, KdfOptions kdf, byte kdfId, ReadOnlySpan<byte> quorumSecret)
     {
         ArgumentNullException.ThrowIfNull(payload);
         ArgumentNullException.ThrowIfNull(kdf);
@@ -58,12 +79,12 @@ public static class RecoveryBundleSealer
         var output = new byte[_headerSize + plaintext.Length];
         _magic.CopyTo(output, 0);
         output[_magicSize] = FormatVersion;
-        output[_magicSize + 1] = KdfPbkdf2HmacSha256;
+        output[_magicSize + 1] = kdfId;
         BinaryPrimitives.WriteInt32BigEndian(output.AsSpan(_iterationsOffset, 4), kdf.Iterations);
         RandomNumberGenerator.Fill(output.AsSpan(_saltOffset, _saltSize));
         RandomNumberGenerator.Fill(output.AsSpan(_nonceOffset, _nonceSize));
 
-        var key = DeriveKey(passphrase, output.AsSpan(_saltOffset, _saltSize), kdf.Iterations);
+        var key = DeriveKey(passphrase, output.AsSpan(_saltOffset, _saltSize), kdf.Iterations, quorumSecret);
         try
         {
             using var aes = new AesGcm(key, _tagSize);
@@ -88,7 +109,22 @@ public static class RecoveryBundleSealer
     /// </remarks>
     /// <exception cref="RecoveryBundleException">The bundle is invalid, altered, too large, or the passphrase is wrong.</exception>
     /// <exception cref="ArgumentException">The passphrase is empty.</exception>
-    public static RecoveryBundlePayload Unseal(byte[] bundle, string passphrase)
+    public static RecoveryBundlePayload Unseal(byte[] bundle, string passphrase) =>
+        UnsealCore(bundle, passphrase, KdfPbkdf2HmacSha256, default);
+
+    /// <summary>PROPOSED (doc 48 section 7a): unseals a bundle made by <see cref="SealWithQuorumSecret"/>. Fails when the secret or passphrase is wrong.</summary>
+    /// <exception cref="RecoveryBundleException">The bundle is invalid, altered, or the passphrase or secret is wrong.</exception>
+    public static RecoveryBundlePayload UnsealWithQuorumSecret(byte[] bundle, string passphrase, ReadOnlySpan<byte> quorumSecret)
+    {
+        if (quorumSecret.IsEmpty)
+        {
+            throw new ArgumentException("The quorum secret must not be empty.", nameof(quorumSecret));
+        }
+
+        return UnsealCore(bundle, passphrase, KdfPbkdf2QuorumMixed, quorumSecret);
+    }
+
+    private static RecoveryBundlePayload UnsealCore(byte[] bundle, string passphrase, byte expectedKdf, ReadOnlySpan<byte> quorumSecret)
     {
         ArgumentNullException.ThrowIfNull(bundle);
         ArgumentException.ThrowIfNullOrEmpty(passphrase);
@@ -113,7 +149,7 @@ public static class RecoveryBundleSealer
             throw new RecoveryBundleException(RecoveryBundleFailure.UnknownVersion, "Recovery bundle format version is not supported.");
         }
 
-        if (bundle[_magicSize + 1] != KdfPbkdf2HmacSha256)
+        if (bundle[_magicSize + 1] != expectedKdf)
         {
             throw new RecoveryBundleException(RecoveryBundleFailure.UnknownKdf, "Recovery bundle names an unknown key derivation function.");
         }
@@ -126,7 +162,7 @@ public static class RecoveryBundleSealer
 
         var ciphertextLength = bundle.Length - _headerSize;
         var plaintext = new byte[ciphertextLength];
-        var key = DeriveKey(passphrase, bundle.AsSpan(_saltOffset, _saltSize), iterations);
+        var key = DeriveKey(passphrase, bundle.AsSpan(_saltOffset, _saltSize), iterations, quorumSecret);
         try
         {
             using var aes = new AesGcm(key, _tagSize);
@@ -181,12 +217,29 @@ public static class RecoveryBundleSealer
         return payload;
     }
 
-    private static byte[] DeriveKey(string passphrase, ReadOnlySpan<byte> salt, int iterations)
+    private static byte[] MixInput(ReadOnlySpan<byte> quorumSecret)
+    {
+        var label = "bazaar.recovery.bundle.quorum.v1"u8;
+        var data = new byte[label.Length + quorumSecret.Length];
+        label.CopyTo(data);
+        quorumSecret.CopyTo(data.AsSpan(label.Length));
+        return data;
+    }
+
+    private static byte[] DeriveKey(string passphrase, ReadOnlySpan<byte> salt, int iterations, ReadOnlySpan<byte> quorumSecret)
     {
         var passwordBytes = Encoding.UTF8.GetBytes(passphrase);
         try
         {
-            return Rfc2898DeriveBytes.Pbkdf2(passwordBytes, salt, iterations, HashAlgorithmName.SHA256, _keySize);
+            var key = Rfc2898DeriveBytes.Pbkdf2(passwordBytes, salt, iterations, HashAlgorithmName.SHA256, _keySize);
+            if (quorumSecret.IsEmpty)
+            {
+                return key;
+            }
+
+            var mixed = HMACSHA256.HashData(key.AsSpan(), MixInput(quorumSecret));
+            CryptographicOperations.ZeroMemory(key);
+            return mixed;
         }
         finally
         {

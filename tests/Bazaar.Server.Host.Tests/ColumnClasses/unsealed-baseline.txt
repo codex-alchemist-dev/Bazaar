@@ -1,6 +1,4 @@
 # Registry columns classified A, B or C that are still stored in plaintext (doc 63 section 9). The list only shrinks: when a column is sealed, set sealed=true in the registry and delete its line here.
-approval.payload
-approval.target
 bot_profile.contact
 constellation_memory_revision.title
 device.label
