@@ -1,4 +1,5 @@
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Projects;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.TalentPool;
@@ -14,7 +15,7 @@ namespace Bazaar.Server.Setup.Team;
 
 /// <summary>
 /// The optional team roster setup step (doc 45 section 1.15a, PROPOSED). Registers the <c>team.template</c> install setting and the
-/// <c>team.roster</c> step. Off by default (template <c>none</c>); soft edges on the Talent Pool, the first-run ports and the audit log,
+/// <c>team.roster</c> step. Off by default (template <c>none</c>); soft edges on the Talent Pool, the first-run ports, Projects and the audit log,
 /// so a host missing one of them skips the step with a clear result rather than failing to start.
 /// </summary>
 public sealed class TeamSetupComponent : ICdaxModule
@@ -28,10 +29,10 @@ public sealed class TeamSetupComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["talent-pool", "council", "setup", "settings", "audit"],
+        SoftDependsOn: ["talent-pool", "projects", "setup", "settings", "audit"],
         Provides: ["feature:setup-team"],
         EnabledByDefault: false,
-        Description: "Optional setup wizard step that hires a starting roster of agents through the Talent Pool and the Council hiring gate.",
+        Description: "Optional setup wizard step that hires a starting roster of agents for the owner through the Talent Pool, and can wire agent task creation.",
         Tags: ["setup", "agents", "optional"]);
 
     /// <inheritdoc />
@@ -48,12 +49,11 @@ public sealed class TeamSetupComponent : ICdaxModule
         {
             var pool = sp.GetService<ITalentPool>();
             var owner = sp.GetService<IFirstRunOwner>();
-            var gc = sp.GetService<IGeneralGcReader>();
             var routes = sp.GetService<IDefaultAgentRoutes>();
             Func<string> dataRoot = () => configuration["Bazaar:Host:DataRoot"] ?? throw new InvalidOperationException("Bazaar:Host:DataRoot is not set.");
-            return pool is null || owner is null || gc is null || routes is null
+            return pool is null || owner is null || routes is null
                 ? new UnavailableTeamSetupStep()
-                : new TeamSetupStep(pool, owner, gc, routes, new TeamRosterState(dataRoot), sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>());
+                : new TeamSetupStep(pool, owner, routes, new TeamRosterState(dataRoot), sp.GetService<IToolGrantRecorder>(), sp.GetService<IProjectStore>(), dataRoot, key => configuration[key], sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>());
         });
     }
 }

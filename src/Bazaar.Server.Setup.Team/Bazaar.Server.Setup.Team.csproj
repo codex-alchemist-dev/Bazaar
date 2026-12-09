@@ -13,6 +13,7 @@
     <ProjectReference Include="..\Bazaar.Server.Setup.Team.Abstractions\Bazaar.Server.Setup.Team.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Projects.Abstractions\Bazaar.Server.Projects.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.FirstRun.Abstractions\Bazaar.Server.Setup.FirstRun.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TalentPool.Abstractions\Bazaar.Server.TalentPool.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
