@@ -38,6 +38,12 @@ public sealed class ErasureComponent : ICdaxModule
         // verifier (AddBazaarApprovals). IErasureTombstoneWriter comes from the GC module and IErasureParticipant from each subsystem
         // that holds a person's data; with no tombstone writer registered the coordinator appends no tombstone.
         services.AddBazaarErasure();
+        // Proof settings (doc 48 section 9): the subject-reference salt and the backup window come from settings, and neither has a
+        // default, so with nothing configured no proof is issued. The signer (IErasureProofSigner) and the transactional audit log are
+        // composed by the host; with either missing the erasure still runs and the report says the proof was not issued.
+        services.TryAddSingleton<ConfiguredErasureProofSettings>(_ => new ConfiguredErasureProofSettings(configuration));
+        services.TryAddSingleton<IErasureProofSaltSource>(sp => sp.GetRequiredService<ConfiguredErasureProofSettings>());
+        services.TryAddSingleton<IBackupExpirySource>(sp => sp.GetRequiredService<ConfiguredErasureProofSettings>());
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IOwnerErasureService, OwnerErasureService>();
         services.AddSingleton<IWireRequestHandler, ErasureEraseHandler>();
