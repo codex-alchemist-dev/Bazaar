@@ -1537,6 +1537,7 @@
     <Project Path="tests/Bazaar.Server.Presence.Sources.Tests/Bazaar.Server.Presence.Sources.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Presence.Tests/Bazaar.Client.Presence.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.Catalogue.Tests/Bazaar.Server.Gateway.Catalogue.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Gateway.Catalogue.Postgres.Tests/Bazaar.Server.Gateway.Catalogue.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TalentPool.Http.Tests/Bazaar.Server.TalentPool.Http.Tests.csproj" />
 
     <Project Path="tests/Bazaar.Server.SchemaIdentity.Tests/Bazaar.Server.SchemaIdentity.Tests.csproj" />

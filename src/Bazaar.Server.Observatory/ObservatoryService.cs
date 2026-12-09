@@ -57,6 +57,7 @@ public sealed class ObservatoryService(
         var known = true;
         long tokens = 0;
         var longPrompt = false;
+        var basis = new CostBasisCollector(prices);
         foreach (var row in rows)
         {
             tokens += row.Tokens.Input + row.Tokens.CacheWrite5m + row.Tokens.CacheWrite1h + row.Tokens.CacheRead + row.Tokens.Output;
@@ -64,6 +65,7 @@ public sealed class ObservatoryService(
             if (prices.Price(row) is { } price)
             {
                 cost += price;
+                basis.Priced(row);
             }
             else
             {
@@ -71,7 +73,8 @@ public sealed class ObservatoryService(
             }
         }
 
-        return new CostChip(turnId, rows.Count, tokens, known ? cost : null, rows.Any(r => r.Estimated), longPrompt);
+        var result = basis.Result();
+        return new CostChip(turnId, rows.Count, tokens, known ? cost : null, rows.Any(r => r.Estimated), longPrompt, result.Label, result.Reason);
     }
 
     public async ValueTask<IReadOnlyList<LaneView>> LanesAsync(CancellationToken ct)
@@ -107,7 +110,7 @@ public sealed class ObservatoryService(
             new("By agent", [.. summary.ByAgent.Select(g => new ObservatoryItem(g.Key, $"{g.Calls} calls, {FormatCost(g)}"))]),
             new("Lanes", [.. laneViews.Select(l => new ObservatoryItem($"{l.ProviderId} {l.ModelClass}", FormatLane(l)))]),
         ];
-        return new ObservatoryCard(sections);
+        return new ObservatoryCard(sections, summary.Total.CostBasis, summary.Total.CostBasisReason);
     }
 
     /// <summary>The lowest remaining percent across the reported figures; near limit below the setting or when the state is not available.</summary>
@@ -159,6 +162,7 @@ public sealed class ObservatoryService(
     {
         int calls = 0, errors = 0, estimated = 0, unpriced = 0;
         decimal cost = 0m;
+        var basis = new CostBasisCollector(prices);
         long input = 0, w5 = 0, w1 = 0, read = 0, output = 0, thinking = 0;
         foreach (var r in rows)
         {
@@ -182,6 +186,7 @@ public sealed class ObservatoryService(
             if (prices.Price(r) is { } p)
             {
                 cost += p;
+                basis.Priced(r);
             }
             else
             {
@@ -189,7 +194,7 @@ public sealed class ObservatoryService(
             }
         }
 
-        return new UsageGroup(key, calls, new GatewayTokenUsage(input, w5, w1, read, output, thinking), errors, estimated, cost, unpriced);
+        return new UsageGroup(key, calls, new GatewayTokenUsage(input, w5, w1, read, output, thinking), errors, estimated, cost, unpriced, basis.Result().Label, basis.Result().Reason);
     }
 
     private IReadOnlyList<UsageGroup> GroupHoursBy(IReadOnlyList<UsageHourRow> rows, Func<UsageHourRow, string> key) =>
@@ -200,6 +205,7 @@ public sealed class ObservatoryService(
     {
         int calls = 0, errors = 0, estimated = 0, unpriced = 0;
         decimal cost = 0m;
+        var basis = new CostBasisCollector(prices);
         long input = 0, w5 = 0, w1 = 0, read = 0, output = 0, thinking = 0;
         foreach (var r in rows)
         {
@@ -218,6 +224,7 @@ public sealed class ObservatoryService(
             if (prices.Price(synthetic) is { } p)
             {
                 cost += p;
+                basis.Priced(synthetic);
             }
             else
             {
@@ -225,6 +232,6 @@ public sealed class ObservatoryService(
             }
         }
 
-        return new UsageGroup(key, calls, new GatewayTokenUsage(input, w5, w1, read, output, thinking), errors, estimated, cost, unpriced);
+        return new UsageGroup(key, calls, new GatewayTokenUsage(input, w5, w1, read, output, thinking), errors, estimated, cost, unpriced, basis.Result().Label, basis.Result().Reason);
     }
 }

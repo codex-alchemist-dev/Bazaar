@@ -71,4 +71,37 @@ public class PriceTablesTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void The_shipped_default_has_no_sources_so_every_row_is_an_estimate()
+    {
+        var table = PriceTables.LoadDefault();
+
+        Assert.NotEmpty(table.Entries);
+        Assert.All(table.Entries, e =>
+        {
+            Assert.Null(e.SourceUrl);
+            Assert.Null(e.ConfirmedOn);
+            Assert.Equal(new PriceBasisResult(PriceBasis.Estimate, "no source URL"), e.BasisOn(new DateOnly(2026, 12, 9), 30));
+        });
+    }
+
+    [Fact]
+    public void The_stale_days_setting_is_registered_with_the_documented_default_and_floor()
+    {
+        var key = CatalogueSettings.PriceStaleDays;
+
+        Assert.Equal("usage.price_stale_days", key.Name);
+        Assert.Equal(30, key.Default);
+        Assert.NotNull(CatalogueSettings.Check(0));
+        Assert.Null(CatalogueSettings.Check(1));
+    }
+
+    [Fact]
+    public void An_invalid_stale_days_config_fails_the_start()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [PriceStaleDays.ConfigKey] = "0" }).Build();
+
+        Assert.Throws<InvalidDataException>(() => new CatalogueComponent().AddServices(new Microsoft.Extensions.DependencyInjection.ServiceCollection(), config));
+    }
 }

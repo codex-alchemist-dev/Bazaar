@@ -99,4 +99,29 @@ public class PriceTableLoaderTests
     {
         Assert.Throws<InvalidDataException>(() => PriceTableLoader.Parse("{ not json"));
     }
+
+    private static string Row(string extra) =>
+        "{ \"version\": \"v\", \"entries\": [ { \"provider\": \"p\", \"model\": \"m\", \"effective_from\": \"2026-01-01\", "
+        + "\"input_per_mtok\": 1, \"output_per_mtok\": 1" + extra + " } ] }";
+
+    [Fact]
+    public void Source_and_confirmed_date_are_optional_and_parsed()
+    {
+        var bare = PriceTableLoader.Parse(Row(string.Empty)).Entries.Single();
+        var sourced = PriceTableLoader.Parse(Row(", \"source_url\": \"https://example.test/p\", \"confirmed_on\": \"2026-12-01\"")).Entries.Single();
+
+        Assert.Null(bare.SourceUrl);
+        Assert.Null(bare.ConfirmedOn);
+        Assert.Equal("https://example.test/p", sourced.SourceUrl);
+        Assert.Equal(new DateOnly(2026, 12, 1), sourced.ConfirmedOn);
+    }
+
+    [Theory]
+    [InlineData(", \"source_url\": \"http://example.test/p\"")]
+    [InlineData(", \"source_url\": \"example.test/p\"")]
+    [InlineData(", \"source_url\": \"\"")]
+    [InlineData(", \"confirmed_on\": \"12/01/2026\"")]
+    [InlineData(", \"confirmed_on\": \"2026-13-01\"")]
+    public void A_bad_source_or_confirmed_date_is_rejected(string extra) =>
+        Assert.Throws<InvalidDataException>(() => PriceTableLoader.Parse(Row(extra)));
 }
