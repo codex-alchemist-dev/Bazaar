@@ -40,7 +40,10 @@ public sealed class PortabilityPersonalComponent : ICdaxModule
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IPersonalExportSettings, SettingStorePersonalExportSettings>();
         services.TryAddSingleton<IPersonalExportAuditSink, PersonalExportAuditSink>();
-        services.TryAddSingleton<IPersonalFieldDecryptor, GcBodyPersonalFieldDecryptor>();
+        // GC bodies open through the body codec; every other personal field opens through the contributor that owns it.
+        services.TryAddSingleton<IPersonalFieldDecryptor>(sp => new ContributorPersonalFieldDecryptor(
+            ActivatorUtilities.CreateInstance<GcBodyPersonalFieldDecryptor>(sp),
+            sp.GetServices<IPersonalFieldContributor>()));
 
         // The exporter resolves only when a source is registered. A missing source is a resolution failure, never an empty export.
         services.TryAddSingleton(sp => new PersonalFieldExporter(
