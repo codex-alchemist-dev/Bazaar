@@ -25,6 +25,9 @@ public enum KekGenerationJobStatus
 /// <summary>A store or consumer that stops a retained generation from being re-wrapped or deleted.</summary>
 public sealed record KekBlockedStore(string Name, string Reason);
 
+/// <summary>A store that was busy and was left for the next run. A deferral is not a failure: nothing is wrong, but the generations the store may still use are kept.</summary>
+public sealed record KekDeferredStore(string Name, string Reason);
+
 /// <summary>What the job did to one retained generation.</summary>
 /// <param name="Generation">The generation number.</param>
 /// <param name="Rewrapped">Wraps moved to the active generation.</param>
@@ -41,6 +44,9 @@ public sealed record KekGenerationJobResult(
     IReadOnlyList<KekGenerationOutcome> Generations,
     IReadOnlyList<KekBlockedStore> BlockedStores)
 {
+    /// <summary>The stores that were busy (<see cref="KekRewrapBusyException"/>); they do not make the run <see cref="KekGenerationJobStatus.Blocked"/>, and the next run resumes them.</summary>
+    public IReadOnlyList<KekDeferredStore> Deferred { get; init; } = [];
+
     /// <summary>The result of a run that found nothing to do or could not start.</summary>
     public static KekGenerationJobResult Without(string jobKind, KekGenerationJobStatus status, string detail) => new(jobKind, status, detail, [], []);
 }
@@ -79,7 +85,7 @@ public sealed class KekGenerationMaintenance(
     /// <summary>Runs the re-wrap pass first, then deletes each retained generation that is past retention and that no wrap names.</summary>
     public async Task<KekGenerationJobResult> CleanupAsync(CancellationToken ct)
     {
-        var (rewrap, unavailable) = await RewrapCoreAsync(CleanupJobKind, ct).ConfigureAwait(false);
+        var (rewrap, unavailable, deferred) = await RewrapCoreAsync(CleanupJobKind, ct).ConfigureAwait(false);
         if (provider is null || audit is null || rewrap.Status is KekGenerationJobStatus.NotApplicable or KekGenerationJobStatus.NoRetainedGenerations or KekGenerationJobStatus.Unavailable)
         {
             return rewrap;
@@ -95,6 +101,12 @@ public sealed class KekGenerationMaintenance(
             var moved = rewrap.Generations.FirstOrDefault(g => g.Generation == generation);
             var rewrapped = moved?.Rewrapped ?? 0;
             var notMoved = moved?.NotMoved ?? 0;
+            if (blockers.Count == 0 && deferred.Count > 0)
+            {
+                outcomes.Add(new(generation, rewrapped, notMoved, false, "Not deleted: deferred, " + string.Join(", ", deferred.Select(d => d.Name).Distinct(StringComparer.Ordinal)) + " was busy; the next run resumes."));
+                continue;
+            }
+
             if (blockers.Count > 0)
             {
                 outcomes.Add(new(generation, rewrapped, notMoved, false, "Not deleted: blocked by " + string.Join(", ", blockers.Select(b => b.Name).Distinct(StringComparer.Ordinal)) + "."));
@@ -126,28 +138,32 @@ public sealed class KekGenerationMaintenance(
             status,
             outcomes.Any(o => o.Deleted) ? "Deleted retired generations past retention that no wrap names." : "No retained generation was deleted.",
             outcomes,
-            blockers);
+            blockers)
+        {
+            Deferred = deferred,
+        };
         await AuditAsync(CleanupAuditKind, final, ct).ConfigureAwait(false);
         return final;
     }
 
-    private async Task<(KekGenerationJobResult Result, List<KekBlockedStore> Unavailable)> RewrapCoreAsync(string jobKind, CancellationToken ct)
+    private async Task<(KekGenerationJobResult Result, List<KekBlockedStore> Unavailable, List<KekDeferredStore> Deferred)> RewrapCoreAsync(string jobKind, CancellationToken ct)
     {
         var unavailable = new List<KekBlockedStore>();
+        var deferred = new List<KekDeferredStore>();
         if (provider is null)
         {
-            return (KekGenerationJobResult.Without(jobKind, KekGenerationJobStatus.NotApplicable, "The active KEK provider holds no generations."), unavailable);
+            return (KekGenerationJobResult.Without(jobKind, KekGenerationJobStatus.NotApplicable, "The active KEK provider holds no generations."), unavailable, deferred);
         }
 
         var retained = provider.RetainedGenerations;
         if (retained.Count == 0)
         {
-            return (KekGenerationJobResult.Without(jobKind, KekGenerationJobStatus.NoRetainedGenerations, "No retained generation."), unavailable);
+            return (KekGenerationJobResult.Without(jobKind, KekGenerationJobStatus.NoRetainedGenerations, "No retained generation."), unavailable, deferred);
         }
 
         if (audit is null)
         {
-            return (KekGenerationJobResult.Without(jobKind, KekGenerationJobStatus.Unavailable, "No KEK audit sink is available; nothing was changed (a re-wrap is never unaudited)."), unavailable);
+            return (KekGenerationJobResult.Without(jobKind, KekGenerationJobStatus.Unavailable, "No KEK audit sink is available; nothing was changed (a re-wrap is never unaudited)."), unavailable, deferred);
         }
 
         var outcomes = new List<KekGenerationOutcome>();
@@ -158,7 +174,7 @@ public sealed class KekGenerationMaintenance(
             int rewrapped = 0, notMoved = 0;
             foreach (var store in stores)
             {
-                var report = await TryRunAsync(from, [store], [], store.GetType().Name, unavailable, ct).ConfigureAwait(false);
+                var report = await TryRunAsync(from, [store], [], store.GetType().Name, unavailable, deferred, ct).ConfigureAwait(false);
                 if (report is not null)
                 {
                     rewrapped += report.Rewrapped;
@@ -168,7 +184,7 @@ public sealed class KekGenerationMaintenance(
 
             foreach (var store in keyedStores.Where(k => !string.Equals(k.GetType().FullName, _secretScopeStoreType, StringComparison.Ordinal)))
             {
-                var report = await TryRunAsync(from, [], [store], store.GetType().Name, unavailable, ct).ConfigureAwait(false);
+                var report = await TryRunAsync(from, [], [store], store.GetType().Name, unavailable, deferred, ct).ConfigureAwait(false);
                 if (report is not null)
                 {
                     rewrapped += report.Rewrapped;
@@ -185,13 +201,16 @@ public sealed class KekGenerationMaintenance(
             blocked.Count > 0 ? KekGenerationJobStatus.Blocked : KekGenerationJobStatus.Completed,
             "Re-wrap pass over the registered stores.",
             outcomes,
-            blocked);
+            blocked)
+        {
+            Deferred = deferred,
+        };
         if (jobKind == RewrapJobKind)
         {
             await AuditAsync("identity.kek.generation.rewrap", result, ct).ConfigureAwait(false);
         }
 
-        return (result, unavailable);
+        return (result, unavailable, deferred);
     }
 
     private async Task<KekRewrapReport?> TryRunAsync(
@@ -200,6 +219,7 @@ public sealed class KekGenerationMaintenance(
         IReadOnlyList<IKekKeyedRewrapStore> textStores,
         string name,
         List<KekBlockedStore> unavailable,
+        List<KekDeferredStore> deferred,
         CancellationToken ct)
     {
         try
@@ -209,6 +229,16 @@ public sealed class KekGenerationMaintenance(
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (KekRewrapBusyException ex)
+        {
+            // Busy is a deferral, not a blocker: the rows moved so far stay moved, the next run resumes, and no generation is deleted meanwhile.
+            if (!deferred.Any(d => d.Name == name))
+            {
+                deferred.Add(new KekDeferredStore(name, ex.Message));
+            }
+
+            return null;
         }
 #pragma warning disable CA1031 // an unavailable store blocks deletion and is named; the other stores still run
         catch (Exception ex)
@@ -233,6 +263,7 @@ public sealed class KekGenerationMaintenance(
             ["rewrapped"] = result.Generations.Sum(g => g.Rewrapped),
             ["deleted"] = new JsonArray([.. result.Generations.Where(g => g.Deleted).Select(g => (JsonNode?)JsonValue.Create(g.Generation))]),
             ["blocked"] = new JsonArray([.. result.BlockedStores.Select(b => (JsonNode?)JsonValue.Create(b.Name))]),
+            ["deferred"] = new JsonArray([.. result.Deferred.Select(d => (JsonNode?)JsonValue.Create(d.Name))]),
             ["at"] = time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture),
         };
         await audit!.RecordAsync(kind, node.ToJsonString(), ct).ConfigureAwait(false);
