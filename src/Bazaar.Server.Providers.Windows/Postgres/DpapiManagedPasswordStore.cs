@@ -46,6 +46,12 @@ public sealed class DpapiManagedPasswordStore(string path) : IManagedPasswordSto
             CryptographicOperations.ZeroMemory(plain);
         }
 
+        // A clean install has no secrets folder yet (found on a real clean run, 2026-12-10): create it before the temp file.
+        if (Path.GetDirectoryName(Path.GetFullPath(path)) is { Length: > 0 } directory)
+        {
+            Directory.CreateDirectory(directory);
+        }
+
         var temp = path + ".tmp";
         await File.WriteAllBytesAsync(temp, protectedBytes, cancellationToken);
         File.Move(temp, path, overwrite: true);
