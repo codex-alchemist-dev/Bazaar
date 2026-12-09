@@ -193,7 +193,7 @@ public sealed partial class SealedStore : ISealedStore, ISealedScopeShredder, IS
         }
     }
 
-    private SemaphoreSlim GateFor(string scope)
+    internal SemaphoreSlim GateFor(string scope)
     {
         lock (_locks)
         {

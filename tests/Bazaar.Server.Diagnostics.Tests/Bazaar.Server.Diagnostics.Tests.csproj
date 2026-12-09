@@ -18,7 +18,13 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Diagnostics.Adapters\Bazaar.Server.Diagnostics.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Diagnostics.Postgres\Bazaar.Server.Diagnostics.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
-    <ProjectReference Include="..\..\src\Bazaar.Server\Bazaar.Server.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Contracts\Bazaar.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Erasure.Abstractions\Bazaar.Erasure.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.GC.Abstractions\Bazaar.GC.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek.Abstractions\Bazaar.Server.Identity.Kek.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Remote.Abstractions\Bazaar.Server.Remote.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Wire.Abstractions\Bazaar.Server.Wire.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
   </ItemGroup>

@@ -31,30 +31,13 @@ public sealed class OwnerRecoveryCoordinator(
     /// and delivers it. Returns the key check, which the caller stores with the bundle header; shares and secret are not kept.
     /// </summary>
     /// <exception cref="ArgumentException">The number of backup owners differs from the policy's n.</exception>
-    public async Task<byte[]> DistributeSharesAsync(
+    public Task<byte[]> DistributeSharesAsync(
         ReadOnlyMemory<byte> secret,
         QuorumPolicy policy,
         IReadOnlyDictionary<string, string> backupOwnerPassphrases,
         KdfOptions kdf,
-        CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(policy);
-        ArgumentNullException.ThrowIfNull(backupOwnerPassphrases);
-        if (backupOwnerPassphrases.Count != policy.BackupOwnerCount)
-        {
-            throw new ArgumentException($"The policy has {policy.BackupOwnerCount} backup owners; got {backupOwnerPassphrases.Count}.", nameof(backupOwnerPassphrases));
-        }
-
-        var set = ShamirSecretSharing.Split(secret.Span, policy.Threshold, policy.BackupOwnerCount);
-        var i = 0;
-        foreach (var (ownerId, passphrase) in backupOwnerPassphrases.OrderBy(p => p.Key, StringComparer.Ordinal))
-        {
-            var envelope = ShareEnvelope.Seal(set.Shares[i++], policy.Threshold, set.KeyCheck, ownerId, passphrase, kdf);
-            await delivery.DeliverAsync(ownerId, envelope, ct).ConfigureAwait(false);
-        }
-
-        return set.KeyCheck;
-    }
+        CancellationToken ct = default) =>
+        ShareDistributor.DistributeAsync(delivery, secret, policy, backupOwnerPassphrases, kdf, ct);
 
     /// <summary>Sends a transition's alerts and resolves the recovery alert when the case ends. Call after the events are audited.</summary>
     public async Task ApplyAsync(RecoveryTransition transition, CancellationToken ct = default)

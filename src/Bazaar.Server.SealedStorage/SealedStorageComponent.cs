@@ -45,6 +45,9 @@ public sealed class SealedStorageComponent : ICdaxModule
             sp.GetRequiredService<ISealAnchor>(),
             sp.GetRequiredService<ISealAuditSink>()));
         services.AddSingleton<ISealedStore>(sp => sp.GetRequiredService<SealedStore>());
+        // Found only by the KEK generation jobs (never as IKekKeyedRewrapStore, which the secret store's rotation resolves singly). The store is resolved when a job
+        // runs, so a host that cannot open it makes the job report the store as unavailable instead of failing the start.
+        services.AddSingleton<IKekGenerationKeyedRewrapStore>(sp => new SealedLiveRewrapStore(sp.GetRequiredService<SealedStore>));
         services.AddSingleton<ISealedScopeIndex>(sp => sp.GetRequiredService<SealedStore>());
     }
 }

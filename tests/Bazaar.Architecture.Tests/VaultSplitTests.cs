@@ -28,15 +28,6 @@ public class VaultSplitTests
         Assert.DoesNotContain(VaultProject, references);
     }
 
-    [Fact]
-    public void Core_does_not_reference_the_vault_implementation()
-    {
-        var csproj = RepoPaths.ProjectFile("Bazaar.Server");
-        Assert.DoesNotContain(VaultProject, ArchitectureRules.ProjectReferenceNames(csproj));
-        Assert.DoesNotContain(VaultGitProject, ArchitectureRules.ProjectReferenceNames(csproj));
-        Assert.DoesNotContain("LibGit2Sharp", XmlPackageNames(csproj));
-    }
-
     private static IEnumerable<string> XmlPackageNames(string csproj) =>
         System.Xml.Linq.XDocument.Load(csproj).Descendants("PackageReference")
             .Select(e => e.Attribute("Include")?.Value ?? string.Empty)

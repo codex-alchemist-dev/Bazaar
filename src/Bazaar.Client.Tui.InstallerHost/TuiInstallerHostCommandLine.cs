@@ -90,7 +90,8 @@ public static class TuiInstallerHostCommandLine
         var options = new TuiInstallerOptions(
             host.TerminalEnvironment,
             host.Terminal,
-            TuiInstaller.SharedBackend(host.Variables, wiring.Gate, RegistrySetupSettingCatalog.Known),
+            ServerSetupWizard.SharedBackend(host.Variables, wiring.Gate, RegistrySetupSettingCatalog.Known),
+            ServerSetupWizard.RunAsync,
             () => new ConsoleSetupPrompter(host.Input, host.Output, host.Secrets),
             SecretWriter: new UnavailableSecretWriter(),
             FullScreenHostFactory: TuiInstaller.TerminalGuiHostFactory());

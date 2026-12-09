@@ -67,8 +67,16 @@ public static class BlobEndpoints
             declared = normalized;
         }
 
-        var session = await http.RequestServices.GetRequiredService<IBlobStore>()
-            .CreateUploadAsync(principal.Id, length, declared, http.RequestAborted);
+        UploadSession? session;
+        try
+        {
+            session = await http.RequestServices.GetRequiredService<IBlobStore>()
+                .CreateUploadAsync(principal.Id, length, declared, http.RequestAborted);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return StorageUnavailable(http);
+        }
         if (session is null) return Error(StatusCodes.Status429TooManyRequests, "too_many_uploads");
         return Results.Json(new { upload_id = session.Id, offset = 0L, length }, statusCode: StatusCodes.Status201Created);
     }
@@ -105,6 +113,7 @@ public static class BlobEndpoints
             AppendStatus.OffsetMismatch => Error(StatusCodes.Status409Conflict, "offset_mismatch"),
             AppendStatus.HashMismatch => Error(StatusCodes.Status422UnprocessableEntity, "hash_mismatch"),
             AppendStatus.BadChunk => Error(StatusCodes.Status400BadRequest, "bad_chunk"),
+            AppendStatus.StorageUnavailable => StorageUnavailable(http),
             _ => Error(StatusCodes.Status404NotFound, "not_found"),
         };
     }
@@ -134,6 +143,13 @@ public static class BlobEndpoints
             _ => PrincipalKind.Human,
         },
         string.Empty);
+
+    // A full, missing or unwritable volume is a retryable server condition, not a client error.
+    private static IResult StorageUnavailable(HttpContext http)
+    {
+        http.Response.Headers.RetryAfter = "30";
+        return Error(StatusCodes.Status507InsufficientStorage, "storage_unavailable");
+    }
 
     private static IResult Error(int status, string code) => Results.Json(new { error = code }, statusCode: status);
 }
