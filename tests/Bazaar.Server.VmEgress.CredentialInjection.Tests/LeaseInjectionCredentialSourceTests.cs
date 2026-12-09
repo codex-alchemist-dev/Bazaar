@@ -28,10 +28,10 @@ public sealed class LeaseInjectionCredentialSourceTests
         var lease = new LeaseId(Guid.NewGuid());
         var cred = new CredentialId(Guid.NewGuid());
         var spec = InjectedHeaderLease.TryFromPermissions(new Dictionary<string, string> { ["shape"] = shape, ["name"] = name, ["hosts"] = hosts }, out _)!;
-        await _leases.IssueAsync(lease, agent, cred, "header-ref:" + spec.Encode("api", lease._value.ToString("N")), _time.GetUtcNow() + (ttl ?? TimeSpan.FromMinutes(5)), null);
+        await _leases.IssueAsync(lease, agent, cred, "header-ref:" + spec.Encode("api", lease.Value.ToString("N")), _time.GetUtcNow() + (ttl ?? TimeSpan.FromMinutes(5)), null);
         if (secret is not null)
         {
-            _secrets.Values[(agent, LeaseInjectionCredentialSource.NameFor(cred)._value)] = secret;
+            _secrets.Values[(agent, LeaseInjectionCredentialSource.NameFor(cred).Value)] = secret;
         }
 
         return (lease, cred);
@@ -47,8 +47,8 @@ public sealed class LeaseInjectionCredentialSourceTests
         Assert.Equal(InjectionShape.ApiKeyHeader, got.Shape);
         Assert.Equal("X-Key", got.Name);
         Assert.Equal(["a.example.com", "b.example.com"], got.Hosts);
-        Assert.Equal(_value, got._value);
-        Assert.Equal(lease._value.ToString("N"), got.LeaseId);
+        Assert.Equal(_value, got.Value);
+        Assert.Equal(lease.Value.ToString("N"), got.LeaseId);
         Assert.DoesNotContain(_value, got.ToString(), StringComparison.Ordinal);
     }
 
@@ -159,8 +159,8 @@ public sealed class LeaseInjectionCredentialSourceTests
         await filter.FilterAsync(hit, CancellationToken.None);
         await filter.FilterAsync(miss, CancellationToken.None);
 
-        Assert.Equal("Bearer " + _value, Assert.Single(hit.Headers)._value);
-        Assert.Equal("Bearer guess", Assert.Single(miss.Headers)._value);
+        Assert.Equal("Bearer " + _value, Assert.Single(hit.Headers).Value);
+        Assert.Equal("Bearer guess", Assert.Single(miss.Headers).Value);
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public sealed class LeaseInjectionCredentialSourceTests
 
         var all = await Task.WhenAll(Enumerable.Range(0, 640).Select(_ => Task.Run(async () => await source.GetInjectionsAsync(_agent, CancellationToken.None))));
 
-        Assert.All(all, r => Assert.Equal(_value, Assert.Single(r)._value));
+        Assert.All(all, r => Assert.Equal(_value, Assert.Single(r).Value));
     }
 
     private sealed class RecordingPolicy : ISecretPolicy
@@ -242,8 +242,8 @@ public sealed class LeaseInjectionCredentialSourceTests
 
         public Task<SecretValue> GetAsync(SecretCaller caller, SecretScope scope, SecretName name, SecretPurpose purpose, CancellationToken ct)
         {
-            _reads.Enqueue((((HostCaller)caller).Component, purpose._value, scope.Key));
-            return Values.TryGetValue((scope._agent!._value, name._value), out var v)
+            _reads.Enqueue((((HostCaller)caller).Component, purpose.Value, scope.Key));
+            return Values.TryGetValue((scope.Agent!.Value, name.Value), out var v)
                 ? Task.FromResult(SecretValue.FromText(v))
                 : throw new SecretNotFoundException("none");
         }
