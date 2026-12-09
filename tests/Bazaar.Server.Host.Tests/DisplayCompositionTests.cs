@@ -28,6 +28,7 @@ using Bazaar.Server.VmTransport;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace Bazaar.Server.Host.Tests;
@@ -318,11 +319,14 @@ public sealed class DisplayCompositionTests
     [Fact]
     public async Task The_pool_egress_policy_answers_from_the_egress_store_and_has_no_proxy_for_an_agent_nobody_set_up()
     {
-        using var host = BuildHost();
+        // The host composes the Postgres allowlist store over its configured database, and the refusing store without one; this test has no
+        // database, so it swaps in the in-memory store and checks the policy over the store port.
+        using var host = BuildHost(services =>
+            services.Replace(ServiceDescriptor.Singleton<IEgressAllowlistStore>(new InMemoryEgressAllowlistStore())));
         var policy = host.Services.GetRequiredService<IPoolEgressPolicy>();
 
         Assert.IsType<AllowlistStorePoolEgressPolicy>(policy);
-        // No database is needed: the default store is in memory and empty, and nothing starts a proxy at load.
+        // The store is in memory and empty, and nothing starts a proxy at load.
         Assert.Null(await policy.ResolveAsync("agent-one", CancellationToken.None));
 
         var store = host.Services.GetRequiredService<IEgressAllowlistStore>();

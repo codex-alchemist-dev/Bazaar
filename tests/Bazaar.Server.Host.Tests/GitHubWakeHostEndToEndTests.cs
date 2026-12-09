@@ -101,8 +101,9 @@ public sealed class GitHubWakeHostEndToEndTests
             // The registered hosted processor must be live: no Unwired sink, a database present.
             var service = host.Services.GetServices<IHostedService>().OfType<GitHubWebhookProcessingService>().Single();
             Assert.Null(service.DisabledReason);
-            // The PR sink sits inside the forge-change decorator that tells the observers (doc 52).
-            Assert.IsType<Bazaar.Server.GitHub.Ingress.GitHubForgeChangeEventSink>(host.Services.GetRequiredService<IGitHubEventSink>());
+            // The PR sink sits inside the forge-change decorator that tells the observers (doc 52), which sits inside the PR-fact decorator
+            // that feeds the outcome ledger (doc 21); the host registers both observers, so the PR-fact one is outermost.
+            Assert.IsType<Bazaar.Server.GitHub.Ingress.GitHubPrFactEventSink>(host.Services.GetRequiredService<IGitHubEventSink>());
 
             // Run the host's own processing loop (only this service, not the whole host) until the queue is drained.
             await service.StartAsync(ct);
