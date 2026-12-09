@@ -435,6 +435,16 @@ Design consequences:
 
 OPEN: the default lease lifetime and the rotation schedule per class. These are settings. Token lifetime for GitHub App tokens is still unverified (`21` test T4).
 
+Credential broker settings (the module `Bazaar.Server.CredentialBroker`; configuration section `Bazaar:CredentialBroker`). The values below are shipped defaults of the OPEN item above, not decisions. The floor on the upper bound is part of the DECIDED rule: a setting may only tighten it. A value above the floor is clamped to it and the clamp is audited (`credential.broker.setting_clamped`).
+
+| Setting | Shipped default | Floor or range | Meaning |
+|---|---|---|---|
+| `Bazaar:CredentialBroker:DefaultLeaseMinutes` | 5 | 1 up to the effective maximum | Lease lifetime when the request names none. |
+| `Bazaar:CredentialBroker:MaxLeaseMinutes` | 15 | 1 up to 60 (the shipped ceiling) | Upper bound. A request with a longer ttl is refused with a typed reason (`TtlAboveCeiling`), never clamped. |
+| `Bazaar:CredentialBroker:Rotation:<class>:IntervalHours` | 720 | 1 up to 8760 | Scheduled rotation interval for one secret class (for example `provider-key`, `app-key`, `kek`). On-demand rotation is always available. |
+
+Behaviour of the broker in short: a lease is for one agent; a GitHub lease names exactly one bare repository and explicit permissions no wider than the agent's grant; the owner-class credential is never leased; every call re-checks the kill switch and revocation first, so a revoke (by lease, agent, secret or globally) takes effect at the next call; a rotation re-wraps, test-calls the new key and only then retires the old one (a failed test call keeps the old key and is audited); with no database the broker is an unavailable stand-in that refuses and reports degraded health. Every issue, refusal, revoke and rotation step is audited.
+
 ## 11. AI agent safety
 
 **Status: DECIDED.** Agents operate under permissions, token budgets, a kill switch, approval gates, dry runs in a sandbox copy, and replayable runs. Untrusted input taints a session, and high-impact actions then need owner approval (`15`).
