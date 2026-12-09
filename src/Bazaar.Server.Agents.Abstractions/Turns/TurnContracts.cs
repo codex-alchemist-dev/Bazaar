@@ -61,7 +61,31 @@ public sealed record ToolDispatchRequest(
 /// <param name="Denial">Set for <see cref="ToolDispatchOutcome.Denied"/> and <see cref="ToolDispatchOutcome.PendingApproval"/>: the typed form the model reads.</param>
 /// <param name="ApprovalArgsHash">For <see cref="ToolDispatchOutcome.PendingApproval"/>: the hex dispatch hash (doc 15) of the call as it would run, so after a hook narrowed the arguments it is the hash of the narrowed arguments.</param>
 /// <param name="ApprovalNote">For a pending approval a hook asked for: the plain-words reason the approval card shows next to the arguments.</param>
-public sealed record ToolDispatchResult(ToolDispatchOutcome Outcome, string? ResultJson = null, string? Reason = null, ToolDenial? Denial = null, string? ApprovalArgsHash = null, string? ApprovalNote = null);
+public sealed record ToolDispatchResult(ToolDispatchOutcome Outcome, string? ResultJson = null, string? Reason = null, ToolDenial? Denial = null, string? ApprovalArgsHash = null, string? ApprovalNote = null)
+{
+    /// <summary>Compatible constructor from before the approval hash and note were added (doc 49 section 8: nothing is removed without a deprecation release).</summary>
+    /// <param name="outcome">What the dispatch did.</param>
+    /// <param name="resultJson">The result JSON, set only for an executed call.</param>
+    /// <param name="reason">The plain-words reason for a denial.</param>
+    /// <param name="denial">The typed denial the model reads.</param>
+    public ToolDispatchResult(ToolDispatchOutcome outcome, string? resultJson, string? reason, ToolDenial? denial)
+        : this(outcome, resultJson, reason, denial, null, null)
+    {
+    }
+
+    /// <summary>Compatible deconstruction of the original four-component shape.</summary>
+    /// <param name="outcome">What the dispatch did.</param>
+    /// <param name="resultJson">The result JSON.</param>
+    /// <param name="reason">The reason.</param>
+    /// <param name="denial">The typed denial.</param>
+    public void Deconstruct(out ToolDispatchOutcome outcome, out string? resultJson, out string? reason, out ToolDenial? denial)
+    {
+        outcome = Outcome;
+        resultJson = ResultJson;
+        reason = Reason;
+        denial = Denial;
+    }
+}
 
 /// <summary>Runs one tool call with grants, the taint gate and logging (doc 06 WP6, doc 15).</summary>
 public interface IToolDispatcher

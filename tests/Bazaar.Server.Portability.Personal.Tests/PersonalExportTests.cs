@@ -266,9 +266,12 @@ public sealed class PersonalExportTests : IDisposable
         _settings.Values[ComplianceExportSettings.OutputDirectory.Name] = _dir.Path;
         var output = new DirectoryPersonalExportOutput(_settings);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => output.BeginAsync("../escape", Ct));
+        // A unique name, so a folder that already sits beside the export root (the shared temp folder is not empty) cannot fake an escape.
+        var name = "escape-" + Guid.NewGuid().ToString("N");
 
-        Assert.False(Directory.Exists(Path.Combine(_dir.Path, "..", "escape")));
+        await Assert.ThrowsAsync<ArgumentException>(() => output.BeginAsync("../" + name, Ct));
+
+        Assert.False(Directory.Exists(Path.Combine(_dir.Path, "..", name)));
     }
 
     private async Task<(string Root, VerifyReport Report)> ExportAndVerifyAsync()

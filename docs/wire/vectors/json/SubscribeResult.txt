@@ -1,7 +1,7 @@
 Golden frame: SubscribeResult
 Codec: json (text)
 Protocol: 1.4
-Schema hash: sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125
+Schema hash: sha256:020178ff89be4850a11a79de315cbc108e145e415659026a9fc30b02bf1de414
 Payload record: Bazaar.Contracts.Wire.SubscribeResult
 Envelope: v=1 t=sample k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 244 bytes

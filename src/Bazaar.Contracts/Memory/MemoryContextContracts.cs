@@ -1,3 +1,5 @@
+using Bazaar.Contracts.Wire;
+
 namespace Bazaar.Contracts.Memory;
 
 /// <summary>
@@ -12,6 +14,7 @@ namespace Bazaar.Contracts.Memory;
 /// <param name="MaxHits">Maximum hits. 0 takes the server default; larger values are clamped.</param>
 /// <param name="AlreadyInContext">Note ids or doc ids the turn already carries; they are dropped before packing.</param>
 /// <param name="IncludeHistory">True to also return superseded notes as labelled history, never above their current head.</param>
+[WirePayload(WireTypes.MemoryContext)]
 public sealed record MemoryContextRequest(
     string AgentId,
     string QueryText,
@@ -64,6 +67,7 @@ public sealed record MemoryContextHitDto(
 /// <param name="TokensUsed">Tokens of the returned excerpts.</param>
 /// <param name="Truncated">True when a candidate was left out for the token budget or the hit limit.</param>
 /// <param name="AuditId">The <c>call_id</c> of the <c>memory.context.retrieved</c> audit entry written for this call.</param>
+[WirePayload]
 public sealed record MemoryContextResult(
     IReadOnlyList<MemoryContextHitDto> Hits,
     bool LexicalOnly,
