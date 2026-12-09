@@ -1640,6 +1640,8 @@
     <Project Path="tests/Bazaar.Server.CredentialBroker.Rotation.Postgres.Tests/Bazaar.Server.CredentialBroker.Rotation.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Grants.Tests/Bazaar.Server.CredentialBroker.Grants.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.Tests/Bazaar.Server.CredentialBroker.Wag.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.FakeAs/Bazaar.Server.CredentialBroker.Wag.FakeAs.csproj" />
+    <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.FakeAs.Tests/Bazaar.Server.CredentialBroker.Wag.FakeAs.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Tests/Bazaar.Server.VmEgress.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Postgres.Tests/Bazaar.Server.VmEgress.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Updates.Tests/Bazaar.Client.Updates.Tests.csproj" />
