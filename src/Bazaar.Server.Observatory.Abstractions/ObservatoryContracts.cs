@@ -54,7 +54,9 @@ public sealed record UsageGroup(
     int ErrorCalls,
     int EstimatedCalls,
     decimal CostUsd,
-    int UnpricedCalls)
+    int UnpricedCalls,
+    string CostBasis = "estimate",
+    string? CostBasisReason = "no price rows")
 {
     public bool IsCostKnown => UnpricedCalls == 0;
 }
@@ -68,14 +70,16 @@ public sealed record UsageSummary(
     IReadOnlyList<UsageGroup> ByModel,
     IReadOnlyList<UsageGroup> BySource);
 
-/// <summary>The cost chip on a GC message: what one turn cost. A null cost is unknown.</summary>
+/// <summary>The cost chip on a GC message: what one turn cost. A null cost is unknown. <see cref="CostBasis"/> is <c>verified</c> or <c>estimate</c>; <see cref="IsEstimate"/> is about token counts.</summary>
 public sealed record CostChip(
     string TurnId,
     int Calls,
     long TotalTokens,
     decimal? CostUsd,
     bool IsEstimate,
-    bool LongPrompt);
+    bool LongPrompt,
+    string CostBasis = "estimate",
+    string? CostBasisReason = "no price rows");
 
 /// <summary>One dashboard line, the shape <c>Bazaar.Client.Dashboard</c> lays out.</summary>
 public sealed record ObservatoryItem(string Label, string Value);
@@ -83,8 +87,11 @@ public sealed record ObservatoryItem(string Label, string Value);
 /// <summary>One dashboard section.</summary>
 public sealed record ObservatorySection(string Title, IReadOnlyList<ObservatoryItem> Items);
 
-/// <summary>The dashboard model: <c>{ "sections": [ { "title", "items": [ { "label", "value" } ] } ] }</c>.</summary>
-public sealed record ObservatoryCard(IReadOnlyList<ObservatorySection> Sections);
+/// <summary>
+/// The dashboard model: <c>{ "sections": [ { "title", "items": [ { "label", "value" } ] } ], "costBasis", "costBasisReason" }</c>.
+/// <c>costBasis</c> is <c>verified</c> or <c>estimate</c> (doc 23, price provenance); the reason is null when verified.
+/// </summary>
+public sealed record ObservatoryCard(IReadOnlyList<ObservatorySection> Sections, string CostBasis = "estimate", string? CostBasisReason = "no price rows");
 
 /// <summary>The Observatory read side: usage, cost chips, lanes and the dashboard card.</summary>
 public interface IObservatoryService
