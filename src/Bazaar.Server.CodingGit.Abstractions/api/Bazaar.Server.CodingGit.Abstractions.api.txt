@@ -15,11 +15,9 @@ F:Bazaar.Server.CodingGit.CodingGitError.SecretDetected
 F:Bazaar.Server.CodingGit.CodingGitError.WorktreeBusy
 F:Bazaar.Server.CodingGit.CodingGitError.WorktreeOnPassportFolder
 F:Bazaar.Server.CodingGit.CodingGitError.WorktreeOutsideWorkShare
-F:Bazaar.Server.CodingGit.CodingGitError.value__
 F:Bazaar.Server.CodingGit.PushVerdict.Allow
 F:Bazaar.Server.CodingGit.PushVerdict.Deny
 F:Bazaar.Server.CodingGit.PushVerdict.NeedsApproval
-F:Bazaar.Server.CodingGit.PushVerdict.value__
 M:Bazaar.Server.CodingGit.AddWorktreeRequest.#ctor(Bazaar.Server.CodingGit.RepoRef,Bazaar.Server.CodingGit.BranchName,System.String,System.String)
 M:Bazaar.Server.CodingGit.AddWorktreeRequest.Deconstruct(Bazaar.Server.CodingGit.RepoRef&,Bazaar.Server.CodingGit.BranchName&,System.String&,System.String&)
 M:Bazaar.Server.CodingGit.AddWorktreeRequest.Equals(Bazaar.Server.CodingGit.AddWorktreeRequest)

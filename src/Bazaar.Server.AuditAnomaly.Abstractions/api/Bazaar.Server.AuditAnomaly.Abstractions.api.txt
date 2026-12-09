@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Server.AuditAnomaly.AlertAudience.OwnerDevices
 F:Bazaar.Server.AuditAnomaly.AlertAudience.SecurityReviewers
-F:Bazaar.Server.AuditAnomaly.AlertAudience.value__
 F:Bazaar.Server.AuditAnomaly.AnomalyEventKinds.ApprovalRequested
 F:Bazaar.Server.AuditAnomaly.AnomalyEventKinds.CanaryHit
 F:Bazaar.Server.AuditAnomaly.AnomalyEventKinds.DataRead
@@ -9,19 +8,16 @@ F:Bazaar.Server.AuditAnomaly.AnomalyRuleKind.ApprovalFlood
 F:Bazaar.Server.AuditAnomaly.AnomalyRuleKind.CanaryHit
 F:Bazaar.Server.AuditAnomaly.AnomalyRuleKind.ReadBurst
 F:Bazaar.Server.AuditAnomaly.AnomalyRuleKind.ReadOutsideScope
-F:Bazaar.Server.AuditAnomaly.AnomalyRuleKind.value__
 F:Bazaar.Server.AuditAnomaly.AnomalySeverity.Critical
 F:Bazaar.Server.AuditAnomaly.AnomalySeverity.High
 F:Bazaar.Server.AuditAnomaly.AnomalySeverity.Low
 F:Bazaar.Server.AuditAnomaly.AnomalySeverity.Medium
-F:Bazaar.Server.AuditAnomaly.AnomalySeverity.value__
 F:Bazaar.Server.AuditAnomaly.ContainmentActions.BlockEgress
 F:Bazaar.Server.AuditAnomaly.ContainmentActions.DetachMount
 F:Bazaar.Server.AuditAnomaly.ContainmentActions.FreezeWrites
 F:Bazaar.Server.AuditAnomaly.ContainmentActions.None
 F:Bazaar.Server.AuditAnomaly.ContainmentActions.PauseSessions
 F:Bazaar.Server.AuditAnomaly.ContainmentActions.RevokeLeases
-F:Bazaar.Server.AuditAnomaly.ContainmentActions.value__
 F:Bazaar.Server.AuditAnomaly.ContainmentOutcome.Done
 F:Bazaar.Server.AuditAnomaly.ContainmentOutcome.Failed
 F:Bazaar.Server.AuditAnomaly.ContainmentOutcome.RefusedAlreadyUndone
@@ -30,14 +26,11 @@ F:Bazaar.Server.AuditAnomaly.ContainmentOutcome.RefusedInvalid
 F:Bazaar.Server.AuditAnomaly.ContainmentOutcome.RefusedNotOwner
 F:Bazaar.Server.AuditAnomaly.ContainmentOutcome.RefusedUndoWindowElapsed
 F:Bazaar.Server.AuditAnomaly.ContainmentOutcome.RefusedUnknown
-F:Bazaar.Server.AuditAnomaly.ContainmentOutcome.value__
 F:Bazaar.Server.AuditAnomaly.ContainmentScope.Agent
 F:Bazaar.Server.AuditAnomaly.ContainmentScope.Global
 F:Bazaar.Server.AuditAnomaly.ContainmentScope.Session
-F:Bazaar.Server.AuditAnomaly.ContainmentScope.value__
 F:Bazaar.Server.AuditAnomaly.ContainmentState.InForce
 F:Bazaar.Server.AuditAnomaly.ContainmentState.Undone
-F:Bazaar.Server.AuditAnomaly.ContainmentState.value__
 M:Bazaar.Server.AuditAnomaly.AnomalyAlert.#ctor(System.Guid,System.DateTimeOffset,System.String,Bazaar.Server.AuditAnomaly.AnomalyRuleKind,Bazaar.Server.AuditAnomaly.AnomalySeverity,System.String,System.String,System.Int64,System.Int64,System.TimeSpan,System.Nullable`1[System.Guid])
 M:Bazaar.Server.AuditAnomaly.AnomalyAlert.Deconstruct(System.Guid&,System.DateTimeOffset&,System.String&,Bazaar.Server.AuditAnomaly.AnomalyRuleKind&,Bazaar.Server.AuditAnomaly.AnomalySeverity&,System.String&,System.String&,System.Int64&,System.Int64&,System.TimeSpan&,System.Nullable`1[System.Guid]&)
 M:Bazaar.Server.AuditAnomaly.AnomalyAlert.Equals(Bazaar.Server.AuditAnomaly.AnomalyAlert)

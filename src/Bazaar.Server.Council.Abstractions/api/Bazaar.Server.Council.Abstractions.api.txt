@@ -1,21 +1,17 @@
 api-version: 1.0.0
 F:Bazaar.Server.Council.BallotPhase.FollowUp
 F:Bazaar.Server.Council.BallotPhase.Independent
-F:Bazaar.Server.Council.BallotPhase.value__
 F:Bazaar.Server.Council.BiggerChangeClass.ModelWhitelistChange
 F:Bazaar.Server.Council.BiggerChangeClass.NewAgent
 F:Bazaar.Server.Council.BiggerChangeClass.Promotion
 F:Bazaar.Server.Council.BiggerChangeClass.Retirement
 F:Bazaar.Server.Council.BiggerChangeClass.ToolGrant
-F:Bazaar.Server.Council.BiggerChangeClass.value__
 F:Bazaar.Server.Council.CouncilSharedSettings.BiggerChangeClassesKey
 F:Bazaar.Server.Council.CouncilSharedSettings.FollowupDissentShareKey
 F:Bazaar.Server.Council.MotionClass.BiggerChange
 F:Bazaar.Server.Council.MotionClass.Ordinary
-F:Bazaar.Server.Council.MotionClass.value__
 F:Bazaar.Server.Council.VoteKind.ApproveReject
 F:Bazaar.Server.Council.VoteKind.OptionChoice
-F:Bazaar.Server.Council.VoteKind.value__
 M:Bazaar.Server.Council.Escalation.DissentSummary.#ctor(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Council.Escalation.OptionCount],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Council.Escalation.OptionCount],System.String,System.Int32,System.Int32,System.Nullable`1[System.Double])
 M:Bazaar.Server.Council.Escalation.DissentSummary.Deconstruct(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Council.Escalation.OptionCount]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Council.Escalation.OptionCount]&,System.String&,System.Int32&,System.Int32&,System.Nullable`1[System.Double]&)
 M:Bazaar.Server.Council.Escalation.DissentSummary.Equals(Bazaar.Server.Council.Escalation.DissentSummary)

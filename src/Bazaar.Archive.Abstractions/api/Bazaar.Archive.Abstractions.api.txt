@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Archive.ArchiveUnitKind.GroupChat
 F:Bazaar.Archive.ArchiveUnitKind.Project
-F:Bazaar.Archive.ArchiveUnitKind.value__
 M:Bazaar.Archive.ArchiveManifest.#ctor(System.Int32,Bazaar.Archive.ArchiveUnit,System.DateTimeOffset,System.Int32,System.Collections.Generic.IReadOnlyList`1[Bazaar.Archive.ArchiveSegment],System.String)
 M:Bazaar.Archive.ArchiveManifest.Deconstruct(System.Int32&,Bazaar.Archive.ArchiveUnit&,System.DateTimeOffset&,System.Int32&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Archive.ArchiveSegment]&,System.String&)
 M:Bazaar.Archive.ArchiveManifest.Equals(Bazaar.Archive.ArchiveManifest)

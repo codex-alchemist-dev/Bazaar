@@ -4,7 +4,6 @@ F:Bazaar.Client.DeviceEnrolment.EnrolmentClientOutcome.Enrolled
 F:Bazaar.Client.DeviceEnrolment.EnrolmentClientOutcome.NoHardwareKey
 F:Bazaar.Client.DeviceEnrolment.EnrolmentClientOutcome.Refused
 F:Bazaar.Client.DeviceEnrolment.EnrolmentClientOutcome.Unavailable
-F:Bazaar.Client.DeviceEnrolment.EnrolmentClientOutcome.value__
 M:Bazaar.Client.DeviceEnrolment.EnrolmentClientResult.#ctor(Bazaar.Client.DeviceEnrolment.EnrolmentClientOutcome,System.String,System.Boolean)
 M:Bazaar.Client.DeviceEnrolment.EnrolmentClientResult.Deconstruct(Bazaar.Client.DeviceEnrolment.EnrolmentClientOutcome&,System.String&,System.Boolean&)
 M:Bazaar.Client.DeviceEnrolment.EnrolmentClientResult.Equals(Bazaar.Client.DeviceEnrolment.EnrolmentClientResult)

@@ -84,8 +84,7 @@ public sealed class KillMidGcAppendTests
             }
             catch (WireRequestException ex)
             {
-                // GAPS.md row 2: the server answers a send with an internal error when Npgsql loses protocol sync. The outcome of such a
-                // send is unknown, so it is checked for "at most once", not "exactly once".
+                // A refused send is a failure now: the server no longer answers with an internal error under concurrent sends.
                 refused[i] = ex.Message;
             }
             finally
@@ -106,7 +105,8 @@ public sealed class KillMidGcAppendTests
         await all.CancelAsync();
         try { await run; } catch (OperationCanceledException) { }
 
-        // At most once: no text is in the log twice, and every acknowledged send is in it, at the n the sender was told.
+        // Exactly once: every send was acknowledged, each is in the log once, at the n the sender was told.
+        Assert.True(refused.IsEmpty, $"{refused.Count} sends were refused: {string.Join("; ", refused.Values.Distinct())}");
         var rows = new Dictionary<string, List<long>>();
         await using (var cmd = rig.Db.CreateCommand("SELECT m.first_seq, v.body_ct FROM gc_message m JOIN gc_message_version v USING (gc_id, message_id) WHERE m.gc_id = $1 AND m.author_id = $2 AND v.version = 1"))
         {
@@ -125,7 +125,8 @@ public sealed class KillMidGcAppendTests
         Assert.True(inLog <= _messageCount, $"{inLog} messages in the log for {_messageCount} sends: a send was applied twice");
         Assert.All(acks, kv => Assert.True(rows.ContainsKey(kv.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)), $"acknowledged send {kv.Key} (n={kv.Value}) is not in the log"));
         Assert.Equal(acks.Count, acks.Values.Distinct().Count());
-        Assert.True(inLog >= acks.Count);
+        Assert.Equal(_messageCount, acks.Count);
+        Assert.Equal(_messageCount, inLog);
         await rig.AssertGapFreeAsync(RecoveryRig.GcId);
         Assert.True(ackedBeforeKill >= Math.Min(killAfterAcks, acks.Count));
     }

@@ -1,20 +1,16 @@
 api-version: 1.0.0
 F:Bazaar.Server.Browser.Abstractions.BrowserDisplayMode.Headed
 F:Bazaar.Server.Browser.Abstractions.BrowserDisplayMode.Headless
-F:Bazaar.Server.Browser.Abstractions.BrowserDisplayMode.value__
 F:Bazaar.Server.Browser.Abstractions.BrowserGuestOs.Linux
 F:Bazaar.Server.Browser.Abstractions.BrowserGuestOs.Windows
-F:Bazaar.Server.Browser.Abstractions.BrowserGuestOs.value__
 F:Bazaar.Server.Browser.Abstractions.BrowserLaunchFailure.CookiesRefused
 F:Bazaar.Server.Browser.Abstractions.BrowserLaunchFailure.GuestFailed
 F:Bazaar.Server.Browser.Abstractions.BrowserLaunchFailure.HardTainted
 F:Bazaar.Server.Browser.Abstractions.BrowserLaunchFailure.NoEgress
 F:Bazaar.Server.Browser.Abstractions.BrowserLaunchFailure.ProfileNotFound
 F:Bazaar.Server.Browser.Abstractions.BrowserLaunchFailure.ProfileOwnedByAnotherAgent
-F:Bazaar.Server.Browser.Abstractions.BrowserLaunchFailure.value__
 F:Bazaar.Server.Browser.Abstractions.BrowserProfileClass.Account
 F:Bazaar.Server.Browser.Abstractions.BrowserProfileClass.Anonymous
-F:Bazaar.Server.Browser.Abstractions.BrowserProfileClass.value__
 M:Bazaar.Server.Browser.Abstractions.BrowserCookieEntry.#ctor(System.String,System.String,System.String,System.String,System.Nullable`1[System.DateTimeOffset])
 M:Bazaar.Server.Browser.Abstractions.BrowserCookieEntry.Deconstruct(System.String&,System.String&,System.String&,System.String&,System.Nullable`1[System.DateTimeOffset]&)
 M:Bazaar.Server.Browser.Abstractions.BrowserCookieEntry.Equals(Bazaar.Server.Browser.Abstractions.BrowserCookieEntry)

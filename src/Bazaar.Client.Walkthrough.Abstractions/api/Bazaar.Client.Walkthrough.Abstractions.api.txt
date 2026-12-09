@@ -4,7 +4,6 @@ F:Bazaar.Client.Walkthrough.WalkthroughStep.Done
 F:Bazaar.Client.Walkthrough.WalkthroughStep.FirstTask
 F:Bazaar.Client.Walkthrough.WalkthroughStep.MeetAgent
 F:Bazaar.Client.Walkthrough.WalkthroughStep.Welcome
-F:Bazaar.Client.Walkthrough.WalkthroughStep.value__
 M:Bazaar.Client.Walkthrough.IWalkthroughActions.OpenAsync(Bazaar.Client.Walkthrough.WalkthroughStep,System.Threading.CancellationToken)
 M:Bazaar.Client.Walkthrough.IWalkthroughFactsSource.ReadAsync(System.Threading.CancellationToken)
 M:Bazaar.Client.Walkthrough.IWalkthroughProgressStore.LoadAsync(System.Threading.CancellationToken)

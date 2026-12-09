@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Client.FirstTask.FirstTaskOutcome.Failed
 F:Bazaar.Client.FirstTask.FirstTaskOutcome.Sent
-F:Bazaar.Client.FirstTask.FirstTaskOutcome.value__
 M:Bazaar.Client.FirstTask.FirstTaskTarget.#ctor(System.Guid,System.Guid)
 M:Bazaar.Client.FirstTask.FirstTaskTarget.Deconstruct(System.Guid&,System.Guid&)
 M:Bazaar.Client.FirstTask.FirstTaskTarget.Equals(Bazaar.Client.FirstTask.FirstTaskTarget)

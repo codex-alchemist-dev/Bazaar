@@ -1,19 +1,16 @@
 api-version: 1.0.0
 F:Bazaar.Server.Watchdog.InstanceMode.Multi
 F:Bazaar.Server.Watchdog.InstanceMode.Single
-F:Bazaar.Server.Watchdog.InstanceMode.value__
 F:Bazaar.Server.Watchdog.KickOutcome.Accepted
 F:Bazaar.Server.Watchdog.KickOutcome.Invalid
 F:Bazaar.Server.Watchdog.KickOutcome.NotLoopback
 F:Bazaar.Server.Watchdog.KickOutcome.Unauthorized
 F:Bazaar.Server.Watchdog.KickOutcome.UnknownService
-F:Bazaar.Server.Watchdog.KickOutcome.value__
 F:Bazaar.Server.Watchdog.Liveness.Alive
 F:Bazaar.Server.Watchdog.Liveness.Silent
 F:Bazaar.Server.Watchdog.Liveness.Starting
 F:Bazaar.Server.Watchdog.Liveness.Suspended
 F:Bazaar.Server.Watchdog.Liveness.Unseen
-F:Bazaar.Server.Watchdog.Liveness.value__
 F:Bazaar.Server.Watchdog.WatchdogEventKinds.DetectorStalled
 F:Bazaar.Server.Watchdog.WatchdogEventKinds.Recovered
 F:Bazaar.Server.Watchdog.WatchdogEventKinds.Registered

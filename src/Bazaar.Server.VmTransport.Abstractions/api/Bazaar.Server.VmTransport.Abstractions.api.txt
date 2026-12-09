@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.VmTransport.GuestTransportKind.HvSocket
 F:Bazaar.Server.VmTransport.GuestTransportKind.Loopback
 F:Bazaar.Server.VmTransport.GuestTransportKind.Vsock
-F:Bazaar.Server.VmTransport.GuestTransportKind.value__
 M:Bazaar.Server.VmTransport.AgentGuest.#ctor(System.String,System.Guid,System.String,Bazaar.Server.VmMounts.Abstractions.GuestOs,Bazaar.Server.VmTransport.IGuestChannel)
 M:Bazaar.Server.VmTransport.AgentGuest.Deconstruct(System.String&,System.Guid&,System.String&,Bazaar.Server.VmMounts.Abstractions.GuestOs&,Bazaar.Server.VmTransport.IGuestChannel&)
 M:Bazaar.Server.VmTransport.AgentGuest.Equals(Bazaar.Server.VmTransport.AgentGuest)

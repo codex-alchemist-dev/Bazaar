@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.0.0
 M:Bazaar.Server.Kodo.Incidents.IIncidentLogReader.ReadAllAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Kodo.Incidents.IKodoFreezeListener.ApplyAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Kodo.Incidents.IKodoFreezeListener.ReleaseAsync(System.String,System.Threading.CancellationToken)

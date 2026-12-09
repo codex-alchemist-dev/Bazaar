@@ -3,7 +3,6 @@ F:Bazaar.Server.Gateway.Adapters.AdapterKind.AnthropicMessages
 F:Bazaar.Server.Gateway.Adapters.AdapterKind.ClaudeCodeCli
 F:Bazaar.Server.Gateway.Adapters.AdapterKind.GeminiGenerateContent
 F:Bazaar.Server.Gateway.Adapters.AdapterKind.OpenAiChat
-F:Bazaar.Server.Gateway.Adapters.AdapterKind.value__
 F:Bazaar.Server.Gateway.Data.GwModel.KindChat
 F:Bazaar.Server.Gateway.Data.GwModel.KindEmbedding
 F:Bazaar.Server.Gateway.Data.GwModel.StatusAvailable
@@ -11,7 +10,6 @@ F:Bazaar.Server.Gateway.Data.GwModel.StatusMissing
 F:Bazaar.Server.Gateway.Data.RouteStrategy.LeastLoaded
 F:Bazaar.Server.Gateway.Data.RouteStrategy.Priority
 F:Bazaar.Server.Gateway.Data.RouteStrategy.RoundRobin
-F:Bazaar.Server.Gateway.Data.RouteStrategy.value__
 M:Bazaar.Server.Gateway.Adapters.Common.SseMessage.#ctor(System.String,System.String)
 M:Bazaar.Server.Gateway.Adapters.Common.SseMessage.Deconstruct(System.String&,System.String&)
 M:Bazaar.Server.Gateway.Adapters.Common.SseMessage.Equals(Bazaar.Server.Gateway.Adapters.Common.SseMessage)

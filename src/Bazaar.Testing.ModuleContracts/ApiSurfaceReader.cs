@@ -64,7 +64,7 @@ public static class ApiSurfaceReader
 
     private static bool IsStable(Type type) => !type.Name.StartsWith('<') && !type.Name.Contains('<', StringComparison.Ordinal);
 
-    private static bool IsStable(MemberInfo member) => !member.Name.StartsWith('<') && !member.Name.Contains('<', StringComparison.Ordinal);
+    private static bool IsStable(MemberInfo member) => !member.Name.StartsWith('<') && !member.Name.Contains('<', StringComparison.Ordinal) && member.Name != "value__";
 
     private static string TypeId(Type type) => $"T:{type.FullName}";
 

@@ -4,11 +4,9 @@ F:Bazaar.Client.Interrupts.InterruptFrameState.Active
 F:Bazaar.Client.Interrupts.InterruptFrameState.Cancelled
 F:Bazaar.Client.Interrupts.InterruptFrameState.Done
 F:Bazaar.Client.Interrupts.InterruptFrameState.Suspended
-F:Bazaar.Client.Interrupts.InterruptFrameState.value__
 F:Bazaar.Client.Interrupts.InterruptSource.Owner
 F:Bazaar.Client.Interrupts.InterruptSource.SystemBuild
 F:Bazaar.Client.Interrupts.InterruptSource.SystemSecurity
-F:Bazaar.Client.Interrupts.InterruptSource.value__
 M:Bazaar.Client.Interrupts.AgentInterruptStack.#ctor(System.String,System.String,System.Collections.Generic.IReadOnlyList`1[Bazaar.Client.Interrupts.InterruptFrameSummary])
 M:Bazaar.Client.Interrupts.AgentInterruptStack.Deconstruct(System.String&,System.String&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Client.Interrupts.InterruptFrameSummary]&)
 M:Bazaar.Client.Interrupts.AgentInterruptStack.Equals(Bazaar.Client.Interrupts.AgentInterruptStack)

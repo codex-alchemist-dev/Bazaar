@@ -4,11 +4,9 @@ F:Bazaar.Server.Modules.Health.ModuleHealthStatus.Degraded
 F:Bazaar.Server.Modules.Health.ModuleHealthStatus.Failing
 F:Bazaar.Server.Modules.Health.ModuleHealthStatus.Healthy
 F:Bazaar.Server.Modules.Health.ModuleHealthStatus.Unknown
-F:Bazaar.Server.Modules.Health.ModuleHealthStatus.value__
 F:Bazaar.Server.Modules.Health.ProbeOutcome.Broken
 F:Bazaar.Server.Modules.Health.ProbeOutcome.NotWired
 F:Bazaar.Server.Modules.Health.ProbeOutcome.Ok
-F:Bazaar.Server.Modules.Health.ProbeOutcome.value__
 F:Bazaar.Server.Modules.LineMove.LineMoveRetryPolicy.DefaultMaxAttempts
 F:Bazaar.Server.Modules.Updates.ModuleManagerSettingNames.DefaultDeferWarnDays
 F:Bazaar.Server.Modules.Updates.ModuleManagerSettingNames.DeferWarnDaysSettingKey

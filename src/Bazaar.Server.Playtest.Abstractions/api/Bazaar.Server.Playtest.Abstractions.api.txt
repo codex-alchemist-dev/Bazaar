@@ -1,10 +1,8 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Playtest.Abstractions.PlaytestEngine.Godot
 F:Bazaar.Server.Playtest.Abstractions.PlaytestEngine.Luau
-F:Bazaar.Server.Playtest.Abstractions.PlaytestEngine.value__
 F:Bazaar.Server.Playtest.Abstractions.PlaytestHostSettings.MaxHashedFilesCeiling
 F:Bazaar.Server.Playtest.Abstractions.PlaytestMode.TierA
-F:Bazaar.Server.Playtest.Abstractions.PlaytestMode.value__
 F:Bazaar.Server.Playtest.Abstractions.PlaytestResult.ReputationWeight
 F:Bazaar.Server.Playtest.Abstractions.PlaytestSettings.MaxCaptureIntervalSeconds
 F:Bazaar.Server.Playtest.Abstractions.PlaytestSettings.MinCaptureIntervalSeconds
@@ -14,7 +12,6 @@ F:Bazaar.Server.Playtest.Abstractions.PlaytestStatus.Passed
 F:Bazaar.Server.Playtest.Abstractions.PlaytestStatus.ProfileRejected
 F:Bazaar.Server.Playtest.Abstractions.PlaytestStatus.ProjectChanged
 F:Bazaar.Server.Playtest.Abstractions.PlaytestStatus.TimedOut
-F:Bazaar.Server.Playtest.Abstractions.PlaytestStatus.value__
 M:Bazaar.Server.Playtest.Abstractions.AssertionResult.#ctor(System.String,System.Boolean,System.String)
 M:Bazaar.Server.Playtest.Abstractions.AssertionResult.Deconstruct(System.String&,System.Boolean&,System.String&)
 M:Bazaar.Server.Playtest.Abstractions.AssertionResult.Equals(Bazaar.Server.Playtest.Abstractions.AssertionResult)
@@ -29,6 +26,8 @@ M:Bazaar.Server.Playtest.Abstractions.HostProfile.GetHashCode()
 M:Bazaar.Server.Playtest.Abstractions.HostProfile.Satisfies(Bazaar.Server.Playtest.Abstractions.HostProfile)
 M:Bazaar.Server.Playtest.Abstractions.HostProfile.ToString()
 M:Bazaar.Server.Playtest.Abstractions.IEngineHeadlessHost.RunAsync(Bazaar.Server.Playtest.Abstractions.PlaytestScenario,System.Threading.CancellationToken)
+M:Bazaar.Server.Playtest.Abstractions.IPlaytestBuildSource.ListAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Playtest.Abstractions.IPlaytestBuildSource.OpenReadAsync(System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Playtest.Abstractions.IPlaytestGuest.ExecAsync(System.Collections.Generic.IReadOnlyList`1[System.String],System.TimeSpan,System.Func`2[System.String,System.Boolean],System.Threading.CancellationToken)
 M:Bazaar.Server.Playtest.Abstractions.IPlaytestGuest.ListAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Playtest.Abstractions.IPlaytestGuest.OpenReadAsync(System.String,System.Threading.CancellationToken)
@@ -44,6 +43,12 @@ M:Bazaar.Server.Playtest.Abstractions.PlaytestAssertion.Equals(Bazaar.Server.Pla
 M:Bazaar.Server.Playtest.Abstractions.PlaytestAssertion.Equals(System.Object)
 M:Bazaar.Server.Playtest.Abstractions.PlaytestAssertion.GetHashCode()
 M:Bazaar.Server.Playtest.Abstractions.PlaytestAssertion.ToString()
+M:Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile.#ctor(System.String,System.String)
+M:Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile.Deconstruct(System.String&,System.String&)
+M:Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile.Equals(Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile)
+M:Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile.Equals(System.Object)
+M:Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile.GetHashCode()
+M:Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile.ToString()
 M:Bazaar.Server.Playtest.Abstractions.PlaytestGuestEntry.#ctor(System.String,System.Int64,System.Boolean)
 M:Bazaar.Server.Playtest.Abstractions.PlaytestGuestEntry.Deconstruct(System.String&,System.Int64&,System.Boolean&)
 M:Bazaar.Server.Playtest.Abstractions.PlaytestGuestEntry.Equals(Bazaar.Server.Playtest.Abstractions.PlaytestGuestEntry)
@@ -99,6 +104,8 @@ P:Bazaar.Server.Playtest.Abstractions.IPlaytestGuestProvider.Profile
 P:Bazaar.Server.Playtest.Abstractions.PlaytestAssertion.Expected
 P:Bazaar.Server.Playtest.Abstractions.PlaytestAssertion.Id
 P:Bazaar.Server.Playtest.Abstractions.PlaytestAssertion.Key
+P:Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile.RelativePath
+P:Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile.Sha256
 P:Bazaar.Server.Playtest.Abstractions.PlaytestGuestEntry.IsDirectory
 P:Bazaar.Server.Playtest.Abstractions.PlaytestGuestEntry.Name
 P:Bazaar.Server.Playtest.Abstractions.PlaytestGuestEntry.Size
@@ -138,6 +145,7 @@ P:Bazaar.Server.Playtest.Abstractions.StateDump.Values
 T:Bazaar.Server.Playtest.Abstractions.AssertionResult
 T:Bazaar.Server.Playtest.Abstractions.HostProfile
 T:Bazaar.Server.Playtest.Abstractions.IEngineHeadlessHost
+T:Bazaar.Server.Playtest.Abstractions.IPlaytestBuildSource
 T:Bazaar.Server.Playtest.Abstractions.IPlaytestGuest
 T:Bazaar.Server.Playtest.Abstractions.IPlaytestGuestProvider
 T:Bazaar.Server.Playtest.Abstractions.IPlaytestNoteWriter
@@ -145,6 +153,7 @@ T:Bazaar.Server.Playtest.Abstractions.IPlaytestRunStore
 T:Bazaar.Server.Playtest.Abstractions.IPlaytestRunner
 T:Bazaar.Server.Playtest.Abstractions.IProjectHasher
 T:Bazaar.Server.Playtest.Abstractions.PlaytestAssertion
+T:Bazaar.Server.Playtest.Abstractions.PlaytestBuildFile
 T:Bazaar.Server.Playtest.Abstractions.PlaytestEngine
 T:Bazaar.Server.Playtest.Abstractions.PlaytestGuestEntry
 T:Bazaar.Server.Playtest.Abstractions.PlaytestGuestExecResult

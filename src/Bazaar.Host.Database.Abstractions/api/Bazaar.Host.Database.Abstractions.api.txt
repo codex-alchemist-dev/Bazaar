@@ -1,0 +1,16 @@
+api-version: 1.0.0
+F:Bazaar.Host.Database.InstanceLockStatus.DatabaseUnavailable
+F:Bazaar.Host.Database.InstanceLockStatus.Held
+F:Bazaar.Host.Database.InstanceLockStatus.TakenByAnother
+M:Bazaar.Host.Database.IHostDataSource.GetAsync(System.Threading.CancellationToken)
+M:Bazaar.Host.Database.IHostDatabaseProvider.CreateDataSource(System.String)
+M:Bazaar.Host.Database.IHostDatabaseProvider.CreateInstanceLock(Bazaar.Host.Database.IHostDataSource)
+M:Bazaar.Host.Database.IHostDatabaseProvider.CreateMigrationRunner(System.Data.Common.DbDataSource,System.Collections.Generic.IEnumerable`1[Cdax.Core.ComponentManifest],System.Func`2[Cdax.Core.ComponentManifest,System.Boolean])
+M:Bazaar.Host.Database.IHostDatabaseProvider.RegisterDataSourceServices(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+M:Bazaar.Host.Database.IInstanceLock.TryAcquireAsync(System.Threading.CancellationToken)
+M:Bazaar.Host.Database.IInstanceLock.VerifyAsync(System.Threading.CancellationToken)
+P:Bazaar.Host.Database.IInstanceLock.IsHeld
+T:Bazaar.Host.Database.IHostDataSource
+T:Bazaar.Host.Database.IHostDatabaseProvider
+T:Bazaar.Host.Database.IInstanceLock
+T:Bazaar.Host.Database.InstanceLockStatus

@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Server.BrowserPool.Abstractions.BrowserPlacement.AgentVm
 F:Bazaar.Server.BrowserPool.Abstractions.BrowserPlacement.PoolVm
-F:Bazaar.Server.BrowserPool.Abstractions.BrowserPlacement.value__
 F:Bazaar.Server.BrowserPool.Abstractions.DevToolsFraming.DefaultMaxMessageBytes
 F:Bazaar.Server.BrowserPool.Abstractions.DevToolsFraming.HardMaxMessageBytes
 F:Bazaar.Server.BrowserPool.Abstractions.PoolCloseReason.Expired
@@ -9,10 +8,8 @@ F:Bazaar.Server.BrowserPool.Abstractions.PoolCloseReason.IdleTimeout
 F:Bazaar.Server.BrowserPool.Abstractions.PoolCloseReason.KillSwitch
 F:Bazaar.Server.BrowserPool.Abstractions.PoolCloseReason.OpenFailed
 F:Bazaar.Server.BrowserPool.Abstractions.PoolCloseReason.Requested
-F:Bazaar.Server.BrowserPool.Abstractions.PoolCloseReason.value__
 F:Bazaar.Server.BrowserPool.Abstractions.PoolDisplayMode.Headed
 F:Bazaar.Server.BrowserPool.Abstractions.PoolDisplayMode.Headless
-F:Bazaar.Server.BrowserPool.Abstractions.PoolDisplayMode.value__
 F:Bazaar.Server.BrowserPool.Abstractions.PoolFailure.AgentBlocked
 F:Bazaar.Server.BrowserPool.Abstractions.PoolFailure.AgentLimit
 F:Bazaar.Server.BrowserPool.Abstractions.PoolFailure.Disabled
@@ -23,7 +20,6 @@ F:Bazaar.Server.BrowserPool.Abstractions.PoolFailure.LaunchFailed
 F:Bazaar.Server.BrowserPool.Abstractions.PoolFailure.NoEgress
 F:Bazaar.Server.BrowserPool.Abstractions.PoolFailure.PoolFull
 F:Bazaar.Server.BrowserPool.Abstractions.PoolFailure.WrongPlacement
-F:Bazaar.Server.BrowserPool.Abstractions.PoolFailure.value__
 M:Bazaar.Server.BrowserPool.Abstractions.BrowserPoolException.#ctor(Bazaar.Server.BrowserPool.Abstractions.PoolFailure,System.String)
 M:Bazaar.Server.BrowserPool.Abstractions.BrowserPoolException.#ctor(Bazaar.Server.BrowserPool.Abstractions.PoolFailure,System.String,System.Exception)
 M:Bazaar.Server.BrowserPool.Abstractions.DevToolsFramingException.#ctor(System.String)

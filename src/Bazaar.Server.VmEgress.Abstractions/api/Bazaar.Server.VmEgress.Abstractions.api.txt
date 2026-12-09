@@ -4,11 +4,9 @@ F:Bazaar.Server.VmEgress.EgressApplyOutcome.ApprovalDenied
 F:Bazaar.Server.VmEgress.EgressApplyOutcome.ApprovalPending
 F:Bazaar.Server.VmEgress.EgressApplyOutcome.Blocked
 F:Bazaar.Server.VmEgress.EgressApplyOutcome.Invalid
-F:Bazaar.Server.VmEgress.EgressApplyOutcome.value__
 F:Bazaar.Server.VmEgress.EgressApprovalState.Approved
 F:Bazaar.Server.VmEgress.EgressApprovalState.Denied
 F:Bazaar.Server.VmEgress.EgressApprovalState.Pending
-F:Bazaar.Server.VmEgress.EgressApprovalState.value__
 M:Bazaar.Server.VmEgress.EgressApplyResult.#ctor(Bazaar.Server.VmEgress.EgressApplyOutcome,System.String)
 M:Bazaar.Server.VmEgress.EgressApplyResult.Deconstruct(Bazaar.Server.VmEgress.EgressApplyOutcome&,System.String&)
 M:Bazaar.Server.VmEgress.EgressApplyResult.Equals(Bazaar.Server.VmEgress.EgressApplyResult)

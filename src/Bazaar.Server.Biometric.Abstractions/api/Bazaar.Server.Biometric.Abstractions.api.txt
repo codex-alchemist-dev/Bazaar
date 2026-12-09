@@ -4,10 +4,8 @@ F:Bazaar.Server.Biometric.BiometricFactor.FaceMulti
 F:Bazaar.Server.Biometric.BiometricFactor.Fingerprint
 F:Bazaar.Server.Biometric.BiometricFactor.HardwareKey
 F:Bazaar.Server.Biometric.BiometricFactor.Voice
-F:Bazaar.Server.Biometric.BiometricFactor.value__
 F:Bazaar.Server.Biometric.BiometricLiveness.NotReported
 F:Bazaar.Server.Biometric.BiometricLiveness.Passed
-F:Bazaar.Server.Biometric.BiometricLiveness.value__
 F:Bazaar.Server.Biometric.BiometricNames.RelyingPartyIdKey
 F:Bazaar.Server.Biometric.BiometricVerdict.BadSignature
 F:Bazaar.Server.Biometric.BiometricVerdict.ChallengeMismatch
@@ -24,7 +22,6 @@ F:Bazaar.Server.Biometric.BiometricVerdict.SyncedCredential
 F:Bazaar.Server.Biometric.BiometricVerdict.UnknownCredential
 F:Bazaar.Server.Biometric.BiometricVerdict.Valid
 F:Bazaar.Server.Biometric.BiometricVerdict.WrongHuman
-F:Bazaar.Server.Biometric.BiometricVerdict.value__
 M:Bazaar.Server.Biometric.BiometricAssertion.#ctor(System.Int32,System.Byte[],System.Byte[],System.Byte[],System.Byte[])
 M:Bazaar.Server.Biometric.BiometricAssertion.Deconstruct(System.Int32&,System.Byte[]&,System.Byte[]&,System.Byte[]&,System.Byte[]&)
 M:Bazaar.Server.Biometric.BiometricAssertion.Equals(Bazaar.Server.Biometric.BiometricAssertion)

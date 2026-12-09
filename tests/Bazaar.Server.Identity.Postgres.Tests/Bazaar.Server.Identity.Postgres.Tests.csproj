@@ -23,6 +23,8 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek.Abstractions\Bazaar.Server.Identity.Kek.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security.Postgres\Bazaar.Server.Security.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Signing\Bazaar.Server.Identity.Signing.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek.Generations\Bazaar.Server.Identity.Kek.Generations.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
   </ItemGroup>
 </Project>
