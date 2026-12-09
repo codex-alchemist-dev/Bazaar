@@ -1,0 +1,10 @@
+api-version: 1.0.0
+F:Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions.SectionName
+M:Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions.#ctor()
+M:Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration)
+M:Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions.Equals(Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions)
+M:Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions.Equals(System.Object)
+M:Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions.GetHashCode()
+M:Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions.ToString()
+P:Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions.ReadTimeoutSeconds
+T:Bazaar.Server.VmDensity.Vms.VmDensityVmsOptions

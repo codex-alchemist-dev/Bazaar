@@ -1,0 +1,11 @@
+api-version: 1.0.0
+F:Bazaar.Archive.Book.ArchiveBookSettings.ChapterCadenceKey
+F:Bazaar.Archive.Book.ArchiveBookSettings.IncludeCouncilReasons
+F:Bazaar.Archive.Book.ArchiveBookSettings.IncludeHumanText
+F:Bazaar.Archive.Book.ChapterCadence.Monthly
+F:Bazaar.Archive.Book.ChapterCadence.OnDemand
+F:Bazaar.Archive.Book.ChapterCadence.ReleaseTag
+F:Bazaar.Archive.Book.ChapterCadence.value__
+P:Bazaar.Archive.Book.ArchiveBookSettings.All
+T:Bazaar.Archive.Book.ArchiveBookSettings
+T:Bazaar.Archive.Book.ChapterCadence

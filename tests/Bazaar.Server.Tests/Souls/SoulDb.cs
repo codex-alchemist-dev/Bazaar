@@ -26,6 +26,9 @@ public sealed class SoulDb : PgFixture, IAsyncLifetime
         await seal.ExecuteNonQueryAsync();
     }
 
+    /// <summary>One sealer for the whole test process, for tests whose repositories are built fresh on every access and must open each other's rows.</summary>
+    public static IColumnSealer Shared { get; } = NewSealer();
+
     /// <summary>A real column sealer over a throwaway file KEK and an in-memory key store, as the Soul versioning service needs.</summary>
     public static IColumnSealer NewSealer()
     {
