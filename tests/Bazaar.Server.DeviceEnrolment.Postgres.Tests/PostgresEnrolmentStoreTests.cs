@@ -118,4 +118,33 @@ public sealed class PostgresEnrolmentStoreTests
         Assert.True(await store.IsChallengeLiveAsync(nonce, human, device, _now, ct));
         Assert.Equal(0, await EnrolmentDb.Count(db.DataSource, "SELECT count(*) FROM approval_key", ct));
     }
+
+    [Fact]
+    public async Task A_console_code_cannot_enrol_a_second_device_once_the_owner_holds_a_live_key()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await EnrolmentDb.CreateAsync(ct);
+        var (human, first) = await EnrolmentDb.InsertDeviceAsync(db.DataSource, "windows", ct);
+        var store = new PostgresEnrolmentStore(db.DataSource, new PostgresAuditLog(db.DataSource));
+        var codeA = SHA256.HashData([21]);
+        var codeB = SHA256.HashData([22]);
+        var nonceA = EnrolmentDb.Nonce();
+        await store.SaveChallengeAsync(nonceA, human, first, _now.AddMinutes(5), ct);
+        await store.SaveCodeAsync(codeA, human, _now.AddMinutes(5), ct);
+        await store.SaveCodeAsync(codeB, human, _now.AddMinutes(5), ct);
+        Assert.Equal(EnrolmentCommitResult.Committed, await store.CommitAsync(Commit(human, first, nonceA, codeA), ct));
+
+        var second = Guid.CreateVersion7();
+        await EnrolmentDb.Exec(db.DataSource, "INSERT INTO device (id, human_id, label, class) VALUES ($1, $2, 'Second', 'windows')", ct, second, human);
+        var nonceB = EnrolmentDb.Nonce();
+        await store.SaveChallengeAsync(nonceB, human, second, _now.AddMinutes(5), ct);
+
+        var result = await store.CommitAsync(Commit(human, second, nonceB, codeB), ct);
+
+        Assert.Equal(EnrolmentCommitResult.CodeSpent, result);
+        Assert.True(await store.IsCodeLiveAsync(codeB, human, _now, ct));
+        Assert.True(await store.IsChallengeLiveAsync(nonceB, human, second, _now, ct));
+        Assert.Equal(1, await EnrolmentDb.Count(db.DataSource, "SELECT count(*) FROM approval_key WHERE human_id = $1", ct, human));
+    }
 }

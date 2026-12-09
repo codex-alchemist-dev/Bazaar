@@ -1,6 +1,5 @@
 # Shrink-only: host Composition/Startup files that the tightened guard (BAZAAR-COMPONENTS section 6 rule 9) found to hold feature code, found 2026-12-07 (audit M5). Remove the line when the file moves to its module.
-# Provider-aware gateway seeding: these three need the FreeLlmApi, AnthropicDirect and ClaudeCode provider options (provider projects)
-# and the agents data, so no neutral gateway project may hold them. Needs an owner-approved home (an integration module); see audit M5.
-src/Bazaar.Server.Host/Composition/DevAgentPolicySeed.cs
-src/Bazaar.Server.Host/Composition/FirstRunGatewayAdapters.cs
-src/Bazaar.Server.Host/Composition/GatewayProviderRowSync.cs
+# Empty since 2026-12-09 (0B.2): DevAgentPolicySeed, GatewayProviderRowSync and FirstRunGatewayAdapters moved to Bazaar.Server.Gateway.Seeding.
+# Written reasons for the M5 leftovers that stay in the host for now (none is feature logic added since the audit):
+#  - Startup/MemoryGraphSubcommand.cs: the host has no subcommand port; adding one needs a PROPOSED docs section and a Program.cs edit (route workstream 0B.1 owns Program.cs). It is a static operator command, not a registered type.
+#  - Npgsql users (host-npgsql-baseline.txt): DatabaseConnection, InstanceLock and KekSubcommand are doc 03 start-up steps that run before any module loads; the rest are the shared NpgsqlDataSource registration. Moving them needs a database-module data source port, which needs an owner-approved docs section first.

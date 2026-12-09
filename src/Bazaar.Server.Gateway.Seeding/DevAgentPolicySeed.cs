@@ -5,9 +5,10 @@ using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Providers.ClaudeCode;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Gateway.Seeding;
 
 /// <summary>The dev agents that get the seeded policy, bound from <c>Bazaar:DevAgents</c>. Dev only; no other agent is listed here.</summary>
 public sealed class DevAgentSeedOptions
