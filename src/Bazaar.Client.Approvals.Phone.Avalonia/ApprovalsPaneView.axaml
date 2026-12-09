@@ -5,6 +5,7 @@
              xmlns:tpui="using:Bazaar.Client.TalentPool.Avalonia"
              xmlns:ph="using:Bazaar.Client.Approvals.Phone"
              xmlns:tp="using:Bazaar.Client.TalentPool"
+             xmlns:brk="using:Bazaar.Client.Approvals.Broker"
              x:Class="Bazaar.Client.Approvals.Phone.ApprovalsPaneView"
              x:DataType="ph:ApprovalsPaneViewModel">
   <Grid RowDefinitions="Auto,*">
@@ -23,6 +24,18 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+      <ItemsControl Name="GrantScopeList" ItemsSource="{Binding GrantScopes}" Margin="16,0">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="brk:GrantScopeCardViewModel">
+            <Border BorderThickness="1" BorderBrush="Orange" CornerRadius="12" Margin="0,6">
+              <apprui:GrantScopeCardView />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border BorderThickness="1" BorderBrush="Gray" CornerRadius="12" Margin="16,6" IsVisible="{Binding HasKeyUpload}">
+        <apprui:GitHubAppKeyUploadView Name="KeyUploadCard" DataContext="{Binding KeyUpload}" />
+      </Border>
       <ItemsControl Name="ApprovalList" ItemsSource="{Binding Items}" Margin="16,0">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="ph:ApprovalListItemViewModel">

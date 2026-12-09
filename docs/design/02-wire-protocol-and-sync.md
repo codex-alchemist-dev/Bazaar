@@ -181,7 +181,7 @@ Board messages [DECIDED 2026-11-16, owner delegation; shape in doc 12, Card revi
 
 Codec is chosen in `hello`/`welcome`: text frames JSON; other codecs and transports are optional modules negotiated per connection (doc 90; S6 chose JSON as the default and the floor). Optional server bookkeeping: `device_cursor(device_id, stream, applied_n, applied_ev)`; the client's cursor is authoritative for replay.
 
-Close codes: 4413 slow reader [PROPOSED], 4400 bad frame, 4401 auth failed or expired, 4403 revoked, 4408 hello timeout, 4426 upgrade required, 4429 rate limited.
+Close codes: 1001 going away (the server is stopping: it closes every live socket at once and answers new upgrades with 503 until the stop ends, so a stop never waits out the host's shutdown timeout) [PROPOSED], 4413 slow reader [PROPOSED], 4400 bad frame, 4401 auth failed or expired, 4403 revoked, 4408 hello timeout, 4426 upgrade required, 4429 rate limited.
 
 Message types (v1 sketch): `hello`, `welcome`, `subscribe`, `unsubscribe`, `gc.message`, `gc.send`, `gc.history`, `replay.frame`, `replay.fork`, `replay.points`, `gc.read`, `gc.list`, `gc.react`, `gc.reactions`, `gc.reaction`, `gc.typing`, `gc.archive` and `gc.unarchive` [PROPOSED], `board.snapshot`, `board.move`, `board.assign` [PROPOSED, shape in doc 12, Assign authority and command], `board.create`, `board.card.create`, `board.edge` [PROPOSED, shapes in doc 12, Owner board commands], `resync`, `lagged`, `stream.revoked`, `presence.update`, `ui.get`, `ui.changed`, `prefs.set`, `auth.refresh`, `device.registerPush`, `ping`/`pong`.
 

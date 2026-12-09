@@ -16,6 +16,14 @@ public sealed class FileKekProvider : AesGcmKekProvider
     {
     }
 
+    private FileKekProvider(byte[] key, IKekKeysetStore store, KekKeysetState? loaded, TimeProvider? time)
+        : base(Id, key, store, loaded, time)
+    {
+    }
+
+    /// <summary>The keyset file next to a key file (doc 14, "Versioned KEK ids"). Absent until the first rotation within the kind.</summary>
+    public static string KeysetPathFor(string keyPath) => SealedFileKeysetStore.PathFor(keyPath);
+
     /// <summary>A provider over an in-memory key (takes ownership), for checking a candidate key against existing wraps.</summary>
     internal static FileKekProvider FromKey(byte[] key) => new(key);
 
@@ -28,12 +36,13 @@ public sealed class FileKekProvider : AesGcmKekProvider
     public static FileKekProvider Open(string keyPath, KekOpenMode mode = KekOpenMode.CreateIfMissing)
     {
         var key = KekKeyFile.OpenOrCreate(keyPath, seal: plain => (byte[])plain.Clone(), open: stored => (byte[])stored.Clone(), mode);
-        return new FileKekProvider(key);
+        var store = new SealedFileKeysetStore(KeysetPathFor(keyPath), keyring: null, entry: null, Id);
+        return WithKeyset(key, store, time: null, CancellationToken.None).AsTask().GetAwaiter().GetResult();
     }
 
     /// <summary>
     /// Opens the key file sealed by <paramref name="keyring"/> where it is usable, else the protected plain file with an audited warning
-    /// (doc 61 Q2; see <see cref="KeyringKekKeyFile"/> for the rules). The KEK id stays <see cref="Id"/>, so existing wraps keep opening.
+    /// (doc 61 Q2; see <see cref="KeyringKekKeyFile"/> for the rules). The KEK id of generation 1 stays <see cref="Id"/>, so existing wraps keep opening; a keyset file next to the key file, once a rotation within the kind made one, adds later generations.
     /// </summary>
     /// <exception cref="KekKeyringException">The file is sealed and the keyring is unusable or refuses it, a downgrade was found, or <paramref name="mode"/> is required and no keyring is usable.</exception>
     /// <exception cref="KekMissingException">The file is missing or empty and <paramref name="openMode"/> is <see cref="KekOpenMode.OpenExisting"/>; nothing is created.</exception>
@@ -52,6 +61,32 @@ public sealed class FileKekProvider : AesGcmKekProvider
         CancellationToken cancellationToken = default)
     {
         var key = await KeyringKekKeyFile.OpenOrCreateAsync(keyPath, keyring, mode, audit, time ?? TimeProvider.System, wrapVerifier, lockTimeout, openMode, cancellationToken).ConfigureAwait(false);
-        return new FileKekProvider(key);
+
+        // A sealed key file pairs with a keyset file sealed under its own second entry; a plain key file with a plain keyset file.
+        var sealedEntry = KeyringKekKeyFile.SealedEntryOf(keyPath);
+        var store = sealedEntry is null
+            ? new SealedFileKeysetStore(KeysetPathFor(keyPath), keyring: null, entry: null, Id)
+            : new SealedFileKeysetStore(KeysetPathFor(keyPath), keyring, sealedEntry + "-keyset", Id);
+        return await WithKeyset(key, store, time, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async ValueTask<FileKekProvider> WithKeyset(byte[] key, SealedFileKeysetStore store, TimeProvider? time, CancellationToken cancellationToken)
+    {
+        KekKeysetState? loaded = null;
+        try
+        {
+            loaded = await store.LoadAsync(cancellationToken).ConfigureAwait(false);
+            return new FileKekProvider(key, store, loaded, time);
+        }
+        catch
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(key);
+            if (loaded is not null)
+            {
+                loaded.ClearKeys();
+            }
+
+            throw;
+        }
     }
 }

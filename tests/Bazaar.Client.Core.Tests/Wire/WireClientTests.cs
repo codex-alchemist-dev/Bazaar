@@ -415,4 +415,54 @@ public class WireClientTests : IAsyncLifetime
         Assert.Null(_client.Stopped);
         Assert.NotEmpty(_transport.Connections[0].SentOfType(WireTypes.Ping));
     }
+
+    [Fact]
+    public async Task A_connect_that_is_cancelled_by_the_transport_itself_is_retried_not_treated_as_stop()
+    {
+        _transport.NextConnectThrows = new OperationCanceledException("connect timeout");
+        Start();
+
+        await AdvanceUntil(() => _transport.Count == 1);
+
+        Assert.Null(_client.Stopped);
+        Assert.False(_run.IsCompleted);
+    }
+
+    [Fact]
+    public async Task A_server_that_never_reads_hello_is_dropped_and_retried()
+    {
+        _transport.BlockAllSends = true;
+        Start();
+        await Until(() => _transport.Count == 1);
+
+        await AdvanceUntil(() => _transport.Count == 2);
+
+        Assert.Null(_client.Stopped);
+    }
+
+    [Fact]
+    public async Task A_server_that_stops_reading_after_welcome_is_dropped_by_the_heartbeat()
+    {
+        Start();
+        await Until(() => _transport.Count == 1 && _transport.Latest.SentOfType(WireTypes.Hello).Any());
+        await Settle();
+        _transport.Latest.BlockSends = true;
+
+        await AdvanceUntil(() => _transport.Count == 2);
+
+        Assert.Null(_client.Stopped);
+    }
+
+    [Fact]
+    public async Task A_server_that_stops_reading_while_streams_are_resubscribed_is_dropped_and_retried()
+    {
+        _transport.BlockSendsAfterHello = true;
+        await _client.SubscribeAsync(_stream, TestContext.Current.CancellationToken);
+        Start();
+        await Until(() => _transport.Count == 1);
+
+        await AdvanceUntil(() => _transport.Count == 2);
+
+        Assert.Null(_client.Stopped);
+    }
 }

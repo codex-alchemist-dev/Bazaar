@@ -22,7 +22,11 @@ public enum EscalationTier
 public sealed record EscalationRequest(LocalTaskKind Kind, string Input, int MaxOutputTokens, string CorrelationId);
 
 /// <summary>Reply from the server. A non-null <see cref="Error"/> is a transport failure; <see cref="Text"/> is then empty.</summary>
-public sealed record EscalationReply(string Text, EscalationTier Tier, string? Error);
+public sealed record EscalationReply(string Text, EscalationTier Tier, string? Error)
+{
+    /// <summary>True for every tier that exists (cloud): an escalated reply is produced by the server, and chips must say so (<see cref="EscalationLabels.ServerProduced"/>).</summary>
+    public bool ServerProduced => Tier == EscalationTier.Cloud;
+}
 
 /// <summary>
 /// Carries an escalation request to the server. The real wire binding (the escalation message in doc 02 and the
@@ -62,6 +66,9 @@ public enum EscalationRefusalReason
 {
     Disabled,
     UnknownConfirmation,
+
+    /// <summary>The device is offline. Nothing is queued and nothing was sent.</summary>
+    Offline,
 }
 
 public enum EscalationFailureKind

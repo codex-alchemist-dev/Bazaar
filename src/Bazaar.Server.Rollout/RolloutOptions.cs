@@ -27,15 +27,17 @@ public sealed record RolloutOptions
     public TimeSpan EvaluationInterval { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Percent of installs in the canary ring (1 to 10), counted with <see cref="RingBucket"/>. Default 3 (doc 46 section 16.11: canary 3 percent).
+    /// Ring sizes in basis points of the fleet (100 is 1 percent), exclusive of each other: canary, then early, then broad as the rest. One
+    /// rule, Kodo's ring assigner (doc 46 section 16.11, owner decision 2026-12-09). Defaults: canary 300, early 2,500; canary stays at 10
+    /// percent or less and canary plus early at 60 percent or less.
     /// </summary>
-    public int CanaryPercent { get; init; } = 3;
+    public RingOptions Rings { get; init; } = new();
 
     /// <summary>
-    /// Percent of installs inside the early ring, canary included (canary percent up to 60). Ring membership is nested, so this is the share that
-    /// can see the build while it is in the early ring. Default 28 (canary 3 plus early 25, doc 46 section 16.11).
+    /// The rings whose installs roll back automatically when a build halts in them (<c>release.auto_rollback.rings</c>, doc 49 section 6; owner
+    /// decision 2026-12-09: on for canary and early, off for broad). Only canary and early are accepted: a setting cannot turn it on for broad.
     /// </summary>
-    public int EarlyPercent { get; init; } = 28;
+    public IReadOnlySet<string> AutoRollbackRings { get; init; } = new HashSet<string>(["canary", "early"], StringComparer.Ordinal);
 
     /// <summary>Installs the owner picked for the canary ring. They are offered a rolling build from the canary ring on (doc 49 section 6).</summary>
     public IReadOnlySet<string> CanaryInstalls { get; init; } = new HashSet<string>(StringComparer.Ordinal);
@@ -59,23 +61,23 @@ public sealed record RolloutOptions
     public bool IsGateEnabled(ReleaseChannel channel, ReleaseRing ring) =>
         !DisabledGates.Contains(RolloutMapping.Word(channel) + ":" + RolloutMapping.Word(ring));
 
-    /// <summary>The percent of installs inside a ring (canary percent, early percent, 100 for broad).</summary>
-    public int PercentFor(ReleaseRing ring) => ring switch
-    {
-        ReleaseRing.Canary => CanaryPercent,
-        ReleaseRing.Early => EarlyPercent,
-        _ => 100,
-    };
+    /// <summary>True when a halt in this ring requests an automatic rollback.</summary>
+    public bool AutoRollsBack(ReleaseRing ring) => AutoRollbackRings.Contains(RolloutMapping.Word(ring));
 
     /// <summary>Checks every value. A bad or loosening value throws.</summary>
     public void Validate()
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(EvaluationInterval, MinInterval);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(EvaluationInterval, MaxInterval);
-        ArgumentOutOfRangeException.ThrowIfLessThan(CanaryPercent, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(CanaryPercent, 10);
-        ArgumentOutOfRangeException.ThrowIfLessThan(EarlyPercent, CanaryPercent);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(EarlyPercent, 60);
+        Rings.Validate();
+        foreach (string ring in AutoRollbackRings)
+        {
+            if (ring is not ("canary" or "early"))
+            {
+                throw new ArgumentException($"Auto rollback applies to canary and early only, not '{ring}' (doc 49 section 6).", nameof(AutoRollbackRings));
+            }
+        }
+
         foreach (string gate in DisabledGates)
         {
             string[] parts = gate.Split(':');
@@ -102,7 +104,7 @@ public sealed record RolloutOptions
     }
 
     /// <summary>
-    /// Reads the section. Keys: <c>EvaluationIntervalSeconds</c>, <c>CanaryPercent</c>, <c>EarlyPercent</c>, <c>CanaryInstalls</c> and
+    /// Reads the section. Keys: <c>EvaluationIntervalSeconds</c>, <c>CanaryBasisPoints</c>, <c>EarlyBasisPoints</c>, <c>AutoRollbackRings</c> (comma list of canary, early), <c>CanaryInstalls</c> and
     /// <c>EarlyInstalls</c> (comma lists), <c>RequireRecord</c>, <c>DisabledGates</c> (comma list), and per channel
     /// <c>Channels:&lt;Stable|Beta|Nightly|Ltsc&gt;:</c> <c>ProbationHours</c>, <c>CrashMultiple</c>, <c>CrashMinEvents</c>, <c>ErrorMultiple</c>,
     /// <c>ErrorMinEvents</c>, <c>StreamMultiple</c>, <c>StreamMinEvents</c>, <c>SloBurnHalt</c>, <c>ObservationMinutes</c>, <c>MinDevices</c>, <c>MinSessions</c>.
@@ -119,8 +121,12 @@ public sealed record RolloutOptions
         options = options with
         {
             EvaluationInterval = Int(section, "EvaluationIntervalSeconds") is { } secs ? TimeSpan.FromSeconds(secs) : options.EvaluationInterval,
-            CanaryPercent = Int(section, "CanaryPercent") ?? options.CanaryPercent,
-            EarlyPercent = Int(section, "EarlyPercent") ?? options.EarlyPercent,
+            Rings = new RingOptions
+            {
+                CanaryBasisPoints = Int(section, "CanaryBasisPoints") ?? options.Rings.CanaryBasisPoints,
+                EarlyBasisPoints = Int(section, "EarlyBasisPoints") ?? options.Rings.EarlyBasisPoints,
+            },
+            AutoRollbackRings = List(section, "AutoRollbackRings") ?? options.AutoRollbackRings,
             RequireRecord = Bool(section, "RequireRecord") ?? options.RequireRecord,
             CanaryInstalls = List(section, "CanaryInstalls") ?? options.CanaryInstalls,
             EarlyInstalls = List(section, "EarlyInstalls") ?? options.EarlyInstalls,

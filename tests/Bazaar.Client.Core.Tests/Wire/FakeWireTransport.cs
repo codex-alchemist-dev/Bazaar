@@ -18,6 +18,15 @@ internal sealed class FakeWireTransport : IWireTransportFactory
 
     public bool WelcomeUpgradeRequired { get; set; }
 
+    /// <summary>When set, the next connect attempt throws this exception (once).</summary>
+    public Exception? NextConnectThrows { get; set; }
+
+    /// <summary>When true, every new connection blocks every send from the start (a peer that never reads, hello included).</summary>
+    public bool BlockAllSends { get; set; }
+
+    /// <summary>When true, a new connection blocks every send after it has answered hello (a peer that stops reading after welcome).</summary>
+    public bool BlockSendsAfterHello { get; set; }
+
     public ValueTask<IWireConnection> ConnectAsync(CancellationToken cancellationToken)
     {
         if (FailNextConnects > 0)
@@ -26,7 +35,13 @@ internal sealed class FakeWireTransport : IWireTransportFactory
             throw new InvalidOperationException("server unreachable");
         }
 
-        var conn = new FakeConnection(this);
+        if (NextConnectThrows is { } failure)
+        {
+            NextConnectThrows = null;
+            throw failure;
+        }
+
+        var conn = new FakeConnection(this) { BlockSends = BlockAllSends };
         lock (Connections) Connections.Add(conn);
         return ValueTask.FromResult<IWireConnection>(conn);
     }
@@ -52,8 +67,12 @@ internal sealed class FakeConnection(FakeWireTransport owner) : IWireConnection
         get { lock (_sent) return [.. _sent]; }
     }
 
+    /// <summary>When true, every send waits until cancelled (a peer that stopped reading; the TCP window is full).</summary>
+    public bool BlockSends { get; set; }
+
     public ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
     {
+        if (BlockSends) return new ValueTask(Task.Delay(Timeout.Infinite, cancellationToken));
         var env = owner.Codec.Decode(frame.Span);
         lock (_sent) _sent.Add(env);
         if (env.T == WireTypes.Hello)
@@ -61,6 +80,7 @@ internal sealed class FakeConnection(FakeWireTransport owner) : IWireConnection
             Push(new Envelope(1, WireTypes.Welcome, EnvelopeKind.Response, null, env.Id, null, null, DateTimeOffset.UnixEpoch,
                 owner.Codec.EncodePayload(new Welcome(1, 0, "json", Guid.Empty, DateTimeOffset.UnixEpoch, 20, 60,
                     new WireLimits(262144, 32, 200), [], 1, owner.WelcomeUpgradeRequired ? true : null, null))));
+            if (owner.BlockSendsAfterHello) BlockSends = true;
         }
 
         return ValueTask.CompletedTask;

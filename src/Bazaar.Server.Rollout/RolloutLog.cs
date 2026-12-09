@@ -52,4 +52,7 @@ internal static partial class RolloutLog
 
     [LoggerMessage(EventId = 16, Level = LogLevel.Warning, Message = "The SBOM gate holds {ReleaseId} in its ring: {Reason}.")]
     internal static partial void PromotionHeld(ILogger logger, string releaseId, string reason);
+
+    [LoggerMessage(EventId = 16, Level = LogLevel.Error, Message = "The rollback request for {ReleaseId} failed; it is retried on the next tick.")]
+    internal static partial void RollbackFailed(ILogger logger, Exception exception, string releaseId);
 }

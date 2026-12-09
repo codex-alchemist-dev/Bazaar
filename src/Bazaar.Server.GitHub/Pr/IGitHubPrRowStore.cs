@@ -14,13 +14,15 @@ public sealed record GitHubPrRow(
     DateTimeOffset UpdatedAt,
     string? Title,
     string? AuthorLogin,
-    string? RepoFullName);
+    string? RepoFullName,
+    DateTimeOffset? MergedAt = null);
 
 /// <summary>The stored PR row as an event sees it, read under the row lock.</summary>
 /// <param name="GcId">The PR's GC.</param>
 /// <param name="UpdatedAt">The stored <c>updated_at</c>; the unix epoch on a row first made by a comment-type event.</param>
 /// <param name="HeadSha">The stored head SHA, trimmed, or null.</param>
-public sealed record GitHubPrRowState(Guid GcId, DateTimeOffset UpdatedAt, string? HeadSha);
+/// <param name="MergedAt">The stored <c>merged_at</c>, or null while the PR has not merged.</param>
+public sealed record GitHubPrRowState(Guid GcId, DateTimeOffset UpdatedAt, string? HeadSha, DateTimeOffset? MergedAt = null);
 
 /// <summary>What one <see cref="IGitHubPrRowStore.UpsertAsync"/> call did.</summary>
 /// <param name="GcId">The PR's GC, from the stored row.</param>
