@@ -863,6 +863,7 @@
     <Project Path="src/Bazaar.Server.VmEgress.Approvals.Abstractions/Bazaar.Server.VmEgress.Approvals.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Approvals/Bazaar.Server.VmEgress.Approvals.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Approvals.Security/Bazaar.Server.VmEgress.Approvals.Security.csproj" />
+    <Project Path="src/Bazaar.Server.VmEgress.CredentialInjection/Bazaar.Server.VmEgress.CredentialInjection.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Enforcers/Bazaar.Server.VmEgress.Enforcers.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.HyperV/Bazaar.Server.VmEgress.HyperV.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Nftables/Bazaar.Server.VmEgress.Nftables.csproj" />
@@ -1657,6 +1658,7 @@
     <Project Path="tests/Bazaar.Server.VmBench.Display.Tests/Bazaar.Server.VmBench.Display.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Approvals.Tests/Bazaar.Server.VmEgress.Approvals.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Approvals.Security.Tests/Bazaar.Server.VmEgress.Approvals.Security.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmEgress.CredentialInjection.Tests/Bazaar.Server.VmEgress.CredentialInjection.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmMounts.Providers.Tests/Bazaar.Server.VmMounts.Providers.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Enforcers.Tests/Bazaar.Server.VmEgress.Enforcers.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.HyperV.Tests/Bazaar.Server.VmEgress.HyperV.Tests.csproj" />
