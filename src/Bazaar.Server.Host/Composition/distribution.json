@@ -360,6 +360,7 @@
     { "type": "Bazaar.Server.VmMounts.Postgres.VmMountsPostgresComponent", "assembly": "Bazaar.Server.VmMounts.Postgres" },
     { "type": "Bazaar.Server.VmMounts.Linux.VmMountsLinuxComponent", "assembly": "Bazaar.Server.VmMounts.Linux", "os": ["linux"] },
     { "type": "Bazaar.Server.VmMounts.Windows.VmMountsWindowsComponent", "assembly": "Bazaar.Server.VmMounts.Windows", "os": ["windows"] },
+    { "type": "Bazaar.Server.VmMounts.Recovery.VmMountsRecoveryComponent", "assembly": "Bazaar.Server.VmMounts.Recovery" },
     { "type": "Bazaar.Server.Vms.VmsComponent", "assembly": "Bazaar.Server.Vms" },
     { "type": "Bazaar.Server.Vms.Postgres.VmsPostgresComponent", "assembly": "Bazaar.Server.Vms.Postgres" },
     { "type": "Bazaar.Server.Vms.HyperV.VmsHyperVComponent", "assembly": "Bazaar.Server.Vms.HyperV" },
