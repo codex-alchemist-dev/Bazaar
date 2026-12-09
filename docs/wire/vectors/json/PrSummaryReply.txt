@@ -1,7 +1,7 @@
 Golden frame: PrSummaryReply
 Codec: json (text)
 Protocol: 1.4
-Schema hash: sha256:eac0cbb6561e83fbc441199012d2a21688b34e97a0facb925296af02c23ceecd
+Schema hash: sha256:1f96da8738c2249ff946c26a3140cfde8d8448fd75552ed2a18a08b4cc51e96d
 Payload record: Bazaar.Contracts.GitHub.PrSummaryReply
 Envelope: v=1 t=sample k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 349 bytes
