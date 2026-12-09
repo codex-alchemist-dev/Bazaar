@@ -327,6 +327,7 @@ Proposed keys (they join section 6.6's table with a registration when the module
 - **Health (built).** Module id `tool-hooks`, probes `toolhooks.chain`, `toolhooks.settings_readable` (broken when the last settings read failed), `toolhooks.hooks_loaded` (not wired with no hook), `toolhooks.hook_faults` (broken for five minutes after a hook threw, timed out or returned null). Counters per hook and tier are in `ToolHookMetrics`.
 - **Built-in hooks.** The value-label sink check is `Bazaar.Server.ValueLabels` (doc 15), the origin-set check is `Bazaar.Server.OriginSets` (doc 59 section 5); both are Platform-tier hooks, shadow by default. The advisory action critic (doc 15) is not built.
 - Round 3 (2026-12-11): the readers check of value labels is built (doc 15), the screen-tool browser classifier is built (doc 59 section 5) and measurement reports exist for both checks but have no label store behind them.
+- Write-set feed (doc 59 section 5, owner 2026-12-09): built behind three unimplemented ports, so inert.
 - Not built: the action critic and the sink marking in a `ToolSpec` (a `SinkSpec` list stands in).
 
 Tests: a lower-tier `Allow` never overrides a higher-tier `Deny`; `Modify` re-runs the policy engine and voids a prior approval; an exception, a timeout and a null each deny; the rule language with `ask-all` cannot reach an action the policy engine denies; a missing hook module fails start-up. Kodo health: the module reports the count of hooks per tier and of denials by hook (section 6.8 pattern).
