@@ -20,7 +20,11 @@ public static class InterruptsPostgresServiceCollectionExtensions
             sp.GetRequiredService<NpgsqlDataSource>(),
             sp.GetRequiredService<IInterruptReasonCipher>(),
             sp.GetRequiredService<IFirstRunOwner>(),
-            sp.GetService<TimeProvider>()));
+            sp.GetService<TimeProvider>(),
+            sp.GetServices<IInterruptStackObserver>()));
+        services.TryAddSingleton<IInterruptResumeStore>(sp => new InterruptResumeStore(
+            sp.GetRequiredService<NpgsqlDataSource>(),
+            sp.GetRequiredService<InterruptStackService>()));
         services.TryAddSingleton<IInterruptStackService>(sp => sp.GetRequiredService<InterruptStackService>());
         services.TryAddSingleton<IInterruptStackReader>(sp => sp.GetRequiredService<InterruptStackService>());
         return services;

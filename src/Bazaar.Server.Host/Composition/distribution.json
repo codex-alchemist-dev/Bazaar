@@ -55,6 +55,7 @@
     { "type": "Bazaar.Server.GcReactions.GcReactionsComponent", "assembly": "Bazaar.Server.GcReactions" },
     { "type": "Bazaar.Server.Calendar.CalendarComponent", "assembly": "Bazaar.Server.Calendar" },
     { "type": "Bazaar.Server.Interrupts.InterruptsComponent", "assembly": "Bazaar.Server.Interrupts" },
+    { "type": "Bazaar.Server.Interrupts.Agents.InterruptsAgentsComponent", "assembly": "Bazaar.Server.Interrupts.Agents" },
     { "type": "Bazaar.Server.Alerts.AlertsComponent", "assembly": "Bazaar.Server.Alerts" },
     { "type": "Bazaar.Server.Alerts.Http.AlertsHttpComponent", "assembly": "Bazaar.Server.Alerts.Http" },
     { "type": "Bazaar.Server.Alerts.Postgres.AlertsPostgresComponent", "assembly": "Bazaar.Server.Alerts.Postgres" },
