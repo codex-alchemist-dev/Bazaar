@@ -1,3 +1,4 @@
+using Bazaar.Client.Tui.InstallerHost;
 using Bazaar.Client.Tui.TerminalGui;
 using Bazaar.Client.Tui.Tests;
 using Bazaar.Server.Setup.Host;
@@ -78,7 +79,8 @@ public sealed class FullScreenInstallerTests
         var options = new TuiInstallerOptions(
             Env(),
             terminal,
-            TuiInstaller.SharedBackend(_noEnvironment, new ClosedGate(), RegistrySetupSettingCatalog.Known),
+            ServerSetupWizard.SharedBackend(_noEnvironment, new ClosedGate(), RegistrySetupSettingCatalog.Known),
+            ServerSetupWizard.RunAsync,
             () => throw new InvalidOperationException("The plain path must not run."),
             FullScreenHostFactory: ScriptedHost(screens));
 
@@ -101,7 +103,8 @@ public sealed class FullScreenInstallerTests
         var options = new TuiInstallerOptions(
             Env(),
             terminal,
-            TuiInstaller.SharedBackend(_noEnvironment, new ClosedGate(), RegistrySetupSettingCatalog.Known),
+            ServerSetupWizard.SharedBackend(_noEnvironment, new ClosedGate(), RegistrySetupSettingCatalog.Known),
+            ServerSetupWizard.RunAsync,
             () => throw new InvalidOperationException());
 
         var run = await TuiInstaller.RunAsync(options, TestContext.Current.CancellationToken);
