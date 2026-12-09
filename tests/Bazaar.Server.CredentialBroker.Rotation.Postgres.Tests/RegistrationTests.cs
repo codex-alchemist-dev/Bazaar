@@ -49,6 +49,9 @@ public sealed class RegistrationTests
 
     private static readonly (string, string)[] _scopeOn = [("Bazaar:CredentialBroker:Rotation:secret-scope-key:CandidateKekProvider", "dpapi")];
 
+    // A host KEK kind that holds no generations: with no CandidateKekProvider the scope-key class is not offered.
+    private static readonly (string, string) _noGenerations = ("Bazaar:Identity:KekProvider", "openbao");
+
     private static readonly (string, string)[] _appOn =
     [
         ("Bazaar:CredentialBroker:Rotation:github-app-key:TestInstallationId", "99"),
@@ -69,17 +72,30 @@ public sealed class RegistrationTests
     }
 
     [Fact]
-    public void With_nothing_set_no_class_is_offered_even_when_every_collaborator_exists()
+    public void With_nothing_set_only_the_within_kind_scope_key_class_is_offered_and_not_the_github_app_class()
     {
         var services = Host();
         services.AddBazaarCredentialBrokerRotationPostgres(Config());
 
-        // Only the sample source is registered: no KEK target, no roster, no issuer, so neither class is offered.
+        // The default host KEK kind holds generations, so the scope keys rotate within it. No roster or issuer: the GitHub class is not offered.
         Assert.Contains(services, d => d.ServiceType == typeof(IScopeSecretSampleSource));
-        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IScopeKekRotationTarget));
+        Assert.Contains(services, d => d.ServiceType == typeof(IScopeKekRotationTarget));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IGitHubAppRotationRoster));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IGitHubAppKeyIssuer));
-        Assert.Empty(Offered(services));
+        Assert.Equal(["secret-scope-key"], Offered(services));
+    }
+
+    [Fact]
+    public void A_host_kek_kind_without_generations_offers_no_scope_key_class_until_a_candidate_kind_is_set()
+    {
+        var off = Host();
+        off.AddBazaarCredentialBrokerRotationPostgres(Config(_noGenerations));
+        Assert.DoesNotContain(off, d => d.ServiceType == typeof(IScopeKekRotationTarget));
+        Assert.Empty(Offered(off));
+
+        var moveToAnotherKind = Host();
+        moveToAnotherKind.AddBazaarCredentialBrokerRotationPostgres(Config(_noGenerations, _scopeOn[0]));
+        Assert.Equal(["secret-scope-key"], Offered(moveToAnotherKind));
     }
 
     [Fact]
@@ -110,22 +126,22 @@ public sealed class RegistrationTests
     public void The_github_app_class_is_offered_only_with_the_test_installation_and_repository_the_secret_store_and_the_audit_log()
     {
         var on = Host();
-        on.AddBazaarCredentialBrokerRotationPostgres(Config(_appOn));
+        on.AddBazaarCredentialBrokerRotationPostgres(Config([.. _appOn, _noGenerations]));
         Assert.Equal(["github-app-key"], Offered(on));
 
         foreach (var missing in new[] { "TestInstallationId", "TestRepository" })
         {
             var partial = Host();
-            partial.AddBazaarCredentialBrokerRotationPostgres(Config(_appOn.Where(v => !v.Item1.EndsWith(missing, StringComparison.Ordinal)).ToArray()));
+            partial.AddBazaarCredentialBrokerRotationPostgres(Config([.. _appOn.Where(v => !v.Item1.EndsWith(missing, StringComparison.Ordinal)), _noGenerations]));
             Assert.Empty(Offered(partial));
         }
 
         var noAudit = Host(audit: false);
-        noAudit.AddBazaarCredentialBrokerRotationPostgres(Config(_appOn));
+        noAudit.AddBazaarCredentialBrokerRotationPostgres(Config([.. _appOn, _noGenerations]));
         Assert.Empty(Offered(noAudit));
 
         var noStore = Host(secretStore: false);
-        noStore.AddBazaarCredentialBrokerRotationPostgres(Config(_appOn));
+        noStore.AddBazaarCredentialBrokerRotationPostgres(Config([.. _appOn, _noGenerations]));
         Assert.Empty(Offered(noStore));
     }
 

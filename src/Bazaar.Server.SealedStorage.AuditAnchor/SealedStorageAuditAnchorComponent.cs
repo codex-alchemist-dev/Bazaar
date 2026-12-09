@@ -37,10 +37,21 @@ public sealed class SealedStorageAuditAnchorComponent : ICdaxModule
         services.AddModuleHealth(Manifest, ModuleProbe.Resolves<IAuditLogLookup>("audit-log-lookup"));
         var dataRoot = configuration[KekComponent.DataRootKey]
             ?? throw new InvalidOperationException($"{KekComponent.DataRootKey} is required to place the sealed-storage anchor.");
+        var options = new AuditLogSealAnchorOptions
+        {
+            CoalesceWindow = TimeSpan.TryParse(configuration[AuditLogSealAnchorOptions.CoalesceWindowKey], System.Globalization.CultureInfo.InvariantCulture, out var window)
+                ? window
+                : new AuditLogSealAnchorOptions().CoalesceWindow,
+        };
+        options.Validate();
+        // The retention-exempt vocabulary (inert until a registry is built from the sources).
+        services.AddSingleton<Cdax.Tabula.IAuditOperationSource, SealAnchorAuditOperations>();
         // Replace, not TryAdd: whichever of this module and sealed-storage registers first, the layered anchor is the one resolved.
         services.Replace(ServiceDescriptor.Singleton<ISealAnchor>(sp => new AuditLogSealAnchor(
             new FileSealAnchor(Path.Combine(dataRoot, "sealed-anchor")),
             sp,
-            sp.GetService<ILogger<AuditLogSealAnchor>>() ?? NullLogger<AuditLogSealAnchor>.Instance)));
+            sp.GetService<ILogger<AuditLogSealAnchor>>() ?? NullLogger<AuditLogSealAnchor>.Instance,
+            sp.GetService<TimeProvider>(),
+            options)));
     }
 }

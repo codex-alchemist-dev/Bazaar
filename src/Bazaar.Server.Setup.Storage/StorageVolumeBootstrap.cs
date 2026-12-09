@@ -14,7 +14,17 @@ public delegate Task<int> StorageInitRunner(string[] args, IConfiguration config
 /// same code as <c>storage init</c>, so the refusals are the same: a descriptor, a container or a non-empty data root is
 /// never overwritten. Afterwards it writes <see cref="VolumeHostConfigFile"/> so the host knows the volume it must find.
 /// </summary>
-public sealed class StorageVolumeBootstrap(IConfiguration configuration, StorageInitRunner runInit, TextWriter output) : IStorageVolumeBootstrap
+/// <remarks>
+/// With a <paramref name="clusterBootstrap"/> (and the KEK opener that goes with it), a volume that is <c>Created</c> or
+/// <c>Unchanged</c> in Managed database mode also gets its cluster, and the cluster's system identifier is recorded in the
+/// volume marker (doc 63 section 10, cluster bootstrap). Without one the bootstrap stops after the volume, as before.
+/// </remarks>
+public sealed class StorageVolumeBootstrap(
+    IConfiguration configuration,
+    StorageInitRunner runInit,
+    TextWriter output,
+    IPostgresClusterBootstrap? clusterBootstrap = null,
+    Func<IKekProvider>? openKek = null) : IStorageVolumeBootstrap
 {
     /// <summary>The bootstrap over the real <c>storage init</c> for this host's operators and providers.</summary>
     public static StorageVolumeBootstrap Create(
@@ -22,7 +32,8 @@ public sealed class StorageVolumeBootstrap(IConfiguration configuration, Storage
         IEnumerable<IDataVolumeOperator> operators,
         IEnumerable<IDataVolumeProvider> providers,
         Func<IKekProvider> createOrOpenKek,
-        TextWriter output)
+        TextWriter output,
+        IPostgresClusterBootstrap? clusterBootstrap = null)
     {
         ArgumentNullException.ThrowIfNull(operators);
         ArgumentNullException.ThrowIfNull(providers);
@@ -32,7 +43,9 @@ public sealed class StorageVolumeBootstrap(IConfiguration configuration, Storage
         return new StorageVolumeBootstrap(
             configuration,
             (args, config, writer, token) => StorageCommand.RunAsync(args, config, operatorList, providerList, createOrOpenKek, writer, token),
-            output);
+            output,
+            clusterBootstrap,
+            createOrOpenKek);
     }
 
     /// <summary>The host configuration key of <c>identity.kek_provider</c> (doc 14).</summary>
@@ -84,7 +97,9 @@ public sealed class StorageVolumeBootstrap(IConfiguration configuration, Storage
                 return Refuse(DataVolumeRefusal.AlreadyInitialised, "The existing volume is mounted at another data root than the plan names. A volume is never moved by setup.");
 
             await VolumeHostConfigFile.WriteAsync(bootRoot, dataRoot, existing, kekProvider, plan.SignIn, cancellationToken);
-            return new StorageBootstrapResult(StorageBootstrapOutcome.Unchanged, 0, null, $"volume {existing.VolumeId} already exists");
+            return await EnsureClusterAsync(
+                new StorageBootstrapResult(StorageBootstrapOutcome.Unchanged, 0, null, $"volume {existing.VolumeId} already exists"),
+                existing, dataRoot, cancellationToken);
         }
 
         var overlayBuilder = new ConfigurationBuilder()
@@ -110,7 +125,61 @@ public sealed class StorageVolumeBootstrap(IConfiguration configuration, Storage
             return new StorageBootstrapResult(StorageBootstrapOutcome.Refused, StorageCommand.FailedExitCode, "storage_init_failed", "storage init reported success but wrote no descriptor.");
 
         await VolumeHostConfigFile.WriteAsync(bootRoot, dataRoot, created, kekProvider, plan.SignIn, cancellationToken);
-        return new StorageBootstrapResult(StorageBootstrapOutcome.Created, 0, null, $"volume {created.VolumeId} created");
+        return await EnsureClusterAsync(
+            new StorageBootstrapResult(StorageBootstrapOutcome.Created, 0, null, $"volume {created.VolumeId} created"),
+            created, dataRoot, cancellationToken);
+    }
+
+    /// <summary>
+    /// Managed mode only: ensures the cluster, then records its system identifier in the marker. The same identifier changes
+    /// nothing; another one is a refusal and is never written over.
+    /// </summary>
+    private async Task<StorageBootstrapResult> EnsureClusterAsync(
+        StorageBootstrapResult volumeResult, DataVolumeDescriptor descriptor, string dataRoot, CancellationToken cancellationToken)
+    {
+        if (clusterBootstrap is null || !string.Equals(configuration[DataVolumeOptions.DatabaseModeKey]?.Trim(), "Managed", StringComparison.OrdinalIgnoreCase))
+            return volumeResult;
+
+        if (openKek is null)
+            throw new InvalidOperationException("A cluster bootstrap needs the KEK opener to record the system identifier in the marker.");
+
+        var options = new DataVolumeOptions { DataRoot = dataRoot };
+        try
+        {
+            var identifier = await clusterBootstrap.EnsureClusterAsync(dataRoot, cancellationToken);
+            var kek = openKek();
+            var markerKey = await VolumeKeyCustody.UnwrapMarkerKeyAsync(kek, descriptor, cancellationToken);
+            VolumeMarkerContent? marker;
+            try
+            {
+                marker = await VolumeMarker.ReadVerifiedAsync(options.MarkerPath, markerKey, cancellationToken);
+            }
+            finally
+            {
+                Array.Clear(markerKey);
+            }
+
+            if (marker is null)
+                return Refuse(DataVolumeRefusal.MarkerInvalid, $"The marker '{options.MarkerPath}' is missing or does not verify.");
+
+            if (marker.PostgresSystemIdentifier is { } recorded)
+            {
+                return string.Equals(recorded, identifier, StringComparison.Ordinal)
+                    ? volumeResult with { Detail = $"{volumeResult.Detail}; cluster {identifier} already recorded" }
+                    : Refuse(DataVolumeRefusal.IdentityMismatch, "The PostgreSQL cluster in the data root is not the one the volume marker records. Nothing was changed.");
+            }
+
+            await DataVolumeInitializer.RecordPostgresSystemIdentifierAsync(options, descriptor, identifier, kek, cancellationToken);
+            return volumeResult with { Detail = $"{volumeResult.Detail}; cluster {identifier} recorded" };
+        }
+        catch (DataVolumeRefusedException e)
+        {
+            return Refuse(e.Reason, e.Message);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return new StorageBootstrapResult(StorageBootstrapOutcome.Refused, StorageCommand.FailedExitCode, "postgres_cluster_failed", $"The PostgreSQL cluster could not be created: {e.Message}");
+        }
     }
 
     /// <summary>The <c>storage init</c> arguments for a plan's volume section. Values are passed as given; init validates them.</summary>

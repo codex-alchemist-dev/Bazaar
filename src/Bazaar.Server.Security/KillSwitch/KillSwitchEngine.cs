@@ -186,11 +186,24 @@ public sealed class KillSwitchEngine : IKillSwitchReader
             throw new UnauthorizedAccessException("Only the owner may resume a contained agent.");
         }
 
-        await _lane.RunAsync(() => _store.ClearAgentStopAsync(agentId, ct), ct).ConfigureAwait(false);
-        lock (_gate)
+        // Only the stop that was read above is lifted, in one lane step with the store clear. A stop engaged while the release
+        // ran (a new breach) is a different instance: it is already stored and cached, and stays in force.
+        await _lane.RunAsync(async () =>
         {
-            _agentStops.Remove(agentId);
-        }
+            lock (_gate)
+            {
+                if (_agentStops.TryGetValue(agentId, out var current) && !ReferenceEquals(current, previous))
+                {
+                    return;
+                }
+            }
+
+            await _store.ClearAgentStopAsync(agentId, ct).ConfigureAwait(false);
+            lock (_gate)
+            {
+                _agentStops.Remove(agentId);
+            }
+        }, ct).ConfigureAwait(false);
 
         try
         {
@@ -299,6 +312,15 @@ public sealed class KillSwitchEngine : IKillSwitchReader
             }
             else
             {
+                lock (_gate)
+                {
+                    // A newer stop engaged since the resume began is already stored; it wins over the one being restored.
+                    if (_agentStops.TryGetValue(agentId, out var current) && !ReferenceEquals(current, previous))
+                    {
+                        return;
+                    }
+                }
+
                 await _store.SetAgentStopAsync(previous, ct).ConfigureAwait(false);
                 lock (_gate)
                 {

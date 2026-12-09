@@ -11,6 +11,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Updates\Bazaar.Client.Updates.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.UpdateFeed\Bazaar.UpdateFeed.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Release.Sbom\Bazaar.Release.Sbom.csproj" />
   </ItemGroup>
 </Project>

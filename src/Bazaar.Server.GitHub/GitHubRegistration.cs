@@ -85,9 +85,13 @@ public static class GitHubRegistration
                 : wired;
             // Merges and finished CI runs reach the neutral forge change observers (the Twin's Git adapter, doc 25): present only when a
             // module registered one.
-            return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(Bazaar.Server.Git.IForgeChangeObserver)) == true
+            IGitHubEventSink withChanges = sp.GetService<IServiceProviderIsService>()?.IsService(typeof(Bazaar.Server.Git.IForgeChangeObserver)) == true
                 ? new GitHubForgeChangeEventSink(withRyusei, () => sp.GetServices<Bazaar.Server.Git.IForgeChangeObserver>(), sp.GetService<ILogger<GitHubForgeChangeEventSink>>())
                 : withRyusei;
+            // Merged PRs and merged reverts reach the neutral PR fact observers (the outcome ledger, doc 21): present only when a module registered one.
+            return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(Bazaar.Server.Git.IForgePrFactObserver)) == true
+                ? new GitHubPrFactEventSink(withChanges, () => sp.GetServices<Bazaar.Server.Git.IForgePrFactObserver>(), sp.GetRequiredService<IGitHubMergedPrLookup>(), sp.GetService<ILogger<GitHubPrFactEventSink>>())
+                : withChanges;
         });
         services.TryAddSingleton(section.GetSection("Ryusei").Get<GitHubRyuseiOptions>() ?? new GitHubRyuseiOptions());
         // Clone credential for server-side verification: a dedicated verifier principal, fail closed when unconfigured (PROPOSED, doc 17).
@@ -100,6 +104,11 @@ public static class GitHubRegistration
         services.AddBazaarGitHubPrGc(configuration);
         // No-op defaults; the Postgres provider replaces them when a database exists.
         services.TryAddSingleton<IGitHubPrLookup, NoGitHubPrLookup>();
+        services.TryAddSingleton<IGitHubMergedPrLookup, NoGitHubMergedPrLookup>();
+        // The neutral view for followers (the outcome ledger): merged-PR lookups and agent resolution. The directory comes from the Postgres provider.
+        services.TryAddSingleton<GitHubForgePrDirectory>(sp => new GitHubForgePrDirectory(sp.GetRequiredService<IGitHubMergedPrLookup>(), sp.GetRequiredService<IGitHubGcDirectory>()));
+        services.TryAddSingleton<Bazaar.Server.Git.IForgeMergedPrLookup>(sp => sp.GetRequiredService<GitHubForgePrDirectory>());
+        services.TryAddSingleton<Bazaar.Server.Git.IForgeAgentDirectory>(sp => sp.GetRequiredService<GitHubForgePrDirectory>());
         services.AddBazaarGitHubIssueGc(configuration);
         services.TryAddSingleton<IGitHubDeliveryStore>(sp => new UnavailableGitHubDeliveryStore(GitHubDegradation.Report(sp, "delivery-store")));
         services.TryAddSingleton(sp => new GitHubEventsPoller(

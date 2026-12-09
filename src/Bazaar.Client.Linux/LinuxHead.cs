@@ -101,6 +101,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
     private readonly SharedWireClient _sharedWire;
+    private readonly Bazaar.Client.Services.ClientServiceComposition _clientServices;
     private readonly PresenceReceiver _presence;
     private PaneModelFeeds _feeds = new();
     private readonly PaneRefresh _paneRefresh = new();
@@ -137,6 +138,14 @@ internal sealed class LinuxHead : IAsyncDisposable
         // Agent presence rides the panes' socket (docs/design/23): the Presence pane and the head's other presence views read it.
         _presence = PresenceWiring.Attach(_sharedWire.Client);
         _sharedWire.Start();
+        // Client modules with no pane (offline sync) start in the background once this device is signed in (docs/design/56 section 9, PROPOSED).
+        _clientServices = Bazaar.Client.Services.ClientServiceComposition.Create(
+            Bazaar.Distribution.DistributionManifest.ReadEmbedded(typeof(LinuxModules).Assembly, LinuxModules.ManifestResource),
+            ClientServer.Current,
+            LinuxClientSessions.Store,
+            options.Paths.StateDirectory,
+            log);
+        _ = _clientServices.RunAsync();
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
         _terminalWire = options.Settings is { } server
             ? ServerTerminalConnection.Create(new TerminalWireEndpoint(server.Server, server.Token, "linux", options.ClientBuild))
@@ -371,6 +380,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
         _presence.Dispose();
+        await _clientServices.DisposeAsync().ConfigureAwait(false);
         await _sharedWire.DisposeAsync().ConfigureAwait(false);
         await _gcChats.DisposeAsync().ConfigureAwait(false);
 

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:eac0cbb6561e83fbc441199012d2a21688b34e97a0facb925296af02c23ceecd. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 4 },
-  "x-schemaHash": "sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133",
+  "x-schemaHash": "sha256:eac0cbb6561e83fbc441199012d2a21688b34e97a0facb925296af02c23ceecd",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -11,6 +11,7 @@
     "board.edge": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanEdgeRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
     "board.snapshot": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanBoardRequest" },
+    "coworker.escalate": { "$ref": "#/$defs/Bazaar.Contracts.Coworker.CoworkerEscalateRequest" },
     "editor.create": { "$ref": "#/$defs/Bazaar.Contracts.Athanor.EditorCreateRequest" },
     "editor.open": { "$ref": "#/$defs/Bazaar.Contracts.Athanor.EditorOpenRequest" },
     "editor.save": { "$ref": "#/$defs/Bazaar.Contracts.Athanor.EditorSaveRequest" },
@@ -119,6 +120,28 @@
         "content": { "type": "string" }
       },
       "required": ["workspaceId", "path", "baseRevision", "content"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Coworker.CoworkerEscalateRequest": {
+      "type": "object",
+      "properties": {
+        "correlationId": { "type": "string" },
+        "kind": { "type": "string" },
+        "input": { "type": "string" },
+        "maxOutputTokens": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
+      },
+      "required": ["correlationId", "kind", "input", "maxOutputTokens"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Coworker.CoworkerEscalateResult": {
+      "type": "object",
+      "properties": {
+        "correlationId": { "type": "string" },
+        "text": { "type": "string" },
+        "tier": { "type": "string" },
+        "error": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["correlationId", "text", "tier"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Engines.EngineGrantVerifyReply": {
@@ -1492,7 +1515,8 @@
         "authorRole": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
         "authorModel": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
         "costAmount": { "anyOf": [ { "type": "number" }, { "type": "null" } ] },
-        "costUnit": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+        "costUnit": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "authorName": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
       },
       "required": ["gcId", "n", "ev", "messageId", "authorId", "text", "ts", "edited", "mentions"],
       "additionalProperties": true

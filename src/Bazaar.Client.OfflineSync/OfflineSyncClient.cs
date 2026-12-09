@@ -40,8 +40,22 @@ public sealed class OfflineSyncClient : IDisposable
         cancellationToken.ThrowIfCancellationRequested();
 
         // The append fsyncs, so it runs off the caller's thread.
-        return Task.Run(() => _queue.Enqueue(write), CancellationToken.None);
+        return Task.Run(
+            () =>
+            {
+                var result = _queue.Enqueue(write);
+                if (result.Status == EnqueueStatus.Accepted)
+                {
+                    WriteQueued?.Invoke();
+                }
+
+                return result;
+            },
+            CancellationToken.None);
     }
+
+    /// <summary>Raised after a write is durably queued, so a replay scheduler can send it soon instead of waiting for its next turn.</summary>
+    public event Action? WriteQueued;
 
     /// <summary>Replays the queue to the server once, until it drains, the transport fails, or progress stops.</summary>
     /// <param name="cancellationToken">Cancels the run. Unacknowledged writes stay queued.</param>

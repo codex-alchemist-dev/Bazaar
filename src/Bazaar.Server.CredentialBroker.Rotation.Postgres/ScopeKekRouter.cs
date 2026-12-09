@@ -71,7 +71,9 @@ internal sealed class ScopeKekRouter : IKekProvider, IScopeKekProviderSource, ID
     public async ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
     {
         var state = await EnsureLoadedAsync(cancellationToken).ConfigureAwait(false);
-        if (string.Equals(keyId, state.Active.Provider.KekId, StringComparison.Ordinal))
+        // A provider that holds generations opens the id of any generation it holds (the active one, a within-kind candidate, retained ones).
+        if (string.Equals(keyId, state.Active.Provider.KekId, StringComparison.Ordinal)
+            || (state.Active.Provider is IVersionedKekProvider versioned && versioned.Generations.Any(g => string.Equals(g.KekId, keyId, StringComparison.Ordinal))))
         {
             return await state.Active.Provider.UnwrapAsync(keyId, wrappedDek, associatedData, cancellationToken).ConfigureAwait(false);
         }
@@ -161,15 +163,33 @@ internal sealed class ScopeKekRouter : IKekProvider, IScopeKekProviderSource, ID
 
             var active = new Entry(_configuredKind, _configured, Owned: false);
             var activated = await _log.GetLatestActivatedAsync(RotationClassNames.SecretScopeKey, ct).ConfigureAwait(false);
-            if (activated?.Detail is { } kind && !string.Equals(kind, _configuredKind, StringComparison.Ordinal))
+            if (activated?.Detail is { } activatedDetail)
             {
-                active = new Entry(kind, _opener.Open(kind, create: false), Owned: true);
+                if (!ScopeRotationDetail.TryParse(activatedDetail, out var activatedKind, out var activatedGeneration))
+                {
+                    throw new InvalidOperationException("The recorded scope-key rotation activation names a KEK this build does not understand; the start is refused.");
+                }
+
+                if (!string.Equals(activatedKind, _configuredKind, StringComparison.Ordinal))
+                {
+                    active = new Entry(activatedKind, _opener.Open(activatedKind, create: false), Owned: true);
+                }
+
+                // A within-kind activation is recorded before the provider's pointer moves. If a crash fell between the two, finish the move: every
+                // wrap is already under that generation (the record is written only after the test call passed), and the provider still holds it as a candidate.
+                if (activatedGeneration is { } generation && active.Provider is IVersionedKekProvider versioned
+                    && versioned.Generations.Any(g => g.Generation == generation && g.State == KekGenerationState.Candidate))
+                {
+                    await versioned.ActivateAsync(generation, ct).ConfigureAwait(false);
+                }
             }
 
             Entry? candidate = null;
             foreach (var row in await _log.ListOpenAsync(RotationClassNames.SecretScopeKey, ct).ConfigureAwait(false))
             {
-                if (row.Detail is { } candidateKind && !string.Equals(candidateKind, active.Kind, StringComparison.Ordinal))
+                // A within-kind candidate is a generation the active provider holds itself; there is nothing for the router to open.
+                if (row.Detail is { } candidateDetail && ScopeRotationDetail.TryParse(candidateDetail, out var candidateKind, out var candidateGeneration)
+                    && candidateGeneration is null && !string.Equals(candidateKind, active.Kind, StringComparison.Ordinal))
                 {
                     try
                     {
@@ -198,4 +218,35 @@ internal sealed class ScopeKekRouter : IKekProvider, IScopeKekProviderSource, ID
     private sealed record State(Entry Active, Entry? Candidate);
 
     private sealed record Entry(string Kind, IKekProvider Provider, bool Owned);
+}
+
+/// <summary>
+/// The note the candidate log keeps for a <c>secret-scope-key</c> candidate (<see cref="IScopeKekRotationTarget.DescribeCandidate"/>). A move to a KEK of another
+/// kind is the kind alone (<c>dpapi</c>, the form every earlier release wrote). A move to another generation of the same kind is <c>&lt;kind&gt;#g&lt;N&gt;</c>
+/// (doc 14, "Versioned KEK ids"). Never key material.
+/// </summary>
+internal static class ScopeRotationDetail
+{
+    public static string Format(string kind, int generation) => kind + "#g" + generation.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Splits a note into its kind and, for a within-kind move, the generation. False for a note that is neither form.</summary>
+    public static bool TryParse(string detail, out string kind, out int? generation)
+    {
+        generation = null;
+        kind = detail;
+        var cut = detail.IndexOf("#g", StringComparison.Ordinal);
+        if (cut < 0)
+        {
+            return detail.Length > 0;
+        }
+
+        kind = detail[..cut];
+        if (kind.Length == 0 || detail.Length == cut + 2 || detail[cut + 2] == '0' || !int.TryParse(detail.AsSpan(cut + 2), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) || number < 2)
+        {
+            return false;
+        }
+
+        generation = number;
+        return true;
+    }
 }

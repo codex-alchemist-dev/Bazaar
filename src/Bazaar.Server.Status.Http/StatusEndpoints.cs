@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Status.Http;
 
@@ -19,14 +20,14 @@ public static class StatusEndpoints
     {
         routes.MapGet("/health/live", () => Results.Text("live"));
 
-        routes.MapGet("/health/ready", async ([FromServices] IHostStartState state, IEnumerable<IReadinessCheck> checks, CancellationToken ct) =>
+        routes.MapGet("/health/ready", async ([FromServices] IHostStartState state, IEnumerable<IReadinessCheck> checks, IOptions<BazaarStatusOptions> options, CancellationToken ct) =>
         {
             var results = new List<ReadinessResult> { new("startup", state.Started, state.Started ? null : "starting") };
             if (state.Started)
             {
                 foreach (var check in checks)
                 {
-                    results.Add(await check.CheckAsync(ct));
+                    results.Add(await RunCheckAsync(check, options.Value.ReadinessCheckTimeout, ct));
                 }
             }
 
@@ -53,6 +54,24 @@ public static class StatusEndpoints
         });
 
         return routes;
+    }
+
+    /// <summary>
+    /// Runs one check with a deadline. A frozen database (chaos: SIGSTOP on Postgres) used to hang the probe until the caller gave up,
+    /// so an orchestrator saw a timeout instead of a clean 503. A check that overruns is reported not ready.
+    /// </summary>
+    private static async Task<ReadinessResult> RunCheckAsync(IReadinessCheck check, TimeSpan timeout, CancellationToken ct)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(timeout);
+        try
+        {
+            return await check.CheckAsync(cts.Token).WaitAsync(timeout, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is TimeoutException or OperationCanceledException)
+        {
+            return new ReadinessResult(check.Name, false, "timeout");
+        }
     }
 
     private static bool WantsHtml(HttpRequest request) =>
