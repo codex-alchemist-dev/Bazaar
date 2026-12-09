@@ -22,6 +22,23 @@ public sealed class ReportTests : IDisposable
         new FakeAuditSummary(), null, null, requests, settings, _clock);
 
     [Fact]
+    public void The_access_report_states_that_agent_and_gc_sealed_columns_are_not_in_a_persons_export()
+    {
+        var report = new AccessReportBuilder(new FakeInventory(Sample.Entries), new FakeRetention(Sample.Rows), time: _clock).Build();
+
+        var note = Assert.Single(report.ScopeNotes!);
+        Assert.Contains("agent-scoped or GC-scoped keys", note, StringComparison.Ordinal);
+        Assert.Contains("not part of a person's export", note, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_scope_statement_is_present_even_when_no_source_is_composed()
+    {
+        var report = new AccessReportBuilder(time: _clock).Build();
+        Assert.NotEmpty(report.ScopeNotes!);
+    }
+
+    [Fact]
     public void Access_report_matches_the_inventory_exactly()
     {
         var report = new AccessReportBuilder(new FakeInventory(Sample.Entries), new FakeRetention(Sample.Rows), new FakeProcessors(new ProcessorEntry("P", "Why", ["identity"])), _clock).Build();

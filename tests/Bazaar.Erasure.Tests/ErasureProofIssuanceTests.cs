@@ -17,16 +17,44 @@ public sealed class ErasureProofIssuanceTests
     private static readonly byte[] _salt = [.. Enumerable.Range(1, 32).Select(i => (byte)i)];
     private static readonly DateTimeOffset _now = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
 
-    private sealed class HmacSigner(string keyId = "erasure-1") : IErasureProofSigner
+    // Pinned like the Identity adapter: SignAsync refuses a key id that is not the live version. Rotate() simulates a rotation.
+    private sealed class HmacSigner(string keyPrefix = "erasure-") : IErasureProofSigner
     {
-        private readonly byte[] _key = RandomNumberGenerator.GetBytes(32);
+        private readonly Dictionary<int, byte[]> _keys = new() { [1] = RandomNumberGenerator.GetBytes(32) };
+        private int _live = 1;
+        private int _rotateAfterLookups;
 
-        public string KeyId => keyId;
+        public int Signs { get; private set; }
 
-        public byte[] Sign(ReadOnlyMemory<byte> data) => HMACSHA256.HashData(_key, data.Span);
+        public void Rotate() => _keys[++_live] = RandomNumberGenerator.GetBytes(32);
 
-        public bool Verify(ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature) =>
-            CryptographicOperations.FixedTimeEquals(Sign(data), signature.Span);
+        /// <summary>Rotates right after the n-th key lookup, i.e. between the lookup and the signing.</summary>
+        public void RotateAfterLookup(int n) => _rotateAfterLookups = n;
+
+        private int _lookups;
+
+        public ValueTask<string> GetLiveKeyIdAsync(CancellationToken ct = default)
+        {
+            var id = keyPrefix + _live;
+            if (++_lookups == _rotateAfterLookups)
+                Rotate();
+            return ValueTask.FromResult(id);
+        }
+
+        public ValueTask<byte[]> SignAsync(string keyId, ReadOnlyMemory<byte> data, CancellationToken ct = default)
+        {
+            Signs++;
+            if (keyId != keyPrefix + _live)
+                throw new ErasureProofKeyNotLiveException(keyId);
+            return ValueTask.FromResult(HMACSHA256.HashData(_keys[_live], data.Span));
+        }
+
+        public ValueTask<bool> VerifyAsync(string keyId, ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature, CancellationToken ct = default)
+        {
+            if (!keyId.StartsWith(keyPrefix, StringComparison.Ordinal) || !int.TryParse(keyId.AsSpan(keyPrefix.Length), out var v) || !_keys.TryGetValue(v, out var key))
+                return ValueTask.FromResult(false);
+            return ValueTask.FromResult(CryptographicOperations.FixedTimeEquals(HMACSHA256.HashData(key, data.Span), signature.Span));
+        }
     }
 
     private sealed class FakeAudit : ITransactionalAuditLog
@@ -111,10 +139,11 @@ public sealed class ErasureProofIssuanceTests
         Assert.Equal("erasure.proof", entry.Kind);
         Assert.Equal(_now, entry.Ts);
         Assert.True(ErasureProofDocument.TryRead(entry.Payload, out var proof, out var signature));
-        Assert.True(ErasureProofVerifier.Verify(proof!, signature!, signer));
+        Assert.True(await ErasureProofVerifier.VerifyAsync(proof!, signature!, signer, Ct));
         Assert.Equal([_key.ToString("D")], proof!.KeyIds);
         Assert.Equal([PersonKeyEraseResult.GcPersonKeyScope], proof.Scopes);
         Assert.Equal(_now.AddDays(35), proof.BackupExpiry);
+        Assert.Equal("erasure-1", proof.SigningKeyId);
         Assert.Equal(SubjectRefHasher.Hash(_person.ToString("D"), _salt), proof.SubjectRef);
     }
 
@@ -143,9 +172,151 @@ public sealed class ErasureProofIssuanceTests
 
         Assert.NotEqual(payload, tampered);
         Assert.True(ErasureProofDocument.TryRead(tampered, out var proof, out var signature));
-        Assert.False(ErasureProofVerifier.Verify(proof!, signature!, signer));
+        Assert.False(await ErasureProofVerifier.VerifyAsync(proof!, signature!, signer, Ct));
         Assert.False(ErasureProofDocument.TryRead("{\"domain\":\"x\"}", out _, out _));
         Assert.False(ErasureProofDocument.TryRead("not json", out _, out _));
+    }
+
+    [Fact]
+    public async Task The_signing_key_id_in_the_signed_bytes_is_the_key_that_signed()
+    {
+        var audit = new FakeAudit();
+        var signer = new HmacSigner();
+        signer.Rotate();
+
+        await Make(new FakeKeys(), audit, signer).EraseAsync(_person, Ct);
+
+        Assert.True(ErasureProofDocument.TryRead(Assert.Single(audit.Entries).Payload, out var proof, out var signature));
+        Assert.Equal("erasure-2", proof!.SigningKeyId);
+        Assert.True(await ErasureProofVerifier.VerifyAsync(proof, signature!, signer, Ct));
+    }
+
+    [Fact]
+    public async Task A_proof_verifies_after_a_later_rotation_against_the_version_it_names_and_not_against_another()
+    {
+        var audit = new FakeAudit();
+        var signer = new HmacSigner();
+        await Make(new FakeKeys(), audit, signer).EraseAsync(_person, Ct);
+        Assert.True(ErasureProofDocument.TryRead(Assert.Single(audit.Entries).Payload, out var proof, out var signature));
+        signer.Rotate();
+
+        Assert.True(await ErasureProofVerifier.VerifyAsync(proof!, signature!, signer, Ct));
+        Assert.False(await signer.VerifyAsync("erasure-2", proof!.SignedBytes(), signature!, Ct));
+        // Naming another version in the proof changes the signed bytes, so the signature no longer matches.
+        var relabelled = ErasureProof.Create(proof.SubjectRef, proof.KeyIds, proof.Scopes, proof.BackupExpiry, proof.ErasedAt, "erasure-2");
+        Assert.False(await ErasureProofVerifier.VerifyAsync(relabelled, signature!, signer, Ct));
+    }
+
+    [Fact]
+    public async Task A_rotation_between_the_lookup_and_the_signing_is_retried_once_with_the_new_version()
+    {
+        var audit = new FakeAudit();
+        var keys = new FakeKeys();
+        var signer = new HmacSigner();
+        signer.RotateAfterLookup(1);
+
+        var report = await Make(keys, audit, signer).EraseAsync(_person, Ct);
+
+        Assert.True(report.ProofIssued);
+        Assert.Equal(PersonKeyOutcome.Destroyed, report.KeyOutcome);
+        Assert.Equal(2, signer.Signs);
+        Assert.True(ErasureProofDocument.TryRead(Assert.Single(audit.Entries).Payload, out var proof, out var signature));
+        Assert.Equal("erasure-2", proof!.SigningKeyId);
+        Assert.True(await ErasureProofVerifier.VerifyAsync(proof, signature!, signer, Ct));
+    }
+
+    [Fact]
+    public async Task A_second_rotation_on_the_retry_fails_closed_with_a_clear_reason_and_destroys_nothing()
+    {
+        var audit = new FakeAudit();
+        var keys = new FakeKeys();
+        var signer = new RotatingEveryLookupSigner();
+
+        var report = await Make(keys, audit, signer).EraseAsync(_person, Ct);
+
+        Assert.Equal(PersonKeyOutcome.Failed, report.KeyOutcome);
+        Assert.False(report.ProofIssued);
+        Assert.Equal("signing-key-rotated", report.ProofNotIssuedReason);
+        Assert.False(keys.Committed);
+        Assert.Empty(audit.Entries);
+        Assert.Equal(2, signer.Lookups);
+    }
+
+    [Fact]
+    public async Task A_composed_signer_that_cannot_name_a_key_destroys_nothing()
+    {
+        var audit = new FakeAudit();
+        var keys = new FakeKeys();
+
+        var report = await Make(keys, audit, new FailingLookupSigner()).EraseAsync(_person, Ct);
+
+        Assert.Equal(PersonKeyOutcome.Failed, report.KeyOutcome);
+        Assert.Equal("signing-key-unavailable", report.ProofNotIssuedReason);
+        Assert.False(keys.Committed);
+        Assert.Empty(audit.Entries);
+    }
+
+    [Fact]
+    public async Task A_signer_that_reports_unavailable_lets_the_erasure_run_without_a_proof()
+    {
+        var keys = new FakeKeys();
+
+        var report = await Make(keys, new FakeAudit(), new UnavailableSigner()).EraseAsync(_person, Ct);
+
+        Assert.True(keys.Committed);
+        Assert.Equal(PersonKeyOutcome.Destroyed, report.KeyOutcome);
+        Assert.False(report.ProofIssued);
+        Assert.Equal("no-signer", report.ProofNotIssuedReason);
+    }
+
+    [Fact]
+    public async Task A_signing_failure_other_than_rotation_rolls_the_destruction_back_with_a_clear_reason()
+    {
+        var keys = new FakeKeys();
+
+        var report = await Make(keys, new FakeAudit(), new FailingSignSigner()).EraseAsync(_person, Ct);
+
+        Assert.Equal(PersonKeyOutcome.Failed, report.KeyOutcome);
+        Assert.Equal("signing-failed", report.ProofNotIssuedReason);
+        Assert.False(keys.Committed);
+    }
+
+    private sealed class RotatingEveryLookupSigner : IErasureProofSigner
+    {
+        public int Lookups { get; private set; }
+
+        public ValueTask<string> GetLiveKeyIdAsync(CancellationToken ct = default) => ValueTask.FromResult("erasure-" + ++Lookups);
+
+        public ValueTask<byte[]> SignAsync(string keyId, ReadOnlyMemory<byte> data, CancellationToken ct = default) => throw new ErasureProofKeyNotLiveException(keyId);
+
+        public ValueTask<bool> VerifyAsync(string keyId, ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature, CancellationToken ct = default) => ValueTask.FromResult(false);
+    }
+
+    private sealed class FailingLookupSigner : IErasureProofSigner
+    {
+        public ValueTask<string> GetLiveKeyIdAsync(CancellationToken ct = default) => throw new ErasureProofSigningException("down");
+
+        public ValueTask<byte[]> SignAsync(string keyId, ReadOnlyMemory<byte> data, CancellationToken ct = default) => throw new ErasureProofSigningException("down");
+
+        public ValueTask<bool> VerifyAsync(string keyId, ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature, CancellationToken ct = default) => ValueTask.FromResult(false);
+    }
+
+    private sealed class UnavailableSigner : IErasureProofSigner
+    {
+        public ValueTask<string> GetLiveKeyIdAsync(CancellationToken ct = default) => throw new ErasureProofSignerUnavailableException();
+
+        public ValueTask<byte[]> SignAsync(string keyId, ReadOnlyMemory<byte> data, CancellationToken ct = default) => throw new ErasureProofSignerUnavailableException();
+
+        public ValueTask<bool> VerifyAsync(string keyId, ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature, CancellationToken ct = default) => ValueTask.FromResult(false);
+    }
+
+    private sealed class FailingSignSigner : IErasureProofSigner
+    {
+        public ValueTask<string> GetLiveKeyIdAsync(CancellationToken ct = default) => ValueTask.FromResult("erasure-1");
+
+        public ValueTask<byte[]> SignAsync(string keyId, ReadOnlyMemory<byte> data, CancellationToken ct = default) => throw new ErasureProofSigningException("refused");
+
+        public ValueTask<bool> VerifyAsync(string keyId, ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature, CancellationToken ct = default) => ValueTask.FromResult(false);
     }
 
     [Theory]

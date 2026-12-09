@@ -281,6 +281,8 @@
     { "type": "Bazaar.Server.Portability.Personal.PortabilityPersonalComponent", "assembly": "Bazaar.Server.Portability.Personal" },
     { "type": "Bazaar.Server.Portability.Personal.Postgres.PortabilityPersonalPostgresComponent", "assembly": "Bazaar.Server.Portability.Personal.Postgres" },
     { "type": "Bazaar.Server.Compliance.Export.ComplianceExportComponent", "assembly": "Bazaar.Server.Compliance.Export" },
+    { "type": "Bazaar.Server.InstanceIdentity.InstanceIdentityComponent", "assembly": "Bazaar.Server.InstanceIdentity" },
+    { "type": "Bazaar.Server.InstanceIdentity.Postgres.InstanceIdentityPostgresComponent", "assembly": "Bazaar.Server.InstanceIdentity.Postgres" },
     { "type": "Bazaar.Server.Kodo.Incidents.Compliance.KodoIncidentsComplianceComponent", "assembly": "Bazaar.Server.Kodo.Incidents.Compliance" },
     { "type": "Bazaar.Server.Gateway.Compliance.GatewayComplianceComponent", "assembly": "Bazaar.Server.Gateway.Compliance" },
     { "type": "Bazaar.Conduit.ConduitComponent", "assembly": "Bazaar.Conduit" },

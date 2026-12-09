@@ -116,5 +116,7 @@ public static class HostMigrations
         // Doc 48 section 10: the credential broker's tables (grants, revocations, rotation state and staged candidates) under Sql/components/credential_broker.
         new ComponentMigrationSource(typeof(Bazaar.Server.CredentialBroker.Postgres.PostgresRotationCandidateLog).Assembly),
         // Doc 48 section 12: data-subject requests (dsr_request) under Sql/compliance.
-        new EmbeddedMigrationSource(typeof(Bazaar.Server.Compliance.Postgres.PostgresDsrStore).Assembly));
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Compliance.Postgres.PostgresDsrStore).Assembly),
+        // Doc 48 section 12: one privacy_settings row per instance (the instance id) under Sql/instance_identity.
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.InstanceIdentity.Postgres.PostgresInstanceId).Assembly));
 }

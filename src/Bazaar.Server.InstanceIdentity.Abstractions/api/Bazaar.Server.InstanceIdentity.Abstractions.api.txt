@@ -1,0 +1,5 @@
+api-version: 1.0.0
+M:Bazaar.Server.InstanceIdentity.IInstanceIdProvisioner.EnsureAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.InstanceIdentity.IInstanceIdSource.GetAsync(System.Threading.CancellationToken)
+T:Bazaar.Server.InstanceIdentity.IInstanceIdProvisioner
+T:Bazaar.Server.InstanceIdentity.IInstanceIdSource

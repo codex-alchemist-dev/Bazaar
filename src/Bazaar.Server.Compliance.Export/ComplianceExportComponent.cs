@@ -22,7 +22,7 @@ public sealed class ComplianceExportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        SoftDependsOn: ["compliance", "portability-personal", "identity-signing", "export-framework"],
+        SoftDependsOn: ["compliance", "portability-personal", "identity-signing", "export-framework", "instance-identity"],
         Provides: ["provider:compliance-export"],
         Description: "Adapter that serves the compliance data-subject export from the portability personal-field exporter.",
         Tags: ["privacy", "compliance", "provider"]);
