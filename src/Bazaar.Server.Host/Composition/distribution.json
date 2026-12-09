@@ -341,6 +341,7 @@
     { "type": "Bazaar.Server.ResourceLedger.ResourceLedgerComponent", "assembly": "Bazaar.Server.ResourceLedger" },
     { "type": "Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresComponent", "assembly": "Bazaar.Server.ResourceLedger.Postgres" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
+    { "type": "Bazaar.Server.VmEgress.Postgres.VmEgressPostgresComponent", "assembly": "Bazaar.Server.VmEgress.Postgres" },
     // The egress enforcer, the guest transport listener and the mount providers are per OS: the entry stays in the list everywhere (so the graph and
     // migration order see it) and registers nothing off its system. The host never checks the OS.
     { "type": "Bazaar.Server.VmEgress.Enforcers.EgressEnforcersComponent", "assembly": "Bazaar.Server.VmEgress.Enforcers" },
@@ -360,6 +361,7 @@
     { "type": "Bazaar.Server.VmMounts.Postgres.VmMountsPostgresComponent", "assembly": "Bazaar.Server.VmMounts.Postgres" },
     { "type": "Bazaar.Server.VmMounts.Linux.VmMountsLinuxComponent", "assembly": "Bazaar.Server.VmMounts.Linux", "os": ["linux"] },
     { "type": "Bazaar.Server.VmMounts.Windows.VmMountsWindowsComponent", "assembly": "Bazaar.Server.VmMounts.Windows", "os": ["windows"] },
+    { "type": "Bazaar.Server.VmMounts.Recovery.VmMountsRecoveryComponent", "assembly": "Bazaar.Server.VmMounts.Recovery" },
     { "type": "Bazaar.Server.Vms.VmsComponent", "assembly": "Bazaar.Server.Vms" },
     { "type": "Bazaar.Server.Vms.Postgres.VmsPostgresComponent", "assembly": "Bazaar.Server.Vms.Postgres" },
     { "type": "Bazaar.Server.Vms.HyperV.VmsHyperVComponent", "assembly": "Bazaar.Server.Vms.HyperV" },
@@ -423,6 +425,7 @@
     { "type": "Bazaar.Server.Setup.Storage.SetupStorageComponent", "assembly": "Bazaar.Server.Setup.Storage" },
     { "type": "Bazaar.Server.Setup.Postgres.SetupPostgresComponent", "assembly": "Bazaar.Server.Setup.Postgres" },
     { "type": "Bazaar.Server.Setup.FirstRun.Gateway.SetupFirstRunGatewayComponent", "assembly": "Bazaar.Server.Setup.FirstRun.Gateway" },
+    { "type": "Bazaar.Server.Gateway.Seeding.GatewaySeedingComponent", "assembly": "Bazaar.Server.Gateway.Seeding" },
     { "type": "Bazaar.Server.Setup.FirstRun.Postgres.SetupFirstRunPostgresComponent", "assembly": "Bazaar.Server.Setup.FirstRun.Postgres" },
     { "type": "Bazaar.Components.ManagedPostgres.ManagedPostgresComponent", "assembly": "Bazaar.Components.ManagedPostgres" },
     { "type": "Bazaar.Server.Sql.SqlComponent", "assembly": "Bazaar.Server.Sql" },
