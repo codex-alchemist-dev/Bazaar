@@ -83,11 +83,15 @@ public sealed class PostgresApprovalStoreTests
         foreach (var row in new[] { live, expired, used, otherAgent, pending })
             await store.InsertAsync(row, Ct);
 
-        var granted = await store.ListGrantedAsync("agent:charles", now, Ct);
+        var granted = await store.ListGrantedAsync("agent:charles", [live.SessionId], now, Ct);
 
         var only = Assert.Single(granted);
         Assert.Equal("mail.send", only.Tool);
         Assert.Equal(live.ExpiresAt, only.ExpiresAt);
+
+        // Another active session of the same agent sees none of these rows, and an empty session set reads nothing.
+        Assert.Empty(await store.ListGrantedAsync("agent:charles", [Guid.NewGuid()], now, Ct));
+        Assert.Empty(await store.ListGrantedAsync("agent:charles", Array.Empty<Guid>(), now, Ct));
     }
 
     [Fact]

@@ -37,6 +37,7 @@ public sealed class CodingPermissionsComponent : ICdaxModule
         // The permission snapshot source (doc 17). Without a session-taint reader it reports no snapshot, so the agent sees nothing extra.
         services.TryAddSingleton<IPermissionSnapshotSource>(sp => new PermissionSnapshotProvider(
             sp.GetService<IAgentSessionTaintReader>(),
+            sp.GetService<IAgentSessionDirectory>(),
             sp.GetService<CapabilityRegistry>(),
             sp.GetService<IToolPolicyEngine>(),
             sp.GetService<IGrantedApprovalReader>(),
