@@ -398,7 +398,6 @@ public static class HostApplicationExtensions
             .ValidateOnStart();
         // Pairing and refresh services (doc 32). Their routes are mapped by MapBazaarSignIn in Program.cs.
         services.AddBazaarRemoteAuth(configuration);
-        services.AddBazaarBlobs();
         services.AddBazaarBlobsPostgres();
         services.AddBazaarBlobFileSystem(configuration);
         services.AddBazaarBlobHttp(configuration);
