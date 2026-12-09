@@ -38,6 +38,7 @@ public sealed class AuditComponent : ICdaxModule
         services.TryAddSingleton<PostgresAuditLog>();
         services.TryAddSingleton<IAuditLog>(sp => sp.GetRequiredService<PostgresAuditLog>());
         services.TryAddSingleton<ITransactionalAuditLog>(sp => sp.GetRequiredService<PostgresAuditLog>());
+        services.TryAddSingleton<IAuditLogLookup>(sp => sp.GetRequiredService<PostgresAuditLog>());
         // Anchoring is off by default: this registers nothing unless the AuditAnchor section enables it, and throws at startup when it
         // is enabled without a valid target.
         services.AddAuditAnchoring(configuration);
