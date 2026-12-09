@@ -326,7 +326,7 @@ Fleet dashboard and audit:
 
 **Cross-links.** 02 (wire contracts and versioning), 20 (engine integration API), 27 (client modules), 42 (module API, owner brief numbering), 46 (health contract), 47 (marketplace licence), 48 (module permissions).
 
-**Build state.** PLANNED. Build notes (PROPOSED, owner name pending; workstream 3.6): the kit is `src/Bazaar.Testing.ModuleContracts`. It holds the API snapshot text form (`api-version: X.Y.Z`, one sorted signature per line, `[deprecated]` marks), the SemVer gate, the shim registry, the Markdown compatibility matrix and the base contract tests (health probes, API surface). The snapshot file location and the matrix's CI source are not decided here and stay PROPOSED.
+**Build state.** PLANNED. Build notes (PROPOSED, owner name pending; workstream 3.6): the kit is `src/Bazaar.Testing.ModuleContracts`. It holds the API snapshot text form (`api-version: X.Y.Z`, one sorted signature per line, `[deprecated]` marks), the SemVer gate, the shim registry, the Markdown compatibility matrix and the base contract tests (health probes, API surface). Snapshot files live at `api/<ProjectName>.api.txt` beside each module csproj, and the committed file is the baseline the SemVer gate checks against (PROPOSED, coordinator decision 2026-12-09). The matrix comes from the local gate script `scripts/ci/module-api-matrix.sh`, because CI is off (PROPOSED). Known limit: a PR that regenerates its own snapshot with BAZAAR_UPDATE_API=1 is compared to its own new file, so the gate needs the base branch's file to be checked in review.
 
 ## 9. Community and governance
 
