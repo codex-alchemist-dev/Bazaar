@@ -1,5 +1,6 @@
 using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
+using Bazaar.Host.Database;
 using Bazaar.Search;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Recovery;
@@ -20,6 +21,7 @@ using Bazaar.Server.Providers.Windows;
 using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.PsychWard;
 using Bazaar.Server.PsychWard.Postgres;
+using Bazaar.Server.Remote.Wire;
 using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.ReviewLedger;
 using Bazaar.Server.ReviewLedger.Postgres;
@@ -27,11 +29,10 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Souls.Postgres;
+using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.Status;
 using Bazaar.Server.Status.Http;
-using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.WebAdmin;
-using Bazaar.Server.Remote.Wire;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
@@ -52,21 +53,16 @@ public static class HostCompositionExtensions
         services.TryAddSingleton<IHostStartState>(sp => sp.GetRequiredService<HostState>());
         services.TryAddSingleton<IAdminStatusSource, HostAdminStatusSource>();
         services.TryAddSingleton<HostExitCode>();
-        // Managed PostgreSQL (packaging.md P5). External mode is the default and leaves the configured secret reference in charge.
-        // Windows keeps the managed superuser password under DPAPI. The component's file store refuses to run there.
-        if (OperatingSystem.IsWindows())
-        {
-            var passwordPath = (configuration.GetSection(ManagedPostgresOptions.SectionName).Get<ManagedPostgresOptions>() ?? new ManagedPostgresOptions())
-                .ResolvedPasswordStorePath;
-            services.TryAddSingleton<IManagedPasswordStore>(new DpapiManagedPasswordStore(passwordPath));
-            services.TryAddSingleton<IDataDirectoryAccessRestrictor>(new WindowsDataDirectoryAccessRestrictor());
-        }
-
-        services.AddBazaarManagedPostgres(configuration);
+        // Managed PostgreSQL (packaging.md P5) registers itself from its own component, so switching it off removes its hosted services.
+        // External mode is the default and leaves the configured secret reference in charge.
+        // The database provider component registers itself too; this fallback keeps a partial composition (a test, a tool) working by finding it in the distribution list.
+        services.TryAddSingleton(_ => HostDatabaseProviders.Resolve());
         services.TryAddSingleton<DatabaseConnection>();
+        services.TryAddSingleton<IHostDataSource>(sp => sp.GetRequiredService<DatabaseConnection>());
         // Module repositories take the shared data source; resolving it blocks once on the bootstrap secret read.
         services.TryAddSingleton(sp => sp.GetRequiredService<DatabaseConnection>().GetAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult());
-        services.TryAddSingleton<IInstanceLock, PostgresInstanceLock>();
+        HostDatabaseProviders.Resolve().RegisterDataSourceServices(services);
+        services.TryAddSingleton<IInstanceLock>(sp => sp.GetRequiredService<IHostDatabaseProvider>().CreateInstanceLock(sp.GetRequiredService<IHostDataSource>()));
         services.TryAddSingleton<ISchemaGate, MigrationSchemaGate>();
         services.AddSetupVerificationSeams();
         services.AddSingleton<IReadinessCheck, DatabaseReadinessCheck>();

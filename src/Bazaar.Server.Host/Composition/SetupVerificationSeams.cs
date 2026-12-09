@@ -1,3 +1,4 @@
+using Bazaar.Host.Database;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers;
@@ -25,12 +26,12 @@ public static class SetupVerificationSeams
     }
 }
 
-internal sealed class HostSchemaStateReader(DatabaseConnection database) : ISchemaStateReader
+internal sealed class HostSchemaStateReader(DatabaseConnection database, IHostDatabaseProvider provider) : ISchemaStateReader
 {
     public async Task<SetupSchemaState> ReadAsync(CancellationToken cancellationToken)
     {
         var dataSource = await database.GetAsync(cancellationToken).ConfigureAwait(false);
-        var state = await new MigrationRunner(dataSource, components: HostComponents.All.Select(c => c.Manifest))
+        var state = await provider.CreateMigrationRunner(dataSource, components: HostComponents.All.Select(c => c.Manifest))
             .GetStateAsync(HostMigrations.Source(), MigrateCommand.CurrentProvider(), cancellationToken).ConfigureAwait(false);
         return state switch
         {

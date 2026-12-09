@@ -1,0 +1,21 @@
+api-version: 1.0.0
+F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.Created
+F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.NotRequested
+F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.Refused
+F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.Unchanged
+F:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome.value__
+M:Bazaar.Server.Setup.Storage.IStorageVolumeBootstrap.EnsureAsync(Cdax.Setup.SetupPlan,System.Threading.CancellationToken)
+M:Bazaar.Server.Setup.Storage.StorageBootstrapResult.#ctor(Bazaar.Server.Setup.Storage.StorageBootstrapOutcome,System.Int32,System.String,System.String)
+M:Bazaar.Server.Setup.Storage.StorageBootstrapResult.Deconstruct(Bazaar.Server.Setup.Storage.StorageBootstrapOutcome&,System.Int32&,System.String&,System.String&)
+M:Bazaar.Server.Setup.Storage.StorageBootstrapResult.Equals(Bazaar.Server.Setup.Storage.StorageBootstrapResult)
+M:Bazaar.Server.Setup.Storage.StorageBootstrapResult.Equals(System.Object)
+M:Bazaar.Server.Setup.Storage.StorageBootstrapResult.GetHashCode()
+M:Bazaar.Server.Setup.Storage.StorageBootstrapResult.ToString()
+P:Bazaar.Server.Setup.Storage.StorageBootstrapResult.Detail
+P:Bazaar.Server.Setup.Storage.StorageBootstrapResult.ExitCode
+P:Bazaar.Server.Setup.Storage.StorageBootstrapResult.MayStart
+P:Bazaar.Server.Setup.Storage.StorageBootstrapResult.Outcome
+P:Bazaar.Server.Setup.Storage.StorageBootstrapResult.Reason
+T:Bazaar.Server.Setup.Storage.IStorageVolumeBootstrap
+T:Bazaar.Server.Setup.Storage.StorageBootstrapOutcome
+T:Bazaar.Server.Setup.Storage.StorageBootstrapResult

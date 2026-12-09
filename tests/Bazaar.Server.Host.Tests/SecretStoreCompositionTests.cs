@@ -91,6 +91,50 @@ public sealed class SecretStoreCompositionTests
     }
 
     [Fact]
+    public void TheScopeKeyRewrapStoreIsRegisteredWithTheStoreAndResolvesFromTheContainer()
+    {
+        var services = WithFakes(null);
+        services.AddSingleton(Npgsql.NpgsqlDataSource.Create("Host=localhost;Database=none"));
+        services.AddBazaarSecretStore(Config());
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<Bazaar.Server.Secrets.Postgres.PostgresSecretScopeKeyRewrapStore>(provider.GetRequiredService<IKekKeyedRewrapStore>());
+    }
+
+    [Fact]
+    public void WithTheStoreDisabledNoScopeKeyRewrapStoreIsRegistered()
+    {
+        var services = new ServiceCollection();
+
+        services.AddBazaarSecretStore(Config(("Bazaar:Secrets:Enabled", "false")));
+
+        Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(IKekKeyedRewrapStore));
+    }
+
+    [Fact]
+    public async Task WithTheRotationSeamsThePresentStoreIsBuiltOverTheProviderThatOpensBothKeks()
+    {
+        var host = new RecordingKekProvider("host-kek");
+        var scopeKek = new RecordingKekProvider("scope-kek");
+        var services = WithFakes(host);
+        services.AddSingleton<Bazaar.Server.CredentialBroker.Rotation.IScopeKekProviderSource>(new FixedSource(scopeKek));
+        services.AddBazaarSecretStore(Config(("Bazaar:Secrets:Grants:0:Component", "test"), ("Bazaar:Secrets:Grants:0:Purpose", "secrets.manage")));
+        using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<ISecretStore>()
+            .PutAsync(new HostCaller("test"), SecretScope.Installation, new SecretName("token"), SecretValue.FromText("value"), CancellationToken.None);
+
+        Assert.Equal(1, scopeKek.Wraps);
+        Assert.Equal(0, host.Wraps);
+    }
+
+    private sealed class FixedSource(IKekProvider provider) : Bazaar.Server.CredentialBroker.Rotation.IScopeKekProviderSource
+    {
+        public IKekProvider Provider { get; } = provider;
+    }
+
+    [Fact]
     public void HostKekProvidersCoverEveryKindWithAModuleAndNoneIsHardCodedByTheStore()
     {
         var names = HostKekProviders.All.Select(r => r.Name).ToArray();

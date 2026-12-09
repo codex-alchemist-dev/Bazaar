@@ -1,0 +1,22 @@
+api-version: 1.0.0
+M:Bazaar.Server.Settings.ClientVisibleSettings.#ctor()
+M:Bazaar.Server.Settings.ClientVisibleSettings.Declare(System.Collections.Generic.IEnumerable`1[System.String])
+M:Bazaar.Server.Settings.ClientVisibleSettings.IsVisible(System.String)
+M:Bazaar.Server.Settings.ClientVisibleSettingsServiceCollectionExtensions.AddClientVisibleSettings(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String[])
+M:Bazaar.Server.Settings.ClientWritableSettings.#ctor()
+M:Bazaar.Server.Settings.ClientWritableSettings.Declare(System.Collections.Generic.IEnumerable`1[System.String])
+M:Bazaar.Server.Settings.ClientWritableSettings.IsSecurityName(System.String)
+M:Bazaar.Server.Settings.ClientWritableSettings.IsWritable(System.String)
+M:Bazaar.Server.Settings.ClientWritableSettingsServiceCollectionExtensions.AddClientWritableSettings(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String[])
+M:Bazaar.Server.Settings.IClientVisibleSettings.IsVisible(System.String)
+M:Bazaar.Server.Settings.IClientWritableSettings.IsWritable(System.String)
+M:Bazaar.Server.Settings.IInstallSettingValues.ReadAllAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.Settings.ISettingWriteGate.RefusalAsync(System.String,System.String,System.Threading.CancellationToken)
+T:Bazaar.Server.Settings.ClientVisibleSettings
+T:Bazaar.Server.Settings.ClientVisibleSettingsServiceCollectionExtensions
+T:Bazaar.Server.Settings.ClientWritableSettings
+T:Bazaar.Server.Settings.ClientWritableSettingsServiceCollectionExtensions
+T:Bazaar.Server.Settings.IClientVisibleSettings
+T:Bazaar.Server.Settings.IClientWritableSettings
+T:Bazaar.Server.Settings.IInstallSettingValues
+T:Bazaar.Server.Settings.ISettingWriteGate

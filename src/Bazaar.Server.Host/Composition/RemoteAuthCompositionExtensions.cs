@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Kek;
@@ -11,7 +12,6 @@ using Bazaar.Server.SignIn.WebAuthn.Session;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Http;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -20,7 +20,7 @@ namespace Bazaar.Server.Host.Composition;
 /// (<see cref="AccessTokenSigner"/>) under the access-token signing key. The key is stored wrapped by the host KEK in <c>soul_dek</c> when the
 /// host has a database. In Development without a database the key is kept in memory. With neither, the signer is
 /// <see cref="UnavailableAccessTokenSigner"/>, so routes answer 503 instead of minting tokens. Register after <c>AddCdaxModules</c>, which
-/// provides the audit log, the shared <c>NpgsqlDataSource</c> and the host KEK these services need.
+/// provides the audit log, the shared <c>DbDataSource</c> and the host KEK these services need.
 /// </summary>
 public static class RemoteAuthCompositionExtensions
 {
@@ -49,7 +49,7 @@ public static class RemoteAuthCompositionExtensions
         services.AddBazaarSignInWebAuthnSession();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(ReadSigningOptions(configuration));
-        if (services.Any(d => d.ServiceType == typeof(NpgsqlDataSource)))
+        if (services.Any(d => d.ServiceType == typeof(DbDataSource)))
             services.AddBazaarPostgresSigningKeys();
         services.TryAddSingleton<IAccessTokenSigner>(CreateSigner);
         services.TryAddSingleton<IAccessTokenIssuer>(sp => new SignerAccessTokenIssuer(sp.GetRequiredService<IAccessTokenSigner>()));

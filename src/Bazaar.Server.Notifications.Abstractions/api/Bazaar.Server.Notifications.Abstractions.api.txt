@@ -1,0 +1,4 @@
+api-version: 1.0.0
+F:Bazaar.Server.Notifications.NotificationChannelIds.PushFcm
+F:Bazaar.Server.Notifications.NotificationChannelIds.PushUnifiedPush
+T:Bazaar.Server.Notifications.NotificationChannelIds

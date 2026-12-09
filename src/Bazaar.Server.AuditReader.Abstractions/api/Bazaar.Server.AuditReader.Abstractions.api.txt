@@ -1,0 +1,15 @@
+api-version: 1.0.0
+M:Bazaar.Server.AuditReader.AuditRawRow.#ctor(System.Int64,System.DateTimeOffset,System.String,System.String,System.String)
+M:Bazaar.Server.AuditReader.AuditRawRow.Deconstruct(System.Int64&,System.DateTimeOffset&,System.String&,System.String&,System.String&)
+M:Bazaar.Server.AuditReader.AuditRawRow.Equals(Bazaar.Server.AuditReader.AuditRawRow)
+M:Bazaar.Server.AuditReader.AuditRawRow.Equals(System.Object)
+M:Bazaar.Server.AuditReader.AuditRawRow.GetHashCode()
+M:Bazaar.Server.AuditReader.AuditRawRow.ToString()
+M:Bazaar.Server.AuditReader.IAuditRowSource.FetchAsync(System.Nullable`1[System.Int64],System.Int32,System.Threading.CancellationToken)
+P:Bazaar.Server.AuditReader.AuditRawRow.Action
+P:Bazaar.Server.AuditReader.AuditRawRow.Actor
+P:Bazaar.Server.AuditReader.AuditRawRow.Kind
+P:Bazaar.Server.AuditReader.AuditRawRow.Seq
+P:Bazaar.Server.AuditReader.AuditRawRow.Ts
+T:Bazaar.Server.AuditReader.AuditRawRow
+T:Bazaar.Server.AuditReader.IAuditRowSource
