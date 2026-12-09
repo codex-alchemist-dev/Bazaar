@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.ThinkingGc.ThinkingEntryKind.Reasoning
 F:Bazaar.Server.ThinkingGc.ThinkingEntryKind.Tool
 F:Bazaar.Server.ThinkingGc.ThinkingEntryKind.TurnEnd
-F:Bazaar.Server.ThinkingGc.ThinkingEntryKind.value__
 M:Bazaar.Server.ThinkingGc.IThinkingGcLookup.IsThinkingGcAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.ThinkingGc.IThinkingGcStore.EnsureWithStatusAsync(System.Guid,System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.ThinkingGc.IThinkingPointerPolicy.IsEnabledAsync(System.Threading.CancellationToken)

@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Server.Diagnostics.Abstractions.DiagnosisPostMode.Off
 F:Bazaar.Server.Diagnostics.Abstractions.DiagnosisPostMode.On
-F:Bazaar.Server.Diagnostics.Abstractions.DiagnosisPostMode.value__
 F:Bazaar.Server.Diagnostics.Abstractions.DiagnosisSettingKeys.IssuePost
 F:Bazaar.Server.Diagnostics.Abstractions.DiagnosisSettingKeys.Mode
 F:Bazaar.Server.Diagnostics.Abstractions.DiagnosisSettingKeys.Model
@@ -9,19 +8,15 @@ F:Bazaar.Server.Diagnostics.Abstractions.DiagnosisSettingKeys.Npu
 F:Bazaar.Server.Diagnostics.CrashCommitStatus.Committed
 F:Bazaar.Server.Diagnostics.CrashCommitStatus.DuplicateReport
 F:Bazaar.Server.Diagnostics.CrashCommitStatus.VersionConflict
-F:Bazaar.Server.Diagnostics.CrashCommitStatus.value__
 F:Bazaar.Server.Diagnostics.CrashDiagnosisLabel.Unverified
 F:Bazaar.Server.Diagnostics.CrashDiagnosisMode.Ask
 F:Bazaar.Server.Diagnostics.CrashDiagnosisMode.Auto
 F:Bazaar.Server.Diagnostics.CrashDiagnosisMode.Off
-F:Bazaar.Server.Diagnostics.CrashDiagnosisMode.value__
 F:Bazaar.Server.Diagnostics.CrashDiagnosisRole.Name
 F:Bazaar.Server.Diagnostics.CrashDiagnosisTrigger.Auto
 F:Bazaar.Server.Diagnostics.CrashDiagnosisTrigger.Owner
-F:Bazaar.Server.Diagnostics.CrashDiagnosisTrigger.value__
 F:Bazaar.Server.Diagnostics.SealedPayloadKind.Attachment
 F:Bazaar.Server.Diagnostics.SealedPayloadKind.Report
-F:Bazaar.Server.Diagnostics.SealedPayloadKind.value__
 M:Bazaar.Server.Diagnostics.Abstractions.DiagnosisSettings.#ctor()
 M:Bazaar.Server.Diagnostics.Abstractions.DiagnosisSettings.Equals(Bazaar.Server.Diagnostics.Abstractions.DiagnosisSettings)
 M:Bazaar.Server.Diagnostics.Abstractions.DiagnosisSettings.Equals(System.Object)

@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.0.0
 F:Bazaar.Server.ExportFramework.ExportErrorCodes.ArchiveBomb
 F:Bazaar.Server.ExportFramework.ExportErrorCodes.ArchiveInvalid
 F:Bazaar.Server.ExportFramework.ExportErrorCodes.AuditUnavailable
@@ -18,14 +18,12 @@ F:Bazaar.Server.ExportFramework.ExportRunState.Failed
 F:Bazaar.Server.ExportFramework.ExportRunState.Incomplete
 F:Bazaar.Server.ExportFramework.ExportRunState.Queued
 F:Bazaar.Server.ExportFramework.ExportRunState.Running
-F:Bazaar.Server.ExportFramework.ExportRunState.value__
 F:Bazaar.Server.ExportFramework.ExportScopeKinds.All
 F:Bazaar.Server.ExportFramework.ExportScopeKinds.Gc
 F:Bazaar.Server.ExportFramework.ExportScopeKinds.Instance
 F:Bazaar.Server.ExportFramework.ExportScopeKinds.None
 F:Bazaar.Server.ExportFramework.ExportScopeKinds.Project
 F:Bazaar.Server.ExportFramework.ExportScopeKinds.Subject
-F:Bazaar.Server.ExportFramework.ExportScopeKinds.value__
 F:Bazaar.Server.ExportFramework.ExportScopeNames.Gc
 F:Bazaar.Server.ExportFramework.ExportScopeNames.Instance
 F:Bazaar.Server.ExportFramework.ExportScopeNames.Project

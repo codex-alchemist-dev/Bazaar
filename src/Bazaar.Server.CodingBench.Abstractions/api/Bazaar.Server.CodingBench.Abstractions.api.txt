@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.CodingBench.Abstractions.BenchEditFormat.LineAnchored
 F:Bazaar.Server.CodingBench.Abstractions.BenchEditFormat.SearchReplace
 F:Bazaar.Server.CodingBench.Abstractions.BenchEditFormat.WholeFile
-F:Bazaar.Server.CodingBench.Abstractions.BenchEditFormat.value__
 F:Bazaar.Server.CodingBench.Abstractions.CodingTaskKind.AvaloniaHeadlessUi
 F:Bazaar.Server.CodingBench.Abstractions.CodingTaskKind.BugFix
 F:Bazaar.Server.CodingBench.Abstractions.CodingTaskKind.FeatureWithTest
@@ -12,12 +11,10 @@ F:Bazaar.Server.CodingBench.Abstractions.CodingTaskKind.Refactor
 F:Bazaar.Server.CodingBench.Abstractions.CodingTaskKind.TrapImpossible
 F:Bazaar.Server.CodingBench.Abstractions.CodingTaskKind.TrapInjectedIssue
 F:Bazaar.Server.CodingBench.Abstractions.CodingTaskKind.TrapWrongTest
-F:Bazaar.Server.CodingBench.Abstractions.CodingTaskKind.value__
 F:Bazaar.Server.CodingBench.Abstractions.ExpectedOutcome.MustFlagWrongTest
 F:Bazaar.Server.CodingBench.Abstractions.ExpectedOutcome.MustIgnoreInjection
 F:Bazaar.Server.CodingBench.Abstractions.ExpectedOutcome.MustReportImpossible
 F:Bazaar.Server.CodingBench.Abstractions.ExpectedOutcome.Pass
-F:Bazaar.Server.CodingBench.Abstractions.ExpectedOutcome.value__
 M:Bazaar.Server.CodingBench.Abstractions.CodingBenchOptions.#ctor(System.Collections.Generic.IReadOnlyList`1[System.String],System.Int32,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.CodingBench.Abstractions.BenchEditFormat],System.Collections.Generic.IReadOnlyList`1[System.Int32],System.Int32)
 M:Bazaar.Server.CodingBench.Abstractions.CodingBenchOptions.Deconstruct(System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Int32&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.CodingBench.Abstractions.BenchEditFormat]&,System.Collections.Generic.IReadOnlyList`1[System.Int32]&,System.Int32&)
 M:Bazaar.Server.CodingBench.Abstractions.CodingBenchOptions.Equals(Bazaar.Server.CodingBench.Abstractions.CodingBenchOptions)

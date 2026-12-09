@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Client.Org.OrgEdgeKind.LentTo
 F:Bazaar.Client.Org.OrgEdgeKind.ReportsTo
-F:Bazaar.Client.Org.OrgEdgeKind.value__
 M:Bazaar.Client.Org.IOrgSnapshotSource.GetSnapshotAsync(System.Threading.CancellationToken)
 M:Bazaar.Client.Org.OrgAgentSummary.#ctor(System.String,System.String)
 M:Bazaar.Client.Org.OrgAgentSummary.Deconstruct(System.String&,System.String&)

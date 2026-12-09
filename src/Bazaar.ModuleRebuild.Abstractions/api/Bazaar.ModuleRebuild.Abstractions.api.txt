@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.ModuleRebuild.RebuildApproval.Approved
 F:Bazaar.ModuleRebuild.RebuildApproval.Denied
 F:Bazaar.ModuleRebuild.RebuildApproval.Pending
-F:Bazaar.ModuleRebuild.RebuildApproval.value__
 M:Bazaar.ModuleRebuild.ClientRebuildResult.#ctor(System.Boolean,System.String)
 M:Bazaar.ModuleRebuild.ClientRebuildResult.Deconstruct(System.Boolean&,System.String&)
 M:Bazaar.ModuleRebuild.ClientRebuildResult.Equals(Bazaar.ModuleRebuild.ClientRebuildResult)

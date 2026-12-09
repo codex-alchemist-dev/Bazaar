@@ -2,12 +2,10 @@ api-version: 1.0.0
 F:Bazaar.Server.Retention.ErasureMethod.CryptoErase
 F:Bazaar.Server.Retention.ErasureMethod.None
 F:Bazaar.Server.Retention.ErasureMethod.SoftDeleteThenPurge
-F:Bazaar.Server.Retention.ErasureMethod.value__
 F:Bazaar.Server.Retention.RetentionDisposition.Held
 F:Bazaar.Server.Retention.RetentionDisposition.Keep
 F:Bazaar.Server.Retention.RetentionDisposition.PurgeDue
 F:Bazaar.Server.Retention.RetentionDisposition.SoftDeleteDue
-F:Bazaar.Server.Retention.RetentionDisposition.value__
 M:Bazaar.Server.Retention.DataInventoryEntry.#ctor(System.String,System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.Boolean)
 M:Bazaar.Server.Retention.DataInventoryEntry.Deconstruct(System.String&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.Boolean&)
 M:Bazaar.Server.Retention.DataInventoryEntry.Equals(Bazaar.Server.Retention.DataInventoryEntry)

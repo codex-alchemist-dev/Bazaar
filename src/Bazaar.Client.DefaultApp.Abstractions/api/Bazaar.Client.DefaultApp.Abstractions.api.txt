@@ -3,7 +3,6 @@ F:Bazaar.Client.DefaultApp.DefaultAppSettings.DefaultMimeTypes
 F:Bazaar.Client.DefaultApp.DefaultAppState.NotDefault
 F:Bazaar.Client.DefaultApp.DefaultAppState.Registered
 F:Bazaar.Client.DefaultApp.DefaultAppState.Unavailable
-F:Bazaar.Client.DefaultApp.DefaultAppState.value__
 M:Bazaar.Client.DefaultApp.DefaultAppSettings.#ctor() [deprecated]
 M:Bazaar.Client.DefaultApp.DefaultAppSettings.Equals(Bazaar.Client.DefaultApp.DefaultAppSettings)
 M:Bazaar.Client.DefaultApp.DefaultAppSettings.Equals(System.Object)

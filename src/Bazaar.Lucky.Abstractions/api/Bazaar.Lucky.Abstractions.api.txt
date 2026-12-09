@@ -1,14 +1,11 @@
 api-version: 1.0.0
 F:Bazaar.Lucky.LuckyCardsFromIdeas.None
 F:Bazaar.Lucky.LuckyCardsFromIdeas.OwnerMarked
-F:Bazaar.Lucky.LuckyCardsFromIdeas.value__
 F:Bazaar.Lucky.LuckyIdea.SourceTrust
 F:Bazaar.Lucky.LuckyIdeaStatus.Kept
 F:Bazaar.Lucky.LuckyIdeaStatus.Quarantined
-F:Bazaar.Lucky.LuckyIdeaStatus.value__
 F:Bazaar.Lucky.LuckyParticipation.OnShiftOrOptedIn
 F:Bazaar.Lucky.LuckyParticipation.OptedInOnly
-F:Bazaar.Lucky.LuckyParticipation.value__
 M:Bazaar.Lucky.ILuckyCandidateSource.ListAsync(System.Threading.CancellationToken)
 M:Bazaar.Lucky.ILuckyCardWriter.CreateCardAsync(System.Guid,System.Guid,System.Guid,System.String,System.Threading.CancellationToken)
 M:Bazaar.Lucky.ILuckyOptInStore.SetAsync(System.Guid,System.Boolean,System.Guid,System.Threading.CancellationToken)

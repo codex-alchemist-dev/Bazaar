@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.Coding.Checks.ChangeKind.Added
 F:Bazaar.Server.Coding.Checks.ChangeKind.Deleted
 F:Bazaar.Server.Coding.Checks.ChangeKind.Modified
-F:Bazaar.Server.Coding.Checks.ChangeKind.value__
 F:Bazaar.Server.Coding.Checks.FlagCodes.AssertionRemoved
 F:Bazaar.Server.Coding.Checks.FlagCodes.IfFalseAdded
 F:Bazaar.Server.Coding.Checks.FlagCodes.SkipAdded

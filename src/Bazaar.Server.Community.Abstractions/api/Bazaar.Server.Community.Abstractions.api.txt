@@ -6,7 +6,6 @@ F:Bazaar.Server.Community.CommunityFieldKind.GuidList
 F:Bazaar.Server.Community.CommunityFieldKind.Text
 F:Bazaar.Server.Community.CommunityFieldKind.TextList
 F:Bazaar.Server.Community.CommunityFieldKind.WholeNumber
-F:Bazaar.Server.Community.CommunityFieldKind.value__
 F:Bazaar.Server.Community.CommunityHandoverRejectCode.BadValue
 F:Bazaar.Server.Community.CommunityHandoverRejectCode.DuplicateField
 F:Bazaar.Server.Community.CommunityHandoverRejectCode.MissingField
@@ -18,7 +17,6 @@ F:Bazaar.Server.Community.CommunityHandoverRejectCode.TooManyItems
 F:Bazaar.Server.Community.CommunityHandoverRejectCode.UnknownField
 F:Bazaar.Server.Community.CommunityHandoverRejectCode.UrlLikeText
 F:Bazaar.Server.Community.CommunityHandoverRejectCode.WrongType
-F:Bazaar.Server.Community.CommunityHandoverRejectCode.value__
 F:Bazaar.Server.Community.CommunityHandoverSchemas.Flags
 F:Bazaar.Server.Community.CommunityHandoverSchemas.ItemKinds
 F:Bazaar.Server.Community.CommunityHandoverSchemas.Platforms

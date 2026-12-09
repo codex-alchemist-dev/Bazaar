@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.CodingRunner.CheckToolKind.Build
 F:Bazaar.Server.CodingRunner.CheckToolKind.Other
 F:Bazaar.Server.CodingRunner.CheckToolKind.Test
-F:Bazaar.Server.CodingRunner.CheckToolKind.value__
 F:Bazaar.Server.CodingRunner.CodingToolStatus.ApprovalRequired
 F:Bazaar.Server.CodingRunner.CodingToolStatus.Busy
 F:Bazaar.Server.CodingRunner.CodingToolStatus.Denied
@@ -12,7 +11,6 @@ F:Bazaar.Server.CodingRunner.CodingToolStatus.Ok
 F:Bazaar.Server.CodingRunner.CodingToolStatus.TimedOut
 F:Bazaar.Server.CodingRunner.CodingToolStatus.Unknown
 F:Bazaar.Server.CodingRunner.CodingToolStatus.UnknownTool
-F:Bazaar.Server.CodingRunner.CodingToolStatus.value__
 M:Bazaar.Server.CodingRunner.CheckCommand.#ctor(System.String,Bazaar.Server.CodingRunner.CheckToolKind,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.Nullable`1[System.TimeSpan])
 M:Bazaar.Server.CodingRunner.CheckCommand.Deconstruct(System.String&,Bazaar.Server.CodingRunner.CheckToolKind&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.Nullable`1[System.TimeSpan]&)
 M:Bazaar.Server.CodingRunner.CheckCommand.Equals(Bazaar.Server.CodingRunner.CheckCommand)

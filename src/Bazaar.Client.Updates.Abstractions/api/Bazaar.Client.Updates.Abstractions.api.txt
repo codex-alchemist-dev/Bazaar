@@ -1,11 +1,11 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Client.Updates.ClientUpdateFailure.Error
 F:Bazaar.Client.Updates.ClientUpdateFailure.ManifestMissing
 F:Bazaar.Client.Updates.ClientUpdateFailure.None
 F:Bazaar.Client.Updates.ClientUpdateFailure.PackageTooLarge
+F:Bazaar.Client.Updates.ClientUpdateFailure.SbomRejected
 F:Bazaar.Client.Updates.ClientUpdateFailure.VerificationFailed
 F:Bazaar.Client.Updates.ClientUpdateFailure.VersionMismatch
-F:Bazaar.Client.Updates.ClientUpdateFailure.value__
 F:Bazaar.Client.Updates.ClientUpdatePhase.Available
 F:Bazaar.Client.Updates.ClientUpdatePhase.Checking
 F:Bazaar.Client.Updates.ClientUpdatePhase.Downloading
@@ -15,12 +15,10 @@ F:Bazaar.Client.Updates.ClientUpdatePhase.Ready
 F:Bazaar.Client.Updates.ClientUpdatePhase.Refused
 F:Bazaar.Client.Updates.ClientUpdatePhase.Unsupported
 F:Bazaar.Client.Updates.ClientUpdatePhase.UpToDate
-F:Bazaar.Client.Updates.ClientUpdatePhase.value__
 F:Bazaar.Client.Updates.UpdateChannel.Beta
 F:Bazaar.Client.Updates.UpdateChannel.Ltsc
 F:Bazaar.Client.Updates.UpdateChannel.Nightly
 F:Bazaar.Client.Updates.UpdateChannel.Stable
-F:Bazaar.Client.Updates.UpdateChannel.value__
 F:Bazaar.Client.Updates.UpdateChannels.Default
 M:Bazaar.Client.Updates.ClientUpdateState.#ctor(Bazaar.Client.Updates.ClientUpdatePhase,Bazaar.Client.Updates.UpdateChannel,System.String,System.String,System.Int32,Bazaar.Client.Updates.ClientUpdateFailure,System.String)
 M:Bazaar.Client.Updates.ClientUpdateState.Deconstruct(Bazaar.Client.Updates.ClientUpdatePhase&,Bazaar.Client.Updates.UpdateChannel&,System.String&,System.String&,System.Int32&,Bazaar.Client.Updates.ClientUpdateFailure&,System.String&)
