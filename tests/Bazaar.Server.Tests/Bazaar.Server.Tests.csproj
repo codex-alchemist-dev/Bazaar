@@ -148,6 +148,7 @@
     <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Http.Auth\Bazaar.Server.Http.Auth.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Vault.Http\Bazaar.Vault.Http.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Agents.Postgres\Bazaar.Server.Agents.Postgres.csproj" />
   </ItemGroup>

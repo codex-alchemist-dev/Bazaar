@@ -12,7 +12,7 @@ namespace Bazaar.Server.Secrets;
 /// <summary>
 /// The bootstrap secret reference resolver as a Bazaar Component. It composes <c>env:</c> and <c>file:</c> with every
 /// <see cref="IPlatformSecretResolver"/> the platform providers registered (<c>dpapi:</c> from the Windows provider,
-/// <c>systemd-creds:</c> from the Linux provider). When none is registered it fails closed on resolution, naming the cause.
+/// <c>systemd-creds:</c> from the Linux provider). When none is registered the module degrades: <c>env:</c> and <c>file:</c> still resolve, and a platform reference fails closed when it is read, naming the reference.
 /// </summary>
 public sealed class SecretsComponent : ICdaxModule
 {

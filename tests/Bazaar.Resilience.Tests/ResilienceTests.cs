@@ -1,5 +1,6 @@
 #pragma warning disable xUnit1051 // Time is driven by a fake clock; the calls under test take their own tokens.
 using System.Net;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -287,13 +288,28 @@ public sealed class ResilienceTests
     public void Without_the_module_a_registered_client_still_gets_a_total_timeout()
     {
         var services = new ServiceCollection();
-        services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         services.AddBazaarHttpClient("bare", new HttpResilienceProfile { TotalTimeout = TimeSpan.FromSeconds(7) });
         using var provider = services.BuildServiceProvider();
 
         var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient("bare");
 
         Assert.Equal(TimeSpan.FromSeconds(7), client.Timeout);
+    }
+
+    [Fact]
+    public void A_host_supplied_configuration_still_overrides_a_clients_defaults()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Resilience:bare:TotalTimeout"] = "00:00:09" })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(config);
+        services.AddBazaarHttpClient("bare", new HttpResilienceProfile { TotalTimeout = TimeSpan.FromSeconds(7) });
+        using var provider = services.BuildServiceProvider();
+
+        var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient("bare");
+
+        Assert.Equal(TimeSpan.FromSeconds(9), client.Timeout);
     }
 
     [Fact]

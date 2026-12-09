@@ -23,6 +23,7 @@ public sealed class AgentSchedulerRegistrationTests
             .Build();
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(configuration); // the host always registers its configuration; hosted services read it
         services.AddSingleton(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar"));
         services.AddBazaarAgentsPostgres();
         services.AddCdaxModules(configuration, [new AgentTurnsComponent()]);
@@ -188,15 +189,15 @@ public sealed class AgentSchedulerRegistrationTests
     }
 
     [Fact]
-    public async Task Enabled_without_a_loop_guard_fails_with_a_clear_error()
+    public async Task Enabled_without_a_host_loop_guard_falls_back_to_the_components_own_guard()
     {
+        // The component registers the in-memory loop guard itself (TryAdd), so the wake loop never starts without one.
         var services = Compose(("Enabled", "true"), ("Route", "claude"));
         services.AddSingleton<ITurnRunner>(new FakeTurnRunner());
         await using var provider = services.BuildServiceProvider();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IAgentScheduler>());
-
-        Assert.Contains("no ILoopGuard is registered", ex.Message, StringComparison.Ordinal);
+        Assert.NotNull(provider.GetRequiredService<ILoopGuard>());
+        Assert.IsType<InboxAgentScheduler>(provider.GetRequiredService<IAgentScheduler>());
     }
 
     private sealed class OtherScheduler : IAgentScheduler
