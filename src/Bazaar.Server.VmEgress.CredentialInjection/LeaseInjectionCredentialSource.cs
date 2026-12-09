@@ -12,13 +12,15 @@ namespace Bazaar.Server.VmEgress.CredentialInjection;
 /// stops when the agent's session is hard-tainted, then reads the value from the secret store as the host component
 /// <see cref="Component"/> for the purpose <see cref="PurposeValue"/>. The value is held as text only for the one request and never logged.
 /// A store that cannot answer, or a lease whose secret is missing, throws: the proxy then refuses the request instead of sending it bare.
-/// With no injection lease the answer is empty and the request passes untouched.
+/// With no injection lease the answer is empty and the request passes untouched. The parts are looked up when used, not when the
+/// source is built: the broker depends on the kill switch, which closes the egress proxies, which hold the injection filter, so
+/// resolving the broker at construction would be a dependency cycle at host start.
 /// </summary>
 public sealed class LeaseInjectionCredentialSource(
-    ICredentialLeaseStore? leases,
-    ICredentialBroker? broker,
-    ISecretStore? secrets,
-    IEgressRequestTaintSource? taint,
+    Func<ICredentialLeaseStore?> leaseStore,
+    Func<ICredentialBroker?> brokerSource,
+    Func<ISecretStore?> secretSource,
+    Func<IEgressRequestTaintSource?> taintSource,
     TimeProvider time) : IHostScopedCredentialSource
 {
     /// <summary>The host component name the secret grant is bound to.</summary>
@@ -52,6 +54,7 @@ public sealed class LeaseInjectionCredentialSource(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
         var mine = new List<(CredentialLease Lease, InjectedHeaderLease Shape)>();
+        var leases = leaseStore();
         if (leases is null)
         {
             return mine;
@@ -81,6 +84,9 @@ public sealed class LeaseInjectionCredentialSource(
         }
 
         // Anything below needs the full chain. A missing part is a refusal, not a bare request.
+        var broker = brokerSource();
+        var secrets = secretSource();
+        var taint = taintSource();
         if (broker is null || secrets is null || taint is null)
         {
             throw new InvalidOperationException("Injection leases exist but the broker, secret store or taint reader is not available.");
