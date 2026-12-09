@@ -16,6 +16,8 @@
     <ProjectReference Include="..\Bazaar.Server.Wire.Abstractions\Bazaar.Server.Wire.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditAnomaly\Bazaar.Server.AuditAnomaly.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditAnomaly.Biometric\Bazaar.Server.AuditAnomaly.Biometric.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditAnomaly.KillSwitch\Bazaar.Server.AuditAnomaly.KillSwitch.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Biometric.Abstractions\Bazaar.Server.Biometric.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
   </ItemGroup>
