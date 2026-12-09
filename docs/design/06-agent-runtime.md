@@ -143,6 +143,8 @@ Proposed rows for the doc 03 settings registry. Keys are dotted and prefixed `ru
 | `runtime.guard.repeat_tool_call` | int | 3 | install | operator | yes if loosened (owner) |
 | `runtime.skimmer_wakes_per_hour` | int | 20 (must not exceed `runtime.guard.wakes_per_hour`) | install | operator | no |
 | `runtime.turn_step_cap` | int | 40 | install | operator | no |
+| `Bazaar:Turns:LeaseSeconds` (host configuration, read at start) [PROPOSED, 2026-12-09, owner pending] | int (seconds) | 120, at least 5 | install | operator | no. It only has to outlast the longest single model or tool call, because the runner renews it before each call |
+| `Bazaar:RecoveryHook:SweepInterval` (host configuration) [PROPOSED, 2026-12-09, owner pending] | duration, whole seconds | 30 s, at least 5 s | install | operator | no. How often the `agent.lease_recovery` job recovers leases that expire after the startup sweep |
 | `runtime.turn_post_max_bytes` | int (UTF-8 bytes) | 65536 [PROPOSED: the 64 KiB default came from the chaos-fix bundle (#872 B16), not from a DECIDED item; owner to confirm] | install | operator | no; a value above the shipped default needs owner approval |
 | `runtime.subagent_max_depth` | int | 2 | install | operator | no |
 | `runtime.subagent_max_concurrent` | int | 3 | install | operator | no |

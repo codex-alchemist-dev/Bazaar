@@ -11,7 +11,7 @@ namespace Bazaar.Server.Recovery.Tests.Rig;
 /// One database, one stub model, one group chat with the owner and one agent, and a host process that the test can kill and start
 /// again on the same database. Every test builds its own rig, so a kill in one test never touches another.
 /// </summary>
-public sealed class RecoveryRig : IAsyncLifetime
+public sealed class RecoveryRig(int leaseSeconds = 15) : IAsyncLifetime
 {
     public const string DevToken = "rig-dev-token-0123456789abcdef";
     public const string FreeLlmKey = "freellmapi-rig-0123456789abcdef";
@@ -75,6 +75,10 @@ public sealed class RecoveryRig : IAsyncLifetime
             "--Bazaar:Gateway:FreeLlmApi:ApiKey=env:BAZAAR_RIG_FREELLM_KEY",
             $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={GatedModelServer.Model}",
             $"--Bazaar:DevAgents:Agents:0:AgentId={AgentId}",
+            // Short, real leases (doc 03 and doc 06 settings), so a test waits for expiry instead of rewriting it in the database.
+            $"--Bazaar:Turns:LeaseSeconds={leaseSeconds}",
+            $"--Bazaar:Jobs:LeaseSeconds={leaseSeconds}",
+            "--Bazaar:RecoveryHook:SweepInterval=00:00:05",
         ];
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));

@@ -27,6 +27,23 @@ public sealed class RecoveryHookOptions
 
     /// <summary>Upper bound for the shutdown checkpoint. Default matches <c>host.shutdown_timeout_seconds</c> (20).</summary>
     public TimeSpan ShutdownTimeout { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>
+    /// How often the <c>agent.lease_recovery</c> job runs, so a lease that expires after the startup sweep is still recovered without a
+    /// restart (doc 06 "Concurrency and recovery"). Whole seconds, at least 5; the default is 30 seconds.
+    /// </summary>
+    public TimeSpan SweepInterval { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Throws when a value cannot run the hook.</summary>
+    public void Validate()
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(ShutdownTimeout, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(SweepInterval, TimeSpan.FromSeconds(5));
+        if (SweepInterval.Ticks % TimeSpan.TicksPerSecond != 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(SweepInterval), SweepInterval, "The sweep interval is a whole number of seconds.");
+        }
+    }
 }
 
 /// <summary>Records whether the startup sweep finished and when the shutdown checkpoint ran. Read by <see cref="RecoverySweepReadinessCheck"/>.</summary>
