@@ -62,6 +62,10 @@ public static class CodingHarnessHostExtensions
 
         var options = new CodingHarnessHostOptions();
         configure?.Invoke(options);
+        // Operator setting (doc 17, PROPOSED): the host git workspace root, when the host composition did not give one. The agent's own work share
+        // (IWorkShareLayout) still decides where an agent's worktrees go; this root is the fallback and the shared clone area.
+        options.WorkspaceRoot ??= configuration?["Coding:Harness:WorkspaceRoot"]
+            ?? (configuration?["Bazaar:Host:DataRoot"] is { Length: > 0 } dataRoot ? Path.Combine(dataRoot, "coding-workspace") : null);
         services.TryAddSingleton(options);
         services.TryAddSingleton(TimeProvider.System);
 

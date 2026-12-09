@@ -65,8 +65,10 @@ public static class CodingToolHandlerRegistration
                 sp.GetRequiredService<ICodingToolHostContext>()));
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(_module, "subagent", [typeof(ISubagentSpawner)]) is { } subagentGap
             ? new UnavailableToolHandler(SubagentSpawnToolHandler.ToolName, ToolCapabilityClass.Exec, writes: false, subagentGap)
+            // Lazy: the spawner reaches the subagent runner, which reaches the tool dispatcher, whose bridge needs the runner that holds these
+            // handlers. Resolving it on the first spawn, not while the handlers are built, breaks that cycle (found by a live host composition).
             : new SubagentSpawnToolHandler(
-                sp.GetRequiredService<ISubagentSpawner>(),
+                new LazySubagentSpawner(() => sp.GetRequiredService<ISubagentSpawner>()),
                 sp.GetRequiredService<ICodingToolHostContext>()));
         return services;
     }
@@ -110,4 +112,14 @@ public static class CodingToolHandlerRegistration
         public Task<CodingToolOutput> ExecuteAsync(CodingToolCall toolCall, CancellationToken cancellationToken) =>
             Task.FromResult(new CodingToolOutput(new ExecOutcome(ExitCode: 1), $"{{\"error\":\"unavailable\",\"part\":\"{part.Name}\"}}"));
     }
+}
+
+/// <summary>An <see cref="ISubagentSpawner"/> that finds the real one on first use, so building the tool handlers does not build the spawner's dependency chain.</summary>
+internal sealed class LazySubagentSpawner(Func<ISubagentSpawner> resolve) : ISubagentSpawner
+{
+    private readonly Lazy<ISubagentSpawner> _inner = new(resolve, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <inheritdoc />
+    public Task<SubagentHandle> SpawnAsync(ParentContext parent, SubagentSpec spec, CancellationToken cancellationToken) =>
+        _inner.Value.SpawnAsync(parent, spec, cancellationToken);
 }
