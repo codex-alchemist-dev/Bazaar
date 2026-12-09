@@ -1,3 +1,4 @@
+using Bazaar.Server.CredentialBroker.Rotation;
 using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -9,10 +10,10 @@ namespace Bazaar.Server.CredentialBroker.Postgres;
 public static class CredentialBrokerPostgresServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the Postgres revocation store, rotation state store and grant source (TryAdd) when an <c>NpgsqlDataSource</c> is
+    /// Registers the Postgres revocation store, rotation state store, rotation candidate log and grant source (TryAdd) when an <c>NpgsqlDataSource</c> is
     /// registered. With none this registers nothing, so the broker's unavailable stand-ins stay and every lease is refused (fail closed).
     /// Call it before <c>AddBazaarCredentialBroker</c>. The grant writer (<see cref="IAgentGrantAdmin"/>) is and the grant source are registered only when an
-    /// <see cref="ITransactionalAuditLog"/> is also present (otherwise nobody has a grant), and no route uses the writer.
+    /// <see cref="ITransactionalAuditLog"/> is also present (otherwise nobody has a grant), and only the owner-approved grant route (Bazaar.Server.CredentialBroker.Grants) uses the writer.
     /// </summary>
     public static IServiceCollection AddBazaarCredentialBrokerPostgres(this IServiceCollection services)
     {
@@ -26,6 +27,8 @@ public static class CredentialBrokerPostgresServiceCollectionExtensions
         services.TryAddSingleton<IBrokerRevocationStore>(sp =>
             new PostgresBrokerRevocationStore(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IRotationStateStore>(sp => new PostgresRotationStateStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IRotationCandidateLog>(sp =>
+            new PostgresRotationCandidateLog(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<TimeProvider>()));
 
         if (services.Any(d => d.ServiceType == typeof(ITransactionalAuditLog)))
         {

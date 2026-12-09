@@ -1,3 +1,4 @@
+using Bazaar.Host.Database;
 using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Identity.Kek;

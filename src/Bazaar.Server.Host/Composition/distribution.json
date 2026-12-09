@@ -1,7 +1,9 @@
 {
   "program": "bazaar-server",
   "entries": [
-    { "type": "Bazaar.Server.Host.Components.Audit.AuditComponent", "assembly": "Bazaar.Server.Host" },
+    { "type": "Bazaar.Server.Constellation.MemoryGraph.MemoryGraphSubcommand", "assembly": "Bazaar.Server.Constellation.MemoryGraph.Postgres" },
+    { "type": "Bazaar.Host.Database.Postgres.PostgresDatabaseComponent", "assembly": "Bazaar.Host.Database.Postgres" },
+    { "type": "Bazaar.Server.Security.Audit.Components.AuditComponent", "assembly": "Bazaar.Server.Security.Postgres" },
     { "type": "Bazaar.Server.Tls.TlsComponent", "assembly": "Bazaar.Server.Tls" },
     { "type": "Bazaar.Server.Security.SecurityComponent", "assembly": "Bazaar.Server.Security" },
     { "type": "Bazaar.Server.ReadAudit.Npgsql.ReadAuditComponent", "assembly": "Bazaar.Server.ReadAudit.Npgsql" },
@@ -261,7 +263,13 @@
     { "type": "Bazaar.Server.Privacy.PrivacyComponent", "assembly": "Bazaar.Server.Privacy" },
     { "type": "Bazaar.Server.Compliance.ComplianceComponent", "assembly": "Bazaar.Server.Compliance" },
     { "type": "Bazaar.Server.Compliance.Postgres.CompliancePostgresComponent", "assembly": "Bazaar.Server.Compliance.Postgres" },
+    { "type": "Bazaar.Server.Audit.Compliance.Postgres.AuditComplianceComponent", "assembly": "Bazaar.Server.Audit.Compliance.Postgres" },
     { "type": "Bazaar.Server.Compliance.Http.ComplianceHttpComponent", "assembly": "Bazaar.Server.Compliance.Http" },
+    { "type": "Bazaar.Server.Portability.Personal.PortabilityPersonalComponent", "assembly": "Bazaar.Server.Portability.Personal" },
+    { "type": "Bazaar.Server.Portability.Personal.Postgres.PortabilityPersonalPostgresComponent", "assembly": "Bazaar.Server.Portability.Personal.Postgres" },
+    { "type": "Bazaar.Server.Compliance.Export.ComplianceExportComponent", "assembly": "Bazaar.Server.Compliance.Export" },
+    { "type": "Bazaar.Server.Kodo.Incidents.Compliance.KodoIncidentsComplianceComponent", "assembly": "Bazaar.Server.Kodo.Incidents.Compliance" },
+    { "type": "Bazaar.Server.Gateway.Compliance.GatewayComplianceComponent", "assembly": "Bazaar.Server.Gateway.Compliance" },
     { "type": "Bazaar.Conduit.ConduitComponent", "assembly": "Bazaar.Conduit" },
     { "type": "Bazaar.Server.Wire.Discovery.WireDiscoveryComponent", "assembly": "Bazaar.Server.Wire.Discovery" },
     // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.
@@ -315,6 +323,7 @@
     { "type": "Bazaar.Server.Presence.Sources.PresenceSourcesComponent", "assembly": "Bazaar.Server.Presence.Sources" },
     { "type": "Bazaar.Server.WorkLife.Scheduler.WorkLifeSchedulerComponent", "assembly": "Bazaar.Server.WorkLife.Scheduler" },
     { "type": "Bazaar.Server.WorkLife.Postgres.WorkLifePostgresComponent", "assembly": "Bazaar.Server.WorkLife.Postgres" },
+    { "type": "Bazaar.Server.WorkLife.Reports.WorkLifeReportsComponent", "assembly": "Bazaar.Server.WorkLife.Reports" },
     // Screenshot and input for agent VMs, the density governor and the shared browser pool (docs/design/59). Every port the host
     // does not supply yet keeps the module's own fail-closed default, so none of this does anything until the operator and the
     // missing host ports are in place. The pool's Linux host and image check register nothing off Linux, and Hyper-V answers
@@ -356,6 +365,8 @@
     { "type": "Bazaar.Server.CredentialBroker.CredentialBrokerComponent", "assembly": "Bazaar.Server.CredentialBroker" },
     { "type": "Bazaar.Server.CredentialBroker.Rotation.CredentialBrokerRotationComponent", "assembly": "Bazaar.Server.CredentialBroker.Rotation" },
     { "type": "Bazaar.Server.CredentialBroker.Postgres.CredentialBrokerPostgresComponent", "assembly": "Bazaar.Server.CredentialBroker.Postgres" },
+    { "type": "Bazaar.Server.CredentialBroker.Rotation.Postgres.CredentialBrokerRotationPostgresComponent", "assembly": "Bazaar.Server.CredentialBroker.Rotation.Postgres" },
+    { "type": "Bazaar.Server.CredentialBroker.Grants.CredentialBrokerGrantsComponent", "assembly": "Bazaar.Server.CredentialBroker.Grants" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Postgres.VmEgressPostgresComponent", "assembly": "Bazaar.Server.VmEgress.Postgres" },
     // The egress enforcer, the guest transport listener and the mount providers are per OS: the entry stays in the list everywhere (so the graph and

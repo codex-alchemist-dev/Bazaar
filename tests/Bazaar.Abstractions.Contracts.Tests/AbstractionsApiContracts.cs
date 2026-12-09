@@ -1727,7 +1727,7 @@ public sealed class Bazaar_Server_SealedStorage_Abstractions_ApiContract : Modul
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.SealedStorage.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.SealedStorage.Abstractions");
 }

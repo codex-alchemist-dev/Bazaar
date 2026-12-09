@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.SealedStorage.WipeOutcome.DeletedLink
 F:Bazaar.Server.SealedStorage.WipeOutcome.DeletedShared
 F:Bazaar.Server.SealedStorage.WipeOutcome.DeletedUnverified
@@ -19,6 +19,8 @@ M:Bazaar.Server.SealedStorage.ISealedScope.ShredAsync(System.Threading.Cancellat
 M:Bazaar.Server.SealedStorage.ISealedScope.VerifyAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.SealedStorage.ISealedScope.WriteAsync(System.String,System.ReadOnlyMemory`1[System.Byte],System.Nullable`1[System.Int64],System.Threading.CancellationToken)
 M:Bazaar.Server.SealedStorage.ISealedScope.WriteBatchAsync(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.SealedStorage.SealedWrite],System.Threading.CancellationToken)
+M:Bazaar.Server.SealedStorage.ISealedScopeIndex.ListScopesAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.SealedStorage.ISealedScopeIndex.VerifyScopeIndexAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.SealedStorage.ISealedScopeNameSource.ListScopeNamesAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.SealedStorage.ISealedScopeShredder.ForceShredScopeAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.SealedStorage.ISealedStore.OpenScopeAsync(System.String,System.Threading.CancellationToken)
@@ -36,6 +38,12 @@ M:Bazaar.Server.SealedStorage.SealAuditEvent.Equals(System.Object)
 M:Bazaar.Server.SealedStorage.SealAuditEvent.GetHashCode()
 M:Bazaar.Server.SealedStorage.SealAuditEvent.ToString()
 M:Bazaar.Server.SealedStorage.SealGenerationConflictException.#ctor(System.String,System.Int64,System.Int64)
+M:Bazaar.Server.SealedStorage.SealScopeIndexReport.#ctor(System.Int32,System.Collections.Generic.IReadOnlyList`1[System.String],System.Int32)
+M:Bazaar.Server.SealedStorage.SealScopeIndexReport.Deconstruct(System.Int32&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Int32&)
+M:Bazaar.Server.SealedStorage.SealScopeIndexReport.Equals(Bazaar.Server.SealedStorage.SealScopeIndexReport)
+M:Bazaar.Server.SealedStorage.SealScopeIndexReport.Equals(System.Object)
+M:Bazaar.Server.SealedStorage.SealScopeIndexReport.GetHashCode()
+M:Bazaar.Server.SealedStorage.SealScopeIndexReport.ToString()
 M:Bazaar.Server.SealedStorage.SealTamperedException.#ctor(System.String,System.String,System.String)
 M:Bazaar.Server.SealedStorage.SealVerifyReport.#ctor(System.Int32,System.Collections.Generic.IReadOnlyList`1[System.String])
 M:Bazaar.Server.SealedStorage.SealVerifyReport.Deconstruct(System.Int32&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
@@ -55,6 +63,12 @@ M:Bazaar.Server.SealedStorage.SealedFile.Equals(Bazaar.Server.SealedStorage.Seal
 M:Bazaar.Server.SealedStorage.SealedFile.Equals(System.Object)
 M:Bazaar.Server.SealedStorage.SealedFile.GetHashCode()
 M:Bazaar.Server.SealedStorage.SealedFile.ToString()
+M:Bazaar.Server.SealedStorage.SealedScopeIndexEntry.#ctor(System.String,System.Int64,System.DateTimeOffset)
+M:Bazaar.Server.SealedStorage.SealedScopeIndexEntry.Deconstruct(System.String&,System.Int64&,System.DateTimeOffset&)
+M:Bazaar.Server.SealedStorage.SealedScopeIndexEntry.Equals(Bazaar.Server.SealedStorage.SealedScopeIndexEntry)
+M:Bazaar.Server.SealedStorage.SealedScopeIndexEntry.Equals(System.Object)
+M:Bazaar.Server.SealedStorage.SealedScopeIndexEntry.GetHashCode()
+M:Bazaar.Server.SealedStorage.SealedScopeIndexEntry.ToString()
 M:Bazaar.Server.SealedStorage.SealedSnapshot.#ctor(System.Int64,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.SealedStorage.SealedFile])
 M:Bazaar.Server.SealedStorage.SealedSnapshot.Deconstruct(System.Int64&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.SealedStorage.SealedFile]&)
 M:Bazaar.Server.SealedStorage.SealedSnapshot.Equals(Bazaar.Server.SealedStorage.SealedSnapshot)
@@ -86,6 +100,9 @@ P:Bazaar.Server.SealedStorage.SealAuditEvent.Scope
 P:Bazaar.Server.SealedStorage.SealGenerationConflictException.Actual
 P:Bazaar.Server.SealedStorage.SealGenerationConflictException.Expected
 P:Bazaar.Server.SealedStorage.SealGenerationConflictException.Path
+P:Bazaar.Server.SealedStorage.SealScopeIndexReport.Listed
+P:Bazaar.Server.SealedStorage.SealScopeIndexReport.MissingScopes
+P:Bazaar.Server.SealedStorage.SealScopeIndexReport.UnlistedFolders
 P:Bazaar.Server.SealedStorage.SealTamperedException.Path
 P:Bazaar.Server.SealedStorage.SealTamperedException.Scope
 P:Bazaar.Server.SealedStorage.SealVerifyReport.FilesVerified
@@ -95,6 +112,9 @@ P:Bazaar.Server.SealedStorage.SealedEntry.Path
 P:Bazaar.Server.SealedStorage.SealedFile.Content
 P:Bazaar.Server.SealedStorage.SealedFile.Generation
 P:Bazaar.Server.SealedStorage.SealedFile.Path
+P:Bazaar.Server.SealedStorage.SealedScopeIndexEntry.RegisteredAt
+P:Bazaar.Server.SealedStorage.SealedScopeIndexEntry.Scope
+P:Bazaar.Server.SealedStorage.SealedScopeIndexEntry.Sequence
 P:Bazaar.Server.SealedStorage.SealedSnapshot.Files
 P:Bazaar.Server.SealedStorage.SealedSnapshot.ManifestGeneration
 P:Bazaar.Server.SealedStorage.SealedWrite.Content
@@ -107,6 +127,7 @@ T:Bazaar.Server.SealedStorage.ISealAnchor
 T:Bazaar.Server.SealedStorage.ISealAuditSink
 T:Bazaar.Server.SealedStorage.ISealedLease
 T:Bazaar.Server.SealedStorage.ISealedScope
+T:Bazaar.Server.SealedStorage.ISealedScopeIndex
 T:Bazaar.Server.SealedStorage.ISealedScopeNameSource
 T:Bazaar.Server.SealedStorage.ISealedScopeShredder
 T:Bazaar.Server.SealedStorage.ISealedStore
@@ -114,10 +135,12 @@ T:Bazaar.Server.SealedStorage.ISecureFileZeroer
 T:Bazaar.Server.SealedStorage.SealAnchorPoint
 T:Bazaar.Server.SealedStorage.SealAuditEvent
 T:Bazaar.Server.SealedStorage.SealGenerationConflictException
+T:Bazaar.Server.SealedStorage.SealScopeIndexReport
 T:Bazaar.Server.SealedStorage.SealTamperedException
 T:Bazaar.Server.SealedStorage.SealVerifyReport
 T:Bazaar.Server.SealedStorage.SealedEntry
 T:Bazaar.Server.SealedStorage.SealedFile
+T:Bazaar.Server.SealedStorage.SealedScopeIndexEntry
 T:Bazaar.Server.SealedStorage.SealedSnapshot
 T:Bazaar.Server.SealedStorage.SealedWrite
 T:Bazaar.Server.SealedStorage.SecureFileZeroerRegistry
