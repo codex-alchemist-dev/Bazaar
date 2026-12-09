@@ -130,6 +130,17 @@ public static partial class ColumnBackfill
         return RunCoreAsync(privileged, sealer, spec, batchSize, allowed, observer, cancellationToken);
     }
 
+    /// <summary>True when the table exists in the search path. A component that is disabled never creates its tables, so a whole-database plan or verify skips them.</summary>
+    public static async Task<bool> TableExistsAsync(NpgsqlDataSource privileged, string table, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(privileged);
+        if (!Identifier().IsMatch(table))
+            throw new ArgumentException($"'{table}' is not a plain SQL identifier.", nameof(table));
+        await using var cmd = privileged.CreateCommand("SELECT to_regclass(@name) IS NOT NULL");
+        cmd.Parameters.AddWithValue("name", table);
+        return (bool)(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
+    }
+
     /// <summary>Counts the rows a run would seal: plain value present, no ciphertext. Touches nothing.</summary>
     public static async Task<long> CountRemainingAsync(NpgsqlDataSource privileged, CompositeColumnBackfillSpec spec, CancellationToken cancellationToken)
     {

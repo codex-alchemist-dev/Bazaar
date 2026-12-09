@@ -28,6 +28,17 @@ public sealed class SealBackfillDb : PgFixture, IAsyncLifetime
             await apply.ExecuteNonQueryAsync();
         }
 
+        // The verify run reads every allowlisted trigger, so the credential broker's revocation table (an allowlisted append-only table) must exist.
+        var broker = typeof(Bazaar.Server.CredentialBroker.Postgres.PostgresBrokerRevocationStore).Assembly;
+        foreach (var name in new[] { "0001_credential_broker", "0005_revocation_reason_seal" })
+        {
+            using var stream = broker.GetManifestResourceStream($"Bazaar.Server.CredentialBroker.Postgres.Sql.components.credential_broker.{name}.sql")
+                ?? throw new InvalidOperationException(name + " is not embedded.");
+            using var reader = new StreamReader(stream);
+            await using var apply = DataSource.CreateCommand(await reader.ReadToEndAsync());
+            await apply.ExecuteNonQueryAsync();
+        }
+
         await using var probe = DataSource.CreateCommand("SELECT to_regclass('ryusei_fire') IS NOT NULL");
         if (!(bool)(await probe.ExecuteScalarAsync())!)
         {

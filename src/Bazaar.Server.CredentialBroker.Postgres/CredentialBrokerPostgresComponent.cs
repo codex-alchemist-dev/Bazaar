@@ -18,7 +18,8 @@ public sealed class CredentialBrokerPostgresComponent : ICdaxModule
         Id: "credential-broker-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        // column-seal: the revocation store seals broker_revocation.reason (doc 63 section 9), so it cannot run without the sealer.
+        DependsOn: ["column-seal"],
         SoftDependsOn: ["credential-broker"],
         Provides: ["provider:credential-broker-postgres"],
         Description: "Postgres stores for the credential broker: agent grants, durable lease and secret revocations, rotation state, and staged rotation candidates.",

@@ -119,6 +119,8 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup\Bazaar.Server.Setup.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Components.Backup\Bazaar.Server.Components.Backup.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.OwnerRecovery.Abstractions\Bazaar.Server.OwnerRecovery.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.OwnerRecovery.Postgres\Bazaar.Server.OwnerRecovery.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CredentialBroker.Postgres\Bazaar.Server.CredentialBroker.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Setup.Naming\Bazaar.Setup.Naming.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Probes\Bazaar.Server.Setup.Probes.csproj" />
