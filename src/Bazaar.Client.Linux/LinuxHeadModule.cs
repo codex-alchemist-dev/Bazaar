@@ -77,6 +77,8 @@ public sealed class LinuxHeadModule : IClientModule
         [KanbanBoardCommandsPaneModule.CreateCommandId] = PaneKinds.RyuseiBoardCommands,
         [KanbanBoardCommandsPaneModule.PinCommandId] = PaneKinds.RyuseiBoardCommands,
         [KanbanBoardCommandsPaneModule.EdgeCommandId] = PaneKinds.RyuseiBoardCommands,
+        // The acceptance criteria pane owns its palette command (doc 12, Acceptance contract); the head only maps it to the pane.
+        [KanbanCriteriaPaneModule.OpenCommandId] = PaneKinds.RyuseiCriteria,
         // The Kodo, Council and Presence modules own their commands; the head only maps them to their panes, as above.
         [KodoMnemonics.StatusCommandId] = PaneKinds.KodoStatus,
         [KodoMnemonics.FleetCommandId] = PaneKinds.KodoFleet,

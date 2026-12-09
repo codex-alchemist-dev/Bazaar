@@ -255,6 +255,83 @@ internal static class RyuseiFudaPaneViews
         return body;
     }
 
+    internal static StackPanel Criteria(KanbanCriteriaViewModel pane)
+    {
+        var body = new StackPanel { Spacing = 10 };
+        var summary = new TextBlock { FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetName(summary, "Criteria summary");
+        var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetName(message, "Criteria message");
+        var list = new StackPanel { Spacing = 8 };
+        var refresh = new Button { Content = "Refresh", IsEnabled = pane.CanLoad, HorizontalAlignment = HorizontalAlignment.Left };
+        AutomationProperties.SetName(refresh, "Refresh criteria");
+
+        void Render()
+        {
+            summary.Text = pane.Summary ?? string.Empty;
+            message.Text = pane.Message ?? string.Empty;
+            list.Children.Clear();
+            foreach (var card in pane.Cards)
+            {
+                var section = new StackPanel { Spacing = 4 };
+                var header = new TextBlock
+                {
+                    Text = $"{card.Title} · {card.Summary}",
+                    FontWeight = FontWeight.SemiBold,
+                    TextWrapping = TextWrapping.Wrap,
+                };
+                AutomationProperties.SetName(header, $"Card {card.Title}");
+                section.Children.Add(header);
+                foreach (var criterion in card.Criteria)
+                {
+                    // The words (Met, Not met) carry the state; the mark and the weight only repeat it, so colour is never the only cue.
+                    var line = new TextBlock
+                    {
+                        Text = $"{(criterion.Passes ? "[x]" : "[ ]")} {criterion.Text} — {criterion.Status}",
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(16, 0, 0, 0),
+                        FontWeight = criterion.Passes ? FontWeight.Normal : FontWeight.SemiBold,
+                    };
+                    AutomationProperties.SetName(line, $"Criterion {criterion.Text}");
+                    section.Children.Add(line);
+                    foreach (var step in criterion.Steps)
+                    {
+                        section.Children.Add(new TextBlock { Text = $"· {step}", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(36, 0, 0, 0), Opacity = 0.8 });
+                    }
+
+                    var who = new TextBlock { Text = criterion.Verification, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(36, 0, 0, 0), Opacity = 0.7 };
+                    section.Children.Add(who);
+                }
+
+                var border = new Border { Padding = new Thickness(8), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Child = section };
+                SetThemeBrush(border, Border.BorderBrushProperty, _borderToken);
+                list.Children.Add(border);
+            }
+        }
+
+        async Task LoadAsync()
+        {
+            await pane.LoadAsync().ConfigureAwait(true);
+            Render();
+        }
+
+        refresh.Click += async (_, _) => await LoadAsync().ConfigureAwait(true);
+        body.Children.Add(refresh);
+        body.Children.Add(summary);
+        body.Children.Add(message);
+        body.Children.Add(list);
+        Render();
+        // Read the board when the pane opens. A head with no client shows "not connected" instead of an empty list.
+        body.AttachedToVisualTree += async (_, _) =>
+        {
+            if (pane.Cards.Count == 0 && pane.Message is null)
+            {
+                await LoadAsync().ConfigureAwait(true);
+            }
+        };
+        return body;
+    }
+
     internal static StackPanel Workday(WorkdayPaneViewModel workday)
     {
         var body = new StackPanel { Spacing = 10 };

@@ -47,6 +47,16 @@ public sealed class HostConfigFilesTests : IDisposable
     }
 
     [Fact]
+    public void The_wag_file_supplies_the_wag_section_when_the_wag_setup_step_wrote_it()
+    {
+        File.WriteAllText(HostConfigFiles.WagFilePath(_root), "{\"Bazaar\":{\"Wag\":{\"Enabled\":true,\"AssertionSeconds\":45}}}");
+        var config = Base(($"{BazaarHostOptions.SectionName}:DataRoot", _root)).AddKekHostConfig().Build();
+
+        Assert.Equal("True", config["Bazaar:Wag:Enabled"]);
+        Assert.Equal("45", config["Bazaar:Wag:AssertionSeconds"]);
+    }
+
+    [Fact]
     public void An_environment_variable_still_wins_over_the_file()
     {
         WriteKekFile("tpm");
@@ -95,6 +105,6 @@ public sealed class HostConfigFilesTests : IDisposable
 
         builder.AddKekHostConfig().AddKekHostConfig();
 
-        Assert.Equal(3, builder.Sources.Count);
+        Assert.Equal(4, builder.Sources.Count);
     }
 }
