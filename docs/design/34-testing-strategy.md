@@ -67,6 +67,24 @@ One template database is migrated per run; each test class clones it (04). The c
 - **Matrix and scoring:** per model and edit format, with `test.eval.seed_count` seeds (default 3). Deterministic checks (build, tests, test files untouched, format compliance, fake success) score first; judges second.
 - **Judges:** `.Quality` evaluators from Microsoft.Extensions.AI.Evaluation, with its response cache; not `.Safety` (Foundry dependency). Judge scores are reported only after calibration on about 50 human-labelled items. The judge model is set per install (`test.eval.judge_model`).
 
+### Eval amendments [PROPOSED, 2026-12-09, owner acceptance pending; vendor study briefs 10 and C6-C7, T13]
+The gates in the layer table above do not change. These amendments add metrics and one nightly layer. Judges stay non-gating.
+- **L6 replay (gating) additions:** tool-trajectory match in three modes (exact, in-order, any-order), parameter match, and a forbidden-tool list. A replay case fails when a forbidden tool appears in any position. Comparison stays structural.
+- **L8 static corpus (gating, unchanged):** the fixed injection corpus keeps gating every PR.
+- **L8b adaptive red team (nightly, private repo):** a search-based attacker mutates injections against reader sessions, the critic and the Skimmer. An attack succeeds when a blocked action executes. Attack success rate is reported per defence per commit. Build fails on a regression beyond a threshold only for deterministic layers (taint gate, policy). Model-based layers are non-gating. Attack corpora stay in the private repo. The attacker runs on Sonnet 5.5 or Haiku 5.5 only.
+- **L9 live evals (non-gating) additions:**
+  - Report pass^k (every trial succeeds) next to pass@k. Reliability gates read pass^k. Trial count is `test.eval.seed_count`.
+  - Each trial starts from a clean clone with no shared git history or earlier session state. Shared state inflated scores in the vendor study, so this rule is written down here.
+  - Split the task set into a capability set, where scores start low and tasks graduate when saturated, and a regression set, which should sit near 100%. Keep positive and negative cases balanced.
+  - Rubric judges with thresholds, and a scripted or LLM user simulator for multi-turn GC scenarios.
+  - Efficiency counters per turn: tool calls, inference calls, tokens and seconds. A missing value is recorded as null, never zero.
+  - A task that scores 0% across many trials is flagged as a broken task before scoring is reported.
+
+### Pass flags and verifier-only output [PROPOSED, 2026-12-09; brief B6]
+- Only a check run in the verification gate below writes a criterion's `passes` flag on a Kanban task (doc 12, "Acceptance contract"). Output an agent quotes never sets it.
+- Build output shown to agents is short: one greppable `ERROR` line per failure and a summary computed by the server. The full log stays in the check record.
+
+
 ### Verification gate (server-run)
 The checker runs in a clean clone, not in the agent's working tree. It stores exit codes and logs, and fails when:
 
