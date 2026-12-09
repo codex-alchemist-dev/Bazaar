@@ -11,9 +11,10 @@ namespace Bazaar.Server.Observatory;
 /// Observatory read routes (doc 23, Client views): the dashboard card and the GC cost chip, both <c>POST</c>.
 /// <list type="bullet">
 /// <item><c>POST /company/observatory</c> with <c>{}</c> (an empty body counts the same) answers the <see cref="ObservatoryCard"/>:
-/// <c>{ sections: [{ title, items: [{ label, value }] }] }</c>.</item>
+/// <c>{ sections: [{ title, items: [{ label, value }] }], costBasis, costBasisReason }</c>.</item>
 /// <item><c>POST /company/observatory/chip</c> with <c>{ "turnId": "..." }</c> answers the <see cref="CostChip"/>:
-/// <c>{ turnId, calls, totalTokens, costUsd|null, isEstimate, longPrompt }</c>. An unknown turn answers 404.</item>
+/// <c>{ turnId, calls, totalTokens, costUsd|null, isEstimate, longPrompt, costBasis, costBasisReason|null }</c>
+/// (<c>costBasis</c> is <c>verified</c> or <c>estimate</c>, doc 23 price provenance; <c>isEstimate</c> stays about token counts). An unknown turn answers 404.</item>
 /// </list>
 /// A body that is not an object, a chip body without a non-blank string <c>turnId</c>, or a body over 4 KB answers 400.
 /// </summary>
@@ -113,10 +114,24 @@ public static class ObservatoryReadRoute
             }
 
             json.WriteEndArray();
+            WriteBasis(json, card.CostBasis, card.CostBasisReason);
             json.WriteEndObject();
         }
 
         return stream.ToArray();
+    }
+
+    private static void WriteBasis(Utf8JsonWriter json, string basis, string? reason)
+    {
+        json.WriteString("costBasis", basis);
+        if (reason is null)
+        {
+            json.WriteNull("costBasisReason");
+        }
+        else
+        {
+            json.WriteString("costBasisReason", reason);
+        }
     }
 
     private static byte[] WriteChip(CostChip chip)
@@ -139,6 +154,7 @@ public static class ObservatoryReadRoute
 
             json.WriteBoolean("isEstimate", chip.IsEstimate);
             json.WriteBoolean("longPrompt", chip.LongPrompt);
+            WriteBasis(json, chip.CostBasis, chip.CostBasisReason);
             json.WriteEndObject();
         }
 
