@@ -1,4 +1,5 @@
 using Bazaar.Resilience;
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.StatusIncidents.Abstractions;
 using Cdax.Core;
@@ -52,7 +53,8 @@ public sealed class GitHubPagesSinkComponent : ICdaxModule
             return;
         }
 
-        var options = new GitHubPagesOptions(repository, section["Branch"] ?? "main", section["PathPrefix"] ?? string.Empty);
+        var options = new GitHubPagesOptions(repository, section["Branch"] ?? "main", section["PathPrefix"] ?? string.Empty,
+            GitHubEndpointSettings.ParseApiBaseAddress(configuration[GitHubEndpointSettings.ApiBaseAddressKey]).AbsoluteUri);
         services.AddBazaarHttpClient(HttpClientName);
         services.AddSingleton<IGitHubContentsClient>(sp => new GitHubContentsHttpClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName)));
         services.AddSingleton<IStatusSink>(sp => new GitHubPagesStatusSink(options, sp.GetRequiredService<IGitHubContentsClient>(), sp.GetService<ISinkCredentialLeaser>()));
