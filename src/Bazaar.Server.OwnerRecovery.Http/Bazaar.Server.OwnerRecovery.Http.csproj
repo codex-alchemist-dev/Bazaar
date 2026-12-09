@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Host.Endpoints.Abstractions\Bazaar.Host.Endpoints.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Wire.Abstractions\Bazaar.Server.Wire.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.OwnerRecovery\Bazaar.Server.OwnerRecovery.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.OwnerRecovery.Abstractions\Bazaar.Server.OwnerRecovery.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Components.Backup\Bazaar.Server.Components.Backup.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment.Abstractions\Bazaar.Server.DeviceEnrolment.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Biometric.Abstractions\Bazaar.Server.Biometric.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Approvals.Abstractions\Bazaar.Approvals.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
+</Project>
