@@ -17,7 +17,10 @@ public sealed class SealedStoreTests : IDisposable
     private SealedStore Store(string? kekFile = null, ISealAnchor? anchor = null) =>
         new(new SealedStoreOptions { RootPath = Path.Combine(_dir, "root") }, FileKekProvider.Open(Path.Combine(_dir, kekFile ?? "kek.key")), anchor ?? _anchor, _audit);
 
-    private string ScopeDir() => Directory.GetDirectories(Path.Combine(_dir, "root")).Single();
+    private string ScopeDir() => Directory.GetDirectories(Path.Combine(_dir, "root")).Except([IndexDir()]).Single();
+
+    /// <summary>The folder of the reserved scope index scope, which exists beside every other scope once one is opened.</summary>
+    private string IndexDir() => Path.Combine(_dir, "root", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(SealedStore.IndexScopeName)))[..32]);
 
     private static byte[] Bytes(string s) => Encoding.UTF8.GetBytes(s);
 
@@ -225,7 +228,7 @@ public sealed class SealedStoreTests : IDisposable
         var scope = await store.OpenScopeAsync("soul:1");
         await scope.WriteAsync("a.md", Bytes(_canary));
         await scope.ShredAsync();
-        Assert.False(Directory.Exists(Path.Combine(_dir, "root")) && Directory.GetDirectories(Path.Combine(_dir, "root")).Length > 0);
+        Assert.False(Directory.Exists(Path.Combine(_dir, "root")) && Directory.GetDirectories(Path.Combine(_dir, "root")).Except([IndexDir()]).Any());
         Assert.Null(await _anchor.GetAsync("soul:1", CancellationToken.None));
         using var fresh = await store.OpenScopeAsync("soul:1");
         Assert.Empty(await fresh.ListAsync());
@@ -249,7 +252,7 @@ public sealed class SealedStoreTests : IDisposable
 
         await store.ForceShredScopeAsync("soul:1");
 
-        Assert.Empty(Directory.GetDirectories(Path.Combine(_dir, "root")));
+        Assert.Empty(Directory.GetDirectories(Path.Combine(_dir, "root")).Except([IndexDir()]));
         Assert.Null(await _anchor.GetAsync("soul:1", CancellationToken.None));
         Assert.Contains(_audit.Events, e => e.Kind == "seal.shred");
     }

@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Bazaar.Contracts.Releases;
 using Bazaar.Contracts.Wire;
+using Bazaar.Release.Sbom;
 
 namespace Bazaar.UpdateFeed;
 
@@ -11,8 +12,12 @@ namespace Bazaar.UpdateFeed;
 /// Publishes a complete client build set (doc 37 section 4e): one archive per desktop target (<c>zip</c> for Windows, <c>tar.gz</c> for
 /// Linux), the SHA-256 of each, a signature over that digest, then one manifest per OS written last by an atomic rename so a client never
 /// sees a manifest whose files are missing. A set marked <c>INCOMPLETE</c> is refused, and any failure leaves the previous feed untouched.
+/// With the SBOM module composed (<see cref="IReleaseSbomAttester"/>, doc 49 section 3) the publish also writes a CycloneDX SBOM and a signed
+/// attestation that binds it to every archive, and a build that cannot produce or sign its SBOM is refused.
 /// </summary>
-public sealed class UpdateFeedPublisher(UpdateFeedLayout layout, IUpdateFeedSigner signer, string minProtocol, string maxProtocol, string schemaVersion) : IUpdateFeedPublisher
+public sealed class UpdateFeedPublisher(
+    UpdateFeedLayout layout, IUpdateFeedSigner signer, string minProtocol, string maxProtocol, string schemaVersion,
+    IReleaseSbomAttester? sbomAttester = null, ISignedSbomStore? sbomStore = null) : IUpdateFeedPublisher
 {
     /// <summary>The marker the company build module leaves in an incomplete set.</summary>
     public const string IncompleteMarker = "INCOMPLETE";
@@ -83,6 +88,24 @@ public sealed class UpdateFeedPublisher(UpdateFeedLayout layout, IUpdateFeedSign
                 return new UpdateFeedPublishResult(false, "the build set has no desktop target to publish");
             }
 
+            if (sbomAttester is not null)
+            {
+                if (sbomStore is null)
+                {
+                    return new UpdateFeedPublishResult(false, "the SBOM module is on but no SBOM store is configured");
+                }
+
+                var bound = byOs.Values.SelectMany(a => a).Select(a => new SbomArchive(Path.GetFileName(a.Url), a.Sha256)).ToArray();
+                var attested = await sbomAttester.AttestAsync(request.Version, bound, ct).ConfigureAwait(false);
+                if (attested.Attestation.KeyFingerprint != fingerprint)
+                {
+                    return new UpdateFeedPublishResult(false, "the SBOM was signed by a different key than the archives");
+                }
+
+                await sbomStore.SaveAsync(attested, ct).ConfigureAwait(false);
+                RemoveOtherSboms(request.Version);
+            }
+
             foreach (var (os, artifacts) in byOs)
             {
                 var manifest = new ReleaseManifest(request.Channel, request.Version, minProtocol, maxProtocol, schemaVersion, fingerprint, artifacts);
@@ -96,7 +119,7 @@ public sealed class UpdateFeedPublisher(UpdateFeedLayout layout, IUpdateFeedSign
             RemoveUnreferencedFiles();
             return new UpdateFeedPublishResult(true, $"published {request.Version} for {string.Join(", ", byOs.Keys.Order(StringComparer.Ordinal))}");
         }
-        catch (Exception e) when (e is UpdateFeedSigningException or IOException or UnauthorizedAccessException or ArgumentException or JsonException)
+        catch (Exception e) when (e is UpdateFeedSigningException or SbomException or IOException or UnauthorizedAccessException or ArgumentException or JsonException)
         {
             return new UpdateFeedPublishResult(false, e.Message);
         }
@@ -133,6 +156,23 @@ public sealed class UpdateFeedPublisher(UpdateFeedLayout layout, IUpdateFeedSign
     {
         await using var stream = File.OpenRead(path);
         return await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false);
+    }
+
+    private void RemoveOtherSboms(string version)
+    {
+        if (!Directory.Exists(layout.SbomDirectory))
+        {
+            return;
+        }
+
+        foreach (var file in Directory.GetFiles(layout.SbomDirectory))
+        {
+            var name = Path.GetFileName(file);
+            if (name != SbomAttestation.SbomFileName(version) && name != SbomAttestation.AttestationFileName(version))
+            {
+                File.Delete(file);
+            }
+        }
     }
 
     private void RemoveUnreferencedFiles()

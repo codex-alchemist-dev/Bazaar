@@ -20,6 +20,12 @@ public sealed partial class HostSealAuditSink(IServiceProvider services, ILogger
     {
         ArgumentNullException.ThrowIfNull(auditEvent);
         LogEvent(auditEvent.Kind, auditEvent.Scope, auditEvent.Path, auditEvent.Detail);
+        if (SealTamperLatch.IsTamperKind(auditEvent.Kind))
+        {
+            // The Kodo health event: the module's readiness probe reads this latch (doc 61 requirement 3).
+            services.GetService<SealTamperLatch>()?.Mark(auditEvent.At);
+        }
+
         if (services.GetService<IAuditLog>() is not { } audit)
         {
             return;

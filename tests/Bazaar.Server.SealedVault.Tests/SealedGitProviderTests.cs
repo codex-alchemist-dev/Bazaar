@@ -167,7 +167,9 @@ public sealed class SealedGitProviderTests : IDisposable
             await CommitMainAsync(git, "notes/a.md", _canary);
         }
 
-        foreach (var file in Directory.GetFiles(SealedRoot, "*.bzs", SearchOption.AllDirectories))
+        // The scope index is a sealed scope too; this test flips the Vault's own scopes, not the index.
+        var indexFolder = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(SealedStore.IndexScopeName)))[..32];
+        foreach (var file in Directory.GetFiles(SealedRoot, "*.bzs", SearchOption.AllDirectories).Where(f => !Path.GetDirectoryName(f)!.EndsWith(indexFolder, StringComparison.Ordinal)))
         {
             var bytes = File.ReadAllBytes(file);
             bytes[^20] ^= 0x01;

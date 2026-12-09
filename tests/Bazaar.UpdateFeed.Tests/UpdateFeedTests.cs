@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Bazaar.ModuleRebuild;
+using Bazaar.Server.Rollout;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -109,6 +110,45 @@ public sealed class UpdateFeedTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/updates/files/bazaar-0.1.0-windows-x64.zip", ct)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/updates/latest?os=beos", ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/updates/files/..%2Fmanifest-windows.json", ct)).StatusCode);
+        await app.StopAsync(ct);
+    }
+
+    private sealed class FakeOfferFilter(Func<string, OfferDecision> decide) : IRolloutOfferFilter
+    {
+        public string? SeenChannel { get; private set; }
+
+        public string? SeenVersion { get; private set; }
+
+        public ValueTask<OfferDecision> DecideAsync(string installId, string channel, string version, CancellationToken cancellationToken)
+        {
+            SeenChannel = channel;
+            SeenVersion = version;
+            return ValueTask.FromResult(decide(installId));
+        }
+    }
+
+    [Fact]
+    public async Task With_the_rollout_filter_composed_the_manifest_is_offered_only_to_installs_the_filter_allows()
+    {
+        await Publisher(new FakeSigner()).PublishAsync(new UpdateFeedPublishRequest(MakeSet(), "0.1.0", "Stable"), TestContext.Current.CancellationToken);
+        var filter = new FakeOfferFilter(install => install == "in-ring"
+            ? new OfferDecision(true, OfferReasons.InRing)
+            : new OfferDecision(false, install == "halted-for" ? OfferReasons.Halted : OfferReasons.NotInRing));
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddSingleton(new UpdateFeedLayout(Path.Combine(_root, "feed")));
+        builder.Services.AddSingleton<IRolloutOfferFilter>(filter);
+        await using var app = builder.Build();
+        app.MapBazaarUpdateFeed();
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+        var ct = TestContext.Current.CancellationToken;
+
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/updates/latest?os=windows&install=in-ring", ct)).StatusCode);
+        Assert.Equal(("stable", "0.1.0"), (filter.SeenChannel, filter.SeenVersion));
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/updates/latest?os=windows&install=halted-for", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/updates/latest?os=windows&install=outside", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/updates/latest?os=windows", ct)).StatusCode);
         await app.StopAsync(ct);
     }
 
