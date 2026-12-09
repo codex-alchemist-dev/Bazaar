@@ -63,6 +63,48 @@ public sealed class DotnetPublishProducerTests : IDisposable
         Assert.Contains("publish", runner.Args);
     }
 
+    private sealed class Trimmer(string json) : IServerDistributionTrimmer
+    {
+        public IReadOnlyCollection<string>? Selected { get; private set; }
+
+        public string Trim(IReadOnlyCollection<string> selectedModuleIds)
+        {
+            Selected = selectedModuleIds;
+            return json;
+        }
+    }
+
+    [Fact]
+    public async Task A_trimmer_hands_the_build_a_trimmed_distribution_outside_the_artifact()
+    {
+        string? embedded = null;
+        var runner = new Runner(0, output => File.WriteAllText(Path.Combine(output, "Host.dll"), "dll"));
+        var trimmer = new Trimmer("{\"program\":\"bazaar-server\",\"entries\":[]}");
+        var producer = new DotnetPublishProducer(new DotnetPublishOptions(Path.Combine(_root, "Host.csproj"), Path.Combine(_root, "work")), new Installed("{}"), runner, trimmer);
+
+        var artifact = await producer.BuildAsync(new RebuildRequest("b-1", 4, ["core"]), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["core"], trimmer.Selected);
+        var property = Assert.Single(runner.Args, a => a.StartsWith("-p:BazaarDistributionFile=", StringComparison.Ordinal));
+        embedded = File.ReadAllText(property["-p:BazaarDistributionFile=".Length..]);
+        Assert.Equal("{\"program\":\"bazaar-server\",\"entries\":[]}", embedded);
+        Assert.DoesNotContain(artifact.Files.Keys, k => k.Contains("distribution", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_trim_that_refuses_stops_before_any_build_runs()
+    {
+        var runner = new Runner(0);
+        var producer = new DotnetPublishProducer(new DotnetPublishOptions(Path.Combine(_root, "Host.csproj"), Path.Combine(_root, "work")), new Installed("{}"), runner, new ThrowingTrimmer());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => producer.BuildAsync(new RebuildRequest("b-1", 4, []), TestContext.Current.CancellationToken));
+        Assert.Empty(runner.Args);
+    }
+
+    private sealed class ThrowingTrimmer : IServerDistributionTrimmer
+    {
+        public string Trim(IReadOnlyCollection<string> selectedModuleIds) => throw new InvalidOperationException("hard dependency");
+    }
+
     [Fact]
     public async Task An_invalid_selection_fails_before_any_build_runs()
     {

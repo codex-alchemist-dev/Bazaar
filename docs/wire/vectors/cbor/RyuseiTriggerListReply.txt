@@ -1,7 +1,7 @@
 Golden frame: RyuseiTriggerListReply
 Codec: cbor (binary)
 Protocol: 1.4
-Schema hash: sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133
+Schema hash: sha256:eac0cbb6561e83fbc441199012d2a21688b34e97a0facb925296af02c23ceecd
 Payload record: Bazaar.Contracts.Ryusei.RyuseiTriggerListReply
 Envelope: v=1 t=sample k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 438 bytes
