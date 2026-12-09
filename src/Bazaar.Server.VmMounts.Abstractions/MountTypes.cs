@@ -67,6 +67,13 @@ public enum DetachReason
 
     /// <summary>The per-agent or global kill switch. No write-back, no guest call.</summary>
     KillSwitch,
+
+    /// <summary>
+    /// The VM is no longer running (stopped, saved, retired or lost in a host crash), found by mount recovery (doc 16, "Mount recovery").
+    /// No write-back (a stale guest copy must never overwrite the host profile), no guest call and no scrub: nothing is running to scrub.
+    /// Appended after the first three values; none changed.
+    /// </summary>
+    VmGone,
 }
 
 /// <summary>What happened to the Soul cookie profile during a detach or an explicit write-back.</summary>
