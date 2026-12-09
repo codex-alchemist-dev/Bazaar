@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Server.VmEgress.EgressApplyOutcome.Applied
 F:Bazaar.Server.VmEgress.EgressApplyOutcome.ApprovalDenied
 F:Bazaar.Server.VmEgress.EgressApplyOutcome.ApprovalPending
@@ -55,6 +55,8 @@ M:Bazaar.Server.VmEgress.IEgressPolicy.BlockAllAsync(System.String,System.Thread
 M:Bazaar.Server.VmEgress.IEgressPolicy.InitialiseAsync(System.String,System.Net.IPAddress,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Server.VmEgress.IEgressPolicy.ReleaseBlockAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.VmEgress.IEgressRequestTaintSource.IsHardTaintedAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.VmEgress.IHostScopedCredentialSource.FindLeaseIdAsync(System.String,System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.VmEgress.IHostScopedCredentialSource.GetInjectionsForHostAsync(System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.VmEgress.IProxyCredentialSource.GetInjectionsAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.VmEgress.IProxyRequestFilter.FilterAsync(Bazaar.Server.VmEgress.ProxyRequestContext,System.Threading.CancellationToken)
 M:Bazaar.Server.VmEgress.ProxyRequestContext.#ctor(System.String,System.String,System.Int32,System.String,System.String,System.Collections.Generic.List`1[System.Collections.Generic.KeyValuePair`2[System.String,System.String]])
@@ -104,6 +106,7 @@ T:Bazaar.Server.VmEgress.IEgressDecider
 T:Bazaar.Server.VmEgress.IEgressEnforcer
 T:Bazaar.Server.VmEgress.IEgressPolicy
 T:Bazaar.Server.VmEgress.IEgressRequestTaintSource
+T:Bazaar.Server.VmEgress.IHostScopedCredentialSource
 T:Bazaar.Server.VmEgress.IProxyCredentialSource
 T:Bazaar.Server.VmEgress.IProxyRequestFilter
 T:Bazaar.Server.VmEgress.InjectionShape
