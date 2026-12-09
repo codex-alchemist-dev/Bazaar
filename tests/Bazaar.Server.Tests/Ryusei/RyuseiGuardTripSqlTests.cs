@@ -24,12 +24,12 @@ public sealed class RyuseiGuardTripSqlTests(KanbanDb db) : IClassFixture<KanbanD
     private static void SkipWithoutDatabase() =>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
-    private RyuseiTriggerRepository Repo => new(db.DataSource);
+    private RyuseiTriggerRepository Repo => new(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
     private static FakeTimeProvider Clock(DateTimeOffset now) => new(now);
 
     private RyuseiTickService Tick(TimeProvider time, RyuseiLimits limits, IPsychWardAdmission ward) =>
-        RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, limits, time, ward: ward);
+        RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, limits, time, ward: ward);
 
     private async Task InsertAgentAsync(Guid agentId, string state)
     {

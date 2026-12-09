@@ -24,7 +24,7 @@ public sealed class RolloutComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["rollout-postgres", "kodo", "security", "audit", "alerts"],
+        SoftDependsOn: ["rollout-postgres", "kodo", "security", "audit", "alerts", "release-sbom"],
         Provides: ["feature:release-rollout"],
         Description: "Staged-ring rollout driver: release records, health-gated ring promotion, auto-halt, offer filtering and approval-backed resume.",
         Tags: ["operations", "updates"]);
@@ -76,7 +76,8 @@ public sealed class RolloutComponent : ICdaxModule
             sp.GetService<ICohortSignalSource>(),
             sp.GetService<IRolloutAlertSink>(),
             sp.GetService<Bazaar.Server.Security.Audit.IAuditLog>(),
-            gate is null ? null : new ApprovalRingResumeGate(gate));
+            gate is null ? null : new ApprovalRingResumeGate(gate),
+            sp.GetService<Bazaar.Release.Sbom.IReleasePromotionGate>());
     }
 
     internal static RolloutOfferFilter? BuildFilter(IServiceProvider sp)

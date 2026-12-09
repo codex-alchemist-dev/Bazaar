@@ -9,6 +9,9 @@ public sealed class UpdateFeedLayout(string root)
     /// <summary>The folder holding the archives, their digests and signatures.</summary>
     public string FilesDirectory => Path.Combine(Root, "files");
 
+    /// <summary>The folder holding each release's SBOM and its signed attestation (doc 49 section 3).</summary>
+    public string SbomDirectory => Path.Combine(Root, "sbom");
+
     /// <summary>The manifest file for one OS (<c>linux</c> or <c>windows</c>).</summary>
     public string ManifestPath(string os) => Path.Combine(Root, $"manifest-{os}.json");
 

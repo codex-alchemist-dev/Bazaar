@@ -1,0 +1,24 @@
+api-version: 1.0.0
+M:Bazaar.Client.ServerAddress.Abstractions.IServerAddressStore.Load()
+M:Bazaar.Client.ServerAddress.Abstractions.IServerAddressStore.Save(Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressFileDamagedException.#ctor(System.String,System.Exception)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution.#ctor(Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting,System.String)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution.Deconstruct(Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting&,System.String&)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution.Equals(Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution.Equals(System.Object)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution.GetHashCode()
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution.ToString()
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting.#ctor(System.String,System.String)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting.Deconstruct(System.String&,System.String&)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting.Equals(Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting.Equals(System.Object)
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting.GetHashCode()
+M:Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting.ToString()
+P:Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution.Refusal
+P:Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution.Setting
+P:Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting.KeyHashPin
+P:Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting.Url
+T:Bazaar.Client.ServerAddress.Abstractions.IServerAddressStore
+T:Bazaar.Client.ServerAddress.Abstractions.ServerAddressFileDamagedException
+T:Bazaar.Client.ServerAddress.Abstractions.ServerAddressResolution
+T:Bazaar.Client.ServerAddress.Abstractions.ServerAddressSetting

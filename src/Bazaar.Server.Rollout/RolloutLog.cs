@@ -49,4 +49,7 @@ internal static partial class RolloutLog
 
     [LoggerMessage(EventId = 15, Level = LogLevel.Error, Message = "The rollout evaluation pass failed; the next pass retries.")]
     internal static partial void PassFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 16, Level = LogLevel.Warning, Message = "The SBOM gate holds {ReleaseId} in its ring: {Reason}.")]
+    internal static partial void PromotionHeld(ILogger logger, string releaseId, string reason);
 }

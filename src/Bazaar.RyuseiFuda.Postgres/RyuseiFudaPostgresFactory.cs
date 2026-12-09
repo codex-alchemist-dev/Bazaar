@@ -1,6 +1,7 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
@@ -32,16 +33,18 @@ public static class RyuseiFudaPostgresFactory
 
     public static RyuseiTriggerService CreateTriggerService(
         NpgsqlDataSource dataSource,
+        IColumnSealer sealer,
         ITransactionalAuditLog audit,
         RyuseiLimits? limits = null,
         IRyuseiObservatory? observatory = null) =>
-        new(new PgRyuseiTriggerStore(dataSource, audit), audit, Fixed(limits), observatory);
+        new(new PgRyuseiTriggerStore(dataSource, sealer, audit), audit, Fixed(limits), observatory);
 
-    public static RyuseiTriggerListWireHandler CreateTriggerListWireHandler(NpgsqlDataSource dataSource) =>
-        new(new PgRyuseiTriggerStore(dataSource));
+    public static RyuseiTriggerListWireHandler CreateTriggerListWireHandler(NpgsqlDataSource dataSource, IColumnSealer sealer) =>
+        new(new PgRyuseiTriggerStore(dataSource, sealer));
 
     public static RyuseiTickService CreateTickService(
         NpgsqlDataSource dataSource,
+        IColumnSealer sealer,
         RyuseiLimits limits,
         TimeProvider time,
         Func<RyuseiTriggerRecord, TimeZoneInfo>? zoneOf = null,
@@ -50,15 +53,16 @@ public static class RyuseiFudaPostgresFactory
         ITransactionalAuditLog? audit = null,
         IPsychWardAdmission? ward = null,
         IRyuseiObservatory? observatory = null) =>
-        new(new PgRyuseiTickStore(dataSource, audit), new FixedRyuseiLimitsSource(limits), time, zoneOf, gcLog, gcCreate, ward, observatory);
+        new(new PgRyuseiTickStore(dataSource, sealer, audit), new FixedRyuseiLimitsSource(limits), time, zoneOf, gcLog, gcCreate, ward, observatory);
 
     public static RyuseiEventBridge CreateEventBridge(
         NpgsqlDataSource dataSource,
+        IColumnSealer sealer,
         RyuseiLimits? limits = null,
         ITransactionalAuditLog? audit = null,
         IRyuseiObservatory? observatory = null,
         IPsychWardAdmission? ward = null) =>
-        new(new PgRyuseiEventStore(dataSource, audit), Fixed(limits), observatory, ward);
+        new(new PgRyuseiEventStore(dataSource, sealer, audit), Fixed(limits), observatory, ward);
 
     /// <summary>Wraps caps that never change. A null set means the shipped defaults, which the services apply themselves.</summary>
     private static FixedRyuseiLimitsSource? Fixed(RyuseiLimits? limits) =>

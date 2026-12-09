@@ -1,0 +1,3 @@
+api-version: 1.0.0
+M:Bazaar.Server.SchemaIdentity.ISchemaIdentityProvider.GetAsync(System.Threading.CancellationToken)
+T:Bazaar.Server.SchemaIdentity.ISchemaIdentityProvider

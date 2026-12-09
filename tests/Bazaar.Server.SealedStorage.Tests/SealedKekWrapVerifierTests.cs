@@ -8,6 +8,7 @@ public sealed class SealedKekWrapVerifierTests : IDisposable
     private const string _scope = "host:bootstrap";
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "bazaar-verifier-" + Guid.NewGuid().ToString("N"));
     private readonly List<IDisposable> _disposables = [];
+    private readonly InMemorySealAnchor _anchor = new();
 
     public SealedKekWrapVerifierTests() => Directory.CreateDirectory(_dir);
 
@@ -33,11 +34,13 @@ public sealed class SealedKekWrapVerifierTests : IDisposable
 
     private async Task CreateScopeAsync(IKekProvider kek, string scope)
     {
-        var store = new SealedStore(new SealedStoreOptions { RootPath = Root }, kek, new InMemorySealAnchor(), new NullSink());
+        var store = new SealedStore(new SealedStoreOptions { RootPath = Root }, kek, _anchor, new NullSink());
         using var opened = await store.OpenScopeAsync(scope, TestContext.Current.CancellationToken);
     }
 
-    private string HeaderPath() => Directory.GetFiles(Root, "scope.key", SearchOption.AllDirectories).Single();
+    private string HeaderPath() => Directory.GetFiles(Root, "scope.key", SearchOption.AllDirectories).Where(f => !Path.GetDirectoryName(f)!.EndsWith(IndexFolder, StringComparison.Ordinal)).Single();
+
+    private static string IndexFolder => Convert.ToHexString(SHA256.HashData("sealed:index"u8))[..32];
 
     [Fact]
     public async Task Verified_when_a_header_unwraps_under_the_candidate()
