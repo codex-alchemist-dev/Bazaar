@@ -45,7 +45,8 @@ public static class VmEgressModule
             sp.GetRequiredService<VmEgressOptions>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetService<ISettingStore>(),
-            sp.GetService<IEgressApprovalTierSource>()));
+            sp.GetService<IEgressApprovalTierSource>(),
+            sp.GetService<IProxyCredentialSource>() as IHostScopedCredentialSource));
         services.TryAddSingleton(sp => new EgressProxyHost(sp.GetRequiredService<VmEgressOptions>(), sp.GetRequiredService<EgressAuditor>(), sp.GetServices<IProxyRequestFilter>(), sp.GetRequiredService<EgressDeciderPipeline>()));
         // Type-based on purpose (see below). With no IProxyCredentialSource registered the filter does nothing.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IProxyRequestFilter, CredentialInjectionFilter>());
