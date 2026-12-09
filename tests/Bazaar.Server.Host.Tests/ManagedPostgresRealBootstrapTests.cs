@@ -3,8 +3,8 @@ using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Storage;
 using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
@@ -141,11 +141,11 @@ public sealed class ManagedPostgresRealBootstrapTests : IDisposable
                 [$"{ManagedPostgresOptions.SectionName}:BundleRoot"] = options.BundleRoot,
                 [$"{ManagedPostgresOptions.SectionName}:Port"] = options.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 [$"{ManagedPostgresOptions.SectionName}:PasswordStorePath"] = options.PasswordStorePath,
-                [SetupPlanStartOptionsKey] = PlanPath,
+                [_planKey] = PlanPath,
             })
             .Build();
 
-    private const string SetupPlanStartOptionsKey = SetupPlanStartOptions.PlanKey;
+    private const string _planKey = SetupPlanStartOptions.PlanKey;
 
     private string PlanPath => Path.Combine(_root, "plan.json");
 
