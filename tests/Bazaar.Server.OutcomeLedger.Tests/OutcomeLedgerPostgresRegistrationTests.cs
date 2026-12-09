@@ -36,4 +36,21 @@ public class OutcomeLedgerPostgresRegistrationTests
 
         Assert.IsType<PgOutcomeLedgerStore>(provider.GetRequiredService<IOutcomeLedgerStore>());
     }
+
+    [Fact]
+    public void The_reader_resolves_only_with_a_data_source()
+    {
+        var without = new ServiceCollection();
+        without.AddBazaarOutcomeLedger();
+        without.AddOutcomeLedgerPostgres();
+        using var bare = without.BuildServiceProvider();
+        Assert.Null(bare.GetService<IOutcomeLedgerReader>());
+
+        var with = new ServiceCollection();
+        with.AddOutcomeLedgerPostgres();
+        using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Database=unused");
+        with.AddSingleton(dataSource);
+        using var provider = with.BuildServiceProvider();
+        Assert.IsType<PgOutcomeLedgerReader>(provider.GetRequiredService<IOutcomeLedgerReader>());
+    }
 }

@@ -2,8 +2,9 @@ namespace Bazaar.Server.WorkLife.Reports;
 
 /// <summary>
 /// Counts the owner-accepted items the given agents delivered in a window (docs/design/09, "Measuring whether shifts save money",
-/// step 3: the outcome is cost per owner-accepted item). No implementation ships yet: the outcome ledger records pull-request level
-/// owner accepts, not Kanban items, so what counts as an item is the owner's call. With no source registered the report says
+/// step 3: the outcome is cost per owner-accepted item). The outcome ledger records pull-request level owner accepts, not Kanban items;
+/// <c>Bazaar.Server.WorkLife.Reports</c> ships an adapter that counts PRs with an <c>owner_accept</c> outcome attributed to the agents
+/// (doc 11, "Read side and consumers", PROPOSED) when an <c>IOutcomeLedgerReader</c> is registered. With no source the report says
 /// cost per accepted item is unavailable and why.
 /// </summary>
 public interface IAcceptedItemSource
@@ -21,7 +22,7 @@ public interface IAcceptedItemSource
 /// <param name="OwnerRejectionRate">Share of reviewed items the owner rejected, 0 to 1. Lower is better.</param>
 public sealed record GuardrailReading(double? CiPassRate, double? RevertRate, double? OwnerRejectionRate);
 
-/// <summary>Optional guardrail figures for an arm. Not registered by default; the comparison then shows each as unavailable.</summary>
+/// <summary>Optional guardrail figures for an arm. Backed by the outcome ledger when a reader is registered (CI pass rate, revert rate, owner rejection rate); otherwise the comparison shows each as unavailable.</summary>
 public interface IGuardrailSource
 {
     /// <summary>The guardrail rates for the items <paramref name="agentIds"/> delivered in <c>[from, until)</c>.</summary>
