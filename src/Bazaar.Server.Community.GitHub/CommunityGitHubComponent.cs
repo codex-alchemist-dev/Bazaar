@@ -1,4 +1,5 @@
 using Bazaar.Resilience;
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -51,7 +52,7 @@ public static class CommunityGitHubServiceCollectionExtensions
         services.TryAddSingleton<ICommunityGitHubApi>(sp =>
         {
             var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName);
-            client.BaseAddress = HttpCommunityGitHubApi.DefaultBaseAddress;
+            client.BaseAddress = GitHubEndpointSettings.ParseApiBaseAddress(sp.GetService<IConfiguration>()?[GitHubEndpointSettings.ApiBaseAddressKey]);
             return new HttpCommunityGitHubApi(client, sp.GetRequiredService<ICommunityGitHubTokenSource>());
         });
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICommunityAdapter, GitHubCommunityAdapter>());
