@@ -305,6 +305,30 @@
       "column": "branch",
       "class": "C",
       "sealed": false
+    },
+    {
+      "table": "broker_agent_grant",
+      "column": "repositories",
+      "class": "C",
+      "sealed": false
+    },
+    {
+      "table": "broker_revocation",
+      "column": "reason",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "broker_rotation_candidate",
+      "column": "detail",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "owner_recovery_event",
+      "column": "payload",
+      "class": "A",
+      "sealed": false
     }
   ]
 }
