@@ -27,12 +27,12 @@ internal static partial class SetupDatabase
     private sealed class AuditOnly(IMigrationSource inner) : IMigrationSource
     {
         // audit/0003 adds audit_log.on_behalf_of and hash_format, which the audit writer now inserts.
-        private const string AuditNamespace = "audit";
+        private const string _auditNamespace = "audit";
 
-        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common, AuditNamespace];
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common, _auditNamespace];
 
         public IReadOnlyList<MigrationFile> Load(string ns) =>
-            ns == AuditNamespace ? [.. inner.Load(ns)] : ns == BazaarMigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version is 2 or 3 or 4)] : [];
+            ns == _auditNamespace ? [.. inner.Load(ns)] : ns == BazaarMigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version is 2 or 3 or 4)] : [];
     }
 
     private sealed class TwoSources(IMigrationSource first, IMigrationSource second) : IMigrationSource
