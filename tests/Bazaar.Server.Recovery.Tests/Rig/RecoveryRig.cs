@@ -100,6 +100,7 @@ public sealed class RecoveryRig(int leaseSeconds = 15) : IAsyncLifetime
             {
                 Host = await RigHost.StartAsync(port, [.. _keys, $"--Bazaar:Host:Status:Port={port}"], _env, TimeSpan.FromSeconds(45), ct);
                 Starts++;
+                Console.Error.WriteLine($"Rig: start {Starts} keys:\n{KeyFiles()}");
                 return;
             }
             catch (Exception ex) when (attempt <= 2 && (ex is TimeoutException || (ex is InvalidOperationException && ex.Message.StartsWith("The host exited", StringComparison.Ordinal))))
@@ -128,10 +129,15 @@ public sealed class RecoveryRig(int leaseSeconds = 15) : IAsyncLifetime
         TimeProvider.System);
 
     /// <summary>Writes the end of the running host's log to the test output, for a failing run.</summary>
+    public string KeyFiles() => string.Join('\n', Directory.Exists(Path.Combine(_dataRoot, "keys"))
+        ? Directory.GetFiles(Path.Combine(_dataRoot, "keys"), "*", SearchOption.AllDirectories).Select(f => $"{f} {new FileInfo(f).Length} {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)))[..12]}")
+        : ["no keys directory"]);
+
     public void DumpHostLog()
     {
         var lines = Host.Log.Split('\n');
         Console.Error.WriteLine("--- host log (last 80 lines) ---\n" + string.Join('\n', lines.TakeLast(80)));
+        Console.Error.WriteLine("--- key files now ---\n" + KeyFiles());
     }
 
     public async Task<T> ScalarAsync<T>(string sql, params object[] args)
