@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.Gc.Refs;
 // Required CodeQL Analyze check runs on this head.
 using Npgsql;
@@ -17,6 +18,16 @@ public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sea
     /// <summary>The seal context of a snapshot: bound to the table, column, the row's key and its GC, so a value cannot be moved to another row.</summary>
     public static ColumnSealContext ContextFor(Guid gcId, long seq, string refKind, string refId) =>
         new("entry_ref", "snapshot", string.Join(':', gcId.ToString("D"), seq.ToString(System.Globalization.CultureInfo.InvariantCulture), refKind, refId), "gc:" + gcId.ToString("D"));
+
+    /// <summary>
+    /// How the privileged backfill seals snapshots written before migration gc/0010 (doc 63 section 9, "Append-only tables"). The key is the
+    /// four-column primary key; the plain <c>media_type</c> is filled from the old snapshot in the same UPDATE, as the runtime writer does.
+    /// </summary>
+    public static CompositeColumnBackfillSpec BackfillSpec { get; } = new(
+        "entry_ref", ["gc_id", "seq", "ref_kind", "ref_id"], "snapshot", "snapshot_ct", "snapshot_nonce", "snapshot_key_id",
+        [],
+        (key, _) => ContextFor(Guid.Parse(key[0]), long.Parse(key[1], System.Globalization.CultureInfo.InvariantCulture), key[2], key[3]),
+        [new DerivedColumn("media_type", MediaTypeOf)]);
 
     // The primary key is (gc_id, seq, ref_kind, ref_id), so ON CONFLICT names the key and DO NOTHING keeps the first snapshot.
     // Rows affected is 1 for a new row and 0 for a repeat.
@@ -81,7 +92,7 @@ public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sea
     }
 
     /// <summary>The snapshot's top-level <c>mediaType</c> string, or null when it has none (the value is a media type, not content).</summary>
-    private static string? MediaTypeOf(string snapshotJson)
+    public static string? MediaTypeOf(string snapshotJson)
     {
         using var doc = JsonDocument.Parse(snapshotJson);
         return doc.RootElement is { ValueKind: JsonValueKind.Object } root
