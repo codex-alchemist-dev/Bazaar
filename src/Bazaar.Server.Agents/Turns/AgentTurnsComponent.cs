@@ -59,7 +59,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["audit", "gateway", "presence-sources", "security", "souls", "thinking-gc"],
+        SoftDependsOn: ["audit", "gateway", "presence-sources", "security", "souls", "thinking-gc", "tool-hooks"],
         Provides: ["feature:agent-turns"],
         Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
         SingleOwnerSeams: ["ITurnRunner", "TurnRunner"],
@@ -178,7 +178,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<TimeProvider>(),
             options: null,
             taintListeners: sp.GetServices<ITaintRaisedListener>(),
-            logger: sp.GetService<ILogger<ToolDispatcher>>()),
+            logger: sp.GetService<ILogger<ToolDispatcher>>(),
+            // Optional (doc 80 section 6.4a): with the tool-hooks module loaded, its chain runs around every call.
+            hooks: sp.GetService<Bazaar.Server.ToolHooks.IToolHookChain>()),
             part => new UnavailableAgentTurns(part));
         // Modules read session taint through Security.Abstractions (doc 15, "Reads for modules"): the store is the per-session
         // reader, and the directory the runner below registers each run in feeds the per-agent reader.

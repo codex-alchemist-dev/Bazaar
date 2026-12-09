@@ -1,4 +1,5 @@
 using Bazaar.Server.Security.Policy;
+using Bazaar.Server.ToolHooks;
 
 namespace Bazaar.Server.Agents.Turns.Tools;
 
@@ -16,6 +17,11 @@ public static class ToolDenialMapper
 
     /// <summary>The denial for a call the dispatcher refused before the policy ran. No tier unlocks these, and none can be requested.</summary>
     public static ToolDenial ForDispatcher(string code) => new(code, null, false);
+
+    /// <summary>The denial for a call a tool hook refused (<see cref="HookVerdict.Deny"/>) or held for approval (<see cref="HookVerdict.Ask"/>).</summary>
+    public static ToolDenial ForHook(HookVerdict verdict) => verdict == HookVerdict.Ask
+        ? new("HookAsk", "owner_approval", true)
+        : new("HookDenied", null, false);
 
     private static string? NeededTierFor(PolicyReason reason) => reason switch
     {
