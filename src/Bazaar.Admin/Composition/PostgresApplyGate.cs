@@ -1,6 +1,8 @@
 using System.Net.Sockets;
 using Bazaar.Server.Company;
 using Bazaar.Server.Company.Postgres;
+using Bazaar.Server.InstanceIdentity;
+using Bazaar.Server.InstanceIdentity.Postgres;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;
@@ -8,8 +10,6 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.Settings.Postgres;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Constitution;
-using Bazaar.Server.InstanceIdentity;
-using Bazaar.Server.InstanceIdentity.Postgres;
 using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Host;
