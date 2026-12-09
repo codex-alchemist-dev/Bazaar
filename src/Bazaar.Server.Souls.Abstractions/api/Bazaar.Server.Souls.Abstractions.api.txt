@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.Souls.Import.BundleSignatureStatus.Invalid
 F:Bazaar.Server.Souls.Import.BundleSignatureStatus.UnknownKey
 F:Bazaar.Server.Souls.Import.BundleSignatureStatus.Valid
-F:Bazaar.Server.Souls.Import.BundleSignatureStatus.value__
 M:Bazaar.Server.Souls.Bundles.IBundleSigner.Sign(System.ReadOnlyMemory`1[System.Byte])
 M:Bazaar.Server.Souls.ISoulCharterSource.ReadCharterAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Souls.ISoulCharterWriter.WriteCharterAsync(System.Guid,System.String,System.String,System.Threading.CancellationToken)

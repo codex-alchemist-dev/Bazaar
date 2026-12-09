@@ -6,7 +6,6 @@ F:Bazaar.Server.Reputation.EvidenceKind.OwnerReject
 F:Bazaar.Server.Reputation.EvidenceKind.PeerReview
 F:Bazaar.Server.Reputation.EvidenceKind.PostMergeDefect
 F:Bazaar.Server.Reputation.EvidenceKind.Revert
-F:Bazaar.Server.Reputation.EvidenceKind.value__
 M:Bazaar.Server.Reputation.AuthorIdentity.#ctor(System.String,System.String,System.String,System.String)
 M:Bazaar.Server.Reputation.AuthorIdentity.Deconstruct(System.String&,System.String&,System.String&,System.String&)
 M:Bazaar.Server.Reputation.AuthorIdentity.Equals(Bazaar.Server.Reputation.AuthorIdentity)

@@ -1,7 +1,6 @@
 api-version: 1.0.0
 F:Bazaar.Client.PhoneCoach.CoachGesture.Hold
 F:Bazaar.Client.PhoneCoach.CoachGesture.Swipe
-F:Bazaar.Client.PhoneCoach.CoachGesture.value__
 F:Bazaar.Client.PhoneCoach.CoachSettingKeys.Seen
 F:Bazaar.Client.PhoneCoach.PagerActionIds.NextChat
 F:Bazaar.Client.PhoneCoach.PagerActionIds.OpenMenu

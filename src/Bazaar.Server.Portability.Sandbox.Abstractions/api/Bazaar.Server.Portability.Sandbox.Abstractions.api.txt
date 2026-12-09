@@ -22,7 +22,6 @@ F:Bazaar.Server.Portability.Sandbox.ParserFailureKind.OutputTooLarge
 F:Bazaar.Server.Portability.Sandbox.ParserFailureKind.ParserError
 F:Bazaar.Server.Portability.Sandbox.ParserFailureKind.ProtocolViolation
 F:Bazaar.Server.Portability.Sandbox.ParserFailureKind.Timeout
-F:Bazaar.Server.Portability.Sandbox.ParserFailureKind.value__
 F:Bazaar.Server.Portability.Sandbox.ParserFrames.ChunkBytes
 F:Bazaar.Server.Portability.Sandbox.ParserMessageTypes.DetectResult
 F:Bazaar.Server.Portability.Sandbox.ParserMessageTypes.Done

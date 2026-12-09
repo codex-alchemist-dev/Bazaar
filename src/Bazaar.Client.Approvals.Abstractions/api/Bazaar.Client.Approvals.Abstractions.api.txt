@@ -3,7 +3,6 @@ F:Bazaar.Client.Approvals.BiometricOutcome.Cancelled
 F:Bazaar.Client.Approvals.BiometricOutcome.Failed
 F:Bazaar.Client.Approvals.BiometricOutcome.Succeeded
 F:Bazaar.Client.Approvals.BiometricOutcome.Unavailable
-F:Bazaar.Client.Approvals.BiometricOutcome.value__
 M:Bazaar.Client.Approvals.BiometricRequest.#ctor(System.Guid,System.String,System.String,System.String)
 M:Bazaar.Client.Approvals.BiometricRequest.Deconstruct(System.Guid&,System.String&,System.String&,System.String&)
 M:Bazaar.Client.Approvals.BiometricRequest.Equals(Bazaar.Client.Approvals.BiometricRequest)

@@ -2,11 +2,9 @@ api-version: 1.0.0
 F:Bazaar.Server.CodingPermissions.PermissionOutcome.Allow
 F:Bazaar.Server.CodingPermissions.PermissionOutcome.Deny
 F:Bazaar.Server.CodingPermissions.PermissionOutcome.RequireApproval
-F:Bazaar.Server.CodingPermissions.PermissionOutcome.value__
 F:Bazaar.Server.CodingPermissions.SessionTaint.Hard
 F:Bazaar.Server.CodingPermissions.SessionTaint.None
 F:Bazaar.Server.CodingPermissions.SessionTaint.Soft
-F:Bazaar.Server.CodingPermissions.SessionTaint.value__
 F:Bazaar.Server.CodingPermissions.ToolCapabilityClass.CreateAccount
 F:Bazaar.Server.CodingPermissions.ToolCapabilityClass.Deploy
 F:Bazaar.Server.CodingPermissions.ToolCapabilityClass.Exec
@@ -18,10 +16,8 @@ F:Bazaar.Server.CodingPermissions.ToolCapabilityClass.Push
 F:Bazaar.Server.CodingPermissions.ToolCapabilityClass.Read
 F:Bazaar.Server.CodingPermissions.ToolCapabilityClass.Send
 F:Bazaar.Server.CodingPermissions.ToolCapabilityClass.Spend
-F:Bazaar.Server.CodingPermissions.ToolCapabilityClass.value__
 F:Bazaar.Server.CodingPermissions.ToolSessionRole.Actor
 F:Bazaar.Server.CodingPermissions.ToolSessionRole.Reader
-F:Bazaar.Server.CodingPermissions.ToolSessionRole.value__
 M:Bazaar.Server.CodingPermissions.ApprovalScope.#ctor(System.String,System.Boolean)
 M:Bazaar.Server.CodingPermissions.ApprovalScope.Deconstruct(System.String&,System.Boolean&)
 M:Bazaar.Server.CodingPermissions.ApprovalScope.Equals(Bazaar.Server.CodingPermissions.ApprovalScope)

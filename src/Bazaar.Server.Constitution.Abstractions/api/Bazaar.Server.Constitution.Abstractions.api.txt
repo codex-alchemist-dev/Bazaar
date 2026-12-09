@@ -4,13 +4,11 @@ F:Bazaar.Server.Company.Constitution.ConstitutionAckOutcome.Invalid
 F:Bazaar.Server.Company.Constitution.ConstitutionAckOutcome.NoAcceptedConstitution
 F:Bazaar.Server.Company.Constitution.ConstitutionAckOutcome.NotCurrentCommit
 F:Bazaar.Server.Company.Constitution.ConstitutionAckOutcome.Recorded
-F:Bazaar.Server.Company.Constitution.ConstitutionAckOutcome.value__
 F:Bazaar.Server.Company.Constitution.ConstitutionDocument.DecisionIndexHeading
 F:Bazaar.Server.Company.Constitution.ConstitutionGateReason.AcknowledgementOutdated
 F:Bazaar.Server.Company.Constitution.ConstitutionGateReason.NoAcceptedConstitution
 F:Bazaar.Server.Company.Constitution.ConstitutionGateReason.None
 F:Bazaar.Server.Company.Constitution.ConstitutionGateReason.NotAcknowledged
-F:Bazaar.Server.Company.Constitution.ConstitutionGateReason.value__
 M:Bazaar.Server.Company.Constitution.ConstitutionAck.#ctor(System.Guid,System.Int32,System.String,System.DateTimeOffset)
 M:Bazaar.Server.Company.Constitution.ConstitutionAck.Deconstruct(System.Guid&,System.Int32&,System.String&,System.DateTimeOffset&)
 M:Bazaar.Server.Company.Constitution.ConstitutionAck.Equals(Bazaar.Server.Company.Constitution.ConstitutionAck)

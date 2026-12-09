@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Server.VmDensity.Abstractions.DensityAdmissionFailure.QueueFull
 F:Bazaar.Server.VmDensity.Abstractions.DensityAdmissionFailure.QueueTimeout
 F:Bazaar.Server.VmDensity.Abstractions.DensityAdmissionFailure.TooLargeForHost
-F:Bazaar.Server.VmDensity.Abstractions.DensityAdmissionFailure.value__
 F:Bazaar.Server.VmDensity.Abstractions.DensityEventKinds.Admitted
 F:Bazaar.Server.VmDensity.Abstractions.DensityEventKinds.Dequeued
 F:Bazaar.Server.VmDensity.Abstractions.DensityEventKinds.ProbeFailed
@@ -12,7 +11,6 @@ F:Bazaar.Server.VmDensity.Abstractions.DensityEventKinds.SavedForRoom
 F:Bazaar.Server.VmDensity.Abstractions.DensityEventKinds.TimedOut
 F:Bazaar.Server.VmDensity.Abstractions.DensityGuestOs.Linux
 F:Bazaar.Server.VmDensity.Abstractions.DensityGuestOs.Windows
-F:Bazaar.Server.VmDensity.Abstractions.DensityGuestOs.value__
 M:Bazaar.Server.VmDensity.Abstractions.AdmissionTicket.ConfirmStartedAsync()
 M:Bazaar.Server.VmDensity.Abstractions.AdmissionTicket.DisposeAsync()
 M:Bazaar.Server.VmDensity.Abstractions.DensityAdmissionException.#ctor(Bazaar.Server.VmDensity.Abstractions.DensityAdmissionFailure,System.String)

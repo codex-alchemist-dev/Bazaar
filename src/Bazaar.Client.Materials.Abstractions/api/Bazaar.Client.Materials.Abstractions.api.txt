@@ -3,11 +3,9 @@ F:Bazaar.Client.Materials.MaterialKind.Acrylic
 F:Bazaar.Client.Materials.MaterialKind.Mica
 F:Bazaar.Client.Materials.MaterialKind.Opaque
 F:Bazaar.Client.Materials.MaterialKind.Tinted
-F:Bazaar.Client.Materials.MaterialKind.value__
 F:Bazaar.Client.Materials.MaterialLevel.Auto
 F:Bazaar.Client.Materials.MaterialLevel.Opaque
 F:Bazaar.Client.Materials.MaterialLevel.Translucent
-F:Bazaar.Client.Materials.MaterialLevel.value__
 F:Bazaar.Client.Materials.MaterialReason.BackdropFailed
 F:Bazaar.Client.Materials.MaterialReason.BatterySaver
 F:Bazaar.Client.Materials.MaterialReason.ContentSurface
@@ -16,7 +14,6 @@ F:Bazaar.Client.Materials.MaterialReason.PlatformUnsupported
 F:Bazaar.Client.Materials.MaterialReason.ReduceTransparency
 F:Bazaar.Client.Materials.MaterialReason.SettingOpaque
 F:Bazaar.Client.Materials.MaterialReason.Translucent
-F:Bazaar.Client.Materials.MaterialReason.value__
 F:Bazaar.Client.Materials.MaterialSettings.Default
 F:Bazaar.Client.Materials.MaterialSettings.Key
 F:Bazaar.Client.Materials.MaterialSurface.Chrome
@@ -29,7 +26,6 @@ F:Bazaar.Client.Materials.MaterialSurface.Sheet
 F:Bazaar.Client.Materials.MaterialSurface.Strip
 F:Bazaar.Client.Materials.MaterialSurface.Terminal
 F:Bazaar.Client.Materials.MaterialSurface.ToolWindow
-F:Bazaar.Client.Materials.MaterialSurface.value__
 M:Bazaar.Client.Materials.IMaterialPolicy.Resolve(Bazaar.Client.Materials.MaterialSurface)
 M:Bazaar.Client.Materials.MaterialDecision.#ctor(Bazaar.Client.Materials.MaterialKind,Bazaar.Client.Materials.MaterialReason)
 M:Bazaar.Client.Materials.MaterialDecision.Deconstruct(Bazaar.Client.Materials.MaterialKind&,Bazaar.Client.Materials.MaterialReason&)

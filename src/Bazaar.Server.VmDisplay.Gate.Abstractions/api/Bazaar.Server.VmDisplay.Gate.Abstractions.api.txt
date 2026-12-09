@@ -1,12 +1,10 @@
 api-version: 1.0.0
 F:Bazaar.Server.VmDisplay.Gate.BrowserSessionClass.Account
 F:Bazaar.Server.VmDisplay.Gate.BrowserSessionClass.Anonymous
-F:Bazaar.Server.VmDisplay.Gate.BrowserSessionClass.value__
 F:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.SectionName
 F:Bazaar.Server.VmDisplay.Gate.InputUnderHardTaint.AccountBrowsers
 F:Bazaar.Server.VmDisplay.Gate.InputUnderHardTaint.All
 F:Bazaar.Server.VmDisplay.Gate.InputUnderHardTaint.Approval
-F:Bazaar.Server.VmDisplay.Gate.InputUnderHardTaint.value__
 M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.#ctor()
 M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration)
 M:Bazaar.Server.VmDisplay.Gate.DisplayGateOptions.Equals(Bazaar.Server.VmDisplay.Gate.DisplayGateOptions)

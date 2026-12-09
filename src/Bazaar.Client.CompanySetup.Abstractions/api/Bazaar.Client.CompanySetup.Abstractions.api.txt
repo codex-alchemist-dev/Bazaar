@@ -5,7 +5,6 @@ F:Bazaar.Client.CompanySetup.SetupCallOutcome.Held
 F:Bazaar.Client.CompanySetup.SetupCallOutcome.Invalid
 F:Bazaar.Client.CompanySetup.SetupCallOutcome.Ok
 F:Bazaar.Client.CompanySetup.SetupCallOutcome.Unavailable
-F:Bazaar.Client.CompanySetup.SetupCallOutcome.value__
 M:Bazaar.Client.CompanySetup.CompanySetupRequest.#ctor(System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Boolean,System.Boolean,System.String,System.String)
 M:Bazaar.Client.CompanySetup.CompanySetupRequest.Deconstruct(System.String&,System.String&,System.String&,System.String&,System.String&,System.String&,System.String&,System.Boolean&,System.Boolean&,System.String&,System.String&)
 M:Bazaar.Client.CompanySetup.CompanySetupRequest.Equals(Bazaar.Client.CompanySetup.CompanySetupRequest)

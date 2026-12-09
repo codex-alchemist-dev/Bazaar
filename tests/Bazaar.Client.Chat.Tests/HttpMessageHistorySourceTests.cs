@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Net;
 using Bazaar.Client.Abstractions.Server;
 
@@ -8,7 +9,11 @@ public class HttpMessageHistorySourceTests
     private static readonly Guid _gc = Guid.Parse("0196a6f0-0000-7000-8000-000000000001");
     private static readonly Guid _message = Guid.Parse("0196a6f0-0000-7000-8000-000000000003");
     private static readonly Guid _editor = Guid.Parse("0196a6f0-0000-7000-8000-000000000002");
-    private static readonly ServerEndpoint _endpoint = new(new Uri("http://localhost:5000/"), "tok");
+    // The resilience breaker is process-wide and keyed by the upstream authority. Each test instance gets its own loopback port, so a
+    // 500 or 401 case that trips the breaker cannot leak into a later 403 or 404 case.
+    private static int _nextPort = 16000;
+
+    private readonly ServerEndpoint _endpoint = new(new Uri($"http://localhost:{Interlocked.Increment(ref _nextPort)}/"), "tok");
 
     private static string Body() => $$"""
         {"gcId":"{{_gc}}","messageId":"{{_message}}","edited":true,"versions":[

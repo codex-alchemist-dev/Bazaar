@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Client.Updater.Linux.LinuxUpdaterSettings.DefaultMaxArchiveEntries
 F:Bazaar.Client.Updater.Linux.LinuxUpdaterSettings.DefaultMaxExtractedBytes
 F:Bazaar.Client.Updater.Linux.UpdateStatus.Available
@@ -19,6 +19,7 @@ F:Bazaar.Client.Updater.Linux.UpdateStatus.ProtocolBuildTooNew
 F:Bazaar.Client.Updater.Linux.UpdateStatus.ProtocolBuildTooOld
 F:Bazaar.Client.Updater.Linux.UpdateStatus.ProtocolDowngradeRefused
 F:Bazaar.Client.Updater.Linux.UpdateStatus.RolledBack
+F:Bazaar.Client.Updater.Linux.UpdateStatus.SbomRejected
 F:Bazaar.Client.Updater.Linux.UpdateStatus.SchemaMismatch
 F:Bazaar.Client.Updater.Linux.UpdateStatus.SignatureInvalid
 F:Bazaar.Client.Updater.Linux.UpdateStatus.SignatureToolFailed
@@ -26,7 +27,6 @@ F:Bazaar.Client.Updater.Linux.UpdateStatus.SizeExceeded
 F:Bazaar.Client.Updater.Linux.UpdateStatus.SkipRecordInvalid
 F:Bazaar.Client.Updater.Linux.UpdateStatus.UpToDate
 F:Bazaar.Client.Updater.Linux.UpdateStatus.VersionSkipped
-F:Bazaar.Client.Updater.Linux.UpdateStatus.value__
 M:Bazaar.Client.Updater.Linux.ILinuxUpdater.ApplyAsync(System.Threading.CancellationToken)
 M:Bazaar.Client.Updater.Linux.ILinuxUpdater.CheckAsync(System.Threading.CancellationToken)
 M:Bazaar.Client.Updater.Linux.ILinuxUpdater.Rollback()
@@ -85,6 +85,7 @@ P:Bazaar.Client.Updater.Linux.LinuxUpdaterSettings.MaxExtractedBytes
 P:Bazaar.Client.Updater.Linux.LinuxUpdaterSettings.MaxPackageBytes
 P:Bazaar.Client.Updater.Linux.LinuxUpdaterSettings.PinnedKeyFingerprint
 P:Bazaar.Client.Updater.Linux.LinuxUpdaterSettings.PinnedKeyPath
+P:Bazaar.Client.Updater.Linux.LinuxUpdaterSettings.RequireSbom
 P:Bazaar.Client.Updater.Linux.LinuxUpdaterSettings.SkipVersions
 P:Bazaar.Client.Updater.Linux.ProcessRequest.Arguments
 P:Bazaar.Client.Updater.Linux.ProcessRequest.Environment

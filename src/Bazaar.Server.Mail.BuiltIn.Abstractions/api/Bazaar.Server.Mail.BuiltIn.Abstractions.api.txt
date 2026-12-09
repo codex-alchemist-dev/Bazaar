@@ -24,14 +24,11 @@ F:Bazaar.Server.Mail.BuiltIn.BuiltInMailFloors.MaxMessageBytesCap
 F:Bazaar.Server.Mail.BuiltIn.BuiltInMailFloors.MaxRecipients
 F:Bazaar.Server.Mail.BuiltIn.MailFolder.Inbox
 F:Bazaar.Server.Mail.BuiltIn.MailFolder.Sent
-F:Bazaar.Server.Mail.BuiltIn.MailFolder.value__
 F:Bazaar.Server.Mail.BuiltIn.MailHandOverOutcome.Accepted
 F:Bazaar.Server.Mail.BuiltIn.MailHandOverOutcome.Rejected
 F:Bazaar.Server.Mail.BuiltIn.MailHandOverOutcome.TemporaryFailure
-F:Bazaar.Server.Mail.BuiltIn.MailHandOverOutcome.value__
 F:Bazaar.Server.Mail.BuiltIn.MailListenerRole.Receive
 F:Bazaar.Server.Mail.BuiltIn.MailListenerRole.Submission
-F:Bazaar.Server.Mail.BuiltIn.MailListenerRole.value__
 F:Bazaar.Server.Mail.BuiltIn.MailMarks.All
 F:Bazaar.Server.Mail.BuiltIn.MailMarks.Answered
 F:Bazaar.Server.Mail.BuiltIn.MailMarks.Deleted
@@ -39,7 +36,6 @@ F:Bazaar.Server.Mail.BuiltIn.MailMarks.Draft
 F:Bazaar.Server.Mail.BuiltIn.MailMarks.Flagged
 F:Bazaar.Server.Mail.BuiltIn.MailMarks.None
 F:Bazaar.Server.Mail.BuiltIn.MailMarks.Seen
-F:Bazaar.Server.Mail.BuiltIn.MailMarks.value__
 M:Bazaar.Server.Mail.BuiltIn.BuiltInListenerOptions.Create(Bazaar.Server.Mail.BuiltIn.MailListenerRole,System.Net.IPAddress,System.Int32,System.Int64,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Nullable`1[System.TimeSpan])
 M:Bazaar.Server.Mail.BuiltIn.BuiltInListenerOptions.Equals(Bazaar.Server.Mail.BuiltIn.BuiltInListenerOptions)
 M:Bazaar.Server.Mail.BuiltIn.BuiltInListenerOptions.Equals(System.Object)

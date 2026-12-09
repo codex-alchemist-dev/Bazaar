@@ -2,7 +2,6 @@ api-version: 1.0.0
 F:Bazaar.Roles.Abstractions.PrincipalKind.Agent
 F:Bazaar.Roles.Abstractions.PrincipalKind.Human
 F:Bazaar.Roles.Abstractions.PrincipalKind.Service
-F:Bazaar.Roles.Abstractions.PrincipalKind.value__
 F:Bazaar.Roles.Abstractions.RoleRefusal.AgentCapability
 F:Bazaar.Roles.Abstractions.RoleRefusal.ApprovalGrant
 F:Bazaar.Roles.Abstractions.RoleRefusal.Invalid
@@ -10,7 +9,6 @@ F:Bazaar.Roles.Abstractions.RoleRefusal.LastOwner
 F:Bazaar.Roles.Abstractions.RoleRefusal.NotAuthorized
 F:Bazaar.Roles.Abstractions.RoleRefusal.ProtectedRole
 F:Bazaar.Roles.Abstractions.RoleRefusal.WideningNotApproved
-F:Bazaar.Roles.Abstractions.RoleRefusal.value__
 F:Bazaar.Roles.Abstractions.RoleTemplateKeys.Agent
 F:Bazaar.Roles.Abstractions.RoleTemplateKeys.Coworker
 F:Bazaar.Roles.Abstractions.RoleTemplateKeys.Owner
@@ -23,11 +21,9 @@ F:Bazaar.Roles.Abstractions.ScopeKind.GcTag
 F:Bazaar.Roles.Abstractions.ScopeKind.Instance
 F:Bazaar.Roles.Abstractions.ScopeKind.Module
 F:Bazaar.Roles.Abstractions.ScopeKind.Repository
-F:Bazaar.Roles.Abstractions.ScopeKind.value__
 F:Bazaar.Roles.Abstractions.UnassignResult.NotAssigned
 F:Bazaar.Roles.Abstractions.UnassignResult.Removed
 F:Bazaar.Roles.Abstractions.UnassignResult.WouldRemoveLastHuman
-F:Bazaar.Roles.Abstractions.UnassignResult.value__
 F:Bazaar.Roles.Abstractions.WideningArgs.Action
 M:Bazaar.Roles.Abstractions.Capability.#ctor(System.String)
 M:Bazaar.Roles.Abstractions.Capability.Equals(Bazaar.Roles.Abstractions.Capability)

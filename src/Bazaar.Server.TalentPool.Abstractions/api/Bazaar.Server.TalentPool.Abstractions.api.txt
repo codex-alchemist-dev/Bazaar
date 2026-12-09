@@ -2,12 +2,10 @@ api-version: 1.0.0
 F:Bazaar.Server.TalentPool.LineChangeKind.Added
 F:Bazaar.Server.TalentPool.LineChangeKind.Removed
 F:Bazaar.Server.TalentPool.LineChangeKind.Same
-F:Bazaar.Server.TalentPool.LineChangeKind.value__
 F:Bazaar.Server.TalentPool.TemplateStanding.Blocked
 F:Bazaar.Server.TalentPool.TemplateStanding.Quarantined
 F:Bazaar.Server.TalentPool.TemplateStanding.Released
 F:Bazaar.Server.TalentPool.TemplateStanding.VotePending
-F:Bazaar.Server.TalentPool.TemplateStanding.value__
 M:Bazaar.Server.TalentPool.ITalentInstantiator.CreateAgentAsync(Bazaar.Server.TalentPool.TalentTemplate,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.ITalentModelWhitelist.IsAllowedAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.ITalentPool.GetAsync(System.String,System.Nullable`1[System.Int32],System.Threading.CancellationToken)

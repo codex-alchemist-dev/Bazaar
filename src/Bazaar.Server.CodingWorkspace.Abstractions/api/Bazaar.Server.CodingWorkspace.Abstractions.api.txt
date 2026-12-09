@@ -6,7 +6,6 @@ F:Bazaar.Server.CodingWorkspace.CodingTaskWorkspaceError.InvalidTask
 F:Bazaar.Server.CodingWorkspace.CodingTaskWorkspaceError.NoRepo
 F:Bazaar.Server.CodingWorkspace.CodingTaskWorkspaceError.OpenFailed
 F:Bazaar.Server.CodingWorkspace.CodingTaskWorkspaceError.UnknownRepo
-F:Bazaar.Server.CodingWorkspace.CodingTaskWorkspaceError.value__
 M:Bazaar.Server.CodingWorkspace.AgentWorkShare.#ctor(System.String,System.String)
 M:Bazaar.Server.CodingWorkspace.AgentWorkShare.Deconstruct(System.String&,System.String&)
 M:Bazaar.Server.CodingWorkspace.AgentWorkShare.Equals(Bazaar.Server.CodingWorkspace.AgentWorkShare)

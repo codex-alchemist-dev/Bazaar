@@ -5,7 +5,6 @@ F:Bazaar.Server.ReaderSessions.HandoverDeliveryRefusal.NotFound
 F:Bazaar.Server.ReaderSessions.HandoverDeliveryRefusal.PayloadInvalid
 F:Bazaar.Server.ReaderSessions.HandoverDeliveryRefusal.SchemaUnavailable
 F:Bazaar.Server.ReaderSessions.HandoverDeliveryRefusal.WrongRecipient
-F:Bazaar.Server.ReaderSessions.HandoverDeliveryRefusal.value__
 F:Bazaar.Server.ReaderSessions.HandoverRejectCode.BadEnumValue
 F:Bazaar.Server.ReaderSessions.HandoverRejectCode.BadUrl
 F:Bazaar.Server.ReaderSessions.HandoverRejectCode.DuplicateField
@@ -18,11 +17,9 @@ F:Bazaar.Server.ReaderSessions.HandoverRejectCode.TooManyItems
 F:Bazaar.Server.ReaderSessions.HandoverRejectCode.UnknownField
 F:Bazaar.Server.ReaderSessions.HandoverRejectCode.UnknownSchema
 F:Bazaar.Server.ReaderSessions.HandoverRejectCode.WrongType
-F:Bazaar.Server.ReaderSessions.HandoverRejectCode.value__
 F:Bazaar.Server.ReaderSessions.HandoverStatus.Accepted
 F:Bazaar.Server.ReaderSessions.HandoverStatus.Quarantined
 F:Bazaar.Server.ReaderSessions.HandoverStatus.Released
-F:Bazaar.Server.ReaderSessions.HandoverStatus.value__
 F:Bazaar.Server.ReaderSessions.ReaderRefusalReason.BlankInput
 F:Bazaar.Server.ReaderSessions.ReaderRefusalReason.CredentialsRequested
 F:Bazaar.Server.ReaderSessions.ReaderRefusalReason.InputTooLarge
@@ -30,7 +27,6 @@ F:Bazaar.Server.ReaderSessions.ReaderRefusalReason.MissingField
 F:Bazaar.Server.ReaderSessions.ReaderRefusalReason.MissingSourceRefs
 F:Bazaar.Server.ReaderSessions.ReaderRefusalReason.ToolsRequested
 F:Bazaar.Server.ReaderSessions.ReaderRefusalReason.UnknownSchema
-F:Bazaar.Server.ReaderSessions.ReaderRefusalReason.value__
 F:Bazaar.Server.ReaderSessions.ReaderRouteSettings.ConfigurationKey
 F:Bazaar.Server.ReaderSessions.ReaderRouteSettings.DefaultRoute
 M:Bazaar.Server.ReaderSessions.AcceptedHandover.WithLineage(System.Collections.Generic.IEnumerable`1[System.Guid])

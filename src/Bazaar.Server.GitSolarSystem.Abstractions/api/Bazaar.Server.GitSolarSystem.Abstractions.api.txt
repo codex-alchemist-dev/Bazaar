@@ -1,10 +1,8 @@
 api-version: 1.0.0
 F:Bazaar.Server.GitSolarSystem.Abstractions.GitSolarLayoutMode.Deterministic
 F:Bazaar.Server.GitSolarSystem.Abstractions.GitSolarLayoutMode.Force
-F:Bazaar.Server.GitSolarSystem.Abstractions.GitSolarLayoutMode.value__
 F:Bazaar.Server.GitSolarSystem.Abstractions.GitSolarOrbitRadiusMode.Age
 F:Bazaar.Server.GitSolarSystem.Abstractions.GitSolarOrbitRadiusMode.Equal
-F:Bazaar.Server.GitSolarSystem.Abstractions.GitSolarOrbitRadiusMode.value__
 M:Bazaar.Server.GitSolarSystem.Abstractions.GitSolarHistory.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.GitSolarSystem.Abstractions.GitSolarRef],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.GitSolarSystem.Abstractions.GitSolarHistoryCommit])
 M:Bazaar.Server.GitSolarSystem.Abstractions.GitSolarHistory.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.GitSolarSystem.Abstractions.GitSolarRef]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.GitSolarSystem.Abstractions.GitSolarHistoryCommit]&)
 M:Bazaar.Server.GitSolarSystem.Abstractions.GitSolarHistory.Equals(Bazaar.Server.GitSolarSystem.Abstractions.GitSolarHistory)

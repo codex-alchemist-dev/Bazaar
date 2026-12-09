@@ -8,16 +8,12 @@ F:Bazaar.Server.Projects.ProjectError.InvalidTitle
 F:Bazaar.Server.Projects.ProjectError.NotFound
 F:Bazaar.Server.Projects.ProjectError.NotMember
 F:Bazaar.Server.Projects.ProjectError.SlugTaken
-F:Bazaar.Server.Projects.ProjectError.value__
 F:Bazaar.Server.Projects.ProjectPrincipalKind.Agent
 F:Bazaar.Server.Projects.ProjectPrincipalKind.User
-F:Bazaar.Server.Projects.ProjectPrincipalKind.value__
 F:Bazaar.Server.Projects.ProjectRole.Lead
 F:Bazaar.Server.Projects.ProjectRole.Member
-F:Bazaar.Server.Projects.ProjectRole.value__
 F:Bazaar.Server.Projects.ProjectState.Active
 F:Bazaar.Server.Projects.ProjectState.Archived
-F:Bazaar.Server.Projects.ProjectState.value__
 M:Bazaar.Server.Projects.IProjectStore.AddMemberAsync(Bazaar.Server.Projects.ProjectActor,System.String,Bazaar.Server.Projects.ProjectPrincipalKind,System.Guid,Bazaar.Server.Projects.ProjectRole,System.Threading.CancellationToken)
 M:Bazaar.Server.Projects.IProjectStore.ArchiveAsync(Bazaar.Server.Projects.ProjectActor,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Projects.IProjectStore.CreateAsync(Bazaar.Server.Projects.ProjectActor,System.String,System.String,System.Threading.CancellationToken)

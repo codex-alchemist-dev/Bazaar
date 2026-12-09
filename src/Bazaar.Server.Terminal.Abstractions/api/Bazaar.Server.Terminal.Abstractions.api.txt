@@ -7,7 +7,6 @@ F:Bazaar.Server.Terminal.Abstractions.TerminalRefusal.None
 F:Bazaar.Server.Terminal.Abstractions.TerminalRefusal.NotFound
 F:Bazaar.Server.Terminal.Abstractions.TerminalRefusal.RateLimited
 F:Bazaar.Server.Terminal.Abstractions.TerminalRefusal.WriterHeld
-F:Bazaar.Server.Terminal.Abstractions.TerminalRefusal.value__
 M:Bazaar.Server.Terminal.Abstractions.IGuestPty.ResizeAsync(System.Int32,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Server.Terminal.Abstractions.IGuestPty.WriteAsync(System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
 M:Bazaar.Server.Terminal.Abstractions.IGuestPtyChannel.OpenAsync(System.String,System.String,System.Int32,System.Int32,System.Threading.CancellationToken)
