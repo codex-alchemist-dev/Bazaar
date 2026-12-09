@@ -1,7 +1,7 @@
 using Bazaar.Server.CodingRunner;
 using Microsoft.Extensions.Configuration;
 
-namespace Bazaar.Server.CodingGuestHost;
+namespace Bazaar.Server.Coding.GuestHost;
 
 /// <summary>
 /// The operator's <c>run_checks</c> configuration (doc 17, "Shell and run_checks handlers": the commands are host-configured, never the

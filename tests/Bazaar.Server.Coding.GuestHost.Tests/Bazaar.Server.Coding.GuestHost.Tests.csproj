@@ -13,7 +13,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Bazaar.Server.CodingGuestHost\Bazaar.Server.CodingGuestHost.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Coding.GuestHost\Bazaar.Server.Coding.GuestHost.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.VmTransport\Bazaar.Server.VmTransport.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Guest.Agent\Bazaar.Guest.Agent.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Verification\Bazaar.Server.Verification.csproj" />

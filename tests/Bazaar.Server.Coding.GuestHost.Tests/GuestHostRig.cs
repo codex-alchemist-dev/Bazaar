@@ -7,7 +7,7 @@ using Bazaar.Server.Vault.Git;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmTransport;
 
-namespace Bazaar.Server.CodingGuestHost.Tests;
+namespace Bazaar.Server.Coding.GuestHost.Tests;
 
 /// <summary>The agent's VM as the VM store lists it.</summary>
 internal sealed class ListedVms(Guid vmId, string name) : IAgentVmLookup

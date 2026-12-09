@@ -2,7 +2,7 @@ using Bazaar.Degradation;
 using Bazaar.Server.CodingReview;
 using Bazaar.Server.RepoMap;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Coding.GuestHost;
 
 /// <summary>
 /// The repo workspace until a worktree-aware binding exists. The repo map and search tools read one worktree through this singleton, and the
@@ -58,4 +58,20 @@ internal sealed class UnavailableReviewResultSink(DegradedPart part) : IReviewRe
 
     /// <inheritdoc />
     public Task SetApprovalFlagAsync(ReviewPullRequestRef pullRequest, bool approved, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+}
+
+/// <summary>
+/// Registers the stand-ins for the harness ports nothing binds yet (the repo workspace has no worktree key; the review sources need the PR,
+/// board and GC readers). The harness assembles and the tools that read them answer "unavailable"; a module that binds them first wins (TryAdd).
+/// </summary>
+internal static class UnavailableCodingPorts
+{
+    internal static void TryAddAll(Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+    {
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IRepoWorkspace>(services, new UnavailableRepoWorkspace(new DegradedPart("coding-runner", "repo-workspace", ["a worktree-aware IRepoWorkspace"])));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IReviewModelDirectory, UnavailableReviewModelDirectory>(services);
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IReviewerSession>(services, new UnavailableReviewerSession(new DegradedPart("coding-review", "reviewer-session", ["a read-only reviewer run"])));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IReviewResultSink>(services, new UnavailableReviewResultSink(new DegradedPart("coding-review", "review-sink", ["a destination for review reports"])));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IReviewContextSources>(services, new UnavailableReviewContextSources(new DegradedPart("coding-review", "review-sources", ["pull request, task card, chat and check readers"])));
+    }
 }

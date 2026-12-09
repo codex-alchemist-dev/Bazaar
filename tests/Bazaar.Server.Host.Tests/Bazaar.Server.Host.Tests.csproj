@@ -23,7 +23,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Embeddings.Fake\Bazaar.Server.Embeddings.Fake.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Guest.Agent\Bazaar.Guest.Agent.csproj" />
-    <ProjectReference Include="..\..\src\Bazaar.Server.CodingGuestHost\Bazaar.Server.CodingGuestHost.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Coding.GuestHost\Bazaar.Server.Coding.GuestHost.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Wire\Bazaar.Server.Wire.csproj" />
@@ -43,6 +43,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\Bazaar.Server.CodingGuestHost.Tests\GuestHostRig.cs" Link="Coding\GuestHostRig.cs" />
+    <Compile Include="..\Bazaar.Server.Coding.GuestHost.Tests\GuestHostRig.cs" Link="Coding\GuestHostRig.cs" />
   </ItemGroup>
 </Project>

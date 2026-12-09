@@ -79,13 +79,6 @@ public static class CodingHarnessHostExtensions
         services.AddBazaarCodingPermissions();
         services.AddBazaarCodingEdit();
         services.AddBazaarRepoMap();
-        // No production binding exists for these two ports yet (the repo workspace has no worktree key; the review sources need the PR, board and GC readers).
-        // The stand-ins make the harness assemble, and the tools that read them answer "unavailable"; a module that binds them first wins (TryAdd).
-        services.TryAddSingleton<Bazaar.Server.RepoMap.IRepoWorkspace>(new UnavailableRepoWorkspace(new Bazaar.Degradation.DegradedPart("coding-runner", "repo-workspace", ["a worktree-aware IRepoWorkspace"])));
-        services.TryAddSingleton<Bazaar.Server.CodingReview.IReviewModelDirectory, UnavailableReviewModelDirectory>();
-        services.TryAddSingleton<Bazaar.Server.CodingReview.IReviewerSession>(new UnavailableReviewerSession(new Bazaar.Degradation.DegradedPart("coding-review", "reviewer-session", ["a read-only reviewer run"])));
-        services.TryAddSingleton<Bazaar.Server.CodingReview.IReviewResultSink>(new UnavailableReviewResultSink(new Bazaar.Degradation.DegradedPart("coding-review", "review-sink", ["a destination for review reports"])));
-        services.TryAddSingleton<Bazaar.Server.CodingReview.IReviewContextSources>(new UnavailableReviewContextSources(new Bazaar.Degradation.DegradedPart("coding-review", "review-sources", ["pull request, task card, chat and check readers"])));
         services.AddBazaarRepoMapRoslyn();
         services.AddBazaarCodingGit();
         services.AddBazaarCodingReview();

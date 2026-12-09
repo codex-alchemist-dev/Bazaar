@@ -7,7 +7,7 @@ using Bazaar.Server.CodingStore;
 using Bazaar.Server.Verification;
 using Bazaar.Server.Verification.Rules;
 
-namespace Bazaar.Server.CodingGuestHost.Tests;
+namespace Bazaar.Server.Coding.GuestHost.Tests;
 
 /// <summary>
 /// The real <c>shell</c>, <c>patch</c> and <c>run_checks</c> handlers against a real guest agent through the new ports: the commands run as real

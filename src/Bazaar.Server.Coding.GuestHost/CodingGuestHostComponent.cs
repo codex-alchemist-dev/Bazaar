@@ -11,7 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using HostWorkShareLayout = Bazaar.Server.CodingGit.IWorkShareLayout;
 
-namespace Bazaar.Server.CodingGuestHost;
+namespace Bazaar.Server.Coding.GuestHost;
 
 /// <summary>
 /// Binds the coding harness to the agent's guest VM (doc 17, "Shell and run_checks handlers" and "Guest worktree root"; doc 16, "Channel
@@ -75,6 +75,7 @@ public sealed class CodingGuestHostComponent : ICdaxModule
         if (bool.TryParse(configuration["Coding:Harness:Enabled"], out var enabled) && enabled)
         {
             services.AddBazaarCodingGuestToolHandlers();
+            UnavailableCodingPorts.TryAddAll(services);
         }
     }
 }

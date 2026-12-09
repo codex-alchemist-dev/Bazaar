@@ -5,7 +5,7 @@ using CodingOutputChunk = Bazaar.Server.Coding.Workspace.OutputChunk;
 using WireChannel = Bazaar.Server.VmTransport.IGuestChannel;
 using WireExecRequest = Bazaar.Server.VmTransport.ExecRequest;
 
-namespace Bazaar.Server.CodingGuestHost;
+namespace Bazaar.Server.Coding.GuestHost;
 
 /// <summary>
 /// The coding harness's provisional guest channel (<see cref="CodingChannel"/>) over doc 16's guest wire (<see cref="WireChannel"/>). The

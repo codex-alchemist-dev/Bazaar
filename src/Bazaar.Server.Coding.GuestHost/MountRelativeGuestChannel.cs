@@ -1,6 +1,6 @@
 using Bazaar.Server.VmTransport;
 
-namespace Bazaar.Server.CodingGuestHost;
+namespace Bazaar.Server.Coding.GuestHost;
 
 /// <summary>
 /// Makes the guest wire's worktree-relative file calls (delete, list, resolve real path) mean "relative to this worktree" when the guest agent's

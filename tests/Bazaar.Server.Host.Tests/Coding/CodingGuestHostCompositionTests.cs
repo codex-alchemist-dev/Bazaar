@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Bazaar.Server.CodingGuestHost;
-using Bazaar.Server.CodingGuestHost.Tests;
+using Bazaar.Server.Coding.GuestHost;
+using Bazaar.Server.Coding.GuestHost.Tests;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingRunner;
 using Bazaar.Server.Host.Composition;

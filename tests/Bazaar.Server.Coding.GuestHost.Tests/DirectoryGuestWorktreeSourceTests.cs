@@ -1,6 +1,6 @@
 using Bazaar.Server.VmMounts.Abstractions;
 
-namespace Bazaar.Server.CodingGuestHost.Tests;
+namespace Bazaar.Server.Coding.GuestHost.Tests;
 
 /// <summary>The guest worktree port refuses everything it cannot prove and resolves the doc 17 guest root otherwise.</summary>
 public sealed class DirectoryGuestWorktreeSourceTests

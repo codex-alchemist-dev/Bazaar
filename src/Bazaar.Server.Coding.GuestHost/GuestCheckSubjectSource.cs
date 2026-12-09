@@ -5,7 +5,7 @@ using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.Git;
 
-namespace Bazaar.Server.CodingGuestHost;
+namespace Bazaar.Server.Coding.GuestHost;
 
 /// <summary>
 /// <see cref="ICheckSubjectSource"/> for <c>run_checks</c> (doc 17, "Shell and run_checks handlers"). The commit, the base and the changed

@@ -4,7 +4,7 @@ using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmTransport;
 using HostWorkShareLayout = Bazaar.Server.CodingGit.IWorkShareLayout;
 
-namespace Bazaar.Server.CodingGuestHost;
+namespace Bazaar.Server.Coding.GuestHost;
 
 /// <summary>
 /// <see cref="IGuestWorktreeSource"/> over the guest channel directory (doc 17, "Guest worktree root"; doc 16, "Channel directory").
