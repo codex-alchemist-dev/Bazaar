@@ -265,6 +265,7 @@
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Enforcers\Bazaar.Server.VmEgress.Enforcers.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.HyperV\Bazaar.Server.VmEgress.HyperV.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Nftables\Bazaar.Server.VmEgress.Nftables.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.VmEgress.Postgres\Bazaar.Server.VmEgress.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Approvals\Bazaar.Server.VmEgress.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Approvals.Security\Bazaar.Server.VmEgress.Approvals.Security.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmMounts\Bazaar.Server.VmMounts.csproj" />

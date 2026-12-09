@@ -24,7 +24,6 @@ vm.display.captures_per_minute
 vm.display.enabled
 vm.display.guest_capture_timeout_s
 vm.display.input_batches_per_minute
-vm.egress.allowlist_change_approval
 vm.exec.default_timeout_min
 vm.exec.max_concurrent
 vm.exec.max_timeout_h
