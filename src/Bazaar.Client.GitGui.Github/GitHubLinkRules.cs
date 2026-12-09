@@ -7,25 +7,39 @@ namespace Bazaar.Client.GitGui.Github;
 internal static class GitHubLinkRules
 {
     /// <summary>The PR page URL, or null when the repo name or number is invalid.</summary>
-    internal static Uri? PrPage(string repoFullName, long number)
+    internal static Uri? PrPage(string webBase, string repoFullName, long number)
     {
         if (number <= 0 || !IsRepoFullName(repoFullName))
         {
             return null;
         }
 
-        return Build($"https://github.com/{repoFullName}/pull/{number.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        return Build($"{webBase}/{repoFullName}/pull/{number.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
     }
 
     /// <summary>The commit page URL, or null when the repo name or sha is invalid.</summary>
-    internal static Uri? CommitPage(string repoFullName, string sha)
+    internal static Uri? CommitPage(string webBase, string repoFullName, string sha)
     {
         if (!IsRepoFullName(repoFullName) || !IsSha(sha))
         {
             return null;
         }
 
-        return Build($"https://github.com/{repoFullName}/commit/{sha.ToLowerInvariant()}");
+        return Build($"{webBase}/{repoFullName}/commit/{sha.ToLowerInvariant()}");
+    }
+
+    /// <summary>Checks the web address (absolute http or https, no query, fragment or userinfo) and drops a trailing slash.</summary>
+    /// <exception cref="ArgumentException">The address is not acceptable.</exception>
+    internal static string NormaliseWebBase(string? webBase)
+    {
+        if (!Uri.TryCreate(webBase, UriKind.Absolute, out var uri)
+            || uri.Scheme is not ("https" or "http")
+            || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment) || !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            throw new ArgumentException("The GitHub web address must be an absolute http or https address with no query, fragment or userinfo.", nameof(webBase));
+        }
+
+        return uri.AbsoluteUri.TrimEnd('/');
     }
 
     /// <summary>GitHub repo names are exactly <c>owner/name</c>, each segment on the allowlist.</summary>

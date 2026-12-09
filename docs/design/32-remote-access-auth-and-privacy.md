@@ -260,6 +260,8 @@ Registered in doc 03's settings registry and surfaced in the setup wizard or adv
 | `privacy.profile` | enum: `personal`, `company-global` | `personal` | install | owner | yes; needs counsel |
 | `privacy.overlays` | list: `eu-uk`, `california`, `philippines` | all three | install | owner | yes; needs counsel |
 | `privacy.owner_dm_read_marker` | bool | true | install | owner | yes, if turned off; needs counsel |
+| `compliance.dsr.due_days` | int, 1 to 365 | 30 | install | owner | yes, if lengthened past 30; needs counsel [PROPOSED] |
+| `compliance.reports.overlay_dir` | string (path) | empty (no overlays) | install | owner | no [PROPOSED] |
 
 ## Behaviour and edge cases
 - Lost device: revoke from another device, or from the host CLI. The CLI does not issue a new bootstrap code once the owner exists.
