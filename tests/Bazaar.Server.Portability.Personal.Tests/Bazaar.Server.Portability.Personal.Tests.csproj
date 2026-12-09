@@ -15,6 +15,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Compliance.Export\Bazaar.Server.Compliance.Export.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Verifier\Bazaar.Server.Portability.Verifier.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.ExportFramework.Abstractions\Bazaar.Server.ExportFramework.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Personal\Bazaar.Server.Portability.Personal.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Personal.Postgres\Bazaar.Server.Portability.Personal.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
