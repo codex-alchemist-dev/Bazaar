@@ -34,8 +34,17 @@ public static class CodingSetupSettings
         "The GitHub App's noreply address, used as the agent commit author email. Required when coding.enabled is true; no domain is built in.",
         validate: value => value.Length == 0 || CodingHostConfig.IsPlausibleEmail(value) ? null : "must be empty or an email address.");
 
+    /// <summary>Setting name of the checks profile.</summary>
+    public const string ChecksName = CodingSetupContract.ChecksName;
+
+    /// <summary>The default <c>run_checks</c> commands (<c>Coding:Harness:Checks:Commands</c>).</summary>
+    public static readonly SettingKey<string> Checks = new(
+        "coding.checks", CodingSetupContract.DotnetChecks, SettingScope.Install, SettingRole.Operator,
+        "The run_checks commands setup configures: dotnet (default: dotnet build, dotnet test, dotnet format --verify-no-changes in the worktree root) or none. Other toolchains are written into Coding:Harness:Checks directly; an environment value still wins.",
+        validate: value => value is CodingSetupContract.DotnetChecks or CodingSetupContract.NoChecks ? null : "must be dotnet or none.");
+
     /// <summary>Every key of the step.</summary>
-    public static IReadOnlyList<SettingDefinition> All { get; } = [Enabled, Repo, NoreplyEmail];
+    public static IReadOnlyList<SettingDefinition> All { get; } = [Enabled, Repo, NoreplyEmail, Checks];
 }
 
 /// <summary>This module's contribution to the settings registry (doc 03).</summary>

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Bazaar.Server.Council.Membership;
 using Bazaar.Server.Council.Service;
 
 namespace Bazaar.Server.Council.Hiring;
@@ -53,6 +54,52 @@ public sealed class CouncilTalentHireGate(
         finally
         {
             ReleaseLock(request.TemplateId, entry);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<HireVoteState> ReleaseByOwnerAsync(string templateId, string ownerId, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(templateId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
+
+        var entry = RetainLock(templateId);
+        try
+        {
+            await entry.Gate.WaitAsync(ct);
+            try
+            {
+                var current = await store.FindAsync(templateId, ct);
+                if (current is { Status: HireStatus.Released })
+                {
+                    return current;
+                }
+
+                if (current is { Status: HireStatus.Pending })
+                {
+                    try
+                    {
+                        // The owner overrides an open vote; the owner may withdraw any undecided vote (doc 10).
+                        await council.WithdrawAsync(current.VoteId, ownerId, ct);
+                    }
+                    catch (CouncilRejectedException)
+                    {
+                        // Already decided or withdrawn: the owner's release below still stands.
+                    }
+                }
+
+                var released = new HireVoteState(templateId, current?.VoteId ?? Guid.Empty, HireStatus.Released, MembershipDecision.OwnerApproved, time.GetUtcNow());
+                await store.SaveAsync(released, ct);
+                return released;
+            }
+            finally
+            {
+                entry.Gate.Release();
+            }
+        }
+        finally
+        {
+            ReleaseLock(templateId, entry);
         }
     }
 

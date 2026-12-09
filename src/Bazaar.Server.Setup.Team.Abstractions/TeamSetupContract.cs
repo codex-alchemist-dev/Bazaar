@@ -11,6 +11,18 @@ public static class TeamSetupContract
     /// <summary>Plan setting: the roster template slug.</summary>
     public const string TemplateName = "team.template";
 
+    /// <summary>Plan setting: wire agent task creation (the intake project and Vault, and the tool for the planning role).</summary>
+    public const string IntakeName = "team.intake";
+
+    /// <summary>The tool the planning role of a roster holds when intake is wired.</summary>
+    public const string CreateTaskTool = "kanban.create_task";
+
+    /// <summary>The project slug the step makes or finds for intake.</summary>
+    public const string IntakeProjectSlug = "company";
+
+    /// <summary>The configuration key of the Vault the step reuses for intake.</summary>
+    public const string VaultIdConfigKey = "Memory:Vault:VaultId";
+
     /// <summary>The roster slug that hires nobody. The shipped default.</summary>
     public const string NoneTemplate = "none";
 

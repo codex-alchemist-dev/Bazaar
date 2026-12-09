@@ -1,0 +1,72 @@
+using System.Text;
+using System.Text.Json;
+
+namespace Bazaar.Server.Setup.Team;
+
+/// <summary>
+/// The host configuration file <c>config/intake.json</c> that carries <c>Bazaar:Intake:ProjectId</c> and <c>VaultId</c> (doc 12, agent task
+/// creation). Intake offers its tool and proposer only when these are set, so the team step projects them here. Ids only; no secret.
+/// </summary>
+public static class IntakeHostConfig
+{
+    /// <summary>The file, relative to the data root.</summary>
+    public const string RelativePath = "config/intake.json";
+
+    /// <summary>The absolute path of the file under <paramref name="dataRoot"/>.</summary>
+    public static string PathFor(string dataRoot)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dataRoot);
+        return Path.Combine(dataRoot, "config", "intake.json");
+    }
+
+    /// <summary>The file body.</summary>
+    public static byte[] Render(Guid projectId, Guid vaultId)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        {
+            writer.WriteStartObject();
+            writer.WriteStartObject("Bazaar");
+            writer.WriteStartObject("Intake");
+            writer.WriteString("ProjectId", projectId.ToString("D"));
+            writer.WriteString("VaultId", vaultId.ToString("D"));
+            writer.WriteEndObject();
+            writer.WriteEndObject();
+            writer.WriteEndObject();
+        }
+
+        return [.. stream.ToArray(), .. Encoding.UTF8.GetBytes("\n")];
+    }
+
+    /// <summary>Writes the file atomically. Returns the previous bytes (null when none) and whether anything changed.</summary>
+    public static (byte[]? Previous, bool Changed) Write(string dataRoot, byte[] body)
+    {
+        var path = PathFor(dataRoot);
+        var previous = File.Exists(path) ? File.ReadAllBytes(path) : null;
+        if (previous is not null && previous.AsSpan().SequenceEqual(body))
+        {
+            return (previous, false);
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + ".tmp-" + Guid.NewGuid().ToString("N");
+        File.WriteAllBytes(temp, body);
+        File.Move(temp, path, overwrite: true);
+        return (previous, true);
+    }
+
+    /// <summary>Puts the file back as it was: the old bytes, or no file when <paramref name="previous"/> is null.</summary>
+    public static void Restore(string dataRoot, byte[]? previous)
+    {
+        var path = PathFor(dataRoot);
+        if (previous is null)
+        {
+            File.Delete(path);
+            return;
+        }
+
+        var temp = path + ".tmp-" + Guid.NewGuid().ToString("N");
+        File.WriteAllBytes(temp, previous);
+        File.Move(temp, path, overwrite: true);
+    }
+}

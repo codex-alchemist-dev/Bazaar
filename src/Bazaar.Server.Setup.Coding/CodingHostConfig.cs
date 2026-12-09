@@ -28,7 +28,7 @@ public static class CodingHostConfig
     }
 
     /// <summary>The file body: the nested form of <c>Coding:Harness</c>. Empty values are left out.</summary>
-    public static byte[] Render(bool enabled, string repo, string noreplyEmail)
+    public static byte[] Render(bool enabled, string repo, string noreplyEmail, string checks = CodingSetupContract.NoChecks)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
@@ -49,12 +49,39 @@ public static class CodingHostConfig
                 writer.WriteEndObject();
             }
 
+            if (checks == CodingSetupContract.DotnetChecks)
+            {
+                writer.WriteStartObject("Checks");
+                writer.WriteStartObject("Commands");
+                WriteCommand(writer, "0", "dotnet-build", "Build", ["dotnet", "build"], 1800);
+                WriteCommand(writer, "1", "dotnet-test", "Test", ["dotnet", "test"], 3600);
+                WriteCommand(writer, "2", "dotnet-format", "Other", ["dotnet", "format", "--verify-no-changes"], 600);
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+            }
+
             writer.WriteEndObject();
             writer.WriteEndObject();
             writer.WriteEndObject();
         }
 
         return [.. stream.ToArray(), .. Encoding.UTF8.GetBytes("\n")];
+    }
+
+    private static void WriteCommand(Utf8JsonWriter writer, string index, string tool, string kind, string[] argv, int timeoutSeconds)
+    {
+        writer.WriteStartObject(index);
+        writer.WriteString("Tool", tool);
+        writer.WriteString("Kind", kind);
+        writer.WriteStartArray("Argv");
+        foreach (var a in argv)
+        {
+            writer.WriteStringValue(a);
+        }
+
+        writer.WriteEndArray();
+        writer.WriteNumber("TimeoutSeconds", timeoutSeconds);
+        writer.WriteEndObject();
     }
 
     /// <summary>Writes the file atomically. Returns the previous bytes (null when none) and whether anything changed.</summary>
