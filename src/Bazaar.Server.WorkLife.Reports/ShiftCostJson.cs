@@ -14,6 +14,15 @@ internal static class ShiftCostJson
             json.WriteString("fromUtc", report.FromUtc);
             json.WriteString("untilUtc", report.UntilUtc);
             json.WriteString("costBasis", report.CostBasis);
+            if (report.CostBasisReason is { } basisReason)
+            {
+                json.WriteString("costBasisReason", basisReason);
+            }
+            else
+            {
+                json.WriteNull("costBasisReason");
+            }
+
             json.WriteString("hourAttribution", report.HourAttribution);
             json.WriteBoolean("isEmpty", report.IsEmpty);
             json.WriteStartArray("notes");

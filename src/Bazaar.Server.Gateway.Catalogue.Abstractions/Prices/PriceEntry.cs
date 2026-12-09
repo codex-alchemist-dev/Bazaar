@@ -16,7 +16,9 @@ public sealed record PriceEntry
         decimal outputPerMillion,
         decimal? cacheReadPerMillion = null,
         decimal? cacheWrite5mPerMillion = null,
-        decimal? cacheWrite1hPerMillion = null)
+        decimal? cacheWrite1hPerMillion = null,
+        string? sourceUrl = null,
+        DateOnly? confirmedOn = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(modelId);
@@ -37,6 +39,12 @@ public sealed record PriceEntry
             RequireNonNegative(write1h, nameof(cacheWrite1hPerMillion));
         }
 
+        if (sourceUrl is not null
+            && (!Uri.TryCreate(sourceUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new ArgumentException("A price source must be an absolute https URL.", nameof(sourceUrl));
+        }
+
         ProviderId = providerId;
         ModelId = modelId;
         EffectiveFrom = effectiveFrom;
@@ -45,6 +53,8 @@ public sealed record PriceEntry
         CacheReadPerMillion = cacheReadPerMillion;
         CacheWrite5mPerMillion = cacheWrite5mPerMillion;
         CacheWrite1hPerMillion = cacheWrite1hPerMillion;
+        SourceUrl = sourceUrl;
+        ConfirmedOn = confirmedOn;
     }
 
     /// <summary>The provider the price applies to.</summary>
@@ -70,6 +80,38 @@ public sealed record PriceEntry
 
     /// <summary>1 hour cache write rate as set, or null to use 2x input.</summary>
     public decimal? CacheWrite1hPerMillion { get; }
+
+    /// <summary>Where the price was read from: an absolute https URL, or null when no source is recorded (doc 23, price provenance).</summary>
+    public string? SourceUrl { get; }
+
+    /// <summary>The UTC date the price was last checked against <see cref="SourceUrl"/>, or null when it was never confirmed.</summary>
+    public DateOnly? ConfirmedOn { get; }
+
+    /// <summary>
+    /// Whether this price counts as verified on <paramref name="today"/> (doc 23, price provenance): a source URL and a confirmed-on date
+    /// that is not in the future and no more than <paramref name="staleDays"/> days old. Otherwise an estimate, with the reason.
+    /// </summary>
+    public PriceBasisResult BasisOn(DateOnly today, int staleDays)
+    {
+        if (SourceUrl is null)
+        {
+            return new PriceBasisResult(PriceBasis.Estimate, "no source URL");
+        }
+
+        if (ConfirmedOn is not { } confirmed)
+        {
+            return new PriceBasisResult(PriceBasis.Estimate, "no confirmed-on date");
+        }
+
+        if (confirmed > today)
+        {
+            return new PriceBasisResult(PriceBasis.Estimate, "confirmed-on date is in the future");
+        }
+
+        return today.DayNumber - confirmed.DayNumber > staleDays
+            ? new PriceBasisResult(PriceBasis.Estimate, $"confirmed on {confirmed:yyyy-MM-dd}, stale after {staleDays} days")
+            : new PriceBasisResult(PriceBasis.Verified, null);
+    }
 
     /// <summary>The cache read rate in force: the set value, or the input rate when unset.</summary>
     public decimal CacheReadRate => CacheReadPerMillion ?? InputPerMillion;

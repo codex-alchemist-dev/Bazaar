@@ -171,6 +171,43 @@ public sealed class SigningAdapterTests : IDisposable
     }
 
     [Fact]
+    public async Task Bundle_manifest_signer_signs_in_the_raw_form_the_bundle_verifier_reads_and_tampering_fails()
+    {
+        var signer = new ExportBundleManifestSigner(_keys);
+        var manifest = Encoding.UTF8.GetBytes("{\"files\":[]}");
+        Assert.True(await signer.IsAvailableAsync(Ct));
+
+        var r = await signer.SignManifestAsync(manifest, Ct);
+
+        Assert.True(r.Ok);
+        Assert.Equal(64, r.Signature!.Length);
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportSubjectPublicKeyInfo(r.PublicKey, out _);
+        Assert.True(ecdsa.VerifyData(manifest, r.Signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+        manifest[2] ^= 1;
+        Assert.False(ecdsa.VerifyData(manifest, r.Signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+    }
+
+    [Fact]
+    public async Task Bundle_manifest_signer_fails_closed_when_the_key_service_refuses()
+    {
+        var failing = new SigningKeyService([], new KekKeySealer(new FakeKek("kek-1", _kekBytes)), _store, _audit);
+        var signer = new ExportBundleManifestSigner(failing);
+
+        Assert.False(await signer.IsAvailableAsync(Ct));
+        var r = await signer.SignManifestAsync(new byte[] { 1 }, Ct);
+        Assert.False(r.Ok);
+        Assert.Equal(ExportBundleManifestSigner.KeyRefused, r.ErrorCode);
+    }
+
+    [Fact]
+    public async Task The_null_manifest_signer_is_fail_closed()
+    {
+        Assert.False(await NullBundleManifestSigner.Instance.IsAvailableAsync(Ct));
+        Assert.False((await NullBundleManifestSigner.Instance.SignManifestAsync(new byte[] { 1 }, Ct)).Ok);
+    }
+
+    [Fact]
     public async Task Kek_sealer_opens_old_keys_after_the_kek_id_changes_and_refuses_an_unknown_id()
     {
         var sealer = new KekKeySealer(new FakeKek("kek-1", _kekBytes));

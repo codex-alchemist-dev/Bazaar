@@ -1,17 +1,56 @@
+using System.Globalization;
+using System.Text.Json;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.Server.Agents.Postgres;
+using Bazaar.Server.ColumnSeal;
 using Npgsql;
-using NpgsqlTypes;
 
 namespace Bazaar.RyuseiFuda.Postgres;
 
-/// <summary>Append-only access to <c>task_events</c> (doc 12, Events). Rows are written in the same transaction as the change they describe.</summary>
-public sealed class TaskEventRepository(NpgsqlDataSource dataSource)
+/// <summary>
+/// Append-only access to <c>task_events</c> (doc 12, Events). Rows are written in the same transaction as the change they describe.
+/// The payload is sealed (doc 63 section 9, class A); the three fields SQL reads (<c>from</c>, <c>to</c>, <c>due_at</c>) are also written
+/// to plain structure columns. Rows from before migration kanban/0006 keep a plain payload and are read as they are.
+/// </summary>
+public sealed class TaskEventRepository(NpgsqlDataSource dataSource, IColumnSealer sealer)
 {
+    private const string _allocateSeqSql = "SELECT nextval('task_events_seq_seq')";
+
+    // The seq is allocated first because it is the row key the seal binds to; the payload column stays NULL.
     private const string _appendSql = """
-        INSERT INTO task_events (task_id, kind, actor, payload) VALUES (@task_id, @kind, @actor, @payload::jsonb)
-        RETURNING seq
+        INSERT INTO task_events (seq, task_id, kind, actor, payload, from_state, to_state, due_at, payload_ct, payload_nonce, payload_key_id)
+        VALUES (@seq, @task_id, @kind, @actor, NULL, @from_state, @to_state, @due_at, @payload_ct, @payload_nonce, @payload_key_id)
         """;
+
+    /// <summary>The seal context of an event payload (doc 63 section 9, class A): bound to the table, column, the event's seq and its task, so a value cannot be moved.</summary>
+    public static ColumnSealContext PayloadContext(long seq, Guid taskId) =>
+        new("task_events", "payload", seq.ToString(CultureInfo.InvariantCulture), "task:" + taskId.ToString("D"));
+
+    /// <summary>
+    /// Reads a payload as JSON text from a reader positioned on a row: opened when sealed, as stored when the row is from before migration
+    /// kanban/0006. <paramref name="plainOrdinal"/> is <c>payload::text</c> and the three sealed columns follow at <paramref name="sealedOrdinal"/>.
+    /// </summary>
+    public static async Task<string> ReadPayloadAsync(
+        IColumnSealer sealer, NpgsqlDataReader reader, int plainOrdinal, int sealedOrdinal, long seq, Guid taskId, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(sealer);
+        ArgumentNullException.ThrowIfNull(reader);
+        return await SealedJson.ReadAsync(sealer, reader, plainOrdinal, sealedOrdinal, PayloadContext(seq, taskId), ct).ConfigureAwait(false) ?? "{}";
+    }
+
+    /// <summary>The fields SQL reads, taken from the payload JSON. Anything absent, not a string or not a timestamp is null.</summary>
+    private static (string? From, string? To, DateTimeOffset? DueAt) PlainFields(string payloadJson)
+    {
+        using var document = JsonDocument.Parse(payloadJson);
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+            return default;
+        string? Text(string name) =>
+            document.RootElement.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        var due = Text("due_at") is { } text
+            && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed) ? parsed : (DateTimeOffset?)null;
+        return (Text("from"), Text("to"), due);
+    }
 
     /// <summary>
     /// Channel for task-event wake hints (doc 12, WP8). A notification is a hint only: consumers read the event rows.
@@ -28,13 +67,24 @@ public sealed class TaskEventRepository(NpgsqlDataSource dataSource)
         ArgumentNullException.ThrowIfNull(tx);
         ArgumentNullException.ThrowIfNull(taskEvent);
         long seq;
+        await using (var allocate = KanbanCommands.Create(dataSource, tx, _allocateSeqSql))
+        {
+            seq = (long)(await allocate.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+        }
+
+        var (from, to, dueAt) = PlainFields(taskEvent.PayloadJson);
+        var sealedPayload = await SealedJson.SealAsync(sealer, taskEvent.PayloadJson, PayloadContext(seq, taskEvent.TaskId), ct).ConfigureAwait(false);
         await using (var cmd = KanbanCommands.Create(dataSource, tx, _appendSql))
         {
+            cmd.Parameters.AddWithValue("seq", seq);
             cmd.Parameters.AddWithValue("task_id", taskEvent.TaskId);
             cmd.Parameters.AddWithValue("kind", taskEvent.Kind);
             cmd.Parameters.AddWithValue("actor", taskEvent.Actor);
-            cmd.Parameters.Add(new NpgsqlParameter("payload", NpgsqlDbType.Text) { Value = taskEvent.PayloadJson });
-            seq = (long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+            cmd.Parameters.AddWithValue("from_state", (object?)from ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("to_state", (object?)to ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("due_at", (object?)dueAt ?? DBNull.Value);
+            SealedJson.AddParameters(cmd.Parameters, "payload", sealedPayload);
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
 
         await using var notify = KanbanCommands.Create(dataSource, tx, "SELECT pg_notify(@channel, @payload)");
@@ -49,7 +99,7 @@ public sealed class TaskEventRepository(NpgsqlDataSource dataSource)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
         await using var cmd = dataSource.CreateCommand("""
-            SELECT seq, task_id, kind, actor, payload::text, at FROM task_events
+            SELECT seq, task_id, kind, actor, payload::text, payload_ct, payload_nonce, payload_key_id, at FROM task_events
             WHERE task_id = @task_id AND seq > @after_seq
             ORDER BY seq
             LIMIT @limit
@@ -66,20 +116,20 @@ public sealed class TaskEventRepository(NpgsqlDataSource dataSource)
                 reader.GetGuid(1),
                 reader.GetString(2),
                 reader.GetString(3),
-                reader.GetString(4),
-                reader.GetFieldValue<DateTimeOffset>(5)));
+                await ReadPayloadAsync(sealer, reader, 4, 5, reader.GetInt64(0), reader.GetGuid(1), ct).ConfigureAwait(false),
+                reader.GetFieldValue<DateTimeOffset>(8)));
         }
 
         return result;
     }
     /// <summary>
     /// Column moves (<c>task.transitioned</c>) of the project's tasks in <c>[fromInclusive, toExclusive)</c>, oldest first. Reads the
-    /// <c>from</c> and <c>to</c> columns the task service writes into the payload. Used by project health (doc 25).
+    /// <c>from_state</c> and <c>to_state</c> columns (rows from before kanban/0006 fall back to the plain payload). Used by project health (doc 25).
     /// </summary>
     public async Task<IReadOnlyList<TaskTransitionFact>> ListTransitionsAsync(Guid projectId, DateTimeOffset fromInclusive, DateTimeOffset toExclusive, CancellationToken ct = default)
     {
         await using var cmd = dataSource.CreateCommand("""
-            SELECT e.task_id, e.payload ->> 'from', e.payload ->> 'to', e.at
+            SELECT e.task_id, COALESCE(e.from_state, e.payload ->> 'from'), COALESCE(e.to_state, e.payload ->> 'to'), e.at
             FROM task_events e
             JOIN tasks t ON t.id = e.task_id
             WHERE t.project_id = @project_id AND e.kind = @kind AND e.at >= @from AND e.at < @to

@@ -28,7 +28,7 @@ public sealed class AuditAnomalyComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
         Provides: ["feature:audit-anomaly"],
-        SoftDependsOn: ["audit-anomaly-biometric", "audit-anomaly-postgres"],
+        SoftDependsOn: ["audit-anomaly-biometric", "audit-anomaly-postgres", "audit-anomaly-killswitch", "audit-anomaly-alerts","audit-anomaly-jobs","audit-anomaly-scope"],
         EnabledByDefault: false,
         Description: "Anomaly alerts on the audit stream and auto-containment of an agent or session, with an owner-gated undo.",
         Tags: ["audit", "security", "optional"]);

@@ -1,7 +1,7 @@
 using Bazaar.Server.Playtest.Abstractions;
 using Bazaar.Server.VmMounts.Abstractions;
-using Bazaar.Server.VmTransport;
 using Bazaar.Server.Vms.Abstractions;
+using Bazaar.Server.VmTransport;
 
 namespace Bazaar.Server.Playtest.Vms.Tests;
 

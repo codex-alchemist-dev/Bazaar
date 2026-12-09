@@ -53,7 +53,7 @@ public sealed class TaskWaitPresenceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var blocker = await AddTaskAsync(board, TaskState.Ready);
         var held = await AddTaskAsync(board, TaskState.Ready, agent);
         var sink = new FakeSink();
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, waitSink: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, waitSink: sink);
 
         await service.AddBlockerAsync(held, blocker, _owner, Ct);
         await service.RemoveBlockerAsync(held, blocker, _owner, Ct);
@@ -81,7 +81,7 @@ public sealed class TaskWaitPresenceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var held = await AddTaskAsync(board, TaskState.Ready);
         var ok = new FakeChanges();
         var broken = new FakeChanges(fail: true);
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, changeObservers: [broken, ok]);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, changeObservers: [broken, ok]);
 
         await service.AddBlockerAsync(held, blocker, _owner, Ct);
 
@@ -96,7 +96,7 @@ public sealed class TaskWaitPresenceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var blocker = await AddTaskAsync(board, TaskState.Ready);
         var unheld = await AddTaskAsync(board, TaskState.Ready);
         var sink = new FakeSink();
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, waitSink: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, waitSink: sink);
 
         await service.AddBlockerAsync(unheld, blocker, _owner, Ct);
 
@@ -111,7 +111,7 @@ public sealed class TaskWaitPresenceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var blocker = await AddTaskAsync(board, TaskState.Ready);
         var held = await AddTaskAsync(board, TaskState.Ready, Guid.CreateVersion7());
         var failures = new List<Exception>();
-        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, waitSink: new FakeSink(fail: true), onWaitSinkFailure: failures.Add);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, waitSink: new FakeSink(fail: true), onWaitSinkFailure: failures.Add);
 
         var result = await service.AddBlockerAsync(held, blocker, _owner, Ct);
 

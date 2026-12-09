@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Bazaar.Approvals;
 using Bazaar.Server.AuditAnomaly.Biometric;
+using Bazaar.Server.AuditAnomaly.KillSwitch;
 using Bazaar.Server.Biometric;
+using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -71,6 +73,7 @@ public static class UndoRoutes
 
         var who = principal.Id.ToString();
         using var _ = source.Present(who, $"undo containment {id}", new UndoAssertion(assertion, payload));
+        using var __ = PresentRelease(sp, dto);
         var result = await service.UndoAsync(id, new Requester(who, IsOwner: true), http.RequestAborted).ConfigureAwait(false);
         return result.Outcome switch
         {
@@ -81,6 +84,22 @@ public static class UndoRoutes
             ContainmentOutcome.Failed => Status(StatusCodes.Status502BadGateway),
             _ => Status(StatusCodes.Status403Forbidden),
         };
+    }
+
+    // The kill switch's own signed release, when the kill-switch adapter is composed and the body carries one. A bad one is ignored:
+    // the restore then has no release and lifts nothing.
+    private static IDisposable? PresentRelease(IServiceProvider sp, UndoRequestDto? dto)
+    {
+        if (dto?.Release is not { } r || sp.GetService<AmbientReleaseRequestSource>() is not { } releases)
+            return null;
+        try
+        {
+            return releases.Present(new ContainmentReleaseRequest(r.AgentId, r.DeviceId, Convert.FromBase64String(r.NonceBase64), r.ExpiresAt, Convert.FromBase64String(r.SignatureBase64)));
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
     }
 
     private static async Task<UndoRequestDto?> ReadAsync(HttpContext http)

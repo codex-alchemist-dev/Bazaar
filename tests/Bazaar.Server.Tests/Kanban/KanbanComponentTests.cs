@@ -32,6 +32,7 @@ public class KanbanComponentTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
+        services.AddSingleton<Bazaar.Server.ColumnSeal.IColumnSealer>(Bazaar.Server.Tests.Souls.SoulDb.Shared);
         services.AddBazaarRyuseiFudaPostgres(new ConfigurationBuilder().Build());
 
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new KanbanComponent()]);
@@ -47,6 +48,7 @@ public class KanbanComponentTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
+        services.AddSingleton<Bazaar.Server.ColumnSeal.IColumnSealer>(Bazaar.Server.Tests.Souls.SoulDb.Shared);
         services.AddBazaarRyuseiFudaPostgres(new ConfigurationBuilder().Build());
 
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new KanbanComponent()]);
@@ -67,6 +69,7 @@ public class KanbanComponentTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
+        services.AddSingleton<Bazaar.Server.ColumnSeal.IColumnSealer>(Bazaar.Server.Tests.Souls.SoulDb.Shared);
         services.AddBazaarRyuseiFudaPostgres(new ConfigurationBuilder().Build());
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new KanbanComponent()]);
         using var provider = services.BuildServiceProvider();
@@ -85,6 +88,7 @@ public class KanbanComponentTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
+        services.AddSingleton<Bazaar.Server.ColumnSeal.IColumnSealer>(Bazaar.Server.Tests.Souls.SoulDb.Shared);
         services.AddBazaarRyuseiFudaPostgres(new ConfigurationBuilder().Build());
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new KanbanComponent()]);
         using var provider = services.BuildServiceProvider();
@@ -103,6 +107,7 @@ public class KanbanComponentTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
+        services.AddSingleton<Bazaar.Server.ColumnSeal.IColumnSealer>(Bazaar.Server.Tests.Souls.SoulDb.Shared);
         services.AddBazaarRyuseiFudaPostgres(new ConfigurationBuilder().Build());
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new KanbanComponent()]);
         using var provider = services.BuildServiceProvider();

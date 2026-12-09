@@ -58,13 +58,16 @@ public sealed class PgLuckyRunSinkTests(LuckyDb db) : IClassFixture<LuckyDb>
     private static readonly Guid _agentC = Guid.Parse("0196f0e0-0000-7000-8000-00000000a0c3");
     private static readonly Guid _project = Guid.Parse("0196f0e0-0000-7000-8000-00000000cafe");
 
+    private static readonly Bazaar.Server.ColumnSeal.IColumnSealer _sealer = new Bazaar.Server.ColumnSeal.ColumnSealer(new Bazaar.Server.ColumnSeal.InMemoryColumnDekStore(
+        Bazaar.Server.Identity.Kek.FileKekProvider.Open(Path.Combine(Path.GetTempPath(), "lucky-seal-" + Guid.NewGuid().ToString("N"), "kek.bin"))));
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private PgLuckyRunSink BuildSink()
     {
         var notifier = new SilentNotifier();
         var log = new GcLogWriter(db.DataSource, notifier);
-        var tasks = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: log);
+        var tasks = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, _sealer, gcLog: log);
         return new PgLuckyRunSink(
             db.DataSource,
             new GcCreateService(db.DataSource),

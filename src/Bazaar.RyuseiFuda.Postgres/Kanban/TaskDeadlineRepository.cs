@@ -6,7 +6,7 @@ namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// Reads for the deadline scanner (doc 12, WP11). A task is due-passed for one due time once its <c>due_at</c> is at or before
-/// now, it is not Done or withdrawn, and no <c>task.due_passed</c> event carries that same due time. The <c>due_at</c> in the payload is
+/// now, it is not Done or withdrawn, and no <c>task.due_passed</c> event carries that same due time. The event's <c>due_at</c> column (or, for a row from before kanban/0006, the plain payload's) is
 /// compared as a timestamp, so each (task, due_at) pair is announced once.
 /// </summary>
 public sealed class TaskDeadlineRepository(NpgsqlDataSource dataSource)
@@ -21,7 +21,7 @@ public sealed class TaskDeadlineRepository(NpgsqlDataSource dataSource)
           AND NOT EXISTS (
               SELECT 1 FROM task_events AS e
               WHERE e.task_id = t.id AND e.kind = 'task.due_passed'
-                AND (e.payload->>'due_at')::timestamptz = t.due_at)
+                AND COALESCE(e.due_at, (e.payload->>'due_at')::timestamptz) = t.due_at)
         ORDER BY t.due_at, t.id
         LIMIT @batch_size
         """;
@@ -38,7 +38,7 @@ public sealed class TaskDeadlineRepository(NpgsqlDataSource dataSource)
           AND NOT EXISTS (
               SELECT 1 FROM task_events AS e
               WHERE e.task_id = t.id AND e.kind = 'task.due_passed'
-                AND (e.payload->>'due_at')::timestamptz = t.due_at)
+                AND COALESCE(e.due_at, (e.payload->>'due_at')::timestamptz) = t.due_at)
         """;
 
     /// <summary>Returns up to <paramref name="batchSize"/> task ids that may need a <c>task.due_passed</c> event.</summary>

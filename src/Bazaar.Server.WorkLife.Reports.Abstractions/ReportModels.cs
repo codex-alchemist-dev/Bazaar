@@ -3,12 +3,6 @@ namespace Bazaar.Server.WorkLife.Reports;
 /// <summary>The fixed labels every report carries.</summary>
 public static class ShiftCostLabels
 {
-    /// <summary>
-    /// Every cost in a report is an estimate: the gateway price table has no provenance (re-audit C-12, owner decision pending),
-    /// so no figure is a billed amount.
-    /// </summary>
-    public const string CostBasis = "estimate: price table has no provenance";
-
     /// <summary>How usage hours that straddle a shift edge are attributed.</summary>
     public const string HourAttribution =
         "usage_hour is hourly: an hour that straddles a shift edge is split between in-shift and off-shift by the fraction of the hour "
@@ -120,13 +114,14 @@ public sealed record ShiftComparison(
 /// <summary>The shift cost report.</summary>
 /// <param name="FromUtc">Effective window start (hour floor).</param>
 /// <param name="UntilUtc">Effective window end (hour ceiling).</param>
-/// <param name="CostBasis">Always <see cref="ShiftCostLabels.CostBasis"/>.</param>
+/// <param name="CostBasis"><c>verified</c> only when every priced row used a sourced, recently confirmed price (doc 23, price provenance); otherwise <c>estimate</c>. No figure is a billed amount.</param>
 /// <param name="HourAttribution">Always <see cref="ShiftCostLabels.HourAttribution"/>.</param>
 /// <param name="IsEmpty">True when the window has no usage rows and no scheduled agents.</param>
 /// <param name="Notes">Plain statements about missing sources and partial data.</param>
 /// <param name="Body">Totals over the requested agents.</param>
 /// <param name="Arms">The two arms, when requested.</param>
 /// <param name="Comparison">The decision rule result, when two arms were requested.</param>
+/// <param name="CostBasisReason">Why the basis is an estimate (first reason among the priced rows); null when verified.</param>
 public sealed record ShiftCostReport(
     DateTimeOffset FromUtc,
     DateTimeOffset UntilUtc,
@@ -136,4 +131,5 @@ public sealed record ShiftCostReport(
     IReadOnlyList<string> Notes,
     ShiftCostBody Body,
     IReadOnlyList<ShiftArmReport> Arms,
-    ShiftComparison? Comparison);
+    ShiftComparison? Comparison,
+    string? CostBasisReason = null);
