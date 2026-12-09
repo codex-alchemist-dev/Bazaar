@@ -100,6 +100,7 @@ Keys are proposed for doc 03's registry [PROPOSED]. Every change is written to t
 | `kanban.reviewer_ungated_done` | bool | true | project | project owner | No |
 | `kanban.abandoned_satisfies_blockers` | bool | false | project | project owner | Yes (owner) |
 | `kanban.due_mode` | enum: `soft`, `hard` | `soft` | project | project owner | No |
+| `kanban.acceptance_required` [PROPOSED] | bool | false | project | project owner | No |
 | `kanban.pin_permission` | enum: `any_member`, `owner` | `any_member` | project | project owner | No |
 | `kanban.pr_closed_unmerged` | enum: `hold_flagged`, `return_backlog` | `hold_flagged` | project | project owner | No |
 | `kanban.board_scope` | enum: `project`, `global` | `project` | install | install owner | No |

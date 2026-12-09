@@ -1,4 +1,5 @@
 using Bazaar.Degradation;
+using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.CodingStore;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Verification.Rules;
@@ -80,7 +81,8 @@ public sealed class VerificationComponent : ICdaxModule
                 sp.GetRequiredService<ICheckRunStore>(),
                 sp.GetRequiredService<VerificationOptions>(),
                 sp.GetRequiredService<ILogger<PullRequestVerificationWorker>>(),
-                sp.GetService<IVerificationCloneAuth>()));
+                sp.GetService<IVerificationCloneAuth>(),
+                sp.GetService<IAcceptanceVerdictSink>()));
         services.TryAddSingleton<IPullRequestVerificationTrigger>(sp =>
             (IPullRequestVerificationTrigger?)sp.GetService<PullRequestVerificationWorker>() ?? new IdleVerification());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, VerificationHostedService>());

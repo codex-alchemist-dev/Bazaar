@@ -32,6 +32,7 @@ public sealed class KanbanSettingsTests
     [InlineData("kanban.reviewer_ungated_done", "true")]
     [InlineData("kanban.abandoned_satisfies_blockers", "false")]
     [InlineData("kanban.due_mode", "\"soft\"")]
+    [InlineData("kanban.acceptance_required", "false")]
     [InlineData("kanban.pin_permission", "\"any_member\"")]
     [InlineData("kanban.pr_closed_unmerged", "\"hold_flagged\"")]
     [InlineData("kanban.board_scope", "\"project\"")]
@@ -45,11 +46,11 @@ public sealed class KanbanSettingsTests
     }
 
     [Fact]
-    public void All_twelve_documented_keys_are_registered_once()
+    public void All_thirteen_documented_keys_are_registered_once()
     {
         var names = new KanbanSettingContribution().Settings.Select(d => d.Name).ToArray();
 
-        Assert.Equal(12, names.Length);
+        Assert.Equal(13, names.Length);
         Assert.Equal(names.Length, names.Distinct().Count());
         Assert.All(names, name => Assert.StartsWith("kanban.", name));
         // The composed registry would reject a duplicate, so building it proves the set composes.
@@ -65,6 +66,7 @@ public sealed class KanbanSettingsTests
         Assert.Equal(KanbanSettings.ReviewMinLinks.Default, options.ReviewMinLinks);
         Assert.Equal(KanbanSettings.AutoReady.Default, options.AutoReady);
         Assert.Equal(KanbanSettings.ReviewerUngatedDone.Default, options.ReviewerUngatedDone);
+        Assert.Equal(KanbanSettings.AcceptanceRequired.Default, options.AcceptanceRequired);
     }
 
     [Theory]

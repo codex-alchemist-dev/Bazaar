@@ -665,7 +665,7 @@ public sealed class Bazaar_RyuseiFuda_Abstractions_ApiContract : ModuleApiSurfac
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.RyuseiFuda.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.RyuseiFuda.Abstractions");
 }

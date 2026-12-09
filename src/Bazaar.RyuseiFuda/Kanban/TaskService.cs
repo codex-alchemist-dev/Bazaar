@@ -18,7 +18,7 @@ namespace Bazaar.RyuseiFuda.Kanban;
 /// task first and then its blockers in ascending id order, so the only lock waits are ones that cannot form a cycle.
 /// </para>
 /// </summary>
-public sealed class TaskService : IKanbanTaskWithdrawal
+public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink
 {
     private readonly IKanbanTaskStore _store;
     private readonly TaskServiceOptions _options;
@@ -286,6 +286,70 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         var added = await _store.AddLinkAsync(taskId, kind, reference, ct).ConfigureAwait(false);
         await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
         return added;
+    }
+
+    /// <summary>
+    /// Adds acceptance criteria to a task that has not started (doc 12, "Acceptance contract and verifier-only pass flags", PROPOSED).
+    /// The owner, the system or a planner agent writes the list; the assignee cannot, and a criterion cannot be edited or removed afterwards.
+    /// </summary>
+    public async Task<AddCriteriaResult> AddAcceptanceCriteriaAsync(
+        Guid taskId, IReadOnlyList<AcceptanceCriterionSpec> criteria, TaskActor actor, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(criteria);
+        if (criteria.Count == 0 || criteria.Any(c => c is null || !c.IsValid()))
+        {
+            return AddCriteriaResult.Of(AddCriteriaStatus.Invalid);
+        }
+
+        var added = await _store.AddCriteriaAsync(taskId, criteria, actor, ct).ConfigureAwait(false);
+        await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+        return added;
+    }
+
+    /// <summary>A task's acceptance criteria with their pass flags, in order. Read-only, no locks.</summary>
+    public Task<IReadOnlyList<AcceptanceCriterion>> GetAcceptanceCriteriaAsync(Guid taskId, CancellationToken ct = default) =>
+        _store.ListCriteriaAsync(taskId, ct);
+
+    /// <summary>
+    /// Sets one criterion's pass flag. The system actor must name a <c>check_runs</c> row that passed (the verifier's path, normally
+    /// <see cref="RecordCheckRunAsync"/>); a named reviewer, which is the owner or the agent that recorded the review approval, names no
+    /// run. The assignee and any other agent are refused: an agent's self-report never sets a pass.
+    /// </summary>
+    public async Task<CriterionPassResult> RecordCriterionPassAsync(
+        Guid taskId, Guid criterionId, TaskActor actor, Guid? checkRunId = null, CancellationToken ct = default)
+    {
+        var result = await _store.RecordCriterionPassAsync(taskId, criterionId, actor, checkRunId, ct).ConfigureAwait(false);
+        if (result.Status == CriterionPassStatus.Passed)
+        {
+            await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<AcceptanceVerdictResult> RecordCheckRunAsync(VerifiedCheckRun run, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        if (run.Verdict != "pass" || TaskLinkReferences.Check(TaskLinkKind.Pr, run.PullRequestRef) is not null)
+        {
+            return new AcceptanceVerdictResult(0, 0);
+        }
+
+        var touched = 0;
+        var passed = 0;
+        foreach (var taskId in await _store.FindTaskIdsByLinkAsync(TaskLinkKind.Pr, run.PullRequestRef, ct).ConfigureAwait(false))
+        {
+            var count = await _store.RecordGatePassesAsync(taskId, run.CheckRunId, ct).ConfigureAwait(false);
+            if (count > 0)
+            {
+                touched++;
+                passed += count;
+                await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+            }
+        }
+
+        return new AcceptanceVerdictResult(touched, passed);
     }
 
     /// <summary>
