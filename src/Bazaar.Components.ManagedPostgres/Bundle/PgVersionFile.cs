@@ -42,6 +42,15 @@ public static class PgVersionFile
         var path = Path.Combine(clusterRoot, FileName);
         var temp = path + ".tmp";
         File.WriteAllText(temp, major.ToString(CultureInfo.InvariantCulture) + Environment.NewLine);
-        File.Move(temp, path, overwrite: true);
+        // File.Replace swaps the content under the name and works while a reader holds the file open with FileShare.Delete;
+        // on Windows a File.Move over an open destination is refused.
+        if (File.Exists(path))
+        {
+            File.Replace(temp, path, destinationBackupFileName: null);
+        }
+        else
+        {
+            File.Move(temp, path);
+        }
     }
 }

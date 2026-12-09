@@ -281,4 +281,27 @@ public class OpenAiChatAdapterTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Run(handler, ct: cts.Token));
     }
+
+    [Fact]
+    public async Task A_400_that_names_a_context_limit_is_a_context_overflow()
+    {
+        var handler = new StubHandler();
+        handler.Reply(Replies.Error(HttpStatusCode.BadRequest, """{"error":{"code":"context_length_exceeded","message":"This model's maximum context length is 128000 tokens."}}"""));
+
+        var failure = Assert.IsType<ModelEvent.Failure>(Assert.Single(await Run(handler)));
+
+        Assert.Equal("context_overflow", failure.Code);
+    }
+
+    [Fact]
+    public async Task A_400_without_a_context_limit_and_a_500_that_mentions_one_stay_provider_errors()
+    {
+        var other = new StubHandler();
+        other.Reply(Replies.Error(HttpStatusCode.BadRequest, """{"error":{"code":"invalid_value","message":"bad temperature"}}"""));
+        var server = new StubHandler();
+        server.Reply(Replies.Error(HttpStatusCode.InternalServerError, """{"error":{"message":"context window cache unavailable"}}"""));
+
+        Assert.Equal("provider_error", Assert.IsType<ModelEvent.Failure>(Assert.Single(await Run(other))).Code);
+        Assert.Equal("provider_error", Assert.IsType<ModelEvent.Failure>(Assert.Single(await Run(server))).Code);
+    }
 }

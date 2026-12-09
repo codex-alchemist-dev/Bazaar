@@ -51,7 +51,7 @@ public sealed class PgScratchClusterTests : IDisposable
         var layout = MaintenanceFixture.Layout(_root);
         var runner = NewRunner();
 
-        var cluster = await PgScratchCluster.CreateAsync(runner, layout, 19, ScratchRoot, "dryrun-1", TestContext.Current.CancellationToken);
+        var cluster = await PgScratchCluster.CreateAsync(runner, layout, 19, ScratchRoot, "dryrun-1", TestContext.Current.CancellationToken, ProcessTestSupport.Restrictor);
 
         Assert.True(Directory.Exists(cluster.DataDirectory));
         Assert.StartsWith(Path.GetFullPath(ScratchRoot), cluster.DataDirectory, StringComparison.Ordinal);
@@ -76,7 +76,7 @@ public sealed class PgScratchClusterTests : IDisposable
         File.WriteAllText(Path.Combine(existing, "keep.txt"), "x");
 
         await Assert.ThrowsAsync<PgMaintenanceException>(() =>
-            PgScratchCluster.CreateAsync(NewRunner(), layout, 19, ScratchRoot, "taken", TestContext.Current.CancellationToken));
+            PgScratchCluster.CreateAsync(NewRunner(), layout, 19, ScratchRoot, "taken", TestContext.Current.CancellationToken, ProcessTestSupport.Restrictor));
 
         Assert.True(File.Exists(Path.Combine(existing, "keep.txt")));
     }
@@ -88,9 +88,9 @@ public sealed class PgScratchClusterTests : IDisposable
         var production = layout.Resolve(18).DataDirectory;
 
         await Assert.ThrowsAsync<PgMaintenanceException>(() =>
-            PgScratchCluster.CreateAsync(NewRunner(), layout, 19, production, "inside", TestContext.Current.CancellationToken));
+            PgScratchCluster.CreateAsync(NewRunner(), layout, 19, production, "inside", TestContext.Current.CancellationToken, ProcessTestSupport.Restrictor));
         await Assert.ThrowsAsync<PgMaintenanceException>(() =>
-            PgScratchCluster.CreateAsync(NewRunner(), layout, 19, Path.GetDirectoryName(production)!, "data", TestContext.Current.CancellationToken));
+            PgScratchCluster.CreateAsync(NewRunner(), layout, 19, Path.GetDirectoryName(production)!, "data", TestContext.Current.CancellationToken, ProcessTestSupport.Restrictor));
     }
 
     [Theory]
@@ -103,7 +103,7 @@ public sealed class PgScratchClusterTests : IDisposable
         var layout = MaintenanceFixture.Layout(_root);
 
         await Assert.ThrowsAnyAsync<ArgumentException>(() =>
-            PgScratchCluster.CreateAsync(NewRunner(), layout, 19, ScratchRoot, name, TestContext.Current.CancellationToken));
+            PgScratchCluster.CreateAsync(NewRunner(), layout, 19, ScratchRoot, name, TestContext.Current.CancellationToken, ProcessTestSupport.Restrictor));
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class PgScratchClusterTests : IDisposable
         };
 
         await Assert.ThrowsAnyAsync<Exception>(() =>
-            PgScratchCluster.CreateAsync(runner, layout, 19, ScratchRoot, "failing", TestContext.Current.CancellationToken));
+            PgScratchCluster.CreateAsync(runner, layout, 19, ScratchRoot, "failing", TestContext.Current.CancellationToken, ProcessTestSupport.Restrictor));
 
         Assert.False(Directory.Exists(Path.Combine(ScratchRoot, "failing")));
         Assert.False(File.Exists(Path.Combine(ScratchRoot, "failing") + ".bootstrap-pending"));
@@ -129,7 +129,7 @@ public sealed class PgScratchClusterTests : IDisposable
     {
         var layout = MaintenanceFixture.Layout(_root);
         var runner = NewRunner();
-        await using var cluster = await PgScratchCluster.CreateAsync(runner, layout, 19, ScratchRoot, "restore", TestContext.Current.CancellationToken);
+        await using var cluster = await PgScratchCluster.CreateAsync(runner, layout, 19, ScratchRoot, "restore", TestContext.Current.CancellationToken, ProcessTestSupport.Restrictor);
         var dump = Path.Combine(_root, "prod.dump");
         File.WriteAllText(dump, "PGDMP-fake");
         var before = runner.Runs.Count;
@@ -146,7 +146,7 @@ public sealed class PgScratchClusterTests : IDisposable
     public async Task Restore_after_dispose_throws()
     {
         var layout = MaintenanceFixture.Layout(_root);
-        var cluster = await PgScratchCluster.CreateAsync(NewRunner(), layout, 19, ScratchRoot, "late", TestContext.Current.CancellationToken);
+        var cluster = await PgScratchCluster.CreateAsync(NewRunner(), layout, 19, ScratchRoot, "late", TestContext.Current.CancellationToken, ProcessTestSupport.Restrictor);
         await cluster.DisposeAsync();
 
         await Assert.ThrowsAsync<ObjectDisposedException>(() => cluster.RestoreAsync("x", TestContext.Current.CancellationToken));

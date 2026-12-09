@@ -356,7 +356,11 @@ public sealed class ExportRegistryTests
 
         clock.Advance(TimeSpan.FromHours(23));
         Assert.Equal(0, await rig.Registry.PurgeExpiredAsync(CancellationToken.None));
-        Assert.NotNull(await rig.Files.OpenReadAsync(Guid.Parse(result.RunId), "out.txt", CancellationToken.None));
+        // The handle is closed again: an open file would keep the run directory from being removed on Windows.
+        await using (var still = await rig.Files.OpenReadAsync(Guid.Parse(result.RunId), "out.txt", CancellationToken.None))
+        {
+            Assert.NotNull(still);
+        }
 
         clock.Advance(TimeSpan.FromHours(2));
         Assert.Equal(1, await rig.Registry.PurgeExpiredAsync(CancellationToken.None));

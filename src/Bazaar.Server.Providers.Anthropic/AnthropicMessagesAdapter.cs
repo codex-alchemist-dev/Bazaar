@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Adapters.Common;
+using Bazaar.Server.Providers.Common;
 
 namespace Bazaar.Server.Gateway.Adapters.Anthropic;
 
@@ -147,6 +148,8 @@ public sealed class AnthropicMessagesAdapter : IModelAdapter
 
         if (status != 429)
         {
+            if (ContextOverflowText.IsOverflow(status, message, body))
+                return new ModelEvent.Failure(ContextOverflowText.FailureCode, message);
             return new ModelEvent.Failure("provider_error", message);
         }
 

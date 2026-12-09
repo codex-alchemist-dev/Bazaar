@@ -56,7 +56,7 @@ public sealed class ToolResultPipelineTests
             Provider.Calls[call].Messages.Where(m => m.Role == ModelRole.Tool).Select(m => m.Text);
     }
 
-    private static TurnRunnerOptions Options(Action<TurnRunnerOptions>? _ = null, ToolResultPipelineOptions? pipeline = null) => new()
+    private static TurnRunnerOptions Options(ToolResultPipelineOptions? pipeline = null) => new()
     {
         ToolCatalogue = _catalogue,
         ConcurrencySafeTools = ["read"],
@@ -285,6 +285,31 @@ public sealed class ToolResultPipelineTests
 
         Assert.Equal(TurnEndReason.FinalMessage, outcome.Reason);
         Assert.Contains(HistoryCompactor.ClearedText, h.ToolTexts(2));
+    }
+
+    [Fact]
+    public async Task A_hundred_read_calls_in_one_response_run_in_batches_of_ten_and_keep_call_order()
+    {
+        // 100 calls is ten times the default parallel cap.
+        var h = new Harness(Options(pipeline: new ToolResultPipelineOptions { MaxParallel = 10 }) with { StepCap = 400 });
+        var running = 0;
+        var peak = 0;
+        h.Tools.Handler = async (call, ct) =>
+        {
+            InterlockedMax(ref peak, Interlocked.Increment(ref running));
+            await Task.Delay(Random.Shared.Next(1, 8), ct);
+            Interlocked.Decrement(ref running);
+            return new ToolDispatchResult(ToolDispatchOutcome.Executed, $"\"{call.Call.Id}\"");
+        };
+        h.Provider.EnqueueCall(Calls([.. Enumerable.Range(0, 100).Select(i => ($"c{i}", "read", $"{{\"i\":{i}}}"))]));
+        h.Provider.EnqueueCall(new ScriptStep.Emit(new ModelEvent.TextDelta("Done.")), Finish(StopReason.EndTurn));
+
+        var outcome = await h.RunAsync();
+
+        Assert.Equal(TurnEndReason.FinalMessage, outcome.Reason);
+        Assert.InRange(peak, 2, 10);
+        Assert.Equal(Enumerable.Range(0, 100).Select(i => $"\"c{i}\"").ToArray(), h.ToolTexts(1).ToArray());
+        Assert.Equal(100, h.Tools.Requests.Count);
     }
 
     [Fact]

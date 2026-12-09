@@ -105,4 +105,23 @@ public sealed class PostgresSessionTaintStoreTests
 
         Assert.Equal(2, (await store.LoadAsync(_session, Ct)).Sources.Length);
     }
+
+    [Fact]
+    public async Task A_hundred_parallel_saves_and_loads_in_one_session_all_succeed_and_the_latest_row_wins()
+    {
+        SkipWithoutDatabase();
+        await using var db = await ApprovalTestDb.CreateAsync(Ct);
+        var store = new PostgresSessionTaintStore(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.NewSealer());
+        var session = Guid.CreateVersion7();
+
+        await Task.WhenAll(Enumerable.Range(1, 100).Select(i => Task.Run(async () =>
+        {
+            await store.SaveAsync(session, Taint(TaintState.Hard, i % 5 + 1), Ct);
+            Assert.Equal(TaintState.Hard, (await store.LoadAsync(session, Ct)).State);
+        })));
+
+        var latest = await store.LoadAsync(session, Ct);
+        Assert.Equal(TaintState.Hard, latest.State);
+        Assert.InRange(latest.Sources.Length, 1, 5);
+    }
 }

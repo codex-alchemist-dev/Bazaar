@@ -45,8 +45,8 @@ public class EnginePaneModuleTests
         Assert.Equal("Title", asPane.Title);
     }
 
-    /// <summary>The body under the title chrome that <c>CreateView</c> adds: the second child of the title stack.</summary>
-    private static Control Unwrap(Control view) => view is StackPanel { Children.Count: 2 } panel ? (Control)panel.Children[1] : view;
+    /// <summary>The body under the title chrome that <c>CreateView</c> adds: the second child of the title grid.</summary>
+    private static Control Unwrap(Control view) => view is Grid { Children.Count: 2 } grid ? (Control)grid.Children[1] : view;
 
     private static List<string> Texts(Control view) =>
         view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty).ToList();

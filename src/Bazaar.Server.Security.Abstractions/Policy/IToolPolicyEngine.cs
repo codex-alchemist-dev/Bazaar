@@ -12,6 +12,18 @@ public interface IToolPolicyEngine
     PolicyDecision Evaluate(DispatchContext context);
 
     /// <summary>
+    /// The decision <see cref="Evaluate"/> would give, without side effects: no quota is counted and no denial is reported.
+    /// The permission snapshot uses it to list the tools an agent cannot use right now. An allowed probe may still be
+    /// refused by a quota at real dispatch time, so the answer is information, not a grant.
+    /// </summary>
+    /// <remarks>
+    /// The default throws, so an engine that has not implemented the probe is never read as "everything allowed". Both
+    /// shipped engines override it.
+    /// </remarks>
+    PolicyDecision Probe(DispatchContext context) =>
+        throw new NotSupportedException("This tool policy engine does not provide a non-counting probe.");
+
+    /// <summary>
     /// The session's taint after the tool's result reaches it (doc 15, "Reads for modules"). A tool that declares
     /// <see cref="ToolResultTaint.Hard"/> raises the session to <see cref="TaintState.Hard"/> with the result recorded as an
     /// external source; any other tool leaves the taint as it was. Taint never decreases.
