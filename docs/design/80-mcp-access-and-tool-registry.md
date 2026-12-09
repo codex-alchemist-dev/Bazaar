@@ -301,11 +301,7 @@ Glob matching only (no regular expressions, so evaluation is linear and bounded)
 - `ask-all`: every call that is not a `ReadOnly` read-class call is `Ask` unless an `allow` rule lists it.
 There is deliberately no mode that skips approval, and nothing like a "bypass permissions" switch exists: that would contradict doc 15.
 
-| Key | Type | Default | Scope | Who may change | Approval |
-|---|---|---|---|---|---|
-| `toolhooks.mode` | enum: `normal`, `plan`, `ask-all` | `normal` | install, agent (tighten only) | operator | Yes, owner for install scope |
-| `toolhooks.rules` | list of rules (above) | empty | install, company, agent | operator | Yes, owner; agent scope may add `deny` and `ask` rules only through the operator |
-| `toolhooks.hook_timeout_ms` | int | 2000 (range 100 to 30000) | install | operator | No (a longer value only delays a call; a timeout is a denial) |
+Proposed keys (they join section 6.6's table with a registration when the module is built): `toolhooks.mode` (`normal` default, `plan`, `ask-all`; install scope, and agent scope may only tighten; owner approval for install scope); `toolhooks.rules` (the rule list above, empty by default; install, company and agent scope; owner approval; agent scope may add `deny` and `ask` rules, and only through the operator); `toolhooks.hook_timeout_ms` (int, default 2000, range 100 to 30000; no approval, because a longer value only delays a call and a timeout is a denial).
 
 Tests: a lower-tier `Allow` never overrides a higher-tier `Deny`; `Modify` re-runs the policy engine and voids a prior approval; an exception, a timeout and a null each deny; the rule language with `ask-all` cannot reach an action the policy engine denies; a missing hook module fails start-up. Kodo health: the module reports the count of hooks per tier and of denials by hook (section 6.8 pattern).
 

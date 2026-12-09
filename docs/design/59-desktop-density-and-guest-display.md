@@ -72,7 +72,7 @@ These are invariants, not settings.
 - Rule: a write to a domain outside the write set is refused when the session's read set contains any domain that is not in the write set (the content could have come from a page that does not control the target). The result is `Refuse` for anonymous pool browsers and `Ask` (a per-action approval, doc 15 Tier 2) for account profiles. An agent's own VM and pages the owner opened are not browser sessions and are not affected.
 - Set membership is by registrable domain as the server resolves it from the request, never from page text. Redirects count as the final domain. Sets live in the server, not the guest, so a compromised guest cannot widen them; the guest never chooses paths or tools (rule 4).
 - Tighten only: no setting adds a domain to the write set that the egress allowlist (doc 16) does not already contain, and no setting loosens rule 3 or the hard-taint refusal. The check is a Platform-tier hook in the tool-hook chain (doc 80 section 6.4a) and reads the sets through `Bazaar.Server.Council.SiteAccess` and the browser module; it is a new module `Bazaar.Server.OriginSets` only if the browser module cannot hold it without becoming a feature home (an architecture-test question, not decided here).
-- Starts in `shadow` (records what would have been refused, blocks nothing), measured as in doc 13 "Measurement"; `enforce` is the owner's call.
+- Starts in `shadow` (records what would have been refused, blocks nothing), measured as in doc 13 "Measurement"; `enforce` is the owner's call. Proposed keys (operator, install scope; they join the settings table when the module registers them): `browser.origin_sets.mode` (`off`, `shadow`, `enforce`; default `shadow`; `off` does not loosen rule 3 or the hard-taint refusal; `enforce` needs the owner) and `browser.origin_sets.account_cross_origin_write` (`ask` default, or `refuse`; tighten only; anonymous pool browsers always refuse).
 - Screenshots and the browser's page text keep their hard taint (rule 1); origin sets are in addition to taint, not a replacement.
 
 ## 6. Desktop profile for guests
@@ -158,8 +158,6 @@ Registry per doc 03. Changes are audited.
 | `vm.display.guest_capture_timeout_s` | int | 10 | operator | |
 | `vm.linux.desktop_profile` | enum: none, kiosk | kiosk | operator | `none` leaves only the `browser` and `hypervisor` sources. |
 | `browser.placement.anonymous` | enum: agent_vm, pool_vm | pool_vm (agent_vm until the pool VM ships) | operator | Section 7, decided. |
-| `browser.origin_sets.mode` | enum: `off`, `shadow`, `enforce` | `shadow` | operator | Section 5, PROPOSED. Starts as measurement only; `off` does not loosen rule 3 or the hard-taint refusal. `enforce` needs the owner. |
-| `browser.origin_sets.account_cross_origin_write` | enum: `ask`, `refuse` | `ask` | operator | Section 5, PROPOSED. Tighten only; anonymous pool browsers always `refuse`. |
 | `vm.pair.start_policy` | enum: both, on_demand | on_demand | operator | Section 8. |
 | `vm.density.host_reserve_mb` | int | 4096 | operator | Free host memory the governor keeps. |
 | `vm.density.max_running` | int | 0 (no fixed cap) | operator | Optional hard cap besides the memory rule. |

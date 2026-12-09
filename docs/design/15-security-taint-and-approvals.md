@@ -188,9 +188,8 @@ Registry owned by doc 03. Changes are audited; surfaced in the setup wizard and 
 | `security.scam_mail.protocol_enabled` | bool | false | install | operator (owner) | Yes, owner (risk wizard) |
 | `security.screen.capture_tier` | int | 0 | install | operator (owner) | Yes, owner; may only rise; result always hard-taints |
 | `security.screen.input_hard_taint` | enum: `account-browsers`, `approval`, `all` | `account-browsers` | install | operator (owner) | Yes, owner; account browser input under hard taint is always refused |
-| `security.value_labels.mode` | enum: `off`, `shadow`, `enforce` | `shadow` | install | operator (owner) | Yes, owner for `enforce`; `off` does not loosen the session-level gate, which always applies |
-| `security.critic.mode` | enum: `off`, `shadow`, `flag` | `off` | install | operator (owner) | Yes, owner; there is no value that lets the critic approve or lower a tier |
-| `security.critic.model` | string | none | install | operator (owner) | Yes, owner; must be on the agent's whitelist (doc 05) |
+
+Proposed keys for the two PROPOSED sections above (install scope, changed by the operator; they join the table with a registration when their modules are built): `security.value_labels.mode` (`off`, `shadow`, `enforce`; default `shadow`; owner approval for `enforce`; `off` does not loosen the session-level gate, which always applies); `security.critic.mode` (`off`, `shadow`, `flag`; default `off`; owner approval; no value lets the critic approve or lower a tier); `security.critic.model` (a model on the agent's whitelist, doc 05; owner approval).
 
 ## Data and interfaces
 ```csharp
