@@ -155,6 +155,9 @@ internal sealed class FakeSecretClass(string name) : IRotatableSecretClass
 
     public bool TestCallPasses { get; set; } = true;
 
+    /// <summary>When set, the re-wrap throws it (a class that waits for the owner's key).</summary>
+    public Exception? RewrapThrows { get; set; }
+
     public string ActiveKey { get; private set; } = "old";
 
     public List<string> Steps { get; } = [];
@@ -162,7 +165,7 @@ internal sealed class FakeSecretClass(string name) : IRotatableSecretClass
     public Task<string> RewrapAsync(CancellationToken ct)
     {
         Steps.Add("rewrap");
-        return Task.FromResult("new");
+        return RewrapThrows is { } e ? Task.FromException<string>(e) : Task.FromResult("new");
     }
 
     public Task<bool> TestCallAsync(string candidate, CancellationToken ct)

@@ -65,7 +65,9 @@ public static class SecretStoreCompositionExtensions
         // Provider keys (providers.*) get their default read and import grants, nothing else does (doc 14).
         services.TryAddSingleton<ISecretPolicy>(sp => new ProviderKeySecretPolicy(BuildPolicy(sp.GetRequiredService<IOptions<SecretStoreOptions>>().Value)));
         services.TryAddSingleton<ISecretStore>(sp => new SecretStore(
-            sp.GetService<IKekProvider>() ?? throw new InvalidOperationException(
+            // With the rotation seams present the store is built over the provider that opens wraps under the staged candidate too (doc 48 section 10).
+            sp.GetService<Bazaar.Server.CredentialBroker.Rotation.IScopeKekProviderSource>()?.Provider
+            ?? sp.GetService<IKekProvider>() ?? throw new InvalidOperationException(
                 "The secret store needs a KEK provider and none is registered. Install the identity-kek module and the provider module for this OS "
                 + "(identity-kek-dpapi on Windows, identity-kek-tpm or the file provider on Linux), or set Bazaar:Secrets:Enabled to false. "
                 + "The store never falls back to another custody."),

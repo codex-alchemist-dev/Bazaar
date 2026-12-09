@@ -25,7 +25,7 @@ public sealed class EnvironmentBackendKeyTests(VmDb db) : IClassFixture<VmDb>
         await db.Repository.InsertVmAsync(vm with { Backend = VmBackendKeys.HyperV }, ct);
         Assert.Equal(VmBackendKeys.HyperV, (await db.Repository.GetVmAsync(vm.Id, ct))!.Backend);
 
-        Assert.True(await db.Repository.SetBackendRefAsync(vm.Id, "fake-ref", VmBackendKeys.Kvm, _later, ct));
+        Assert.True(await db.Repository.SetBackendRefAsync(vm.Id, "fake-ref", VmBackendKeys.Kvm, _later, null, ct));
         var read = await db.Repository.GetVmAsync(vm.Id, ct);
         Assert.Equal("fake-ref", read!.BackendRef);
         Assert.Equal(VmBackendKeys.Kvm, read.Backend);
