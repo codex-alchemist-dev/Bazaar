@@ -314,7 +314,7 @@ Fleet dashboard and audit:
 
 **Cross-links.** 02 (wire contracts and versioning), 20 (engine integration API), 27 (client modules), 42 (module API, owner brief numbering), 46 (health contract), 47 (marketplace licence), 48 (module permissions).
 
-**Build state.** PLANNED.
+**Build state.** PLANNED. Build notes (PROPOSED, owner name pending; workstream 3.6): the kit is `src/Bazaar.Testing.ModuleContracts`. It holds the API snapshot text form (`api-version: X.Y.Z`, one sorted signature per line, `[deprecated]` marks), the SemVer gate, the shim registry, the Markdown compatibility matrix and the base contract tests (health probes, API surface). The snapshot file location and the matrix's CI source are not decided here and stay PROPOSED.
 
 ## 9. Community and governance
 
