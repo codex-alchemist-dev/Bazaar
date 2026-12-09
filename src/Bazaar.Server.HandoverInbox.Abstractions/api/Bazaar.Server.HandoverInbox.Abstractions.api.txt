@@ -1,0 +1,3 @@
+api-version: 1.0.0
+M:Bazaar.Server.HandoverInbox.IHandoverInbox.NotifyAcceptedAsync(System.Guid,System.Guid,System.Threading.CancellationToken)
+T:Bazaar.Server.HandoverInbox.IHandoverInbox

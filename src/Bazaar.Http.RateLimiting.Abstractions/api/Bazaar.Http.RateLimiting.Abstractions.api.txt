@@ -1,0 +1,3 @@
+api-version: 1.0.0
+M:Bazaar.Http.RateLimiting.IHttpRateLimiter.TryAcquire(System.Guid,System.Int32&)
+T:Bazaar.Http.RateLimiting.IHttpRateLimiter
