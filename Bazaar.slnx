@@ -180,6 +180,7 @@
     <Project Path="src/Bazaar.Host.Subcommands.Abstractions/Bazaar.Host.Subcommands.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.MemoryGraph.Postgres/Bazaar.Server.Constellation.MemoryGraph.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Identity.Kek.Rewrap.Postgres/Bazaar.Server.Identity.Kek.Rewrap.Postgres.csproj" />
+    <Project Path="src/Bazaar.Host.Options/Bazaar.Host.Options.csproj" />
     <Project Path="src/Bazaar.Host.Database.Abstractions/Bazaar.Host.Database.Abstractions.csproj" />
     <Project Path="src/Bazaar.Host.Database.Postgres/Bazaar.Host.Database.Postgres.csproj" />
     <Project Path="src/Bazaar.Install.Abstractions/Bazaar.Install.Abstractions.csproj" />
@@ -419,6 +420,7 @@
     <Project Path="src/Bazaar.Server.AuditAnomaly.Abstractions/Bazaar.Server.AuditAnomaly.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.AuditAnomaly.Biometric/Bazaar.Server.AuditAnomaly.Biometric.csproj" />
     <Project Path="src/Bazaar.Server.AuditAnomaly.Http/Bazaar.Server.AuditAnomaly.Http.csproj" />
+    <Project Path="src/Bazaar.Server.AuditAnomaly.Postgres/Bazaar.Server.AuditAnomaly.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.AuditAnomaly/Bazaar.Server.AuditAnomaly.csproj" />
     <Project Path="src/Bazaar.Server.ReadAudit/Bazaar.Server.ReadAudit.csproj" />
     <Project Path="src/Bazaar.Server.ReadAudit.Npgsql/Bazaar.Server.ReadAudit.Npgsql.csproj" />
@@ -436,6 +438,7 @@
     <Project Path="src/Bazaar.Server.SealedPassport.Linux/Bazaar.Server.SealedPassport.Linux.csproj" />
     <Project Path="src/Bazaar.Server.SealedPassport.Windows/Bazaar.Server.SealedPassport.Windows.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage.Abstractions/Bazaar.Server.SealedStorage.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.SealedStorage.AuditAnchor/Bazaar.Server.SealedStorage.AuditAnchor.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage/Bazaar.Server.SealedStorage.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage.Linux/Bazaar.Server.SealedStorage.Linux.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage.Windows/Bazaar.Server.SealedStorage.Windows.csproj" />
@@ -823,6 +826,7 @@
     <Project Path="src/Bazaar.Server.CredentialBroker.Rotation.Abstractions/Bazaar.Server.CredentialBroker.Rotation.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CredentialBroker.Rotation/Bazaar.Server.CredentialBroker.Rotation.csproj" />
     <Project Path="src/Bazaar.Server.CredentialBroker.Postgres/Bazaar.Server.CredentialBroker.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.CredentialBroker.Rotation.Postgres/Bazaar.Server.CredentialBroker.Rotation.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.CredentialBroker.Grants/Bazaar.Server.CredentialBroker.Grants.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Abstractions/Bazaar.Server.VmEgress.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress/Bazaar.Server.VmEgress.csproj" />
@@ -1129,6 +1133,7 @@
     <Project Path="tests/Bazaar.Server.AuditAnomaly.Tests/Bazaar.Server.AuditAnomaly.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditAnomaly.Biometric.Tests/Bazaar.Server.AuditAnomaly.Biometric.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditAnomaly.Http.Tests/Bazaar.Server.AuditAnomaly.Http.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.AuditAnomaly.Postgres.Tests/Bazaar.Server.AuditAnomaly.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ReadAudit.Tests/Bazaar.Server.ReadAudit.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ReadAudit.Npgsql.Tests/Bazaar.Server.ReadAudit.Npgsql.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Blobs.Tests/Bazaar.Server.Blobs.Tests.csproj" />
@@ -1201,6 +1206,7 @@
     <Project Path="tests/Bazaar.Server.SealedGit.Tests/Bazaar.Server.SealedGit.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedGit.Linux.Tests/Bazaar.Server.SealedGit.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedStorage.Tests/Bazaar.Server.SealedStorage.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.SealedStorage.AuditAnchor.Tests/Bazaar.Server.SealedStorage.AuditAnchor.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedStorage.Linux.Tests/Bazaar.Server.SealedStorage.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedVault.Tests/Bazaar.Server.SealedVault.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedPassport.Tests/Bazaar.Server.SealedPassport.Tests.csproj" />
@@ -1599,6 +1605,7 @@
     <Project Path="tests/Bazaar.Server.CredentialBroker.Tests/Bazaar.Server.CredentialBroker.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Rotation.Tests/Bazaar.Server.CredentialBroker.Rotation.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Postgres.Tests/Bazaar.Server.CredentialBroker.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CredentialBroker.Rotation.Postgres.Tests/Bazaar.Server.CredentialBroker.Rotation.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Grants.Tests/Bazaar.Server.CredentialBroker.Grants.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Tests/Bazaar.Server.VmEgress.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Postgres.Tests/Bazaar.Server.VmEgress.Postgres.Tests.csproj" />

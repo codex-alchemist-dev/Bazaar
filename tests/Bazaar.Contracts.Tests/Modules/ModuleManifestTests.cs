@@ -42,6 +42,21 @@ public class ModuleManifestTests
     }
 
     [Theory]
+    [InlineData("bazaar.gc\n")]
+    [InlineData("bazaar.gc\r\n")]
+    public void A_trailing_newline_does_not_pass_the_id_pattern(string id)
+    {
+        // .NET '$' matches before a trailing newline; the patterns end in \z.
+        Assert.Contains(ModuleManifestValidator.Validate(Valid() with { Id = id }).Issues, i => i.Path == "/id" && i.Code == "bad-id");
+    }
+
+    [Fact]
+    public void A_trailing_newline_does_not_pass_the_setting_key_pattern()
+    {
+        Assert.Contains(ModuleManifestValidator.Validate(Valid() with { SettingKeys = ["gc.density\n"] }).Issues, i => i.Code == "bad-setting-key");
+    }
+
+    [Theory]
     [InlineData("1.0")]
     [InlineData("v1.0.0")]
     [InlineData("01.0.0")]

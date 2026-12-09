@@ -53,6 +53,10 @@ public enum VmRunState
 /// known (no backend is configured, or the directory was built without one). Null must be read as "cannot save". It says nothing about
 /// whether saving is wise right now.
 /// </param>
+/// <param name="GuestInterface">
+/// The name of the host-only tap NIC the VM's egress filter matches on (KVM guests), or null when the VM has no recorded interface
+/// (Hyper-V VMs, and VMs created before the interface was recorded). Null means the egress resolver cannot place the VM's traffic.
+/// </param>
 public sealed record AgentVmInfo(
     Guid VmId,
     Guid AgentId,
@@ -60,4 +64,5 @@ public sealed record AgentVmInfo(
     string? BackendRef,
     VmRunState State,
     int MemoryMb = 0,
-    bool? CanSaveState = null);
+    bool? CanSaveState = null,
+    string? GuestInterface = null);

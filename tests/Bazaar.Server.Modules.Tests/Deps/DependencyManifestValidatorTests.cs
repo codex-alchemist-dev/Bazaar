@@ -28,6 +28,32 @@ public class DependencyManifestValidatorTests
     private static IEnumerable<DependencyManifestIssueCode> Codes(IEnumerable<DependencyManifestIssue> issues) =>
         issues.Select(i => i.Code);
 
+    [Theory]
+    [InlineData("postgresql\n")]
+    [InlineData("postgresql\r\n")]
+    public void An_id_with_a_trailing_newline_is_not_a_safe_slug(string id)
+    {
+        Assert.False(DependencyManifestValidator.IsSafeSlug(id));
+        Assert.False(DependencyManifestValidator.CanInstall(DependencyManifestValidator.Validate(Manifest(id: id))));
+    }
+
+    [Fact]
+    public void A_line_or_version_with_a_trailing_newline_is_refused()
+    {
+        Assert.False(DependencyManifestValidator.CanInstall(DependencyManifestValidator.Validate(Manifest(lines: [Newest(line: "19\n")]))));
+        Assert.False(DependencyManifestValidator.CanInstall(DependencyManifestValidator.Validate(Manifest(lines: [Newest(version: "19.0.0\n")]))));
+    }
+
+    [Fact]
+    public void Null_fields_in_a_manifest_are_issues_not_exceptions()
+    {
+        var bad = Manifest() with { Tags = null!, Lines = null!, Extensions = null! };
+        Assert.False(DependencyManifestValidator.CanInstall(DependencyManifestValidator.Validate(bad)));
+
+        var nullLine = Manifest(lines: [new DependencyLine(null!, null!, DependencyLineRole.Newest)]);
+        Assert.False(DependencyManifestValidator.CanInstall(DependencyManifestValidator.Validate(nullLine)));
+    }
+
     [Fact]
     public void A_well_formed_manifest_has_no_issues()
     {

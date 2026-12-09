@@ -28,14 +28,3 @@ internal sealed class KvmGuestPeerIds(IKvmHost host) : IBackendGuestPeerIds
         return cid?.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 }
-
-/// <summary>
-/// KVM domains are defined with no network interface (<see cref="KvmDomainXml"/>), so a guest has no network path and there is nothing for the
-/// egress enforcer to filter. The only way in or out is the vsock channel.
-/// </summary>
-internal sealed class KvmNetworkIsolation : IVmNetworkIsolation
-{
-    public string BackendKey => VmBackendKeys.Kvm;
-
-    public ValueTask<bool> IsIsolatedByConstructionAsync(VmStartContext vm, CancellationToken ct) => ValueTask.FromResult(true);
-}
