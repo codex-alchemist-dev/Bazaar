@@ -81,7 +81,7 @@ public sealed class PostgresAgentGrantStore(NpgsqlDataSource dataSource, ITransa
     }
 
     /// <inheritdoc />
-    public async Task GrantAsync(string agentId, string service, AgentGrant grant, Guid approvalId, CancellationToken ct = default)
+    public async Task<Guid> GrantAsync(string agentId, string service, AgentGrant grant, Guid approvalId, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(service);
@@ -115,6 +115,7 @@ public sealed class PostgresAgentGrantStore(NpgsqlDataSource dataSource, ITransa
 
         await audit.AppendInTransactionAsync(conn, tx, Entry(now, GrantedKind, agentId, service, approvalId, kind), ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
+        return grantId;
     }
 
     /// <inheritdoc />

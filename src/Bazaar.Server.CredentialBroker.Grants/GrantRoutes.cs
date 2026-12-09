@@ -84,6 +84,7 @@ public static class GrantRoutes
             GrantRequestOutcome.Filed => Results.Json(
                 new GrantRequestedDto(result.ApprovalId!.Value, result.ExpiresAt!.Value), GrantJsonContext.Default.GrantRequestedDto, statusCode: StatusCodes.Status202Accepted),
             GrantRequestOutcome.Invalid => Error(StatusCodes.Status400BadRequest, "invalid_grant", result.Detail),
+            GrantRequestOutcome.DetailUnsupported => Error(StatusCodes.Status422UnprocessableEntity, "detail_unsupported", result.Detail),
             _ => Error(StatusCodes.Status429TooManyRequests, "not_filed", result.Detail),
         };
     }
@@ -103,6 +104,7 @@ public static class GrantRoutes
             {
                 GrantApplyOutcome.Granted => Results.StatusCode(StatusCodes.Status204NoContent),
                 GrantApplyOutcome.Invalid => Error(StatusCodes.Status400BadRequest, "invalid_grant"),
+                GrantApplyOutcome.DetailUnsupported => Error(StatusCodes.Status422UnprocessableEntity, "detail_unsupported"),
                 GrantApplyOutcome.NotFound => Error(StatusCodes.Status404NotFound, "approval_not_found"),
                 GrantApplyOutcome.Expired => Error(StatusCodes.Status410Gone, "approval_expired"),
                 GrantApplyOutcome.AlreadyUsed => Error(StatusCodes.Status409Conflict, "approval_used"),

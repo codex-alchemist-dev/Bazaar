@@ -21,6 +21,16 @@ public sealed class LeaseKindRegistryTests
         new(agent, service, "one", ttl, _fake, [], new Dictionary<string, string>());
 
     [Fact]
+    public async Task The_default_async_check_runs_the_synchronous_one()
+    {
+        IBrokerLeaseKindHandler handler = new FakeHandler();
+
+        Assert.Null(await handler.ValidateAgainstGrantAsync(Fake(), new AgentGrant(CredentialKind.Cookie, 0, [], new Dictionary<string, string>())));
+        var refused = await handler.ValidateAgainstGrantAsync(Fake(), new AgentGrant(CredentialKind.OAuth, 0, [], new Dictionary<string, string>()));
+        Assert.Equal(BrokerRefusal.ExceedsGrant, refused!.Reason);
+    }
+
+    [Fact]
     public async Task Unregistered_kind_is_refused_unavailable_with_a_fixed_detail()
     {
         var h = new BrokerHarness();

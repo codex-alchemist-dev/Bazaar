@@ -46,16 +46,43 @@ public sealed class GrantRouteTests : IAsyncLifetime
 
         public bool HasActive { get; set; } = true;
 
-        public Task GrantAsync(string agentId, string service, AgentGrant grant, Guid approvalId, CancellationToken ct = default)
+        public Guid LastGrantId { get; private set; }
+
+        public Task<Guid> GrantAsync(string agentId, string service, AgentGrant grant, Guid approvalId, CancellationToken ct = default)
         {
             Grants.Add((agentId, service, grant, approvalId));
-            return Task.CompletedTask;
+            LastGrantId = Guid.NewGuid();
+            return Task.FromResult(LastGrantId);
         }
 
         public Task<bool> RevokeGrantAsync(string agentId, string service, Guid approvalId, CancellationToken ct = default)
         {
             Revokes.Add((agentId, service, approvalId));
             return Task.FromResult(HasActive);
+        }
+    }
+
+    private sealed class FakeDetailWriter(string kind = "wag") : IGrantDetailWriter
+    {
+        public List<(Guid GrantId, string Body)> Saved { get; } = [];
+
+        public bool Fail { get; set; }
+
+        public string DetailKind => kind;
+
+        public string? Check(CredentialKind baseKind, JsonElement body) =>
+            baseKind != CredentialKind.OAuth ? "WAG detail needs an OAuth grant."
+            : body.TryGetProperty("tokenEndpoint", out _) ? null : "tokenEndpoint is required.";
+
+        public Task SaveAsync(Guid grantId, JsonElement body, CancellationToken ct = default)
+        {
+            if (Fail)
+            {
+                throw new InvalidOperationException("detail store down");
+            }
+
+            Saved.Add((grantId, body.GetRawText()));
+            return Task.CompletedTask;
         }
     }
 
@@ -77,6 +104,7 @@ public sealed class GrantRouteTests : IAsyncLifetime
     private readonly InMemoryOwnerKeyRegistry _keys = new();
     private readonly RecordingWriter _writer = new();
     private readonly RecordingAudit _audit = new();
+    private readonly FakeDetailWriter _detailWriter = new();
     private readonly FakeTimeProvider _time = new(_now);
     private ApprovalService _approvals = null!;
     private WebApplication _app = null!;
@@ -93,6 +121,7 @@ public sealed class GrantRouteTests : IAsyncLifetime
             services.AddSingleton<IOwnerKeyRegistry>(_keys);
             services.AddSingleton<IAgentGrantAdmin>(_writer);
             services.AddSingleton<IAuditLog>(_audit);
+            services.AddSingleton<IGrantDetailWriter>(_detailWriter);
         });
         await _app.StartAsync(Ct);
         _client = _app.GetTestClient();
@@ -119,7 +148,8 @@ public sealed class GrantRouteTests : IAsyncLifetime
             sp.GetRequiredService<IOwnerKeyRegistry>(),
             sp.GetRequiredService<IAgentGrantAdmin>(),
             sp.GetRequiredService<IAuditLog>(),
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetServices<IGrantDetailWriter>()));
         var app = builder.Build();
         app.MapBazaarCredentialGrantRoutes(GuardAsync);
         return app;
@@ -506,4 +536,169 @@ public sealed class GrantRouteTests : IAsyncLifetime
 
         Assert.Equal(a.ArgsJson().GetRawText(), b.ArgsJson().GetRawText());
     }
+
+    private static GrantRequestDto WagDto(string tokenEndpoint = "https://as.example/token", string kind = "oauth", string issuer = "https://as.example") =>
+        Dto(kind, [], new Dictionary<string, string>()) with
+        {
+            Service = "as-one",
+            Detail = new GrantDetailDto("wag", JsonElement.Parse(
+                $$"""{"asIssuer":"{{issuer}}","tokenEndpoint":"{{tokenEndpoint}}","resources":["https://api.example/"],"scopes":["read"],"includeNickname":false,"includeRoles":false}""")),
+        };
+
+    [Fact]
+    public async Task ApprovedGrantWithDetailWritesTheBaseGrantThenTheDetail()
+    {
+        var dto = WagDto();
+        var id = await ApprovedAsync(dto);
+
+        var response = await ApplyAsync(id, dto);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var saved = Assert.Single(_detailWriter.Saved);
+        Assert.Equal(_writer.LastGrantId, saved.GrantId);
+        Assert.Contains("https://as.example/token", saved.Body);
+        Assert.Empty(_writer.Revokes);
+    }
+
+    [Fact]
+    public async Task ApprovalForOneDetailCannotWriteAnother()
+    {
+        var id = await ApprovedAsync(WagDto());
+
+        var response = await ApplyAsync(id, WagDto(tokenEndpoint: "https://evil.example/token"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Empty(_writer.Grants);
+        Assert.Empty(_detailWriter.Saved);
+        Assert.Equal(ApprovalStatus.Approved, (await _store.GetAsync(id, Ct))!.Status);
+    }
+
+    [Fact]
+    public async Task ApprovalForNoDetailCannotCarryADetail()
+    {
+        var plain = WagDto() with { Detail = null };
+        var id = await ApprovedAsync(plain);
+
+        var response = await ApplyAsync(id, WagDto());
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Empty(_writer.Grants);
+    }
+
+    [Fact]
+    public async Task ApprovalForADetailCannotBeAppliedWithoutIt()
+    {
+        var id = await ApprovedAsync(WagDto());
+
+        var response = await ApplyAsync(id, WagDto() with { Detail = null });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Empty(_writer.Grants);
+    }
+
+    [Fact]
+    public async Task DetailMemberOrderDoesNotChangeTheHash()
+    {
+        var id = await ApprovedAsync(WagDto());
+        var reordered = WagDto() with
+        {
+            Detail = new GrantDetailDto("wag", JsonElement.Parse(
+                """{"scopes":["read"],"resources":["https://api.example/"],"tokenEndpoint":"https://as.example/token","includeRoles":false,"includeNickname":false,"asIssuer":"https://as.example"}""")),
+        };
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ApplyAsync(id, reordered)).StatusCode);
+    }
+
+    [Fact]
+    public async Task FailedDetailWriteRetiresTheBaseGrantAndAnswersWriteFailed()
+    {
+        var dto = WagDto();
+        var id = await ApprovedAsync(dto);
+        _detailWriter.Fail = true;
+
+        var response = await ApplyAsync(id, dto);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Contains("grant_write_failed", await response.Content.ReadAsStringAsync(Ct));
+        Assert.Single(_writer.Grants);
+        var revoke = Assert.Single(_writer.Revokes);
+        Assert.Equal(("charles", "as-one"), (revoke.Agent, revoke.Service));
+        Assert.Contains(_audit.Entries, e => e.Kind == GrantApprovalService.DetailFailedKind && e.Payload.Contains("\"base_grant_retired\":true", StringComparison.Ordinal));
+        Assert.Equal(ApprovalStatus.Consumed, (await _store.GetAsync(id, Ct))!.Status);
+    }
+
+    [Fact]
+    public async Task DetailTheWriterRejectsIsInvalidAndFilesNothing()
+    {
+        var response = await PostAsync(GrantRouteNames.Request, WagDto(kind: "appkey"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("invalid_grant", await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Theory]
+    [InlineData("{\"kind\":\"wag\"}")]
+    [InlineData("{\"kind\":\"wag\",\"body\":[]}")]
+    [InlineData("{\"body\":{}}")]
+    public async Task MalformedDetailIsABadRequest(string detailJson)
+    {
+        var body = $$"""{"agentId":"charles","service":"as-one","credentialKind":"oauth","installationId":1,"repositories":[],"permissions":{},"detail":{{detailJson}}}""";
+        var response = await _client.SendAsync(
+            new HttpRequestMessage(HttpMethod.Post, GrantRouteNames.Request)
+            {
+                Headers = { { "Authorization", "Bearer owner" } },
+                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
+            },
+            Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task WithNoDetailModuleAWagDetailIsRefusedWithATypedReasonAndPlainGrantsStillWork()
+    {
+        await using var app = BuildWithoutDetailModule();
+        await app.StartAsync(Ct);
+        var client = app.GetTestClient();
+
+        async Task<HttpResponseMessage> Post(string path, object body) => await client.SendAsync(
+            new HttpRequestMessage(HttpMethod.Post, path) { Headers = { { "Authorization", "Bearer owner" } }, Content = JsonContent.Create(body) }, Ct);
+
+        var refused = await Post(GrantRouteNames.Request, WagDto());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        Assert.Contains("detail_unsupported", await refused.Content.ReadAsStringAsync(Ct));
+        Assert.Empty(await _store.ListPendingAsync(_time.GetUtcNow(), 10, Ct));
+
+        Assert.Equal(HttpStatusCode.Accepted, (await Post(GrantRouteNames.Request, Dto())).StatusCode);
+    }
+
+    [Fact]
+    public async Task ApplyWithNoDetailModuleRefusesADetailAndConsumesNothing()
+    {
+        var dto = WagDto();
+        var id = await ApprovedAsync(dto);
+        await using var app = BuildWithoutDetailModule();
+        await app.StartAsync(Ct);
+
+        var response = await app.GetTestClient().SendAsync(
+            new HttpRequestMessage(HttpMethod.Post, GrantRouteNames.Apply)
+            {
+                Headers = { { "Authorization", "Bearer owner" } },
+                Content = JsonContent.Create(new { approvalId = id, grant = dto }),
+            },
+            Ct);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Empty(_writer.Grants);
+        Assert.Equal(ApprovalStatus.Approved, (await _store.GetAsync(id, Ct))!.Status);
+    }
+
+    private WebApplication BuildWithoutDetailModule() => Build(services =>
+    {
+        services.AddSingleton<IApprovalStore>(_store);
+        services.AddSingleton(_approvals);
+        services.AddSingleton<IOwnerKeyRegistry>(_keys);
+        services.AddSingleton<IAgentGrantAdmin>(_writer);
+        services.AddSingleton<IAuditLog>(_audit);
+    });
 }
