@@ -6,7 +6,8 @@ namespace Bazaar.Server.CredentialBroker.Rotation.Postgres;
 /// The operator settings of the host seams (section <c>Bazaar:CredentialBroker:Rotation</c>, doc 48 section 10). Everything is off by default, so
 /// a host that sets nothing offers no rotation class (fail closed):
 /// <list type="bullet">
-/// <item><c>secret-scope-key:CandidateKekProvider</c>: the KEK provider kind (<c>file</c>, <c>dpapi</c>, <c>tpm</c>) a rotation moves the scope keys to. Blank is off.</item>
+/// <item><c>secret-scope-key:CandidateKekProvider</c>: the KEK provider kind (<c>file</c>, <c>dpapi</c>, <c>tpm</c>) a rotation moves the scope keys to. Blank (the default)
+/// rotates within the host's own kind, to its next generation, when that kind holds generations (doc 14, "Versioned KEK ids"). The kind of the active KEK means the same.</item>
 /// <item><c>github-app-key:TestInstallationId</c> and <c>github-app-key:TestRepository</c>: the installation and bare repository the test call mints a token for. Both are needed; blank or 0 is off.</item>
 /// <item><c>github-app-key:TestPermissions:&lt;name&gt;</c>: the test token's permissions (name to level). Default <c>metadata</c> = <c>read</c>, the narrowest.</item>
 /// </list>

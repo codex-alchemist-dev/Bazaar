@@ -633,6 +633,8 @@
     <Project Path="src/Bazaar.Server.OfflineSync.Postgres/Bazaar.Server.OfflineSync.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.OfflineSync.Kanban/Bazaar.Server.OfflineSync.Kanban.csproj" />
     <Project Path="src/Bazaar.Client.OfflineSync/Bazaar.Client.OfflineSync.csproj" />
+    <Project Path="src/Bazaar.Client.OfflineSync.Service/Bazaar.Client.OfflineSync.Service.csproj" />
+    <Project Path="src/Bazaar.Client.Services/Bazaar.Client.Services.csproj" />
     <Project Path="src/Bazaar.Server.AgentSafety.Drill/Bazaar.Server.AgentSafety.Drill.csproj" />
     <Project Path="src/Bazaar.Server.DevSandbox.Abstractions/Bazaar.Server.DevSandbox.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.DevSandbox/Bazaar.Server.DevSandbox.csproj" />
@@ -1426,6 +1428,7 @@
     <Project Path="tests/Bazaar.Server.OfflineSync.Postgres.Tests/Bazaar.Server.OfflineSync.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OfflineSync.Kanban.Tests/Bazaar.Server.OfflineSync.Kanban.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.OfflineSync.Tests/Bazaar.Client.OfflineSync.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Services.Tests/Bazaar.Client.Services.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.OfflineSync.PlatformKeys.Tests/Bazaar.Client.OfflineSync.PlatformKeys.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DevSandbox.Tests/Bazaar.Server.DevSandbox.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DevSandbox.Linux.Tests/Bazaar.Server.DevSandbox.Linux.Tests.csproj" />

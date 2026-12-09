@@ -28,8 +28,8 @@ public sealed partial class TpmKekProvider : AesGcmKekProvider
         "IBM", "MSFT", "QEMU", "GOOG", "VMW", "VBOX",
     };
 
-    private TpmKekProvider(byte[] key, string custodyClass)
-        : base(Id, key)
+    private TpmKekProvider(byte[] key, string custodyClass, IKekKeysetStore store, KekKeysetState? loaded, TimeProvider? time)
+        : base(Id, key, store, loaded, time)
     {
         CustodyClass = custodyClass;
     }
@@ -40,30 +40,49 @@ public sealed partial class TpmKekProvider : AesGcmKekProvider
     /// <summary>Opens the sealed key file at <paramref name="keyPath"/>, creating and sealing a fresh key when it is absent.</summary>
     /// <exception cref="KekCustodyException">The TPM or tool is unavailable, or the unseal fails.</exception>
     /// <exception cref="InvalidDataException">The unsealed key is not 32 bytes.</exception>
-    public static TpmKekProvider Open(string keyPath, ITpmKeySealer sealer, string custodyClass)
+    public static TpmKekProvider Open(string keyPath, ITpmKeySealer sealer, string custodyClass, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(sealer);
         ArgumentException.ThrowIfNullOrWhiteSpace(custodyClass);
-        var key = KekKeyFile.OpenOrCreate(
-            keyPath,
-            seal: plain =>
+        byte[] Seal(byte[] plain)
+        {
+            var blob = sealer.Seal(plain);
+            var proof = sealer.Unseal(blob);
+            try
             {
-                var blob = sealer.Seal(plain);
-                var proof = sealer.Unseal(blob);
-                try
-                {
-                    if (!CryptographicOperations.FixedTimeEquals(proof, plain))
-                        throw new KekCustodyException("The TPM unsealed a different key than was sealed.");
-                }
-                finally
-                {
-                    CryptographicOperations.ZeroMemory(proof);
-                }
+                if (!CryptographicOperations.FixedTimeEquals(proof, plain))
+                    throw new KekCustodyException("The TPM unsealed a different key than was sealed.");
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(proof);
+            }
 
-                return blob;
-            },
+            return blob;
+        }
+
+        var key = KekKeyFile.OpenOrCreate(keyPath, seal: Seal, open: sealer.Unseal);
+
+        // Later generations (doc 14, "Versioned KEK ids"): one sealed blob per generation, each proven by an unseal round trip before its file is written,
+        // plus a metadata file with the active pointer. A generation is sealed to the same TPM and PCR policy as the key file.
+        var store = new BlobKeysetStore(
+            BlobKeysetStore.MetadataPathFor(keyPath),
+            generation => BlobKeysetStore.BlobPathFor(keyPath, generation),
+            seal: Seal,
             open: sealer.Unseal);
-        return new TpmKekProvider(key, custodyClass);
+        KekKeysetState? loaded = null;
+        try
+        {
+            loaded = store.LoadAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            return new TpmKekProvider(key, custodyClass, store, loaded, time);
+        }
+        catch
+        {
+            CryptographicOperations.ZeroMemory(key);
+            if (loaded is not null)
+                loaded.ClearKeys();
+            throw;
+        }
     }
 
     /// <summary>
