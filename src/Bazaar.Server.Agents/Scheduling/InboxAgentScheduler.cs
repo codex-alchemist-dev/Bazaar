@@ -184,7 +184,7 @@ public sealed partial class InboxAgentScheduler(
     /// </summary>
     private void NoteTurnEnd(Guid agentId, TurnEndReason? reason, DateTimeOffset now)
     {
-        if (reason != TurnEndReason.GatewayFailed)
+        if (reason is not (TurnEndReason.GatewayFailed or TurnEndReason.ContextOverflow))
         {
             _gatewayFailuresInARow.TryRemove(agentId, out _);
             return;

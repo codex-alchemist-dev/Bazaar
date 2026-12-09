@@ -284,6 +284,39 @@ public class EgressDeciderTests
         Assert.All(results.Where(r => r.i % 5 == 2), r => Assert.Equal(EgressDecisionReasons.DeniedByDecider, r.V.Reason));
     }
 
+    private sealed class LeaseLookup(string? id, bool fail = false) : IHostScopedCredentialSource
+    {
+        public ValueTask<IReadOnlyList<ResolvedInjection>> GetInjectionsAsync(string agentId, CancellationToken ct) => ValueTask.FromResult<IReadOnlyList<ResolvedInjection>>([]);
+
+        public ValueTask<IReadOnlyList<ResolvedInjection>> GetInjectionsForHostAsync(string agentId, string host, CancellationToken ct) => ValueTask.FromResult<IReadOnlyList<ResolvedInjection>>([]);
+
+        public ValueTask<string?> FindLeaseIdAsync(string agentId, string host, CancellationToken ct) => fail ? throw new InvalidOperationException("store down") : ValueTask.FromResult(id);
+    }
+
+    [Fact]
+    public async Task The_decider_is_told_which_lease_the_request_would_use()
+    {
+        var decider = Returns(EgressDecision.Allow);
+        var p = new EgressDeciderPipeline(decider, new FixedTaint(false), null, _options, TimeProvider.System, leases: new LeaseLookup("lease-9"));
+
+        Assert.True((await Eval(p)).Allowed);
+
+        Assert.Equal("lease-9", Assert.Single(decider.Seen).LeaseId);
+    }
+
+    [Fact]
+    public async Task A_failing_lease_lookup_refuses_the_request_and_never_asks_the_decider()
+    {
+        var decider = Returns(EgressDecision.Allow);
+        var p = new EgressDeciderPipeline(decider, new FixedTaint(false), null, _options, TimeProvider.System, leases: new LeaseLookup(null, fail: true));
+
+        var v = await Eval(p);
+
+        Assert.False(v.Allowed);
+        Assert.Equal(EgressDecisionReasons.DeciderFault, v.Reason);
+        Assert.Equal(0, decider.Calls);
+    }
+
     // End to end through the proxy.
 
     private static async Task<(string Text, ProxyRig Rig)> GetAsync(EgressDeciderPipeline pipe, string[]? allow = null, string host = "example.com")

@@ -5,7 +5,9 @@ using System.Text.Json.Serialization.Metadata;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Scheduling;
+using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Agents.Turns.Posting;
+using Bazaar.Server.Agents.Turns.ToolResults;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.ThinkingGc;
@@ -41,6 +43,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private readonly TimeProvider _time;
     private readonly TurnRunnerOptions _options;
     private readonly HashSet<string> _idempotent;
+    private readonly HashSet<string> _concurrencySafe;
     private readonly IRunningTurnRegistrar? _running;
     private readonly TurnActivityReporter? _activity;
     private readonly IThinkingRecorder? _thinking;
@@ -93,6 +96,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _options = options;
         _idempotent = new HashSet<string>(options.IdempotentTools, StringComparer.Ordinal);
+        _concurrencySafe = new HashSet<string>(options.ConcurrencySafeTools, StringComparer.Ordinal);
         _running = running;
         _activity = activity;
         _thinking = thinking;
@@ -140,7 +144,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
 
     private async Task<TurnRunOutcome> RunHeldAsync(TurnRunRequest request, Guid? resumeTurnId, CancellationToken ct)
     {
-        var run = new RunState(request, _time.GetUtcNow() + _options.WallClock);
+        var run = new RunState(request, _time.GetUtcNow() + _options.WallClock) { Nudge = new RepeatNudge(_options.ToolResults.RepeatNudgeAt) };
         Exception? failure = null;
         try
         {
@@ -291,9 +295,12 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 var stop = await BeforeNewStepAsync(run, ct).ConfigureAwait(false);
                 if (stop is not null)
                     return stop.Value;
-                var called = await CallModelAsync(run, messages, tools, ct).ConfigureAwait(false);
+                // The history is compacted before the call once the prompt nears the window (doc 17, compaction trigger).
+                if (HistoryCompactor.NeedsCompaction(messages, _options.ToolResults, CharQuarterTokenEstimator.Instance))
+                    HistoryCompactor.Compact(messages, _options.ToolResults, CharQuarterTokenEstimator.Instance);
+                var called = await CallModelWithOverflowRetryAsync(run, messages, tools, ct).ConfigureAwait(false);
                 if (called is null)
-                    return TurnEndReason.GatewayFailed;
+                    return run.Overflowed ? TurnEndReason.ContextOverflow : TurnEndReason.GatewayFailed;
                 response = called;
             }
 
@@ -326,17 +333,38 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             if (run.Tokens >= _options.TokenCeiling)
                 return TurnEndReason.TokenCeiling;
 
-            foreach (var call in response.ToolCalls)
+            var calls = response.ToolCalls;
+            for (var i = 0; i < calls.Count;)
             {
                 ct.ThrowIfCancellationRequested();
                 // Interrupts are checked between tools (doc 24 section 3). The calls not yet run stay unrun: the model's response is a stored
                 // step, and the resumed turn replays it, reusing the completed tools and running the rest.
                 if (await TrySuspendAsync(run, ct).ConfigureAwait(false))
                     return TurnEndReason.Suspended;
-                var (stop, content) = await RunToolAsync(run, call, ct).ConfigureAwait(false);
+
+                // Adjacent concurrency-safe calls run together, up to MaxParallel; any other call runs alone, in the order given.
+                var end = i;
+                while (end < calls.Count && end - i < _options.ToolResults.MaxParallel && _concurrencySafe.Contains(calls[end].Name))
+                    end++;
+                if (end - i < 2)
+                    end = i + 1;
+
+                var (stop, contents) = end - i == 1
+                    ? await RunSingleAsync(run, calls[i], ct).ConfigureAwait(false)
+                    : await RunToolBatchAsync(run, calls.Skip(i).Take(end - i).ToArray(), ct).ConfigureAwait(false);
                 if (stop is not null)
                     return stop.Value;
-                messages.Add(new ModelMessage(ModelRole.Tool, content, ToolCallId: call.Id));
+                // Results go back in call order, each with the advisory repeat nudge when the call repeated.
+                for (var k = 0; k < contents.Count; k++)
+                {
+                    var call = calls[i + k];
+                    var content = contents[k];
+                    if (run.Nudge.Note(call.Name, call.ArgumentsJson) is { } nudge)
+                        content = string.Concat(content, "\n\n", nudge);
+                    messages.Add(new ModelMessage(ModelRole.Tool, content, ToolCallId: call.Id));
+                }
+
+                i = end;
             }
         }
     }
@@ -358,10 +386,32 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     }
 
     /// <summary>
+    /// Calls the model, and on a context overflow compacts once and retries once (doc 17, compaction trigger and overflow retry). A
+    /// second overflow, or an overflow with nothing left to clear, ends the call with <see cref="RunState.Overflowed"/> set: the turn
+    /// fails with a typed reason and does not loop.
+    /// </summary>
+    private async Task<ModelStepPayload?> CallModelWithOverflowRetryAsync(
+        RunState run, List<ModelMessage> messages, IReadOnlyList<ModelToolDefinition> tools, CancellationToken ct)
+    {
+        var payload = await CallModelOnceAsync(run, messages, tools, ct).ConfigureAwait(false);
+        if (payload is not null || run.LastFailureCode != ModelFailureCodes.ContextOverflow)
+            return payload;
+        if (HistoryCompactor.Compact(messages, _options.ToolResults, CharQuarterTokenEstimator.Instance) == 0)
+        {
+            run.Overflowed = true;
+            return null;
+        }
+
+        payload = await CallModelOnceAsync(run, messages, tools, ct).ConfigureAwait(false);
+        run.Overflowed = payload is null && run.LastFailureCode == ModelFailureCodes.ContextOverflow;
+        return payload;
+    }
+
+    /// <summary>
     /// Calls the model for one step: pending row, stream, then the completed response (or abandoned, on failure).
     /// Returns null when the call failed. The response is persisted before the runner acts on it.
     /// </summary>
-    private async Task<ModelStepPayload?> CallModelAsync(
+    private async Task<ModelStepPayload?> CallModelOnceAsync(
         RunState run, List<ModelMessage> messages, IReadOnlyList<ModelToolDefinition> tools, CancellationToken ct)
     {
         var snapshot = messages.ToArray();
@@ -414,6 +464,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             collector.Fail();
         }
 
+        run.LastFailureCode = collector.Completed ? null : collector.FailureCode;
         var payload = collector.Completed ? collector.ToPayload() : null;
         // Reasoning is not part of the stored step. It goes to the Thinking GC when there is a recorder (doc 01, doc 06), even
         // when the stream then failed: what the model thought before the failure is still worth reading.
@@ -438,6 +489,93 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     /// Runs one tool call (doc 06 step 5). A completed step is reused and not dispatched again. An in-flight step that was not
     /// idempotent is never run again; the model is told it is unknown. Returns a stop reason, or the tool message content.
     /// </summary>
+    private async Task<(TurnEndReason? Stop, IReadOnlyList<string> Contents)> RunSingleAsync(RunState run, ModelToolCall call, CancellationToken ct)
+    {
+        var (stop, content) = await RunToolAsync(run, call, ct).ConfigureAwait(false);
+        return (stop, [content]);
+    }
+
+    /// <summary>
+    /// Runs adjacent concurrency-safe calls together (doc 17, tool-result pipeline). Steps are recorded one by one in call order,
+    /// the dispatches run in parallel, and the results are completed in call order. Each call goes through the dispatcher on its
+    /// own, so policy, taint and approval checks run per call exactly as for a sequential call.
+    /// </summary>
+    private async Task<(TurnEndReason? Stop, IReadOnlyList<string> Contents)> RunToolBatchAsync(RunState run, ModelToolCall[] batch, CancellationToken ct)
+    {
+        var contents = new string?[batch.Length];
+        var begun = new (int Index, int N, string Hash, bool Idempotent, Task<ToolDispatchResult> Task)?[batch.Length];
+        for (var i = 0; i < batch.Length; i++)
+        {
+            var call = batch[i];
+            var hash = TurnStepHash.ToolCall(run.ModelResponses, call);
+            if (!run.ReplayTools.TryGetValue(hash, out var prior))
+                prior = await _steps.FindAbandonedToolStepAsync(run.Request.AgentId, hash, ct).ConfigureAwait(false);
+            if (prior is not null)
+            {
+                if (prior.Status == TurnStepStatus.Completed)
+                {
+                    var done = TurnRunnerJson.Read(prior.ResponseJson, TurnRunnerJson.Default.ToolStepPayload);
+                    await RecordThinkingAsync(run, ThinkingEntryKind.Tool, $"Tool {call.Name}: {done.Outcome} (reused)", ct).ConfigureAwait(false);
+                    contents[i] = ToolContent(done.Outcome, done.ResultJson, done.Reason);
+                    continue;
+                }
+
+                if (prior.Status is not TurnStepStatus.Abandoned || !prior.Idempotent || !_idempotent.Contains(call.Name))
+                {
+                    contents[i] = _unknownContent;
+                    continue;
+                }
+            }
+
+            var stop = await BeforeNewStepAsync(run, ct).ConfigureAwait(false);
+            if (stop is not null)
+                return (stop, []);
+            var idempotent = _idempotent.Contains(call.Name);
+            var n = await _steps.BeginAsync(run.TurnId, TurnStepKind.Tool, hash, idempotent, ct).ConfigureAwait(false);
+            run.StepCount++;
+            var flight = new InFlight(n, TurnStepKind.Tool, idempotent);
+            run.ParallelInFlight.Add(flight);
+            var request = new ToolDispatchRequest(run.Request.AgentId, run.TurnId, run.Request.SessionId, run.Request.Role, call, idempotent, run.Request.ChainDepth, run.Request.TriggerGcId);
+            await ReportAsync(run, TurnActivityKind.ToolStarted, call.Name, ct).ConfigureAwait(false);
+            begun[i] = (i, n, hash, idempotent, _dispatcher.InvokeAsync(request, ct));
+        }
+
+        // Every dispatch settles before any result is handled, so an exception in one never abandons the others mid-flight.
+        var started = begun.Where(b => b is not null).Select(b => b!.Value.Task).ToArray();
+        try
+        {
+            await Task.WhenAll(started).ConfigureAwait(false);
+        }
+        catch
+        {
+            // The first failure is rethrown below, after the calls that finished have been recorded.
+        }
+
+        for (var i = 0; i < batch.Length; i++)
+        {
+            if (begun[i] is not { } b)
+                continue;
+            var call = batch[i];
+            // A faulted or cancelled dispatch rethrows here. Steps not yet completed are settled by the commit.
+            var result = await b.Task.ConfigureAwait(false);
+            await ReportAsync(run, TurnActivityKind.ToolFinished, call.Name, ct).ConfigureAwait(false);
+            if (result.Outcome == ToolDispatchOutcome.PendingApproval)
+            {
+                run.ApprovalWaiting = true;
+                await ReportAsync(run, TurnActivityKind.ApprovalWaitStarted, null, ct).ConfigureAwait(false);
+            }
+
+            await CompleteStepAsync(
+                run.TurnId, b.N, JsonSerializer.Serialize(new ToolStepPayload(call.Id, result.Outcome, result.ResultJson, result.Reason), TurnRunnerJson.Default.ToolStepPayload), ct)
+                .ConfigureAwait(false);
+            run.ParallelInFlight.RemoveAll(f => f.N == b.N);
+            await RecordThinkingAsync(run, ThinkingEntryKind.Tool, $"Tool {call.Name}: {result.Outcome}", ct).ConfigureAwait(false);
+            contents[i] = ToolContent(result.Outcome, result.ResultJson, result.Reason);
+        }
+
+        return (null, contents.Select(c => c!).ToArray());
+    }
+
     private async Task<(TurnEndReason? Stop, string Content)> RunToolAsync(RunState run, ModelToolCall call, CancellationToken ct)
     {
         var hash = TurnStepHash.ToolCall(run.ModelResponses, call);
@@ -575,6 +713,10 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             run.InFlight = null;
             await MarkUnfinishedAsync(run.TurnId, flight.N, UnfinishedStatus(flight.Kind, flight.Idempotent), ct).ConfigureAwait(false);
         }
+
+        foreach (var parallel in run.ParallelInFlight)
+            await MarkUnfinishedAsync(run.TurnId, parallel.N, UnfinishedStatus(parallel.Kind, parallel.Idempotent), ct).ConfigureAwait(false);
+        run.ParallelInFlight.Clear();
 
         // A suspended turn is not over: it stays running with its inbox claims, so the frame's pop can re-enter it (doc 24 section 3).
         if (run.Reason == TurnEndReason.Suspended && !failed)
@@ -798,6 +940,18 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         /// <summary>True between an approval wait reported as started and its end.</summary>
         public bool ApprovalWaiting { get; set; }
         public InFlight? InFlight { get; set; }
+
+        /// <summary>Tool steps of a parallel batch that were begun and not yet completed. Settled at commit like <see cref="InFlight"/>.</summary>
+        public List<InFlight> ParallelInFlight { get; } = [];
+
+        /// <summary>The advisory repeat nudge for this run's calls, in the order they were made.</summary>
+        public RepeatNudge Nudge { get; set; } = new(0);
+
+        /// <summary>The failure code of the last model call that failed, or null.</summary>
+        public string? LastFailureCode { get; set; }
+
+        /// <summary>True when the model overflowed its context and the one compaction and retry did not cure it.</summary>
+        public bool Overflowed { get; set; }
         public IDisposable? Registration { get; set; }
 
         /// <summary>Completed model responses of an earlier run of this turn, in order. Each is used before the gateway is called.</summary>
@@ -820,6 +974,9 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         private string? _servedModel;
         private bool _done;
         private bool _failed;
+
+        /// <summary>The code of the gateway failure that ended the stream, or null.</summary>
+        public string? FailureCode { get; private set; }
 
         public bool Completed => _done && !_failed;
 
@@ -861,8 +1018,9 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 case ModelEvent.ThinkingDelta thinking:
                     _thinking.Append(thinking.Text);
                     return false;
-                case ModelEvent.Failure:
+                case ModelEvent.Failure failure:
                     _failed = true;
+                    FailureCode = failure.Code;
                     return true;
                 case ModelEvent.Done done:
                     if (HasNul(done.ServedModel))
