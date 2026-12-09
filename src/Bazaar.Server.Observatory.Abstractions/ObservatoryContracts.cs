@@ -58,6 +58,24 @@ public sealed record UsageGroup(
     string CostBasis = "estimate",
     string? CostBasisReason = "no price rows")
 {
+    /// <summary>The shape before the cost basis existed (API 1.0), kept so the removal rule of doc 49 section 8 holds.</summary>
+    public UsageGroup(string Key, int Calls, GatewayTokenUsage Tokens, int ErrorCalls, int EstimatedCalls, decimal CostUsd, int UnpricedCalls)
+        : this(Key, Calls, Tokens, ErrorCalls, EstimatedCalls, CostUsd, UnpricedCalls, "estimate", "no price rows")
+    {
+    }
+
+    /// <summary>Deconstructs without the cost basis (the API 1.0 shape).</summary>
+    public void Deconstruct(out string Key, out int Calls, out GatewayTokenUsage Tokens, out int ErrorCalls, out int EstimatedCalls, out decimal CostUsd, out int UnpricedCalls)
+    {
+        Key = this.Key;
+        Calls = this.Calls;
+        Tokens = this.Tokens;
+        ErrorCalls = this.ErrorCalls;
+        EstimatedCalls = this.EstimatedCalls;
+        CostUsd = this.CostUsd;
+        UnpricedCalls = this.UnpricedCalls;
+    }
+
     public bool IsCostKnown => UnpricedCalls == 0;
 }
 
@@ -79,7 +97,25 @@ public sealed record CostChip(
     bool IsEstimate,
     bool LongPrompt,
     string CostBasis = "estimate",
-    string? CostBasisReason = "no price rows");
+    string? CostBasisReason = "no price rows")
+{
+    /// <summary>The shape before the cost basis existed (API 1.0), kept so the removal rule of doc 49 section 8 holds.</summary>
+    public CostChip(string TurnId, int Calls, long TotalTokens, decimal? CostUsd, bool IsEstimate, bool LongPrompt)
+        : this(TurnId, Calls, TotalTokens, CostUsd, IsEstimate, LongPrompt, "estimate", "no price rows")
+    {
+    }
+
+    /// <summary>Deconstructs without the cost basis (the API 1.0 shape).</summary>
+    public void Deconstruct(out string TurnId, out int Calls, out long TotalTokens, out decimal? CostUsd, out bool IsEstimate, out bool LongPrompt)
+    {
+        TurnId = this.TurnId;
+        Calls = this.Calls;
+        TotalTokens = this.TotalTokens;
+        CostUsd = this.CostUsd;
+        IsEstimate = this.IsEstimate;
+        LongPrompt = this.LongPrompt;
+    }
+}
 
 /// <summary>One dashboard line, the shape <c>Bazaar.Client.Dashboard</c> lays out.</summary>
 public sealed record ObservatoryItem(string Label, string Value);
@@ -91,7 +127,17 @@ public sealed record ObservatorySection(string Title, IReadOnlyList<ObservatoryI
 /// The dashboard model: <c>{ "sections": [ { "title", "items": [ { "label", "value" } ] } ], "costBasis", "costBasisReason" }</c>.
 /// <c>costBasis</c> is <c>verified</c> or <c>estimate</c> (doc 23, price provenance); the reason is null when verified.
 /// </summary>
-public sealed record ObservatoryCard(IReadOnlyList<ObservatorySection> Sections, string CostBasis = "estimate", string? CostBasisReason = "no price rows");
+public sealed record ObservatoryCard(IReadOnlyList<ObservatorySection> Sections, string CostBasis = "estimate", string? CostBasisReason = "no price rows")
+{
+    /// <summary>The shape before the cost basis existed (API 1.0), kept so the removal rule of doc 49 section 8 holds.</summary>
+    public ObservatoryCard(IReadOnlyList<ObservatorySection> Sections)
+        : this(Sections, "estimate", "no price rows")
+    {
+    }
+
+    /// <summary>Deconstructs without the cost basis (the API 1.0 shape).</summary>
+    public void Deconstruct(out IReadOnlyList<ObservatorySection> Sections) => Sections = this.Sections;
+}
 
 /// <summary>The Observatory read side: usage, cost chips, lanes and the dashboard card.</summary>
 public interface IObservatoryService

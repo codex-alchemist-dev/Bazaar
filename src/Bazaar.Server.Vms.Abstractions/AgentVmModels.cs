@@ -65,4 +65,23 @@ public sealed record AgentVmInfo(
     VmRunState State,
     int MemoryMb = 0,
     bool? CanSaveState = null,
-    string? GuestInterface = null);
+    string? GuestInterface = null)
+{
+    /// <summary>The shape before <see cref="GuestInterface"/> existed (API 1.0), kept so the removal rule of doc 49 section 8 holds.</summary>
+    public AgentVmInfo(Guid VmId, Guid AgentId, VmGuestOs Os, string? BackendRef, VmRunState State, int MemoryMb, bool? CanSaveState)
+        : this(VmId, AgentId, Os, BackendRef, State, MemoryMb, CanSaveState, null)
+    {
+    }
+
+    /// <summary>Deconstructs without <see cref="GuestInterface"/> (the API 1.0 shape).</summary>
+    public void Deconstruct(out Guid VmId, out Guid AgentId, out VmGuestOs Os, out string? BackendRef, out VmRunState State, out int MemoryMb, out bool? CanSaveState)
+    {
+        VmId = this.VmId;
+        AgentId = this.AgentId;
+        Os = this.Os;
+        BackendRef = this.BackendRef;
+        State = this.State;
+        MemoryMb = this.MemoryMb;
+        CanSaveState = this.CanSaveState;
+    }
+}

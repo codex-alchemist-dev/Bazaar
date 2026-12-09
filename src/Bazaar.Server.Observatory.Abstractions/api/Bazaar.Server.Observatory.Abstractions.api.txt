@@ -1,6 +1,8 @@
-api-version: 1.0.0
+api-version: 1.1.0
 M:Bazaar.Server.Observatory.CostChip.#ctor(System.String,System.Int32,System.Int64,System.Nullable`1[System.Decimal],System.Boolean,System.Boolean)
+M:Bazaar.Server.Observatory.CostChip.#ctor(System.String,System.Int32,System.Int64,System.Nullable`1[System.Decimal],System.Boolean,System.Boolean,System.String,System.String)
 M:Bazaar.Server.Observatory.CostChip.Deconstruct(System.String&,System.Int32&,System.Int64&,System.Nullable`1[System.Decimal]&,System.Boolean&,System.Boolean&)
+M:Bazaar.Server.Observatory.CostChip.Deconstruct(System.String&,System.Int32&,System.Int64&,System.Nullable`1[System.Decimal]&,System.Boolean&,System.Boolean&,System.String&,System.String&)
 M:Bazaar.Server.Observatory.CostChip.Equals(Bazaar.Server.Observatory.CostChip)
 M:Bazaar.Server.Observatory.CostChip.Equals(System.Object)
 M:Bazaar.Server.Observatory.CostChip.GetHashCode()
@@ -26,7 +28,9 @@ M:Bazaar.Server.Observatory.LaneView.Equals(System.Object)
 M:Bazaar.Server.Observatory.LaneView.GetHashCode()
 M:Bazaar.Server.Observatory.LaneView.ToString()
 M:Bazaar.Server.Observatory.ObservatoryCard.#ctor(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Observatory.ObservatorySection])
+M:Bazaar.Server.Observatory.ObservatoryCard.#ctor(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Observatory.ObservatorySection],System.String,System.String)
 M:Bazaar.Server.Observatory.ObservatoryCard.Deconstruct(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Observatory.ObservatorySection]&)
+M:Bazaar.Server.Observatory.ObservatoryCard.Deconstruct(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Observatory.ObservatorySection]&,System.String&,System.String&)
 M:Bazaar.Server.Observatory.ObservatoryCard.Equals(Bazaar.Server.Observatory.ObservatoryCard)
 M:Bazaar.Server.Observatory.ObservatoryCard.Equals(System.Object)
 M:Bazaar.Server.Observatory.ObservatoryCard.GetHashCode()
@@ -49,7 +53,9 @@ M:Bazaar.Server.Observatory.ObservatorySection.Equals(System.Object)
 M:Bazaar.Server.Observatory.ObservatorySection.GetHashCode()
 M:Bazaar.Server.Observatory.ObservatorySection.ToString()
 M:Bazaar.Server.Observatory.UsageGroup.#ctor(System.String,System.Int32,Bazaar.Contracts.Gateway.GatewayTokenUsage,System.Int32,System.Int32,System.Decimal,System.Int32)
+M:Bazaar.Server.Observatory.UsageGroup.#ctor(System.String,System.Int32,Bazaar.Contracts.Gateway.GatewayTokenUsage,System.Int32,System.Int32,System.Decimal,System.Int32,System.String,System.String)
 M:Bazaar.Server.Observatory.UsageGroup.Deconstruct(System.String&,System.Int32&,Bazaar.Contracts.Gateway.GatewayTokenUsage&,System.Int32&,System.Int32&,System.Decimal&,System.Int32&)
+M:Bazaar.Server.Observatory.UsageGroup.Deconstruct(System.String&,System.Int32&,Bazaar.Contracts.Gateway.GatewayTokenUsage&,System.Int32&,System.Int32&,System.Decimal&,System.Int32&,System.String&,System.String&)
 M:Bazaar.Server.Observatory.UsageGroup.Equals(Bazaar.Server.Observatory.UsageGroup)
 M:Bazaar.Server.Observatory.UsageGroup.Equals(System.Object)
 M:Bazaar.Server.Observatory.UsageGroup.GetHashCode()
@@ -61,6 +67,8 @@ M:Bazaar.Server.Observatory.UsageSummary.Equals(System.Object)
 M:Bazaar.Server.Observatory.UsageSummary.GetHashCode()
 M:Bazaar.Server.Observatory.UsageSummary.ToString()
 P:Bazaar.Server.Observatory.CostChip.Calls
+P:Bazaar.Server.Observatory.CostChip.CostBasis
+P:Bazaar.Server.Observatory.CostChip.CostBasisReason
 P:Bazaar.Server.Observatory.CostChip.CostUsd
 P:Bazaar.Server.Observatory.CostChip.IsEstimate
 P:Bazaar.Server.Observatory.CostChip.LongPrompt
@@ -82,6 +90,8 @@ P:Bazaar.Server.Observatory.LaneView.ProviderId
 P:Bazaar.Server.Observatory.LaneView.RemainingPercent
 P:Bazaar.Server.Observatory.LaneView.State
 P:Bazaar.Server.Observatory.LaneView.Until
+P:Bazaar.Server.Observatory.ObservatoryCard.CostBasis
+P:Bazaar.Server.Observatory.ObservatoryCard.CostBasisReason
 P:Bazaar.Server.Observatory.ObservatoryCard.Sections
 P:Bazaar.Server.Observatory.ObservatoryItem.Label
 P:Bazaar.Server.Observatory.ObservatoryItem.Value
@@ -91,6 +101,8 @@ P:Bazaar.Server.Observatory.ObservatoryOptions.NearLimitPercent
 P:Bazaar.Server.Observatory.ObservatorySection.Items
 P:Bazaar.Server.Observatory.ObservatorySection.Title
 P:Bazaar.Server.Observatory.UsageGroup.Calls
+P:Bazaar.Server.Observatory.UsageGroup.CostBasis
+P:Bazaar.Server.Observatory.UsageGroup.CostBasisReason
 P:Bazaar.Server.Observatory.UsageGroup.CostUsd
 P:Bazaar.Server.Observatory.UsageGroup.ErrorCalls
 P:Bazaar.Server.Observatory.UsageGroup.EstimatedCalls

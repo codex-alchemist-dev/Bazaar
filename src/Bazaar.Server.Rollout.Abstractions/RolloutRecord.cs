@@ -45,7 +45,52 @@ public sealed record RolloutRecord(
     string? HaltDecisionJson,
     bool HaltAlerted,
     long Revision,
-    bool RollbackPending = false);
+    bool RollbackPending = false)
+{
+    /// <summary>The shape before <see cref="RollbackPending"/> existed (API 1.0). Kept so the removal rule of doc 49 section 8 holds: <see cref="RollbackPending"/> is false.</summary>
+    public RolloutRecord(
+        string ReleaseId,
+        string Version,
+        string Channel,
+        string Ring,
+        string Status,
+        DateTimeOffset StatusChangedAt,
+        string? HaltReason,
+        string RolloutJson,
+        string? HaltDecisionJson,
+        bool HaltAlerted,
+        long Revision)
+        : this(ReleaseId, Version, Channel, Ring, Status, StatusChangedAt, HaltReason, RolloutJson, HaltDecisionJson, HaltAlerted, Revision, false)
+    {
+    }
+
+    /// <summary>Deconstructs without <see cref="RollbackPending"/> (the API 1.0 shape).</summary>
+    public void Deconstruct(
+        out string ReleaseId,
+        out string Version,
+        out string Channel,
+        out string Ring,
+        out string Status,
+        out DateTimeOffset StatusChangedAt,
+        out string? HaltReason,
+        out string RolloutJson,
+        out string? HaltDecisionJson,
+        out bool HaltAlerted,
+        out long Revision)
+    {
+        ReleaseId = this.ReleaseId;
+        Version = this.Version;
+        Channel = this.Channel;
+        Ring = this.Ring;
+        Status = this.Status;
+        StatusChangedAt = this.StatusChangedAt;
+        HaltReason = this.HaltReason;
+        RolloutJson = this.RolloutJson;
+        HaltDecisionJson = this.HaltDecisionJson;
+        HaltAlerted = this.HaltAlerted;
+        Revision = this.Revision;
+    }
+}
 
 /// <summary>Release id rules shared by the driver, the offer filter and the stores.</summary>
 public static class RolloutIds
