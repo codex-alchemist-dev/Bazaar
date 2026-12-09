@@ -13,7 +13,7 @@ public sealed class AuditAnomalyHttpComponent : ICdaxModule
         Id: "audit-anomaly-http",
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
-        DependsOn: [],
+        DependsOn: ["audit-anomaly"],
         SoftDependsOn: ["audit-anomaly-biometric", "approvals"],
         Provides: ["feature:audit-anomaly-http"],
         EnabledByDefault: false,

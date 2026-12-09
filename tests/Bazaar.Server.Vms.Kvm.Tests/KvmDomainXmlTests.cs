@@ -13,7 +13,7 @@ public sealed class KvmDomainXmlTests
 
     private static readonly string[] _headedDevices = ["graphics", "video", "sound", "usb", "input", "serial", "console"];
 
-    private static readonly string[] _allowedDevices = ["controller", "controller", "controller", "controller", "disk", "vsock", "controller", "rng", "watchdog", "memballoon"];
+    private static readonly string[] _allowedDevices = ["controller", "controller", "controller", "controller", "disk", "interface", "vsock", "controller", "rng", "watchdog", "memballoon"];
 
     [Fact]
     public void Pci_ports_are_declared_for_the_three_virtio_devices_and_the_watchdog_cannot_reset()
@@ -26,7 +26,7 @@ public sealed class KvmDomainXmlTests
     }
 
     private static KvmDomainDefinition Definition(string? diskPath = null, int vcpu = 2, int memoryMb = 2048) =>
-        new(KvmNames.Domain(_domainId), VmOs.Linux, vcpu, memoryMb, diskPath ?? _diskPath);
+        new(KvmNames.Domain(_domainId), VmOs.Linux, vcpu, memoryMb, diskPath ?? _diskPath, KvmNames.Bridge(Guid.Empty), KvmNames.Tap(Guid.Empty));
 
     private static XElement Parse(string xml) => XDocument.Parse(xml).Root!;
 
@@ -102,7 +102,7 @@ public sealed class KvmDomainXmlTests
     }
 
     [Fact]
-    public void Build_HasVsockAndNoNetworkOrHeadedDevices()
+    public void Build_HasVsockOneHostOnlyTapNicAndNoHeadedDevices()
     {
         var devices = Parse(KvmDomainXml.Build(Definition())).Element("devices")!;
 
@@ -110,7 +110,12 @@ public sealed class KvmDomainXmlTests
         Assert.Equal("virtio", (string?)vsock.Attribute("model"));
         Assert.Equal("yes", (string?)vsock.Element("cid")!.Attribute("auto"));
 
-        Assert.Empty(devices.Descendants("interface"));
+        // Exactly one NIC: a tap on the agent's bridge. The bridge is isolated (no forward), so the NIC cannot reach the outside by itself.
+        var nic = Assert.Single(devices.Elements("interface"));
+        Assert.Equal("bridge", (string?)nic.Attribute("type"));
+        Assert.Equal(KvmNames.Bridge(Guid.Empty), (string?)nic.Element("source")!.Attribute("bridge"));
+        Assert.Equal(KvmNames.Tap(Guid.Empty), (string?)nic.Element("target")!.Attribute("dev"));
+        Assert.Equal("virtio", (string?)nic.Element("model")!.Attribute("type"));
         foreach (var headed in _headedDevices)
         {
             Assert.Empty(devices.Elements(headed));
@@ -136,9 +141,10 @@ public sealed class KvmDomainXmlTests
         var root = Parse(xml);
 
         Assert.Equal(hostile, (string?)root.Element("devices")!.Element("disk")!.Element("source")!.Attribute("file"));
-        Assert.Empty(root.Descendants("interface"));
+        Assert.Single(root.Descendants("interface"));
         Assert.Single(root.Descendants("disk"));
-        Assert.Single(root.Descendants("source"));
+        // One source for the disk and one for the bridge NIC; the hostile path adds none.
+        Assert.Equal(2, root.Descendants("source").Count());
         Assert.Equal(KvmNames.Domain(_domainId), (string?)root.Element("name"));
     }
 

@@ -17,8 +17,11 @@ public sealed class GitHubAppKeyRotation(
     IGitHubAppKeyIssuer issuer,
     ISecretStore secrets,
     GitHubAppJwtSigner signer,
-    IGitHubInstallationTokenClient client) : IRotatableSecretClass
+    IGitHubInstallationTokenClient client,
+    IRotationCandidateLog log) : IRotatableSecretClass, IRecoverableRotationClass
 {
+    private const string _uploadIdPrefix = "upload:";
+
     /// <summary>The class name and its setting key segment.</summary>
     public const string ClassName = "github-app-key";
 
@@ -32,6 +35,13 @@ public sealed class GitHubAppKeyRotation(
 
     /// <inheritdoc />
     public async Task<string> RewrapAsync(CancellationToken ct)
+    {
+        // A run left open by a crash is finished or rolled back before a new one starts.
+        await RecoverAsync(ct).ConfigureAwait(false);
+        return await StageAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task<string> StageAsync(CancellationToken ct)
     {
         var subjects = await roster.ListAsync(ct).ConfigureAwait(false);
         if (subjects.Count == 0)
@@ -49,6 +59,11 @@ public sealed class GitHubAppKeyRotation(
                 entries.Add(new Entry(subject, new IssuedGitHubAppKey(old.AppId, old.PrivateKeyPem), issued));
             }
         }
+        catch (RotationWaitingForUploadException)
+        {
+            // Nothing to revoke: a key the owner already uploaded for another App stays staged for the next run.
+            throw;
+        }
         catch
         {
             await RevokeNewKeysAsync(entries).ConfigureAwait(false);
@@ -56,6 +71,16 @@ public sealed class GitHubAppKeyRotation(
         }
 
         var id = Guid.NewGuid().ToString("N");
+        try
+        {
+            await log.RecordAsync(ClassName, id, RotationCandidateState.Staged, "new keys staged for " + entries.Count + " app(s)", ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            await RevokeNewKeysAsync(entries).ConfigureAwait(false);
+            throw;
+        }
+
         _staged[id] = entries;
         return id;
     }
@@ -68,6 +93,7 @@ public sealed class GitHubAppKeyRotation(
             return false;
         }
 
+        await log.RecordAsync(ClassName, candidate, RotationCandidateState.Testing, null, ct).ConfigureAwait(false);
         foreach (var entry in entries)
         {
             try
@@ -109,6 +135,7 @@ public sealed class GitHubAppKeyRotation(
         }
 
         _staged.TryRemove(candidate, out _);
+        await log.RecordAsync(ClassName, candidate, RotationCandidateState.Activated, null, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -117,7 +144,48 @@ public sealed class GitHubAppKeyRotation(
         if (_staged.TryRemove(candidate, out var entries))
         {
             await RevokeNewKeysAsync(entries).ConfigureAwait(false);
+            await log.RecordAsync(ClassName, candidate, RotationCandidateState.Discarded, null, CancellationToken.None).ConfigureAwait(false);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<int> RecoverAsync(CancellationToken ct)
+    {
+        var open = await log.ListOpenAsync(ClassName, ct).ConfigureAwait(false);
+        var handled = 0;
+        foreach (var row in open)
+        {
+            // Pending-upload rows belong to the issuer; a run that this process still holds is not a leftover.
+            if (row.CandidateId.StartsWith(_uploadIdPrefix, StringComparison.Ordinal) || _staged.ContainsKey(row.CandidateId))
+            {
+                continue;
+            }
+
+            // The recorded run lost its in-memory entries. The new keys are still where the issuer keeps them, so try to finish from them:
+            // stage again, test, and retire; a failed test rolls the run back (the new keys are revoked, the old ones stay active).
+            // Without every new key the run is simply closed and the next run asks for the missing ones.
+            try
+            {
+                var id = await StageAsync(ct).ConfigureAwait(false);
+                if (await TestCallAsync(id, ct).ConfigureAwait(false))
+                {
+                    await RetireOldAsync(id, ct).ConfigureAwait(false);
+                }
+                else
+                {
+                    await DiscardAsync(id, ct).ConfigureAwait(false);
+                }
+            }
+            catch (RotationWaitingForUploadException)
+            {
+                // Closed below; the keys that were uploaded stay staged.
+            }
+
+            await log.RecordAsync(ClassName, row.CandidateId, RotationCandidateState.Discarded, "closed after a restart", ct).ConfigureAwait(false);
+            handled++;
+        }
+
+        return handled;
     }
 
     /// <inheritdoc />

@@ -25,7 +25,9 @@ public enum KvmDomainState
 }
 
 /// <summary>A new domain: a name the backend generated, the guest OS, its sizing, and the child disk it boots from.</summary>
-public sealed record KvmDomainDefinition(string Name, VmOs Os, int Vcpu, int MemoryMb, string DiskPath);
+/// <param name="Bridge">Linux: the agent's host-only bridge the single NIC attaches to (<see cref="KvmNames.Bridge"/>).</param>
+/// <param name="Tap">Linux: the tap name of the NIC (<see cref="KvmNames.Tap"/>), recorded by the backend.</param>
+public sealed record KvmDomainDefinition(string Name, VmOs Os, int Vcpu, int MemoryMb, string DiskPath, string? Bridge = null, string? Tap = null);
 
 /// <summary>
 /// The only seam to libvirt and qemu-img. Every call that touches the host goes through here, so the backend is tested with a fake
@@ -68,6 +70,15 @@ public interface IKvmHost
     /// not defined or has no CID. An automatic CID is assigned only while the domain runs, so a stopped domain normally has none.
     /// </summary>
     Task<uint?> GetVsockCidAsync(string domainName, CancellationToken ct);
+
+    /// <summary>Creates the host-only bridge with no uplink, no forwarding and no DHCP, if it does not exist. Idempotent. Throws when it cannot be created.</summary>
+    Task EnsureBridgeAsync(string bridgeName, CancellationToken ct);
+
+    /// <summary>The bridge the domain's NIC attaches to, or null when the domain is not defined or has no bridge NIC.</summary>
+    Task<string?> GetBridgeAsync(string domainName, CancellationToken ct);
+
+    /// <summary>Removes the bridge unless a defined domain still attaches to it. Idempotent. Returns true when the bridge was removed or was already gone.</summary>
+    Task<bool> RemoveBridgeIfUnusedAsync(string bridgeName, CancellationToken ct);
 }
 
 /// <summary>Where the golden image a child is created from lives on this host.</summary>
