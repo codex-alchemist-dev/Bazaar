@@ -55,6 +55,16 @@ public sealed class BridgeTests
     }
 
     [Fact]
+    public async Task The_receipt_url_follows_the_configured_web_address()
+    {
+        var opener = new BridgeCommunityPullRequestOpener(new FakeForge(), new FakeResolver(new CommunityInstallation(77, 5)), new Uri("https://ghe.example.org/"));
+
+        var receipt = await opener.OpenDraftAsync(_request, CancellationToken.None);
+
+        Assert.Equal(new Uri("https://ghe.example.org/acme/widgets/pull/43"), receipt.Url);
+    }
+
+    [Fact]
     public async Task Opener_maps_request_and_result()
     {
         var forge = new FakeForge();

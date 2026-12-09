@@ -2,8 +2,8 @@ namespace Bazaar.Architecture.Tests;
 
 /// <summary>
 /// Where GitHub lives is an operator setting (<c>Bazaar:GitHub:ApiBaseAddress</c> and <c>Bazaar:GitHub:WebBaseAddress</c>, owned by
-/// the Identity module, doc 21 and doc 43). No source file may hold a <c>https://api.github.com</c> string literal or a bare <c>https://github.com</c> base
-/// literal (links built per repository, such as <c>https://github.com/{repo}/pull/1</c>, are a follow-up) except the shared defaults and the option defaults listed here, each with its reason.
+/// the Identity module, doc 21 and doc 43). No source file may hold a <c>https://api.github.com</c> string literal or a <c>https://github.com</c> base
+/// literal, bare or followed by an interpolated path, except the shared defaults and the option defaults listed here, each with its reason.
 /// </summary>
 public sealed class GitHubApiRootTests
 {
@@ -11,7 +11,7 @@ public sealed class GitHubApiRootTests
     private static readonly Dictionary<string, string> _allowed = new(StringComparer.Ordinal)
     {
         ["GitHubEndpointSettings.cs"] = "the shared defaults",
-        ["GitHubPagesStatusSink.cs"] = "status sink option default (ApiBase) for a repository on github.com; not yet read from the shared setting",
+        ["GitHubProviderUiOptions.cs"] = "client option default; a client has no server configuration, so its head passes the web address the server reports",
     };
 
     [Fact]
@@ -21,7 +21,8 @@ public sealed class GitHubApiRootTests
         var offenders = sources
             .Where(s => (s.Text.Contains("\"https://api.github.com", StringComparison.Ordinal)
                     || s.Text.Contains("\"https://github.com\"", StringComparison.Ordinal)
-                    || s.Text.Contains("\"https://github.com/\"", StringComparison.Ordinal))
+                    || s.Text.Contains("\"https://github.com/\"", StringComparison.Ordinal)
+                    || s.Text.Contains("\"https://github.com/{", StringComparison.Ordinal))
                 && !_allowed.ContainsKey(Path.GetFileName(s.Path)))
             .Select(s => s.Path)
             .Order(StringComparer.Ordinal)

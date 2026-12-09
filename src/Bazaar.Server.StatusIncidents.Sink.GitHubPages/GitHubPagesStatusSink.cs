@@ -1,12 +1,17 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.StatusIncidents.Abstractions;
 
 namespace Bazaar.Server.StatusIncidents.Sink.GitHubPages;
 
 /// <summary>Where the snapshot goes: one dedicated status repository (doc 77 section 7.3).</summary>
-public sealed record GitHubPagesOptions(string Repository, string Branch = "main", string PathPrefix = "", string ApiBase = "https://api.github.com");
+public sealed record GitHubPagesOptions(string Repository, string Branch = "main", string PathPrefix = "", string? ApiBase = null)
+{
+    /// <summary>The API root without a trailing slash: the configured one, or github.com.</summary>
+    public string ApiRoot => (ApiBase ?? GitHubEndpointSettings.DefaultApiBaseAddress.AbsoluteUri).TrimEnd('/');
+}
 
 /// <summary>A GitHub failure as a short code (auth, not-found, conflict, rate-limit, http-NNN), never response text.</summary>
 public sealed class SinkHttpException(string code) : Exception(code)

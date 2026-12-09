@@ -48,7 +48,7 @@ public sealed class GitHubContentsHttpClient(HttpClient http) : IGitHubContentsC
 
     public async ValueTask<bool> RepositoryReachableAsync(GitHubPagesOptions target, string token, CancellationToken ct)
     {
-        using var request = Request(HttpMethod.Get, $"{target.ApiBase.TrimEnd('/')}/repos/{target.Repository}", token);
+        using var request = Request(HttpMethod.Get, $"{target.ApiRoot}/repos/{target.Repository}", token);
         using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
         if (response.StatusCode is HttpStatusCode.NotFound)
         {
@@ -60,7 +60,7 @@ public sealed class GitHubContentsHttpClient(HttpClient http) : IGitHubContentsC
     }
 
     private static string ContentsUrl(GitHubPagesOptions target, string path) =>
-        $"{target.ApiBase.TrimEnd('/')}/repos/{target.Repository}/contents/{string.Join('/', path.Split('/').Select(Uri.EscapeDataString))}";
+        $"{target.ApiRoot}/repos/{target.Repository}/contents/{string.Join('/', path.Split('/').Select(Uri.EscapeDataString))}";
 
     private static HttpRequestMessage Request(HttpMethod method, string url, string token)
     {

@@ -93,4 +93,18 @@ public class VaultComponentTests
         Assert.Contains(services, d => d.ServiceType == typeof(Bazaar.Server.Vault.Search.VaultSearchService));
         Assert.Contains(services, d => d.ServiceType == typeof(Bazaar.Server.Vault.Search.VaultSearchOptions));
     }
+
+    [Fact]
+    public void Vault_component_registers_the_offline_merge_engine_only_with_a_repo_configuration()
+    {
+        var bare = new ServiceCollection();
+        new VaultComponent().AddServices(bare, Config());
+        Assert.DoesNotContain(bare, d => d.ServiceType == typeof(Bazaar.Server.Vault.Writes.IVaultOfflineMergeEngine));
+
+        var configured = new ServiceCollection();
+        new VaultComponent().AddServices(
+            configured,
+            Config(("Memory:Vault:RepoPath", "/tmp/vault"), ("Memory:Vault:WriterName", "w"), ("Memory:Vault:WriterEmail", "w@example.test")));
+        Assert.Contains(configured, d => d.ServiceType == typeof(Bazaar.Server.Vault.Writes.IVaultOfflineMergeEngine));
+    }
 }
