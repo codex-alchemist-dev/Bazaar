@@ -12,8 +12,18 @@ public sealed class PostgresRecoveryMemberStore(NpgsqlDataSource dataSource) : I
     /// <inheritdoc />
     public async Task<IReadOnlyList<string>> ListMemberIdsAsync(CancellationToken ct = default)
     {
-        await using var cmd = dataSource.CreateCommand("SELECT member_ids FROM owner_recovery_quorum");
-        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is string[] ids ? ids : [];
+        // Registered means holding a credential (members are registered before any quorum exists) or named in the saved quorum.
+        await using var cmd = dataSource.CreateCommand(
+            "SELECT id FROM (SELECT DISTINCT id COLLATE \"C\" AS id FROM (SELECT member_id AS id FROM owner_recovery_member " +
+            "UNION ALL SELECT unnest(member_ids) FROM owner_recovery_quorum) u) m ORDER BY id");
+        var ids = new List<string>();
+        await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await r.ReadAsync(ct).ConfigureAwait(false))
+        {
+            ids.Add(r.GetString(0));
+        }
+
+        return ids;
     }
 
     /// <inheritdoc />

@@ -159,6 +159,19 @@ public sealed class RecoveryStoreTests
     }
 
     [Fact]
+    public async Task Members_with_credentials_are_listed_before_any_quorum_is_saved()
+    {
+        Assert.SkipWhen(RecoveryDb.Unavailable, RecoveryDb.SkipReason);
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await RecoveryDb.CreateAsync(ct);
+        var store = new PostgresRecoveryMemberStore(db.DataSource);
+        await store.AddCredentialAsync("m2", new Fido2Credential([2], [2], 0), ct);
+        await store.AddCredentialAsync("m1", new Fido2Credential([1], [1], 0), ct);
+        await store.AddCredentialAsync("m1", new Fido2Credential([11], [11], 0), ct);
+        Assert.Equal(["m1", "m2"], await store.ListMemberIdsAsync(ct));
+    }
+
+    [Fact]
     public async Task Quorum_save_replaces_atomically_and_a_bad_one_changes_nothing()
     {
         Assert.SkipWhen(RecoveryDb.Unavailable, RecoveryDb.SkipReason);

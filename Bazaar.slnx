@@ -1275,6 +1275,7 @@
     <Project Path="tests/Bazaar.Server.OwnerRecovery.Http.Tests/Bazaar.Server.OwnerRecovery.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DeviceEnrolment.Postgres.Tests/Bazaar.Server.DeviceEnrolment.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OwnerRecovery.Postgres.Tests/Bazaar.Server.OwnerRecovery.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.OwnerRecovery.EndToEnd.Tests/Bazaar.Server.OwnerRecovery.EndToEnd.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MemberRoster.Tests/Bazaar.Server.MemberRoster.Tests.csproj" />
     <Project Path="tests/Bazaar.StatusTui.Tests/Bazaar.StatusTui.Tests.csproj" />
     <Project Path="tests/Bazaar.Degradation.Tests/Bazaar.Degradation.Tests.csproj" />
