@@ -78,6 +78,18 @@ public sealed class KvmDomainXmlTests
     }
 
     [Fact]
+    public void Build_PublishesTheVmIdToTheGuestAsTheSmbiosSerial()
+    {
+        var domain = Parse(KvmDomainXml.Build(Definition()));
+
+        var entry = domain.Element("sysinfo")!.Element("system")!.Element("entry")!;
+        Assert.Equal("smbios", (string?)domain.Element("sysinfo")!.Attribute("type"));
+        Assert.Equal("serial", (string?)entry.Attribute("name"));
+        Assert.Equal(KvmNames.Domain(_domainId), entry.Value);
+        Assert.Equal("sysinfo", (string?)domain.Element("os")!.Element("smbios")!.Attribute("mode"));
+    }
+
+    [Fact]
     public void Build_HasOneVirtioDiskBackedByTheChildPath()
     {
         var devices = Parse(KvmDomainXml.Build(Definition())).Element("devices")!;

@@ -18,8 +18,12 @@ public sealed record GuestChannelOptions
     /// <summary>Output bytes kept per exec (<c>vm.exec.output_cap_mb</c>). Output beyond it is dropped and the result is flagged.</summary>
     public long MaxOutputBytes { get; init; } = 10L * 1024 * 1024;
 
-    /// <summary>Longest exec timeout a caller may ask for. A longer request is refused with an exception.</summary>
-    public TimeSpan MaxExecTimeout { get; init; } = TimeSpan.FromMinutes(10);
+    /// <summary>
+    /// Longest exec timeout a caller may ask for. A longer request is refused with an exception. The default is the coding harness's own
+    /// cap (2 hours, <c>ShellToolOptions.MaxTimeout</c>); a default below the harness's default (15 minutes) made every <c>shell</c> and
+    /// <c>run_checks</c> call fail as a guest fault the first time it ran against a real channel.
+    /// </summary>
+    public TimeSpan MaxExecTimeout { get; init; } = TimeSpan.FromHours(2);
 
     /// <summary>How long past an exec's own timeout the host waits for the guest's Exit before it asks the guest to cancel.</summary>
     public TimeSpan TimeoutGrace { get; init; } = TimeSpan.FromSeconds(10);
