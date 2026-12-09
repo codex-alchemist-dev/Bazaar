@@ -23,16 +23,10 @@ public sealed class KekWrapConsumerCatalog
     /// <summary>The consumers known to hold wraps without a re-wrap store.</summary>
     public static IReadOnlyList<KekWrapConsumer> Known { get; } =
     [
-        new("column-dek", "Bazaar.Server.ColumnSeal.IColumnDekStore", ["Bazaar.Server.ColumnSeal.Postgres.PostgresColumnDekStore"],
-            "the column DEK store keeps wraps with their own kek_id and has no IKekRewrapStore"),
         new("sealed-storage", "Bazaar.Server.SealedStorage.ISealedStore", null,
             "SealedScopeRewrapStore needs the host stopped and a (from, to) pair, so it is not a registered store; use the kek rewrap command"),
         new("data-volume", "Bazaar.Server.DataVolume.IDataVolumeGuard", null,
             "the data volume descriptor wraps the volume key on the boot root and has no IKekRewrapStore"),
-        new("signing-key-wrapper", "Bazaar.Server.Identity.Signing.ISigningKeyWrapper", ["Bazaar.Server.SignIn.Tokens.SigningKeyKekWrapper"],
-            "signing-key wraps outside the secret store have no IKekRewrapStore"),
-        new("signing-key-sealer", "Cdax.Identity.Signing.IKeySealer", ["Bazaar.Server.Identity.Signing.KekKeySealer"],
-            "sealed signing-key bytes have no IKekRewrapStore"),
     ];
 
     private readonly IServiceCollection _services;
