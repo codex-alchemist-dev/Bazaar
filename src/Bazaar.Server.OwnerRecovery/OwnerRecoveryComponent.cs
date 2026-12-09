@@ -4,6 +4,7 @@ using Bazaar.Server.DeviceEnrolment;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,6 +34,7 @@ public sealed class OwnerRecoveryComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, OwnerRecoverySettingContribution>());
         services.TryAddSingleton<IRecoveryAlertSink>(sp =>
             sp.GetService<IAlertPublisher>() is { } publisher ? new AlertsRecoveryAlertSink(publisher) : new RefusingRecoveryAlertSink());
         services.AddSingleton(sp => configuration.GetSection(QuorumSettings.SectionName).Get<QuorumSettings>() ?? new QuorumSettings());
