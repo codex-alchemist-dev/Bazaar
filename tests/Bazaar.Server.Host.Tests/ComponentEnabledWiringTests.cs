@@ -132,6 +132,40 @@ public sealed class ComponentEnabledWiringTests
         return services;
     }
 
+    private static ServiceCollection ComposeSetupSteps(bool enabled)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
+            ["Bazaar:DevAuth:Enabled"] = "true",
+            ["Bazaar:DevAuth:TokenSecret"] = "dev-secret-for-graph-test",
+            ["Cdax:Modules:" + Bazaar.Server.Setup.Coding.CodingSetupComponent.ModuleId + ":Enabled"] = enabled ? "true" : null,
+            ["Cdax:Modules:" + Bazaar.Server.Setup.Team.TeamSetupComponent.ModuleId + ":Enabled"] = enabled ? "true" : null,
+        };
+        var services = new ServiceCollection();
+        services.AddBazaarHostApplication(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
+        return services;
+    }
+
+    private static bool HasStepFactory(IServiceCollection services, string stepType) =>
+        services.Any(d => d.ServiceType == typeof(Cdax.Setup.ISetupStep) && d.ImplementationFactory is not null
+            && d.ImplementationFactory.Method.DeclaringType?.FullName?.StartsWith(stepType, StringComparison.Ordinal) == true);
+
+    [Fact]
+    public void The_coding_and_team_setup_steps_ship_off_and_register_only_when_their_modules_are_on()
+    {
+        Assert.False(Bazaar.Server.Setup.Coding.CodingSetupComponent.ManifestDefinition.EnabledByDefault);
+        Assert.False(Bazaar.Server.Setup.Team.TeamSetupComponent.ManifestDefinition.EnabledByDefault);
+
+        var off = ComposeSetupSteps(enabled: false);
+        var on = ComposeSetupSteps(enabled: true);
+
+        Assert.False(HasStepFactory(off, "Bazaar.Server.Setup.Coding"));
+        Assert.False(HasStepFactory(off, "Bazaar.Server.Setup.Team"));
+        Assert.True(HasStepFactory(on, "Bazaar.Server.Setup.Coding"));
+        Assert.True(HasStepFactory(on, "Bazaar.Server.Setup.Team"));
+    }
+
     [Fact]
     public void The_wag_modules_ship_off_and_the_host_offers_no_wag_lease_kind_or_grant_detail_seam()
     {

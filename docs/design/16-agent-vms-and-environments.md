@@ -336,7 +336,7 @@ Registry owned by doc 03 [PROPOSED]. Changes are written to `audit_log` (doc 15)
 ## Testing
 - **Unit (no Hyper-V)**: lifecycle state machine with a fake `IVmBackend`; image hash and parent checks; frame fuzzing; timeout and cancel ordering; hard-taint detach; PTY framing round trip.
 - **Guest agent**: loopback transport abstraction on Linux CI; the Windows guest on a Windows runner.
-- **Integration (real Hyper-V, NUC only, `Category=Hyperv`)**: create, exec, file round trip with hash check, save and restore, checkpoint and restore, egress only through the proxy, Chromium headed and headless in the pair (spike first).
+- **Integration (real Hyper-V, NUC only, `Category=Hyperv`)**: create, exec, file round trip with hash check, save and restore, checkpoint and restore, egress only through the proxy, Chromium headed and headless in the pair (spike first). **Status 2026-12-10:** the project `tests/Bazaar.Server.Vms.HyperV.RealHostTests` runs the create, start, stop, save, checkpoint, restore and retire steps on a real host against a blank parent disk (`docs/spikes/S-HYPERV-REALHOST.md`); the boot and guest channel test waits for a golden image.
 - **Benchmark (not CI)**: idle and loaded RAM, boot-to-ready, save, restore and checkpoint times, SMB throughput, Godot headless export, Linux build time, parallel pairs.
 
 ## Work packages
