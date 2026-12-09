@@ -254,6 +254,8 @@
     <ProjectReference Include="..\Bazaar.Server.Compliance\Bazaar.Server.Compliance.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Compliance.Http\Bazaar.Server.Compliance.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Compliance.Postgres\Bazaar.Server.Compliance.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Kodo.Incidents.Compliance\Bazaar.Server.Kodo.Incidents.Compliance.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Gateway.Compliance\Bazaar.Server.Gateway.Compliance.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MailPolicy\Bazaar.Server.MailPolicy.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MailDns\Bazaar.Server.MailDns.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.FirstRun.Postgres\Bazaar.Server.Setup.FirstRun.Postgres.csproj" />

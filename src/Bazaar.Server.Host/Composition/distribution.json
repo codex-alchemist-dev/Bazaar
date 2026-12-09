@@ -256,6 +256,8 @@
     { "type": "Bazaar.Server.Compliance.ComplianceComponent", "assembly": "Bazaar.Server.Compliance" },
     { "type": "Bazaar.Server.Compliance.Postgres.CompliancePostgresComponent", "assembly": "Bazaar.Server.Compliance.Postgres" },
     { "type": "Bazaar.Server.Compliance.Http.ComplianceHttpComponent", "assembly": "Bazaar.Server.Compliance.Http" },
+    { "type": "Bazaar.Server.Kodo.Incidents.Compliance.KodoIncidentsComplianceComponent", "assembly": "Bazaar.Server.Kodo.Incidents.Compliance" },
+    { "type": "Bazaar.Server.Gateway.Compliance.GatewayComplianceComponent", "assembly": "Bazaar.Server.Gateway.Compliance" },
     { "type": "Bazaar.Conduit.ConduitComponent", "assembly": "Bazaar.Conduit" },
     { "type": "Bazaar.Server.Wire.Discovery.WireDiscoveryComponent", "assembly": "Bazaar.Server.Wire.Discovery" },
     // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.
