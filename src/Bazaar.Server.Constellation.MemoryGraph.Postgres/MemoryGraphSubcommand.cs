@@ -1,17 +1,18 @@
 using System.Text.Json.Nodes;
-using Bazaar.Server.Constellation;
+using Bazaar.Host.Subcommands;
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Data.Migrations;
-using Bazaar.Server.Host.Composition;
-using Bazaar.Server.Hosting;
-using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.PrivacyAudit;
-using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;
-using Cdax.Database;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
-namespace Bazaar.Server.Host.Startup;
+namespace Bazaar.Server.Constellation.MemoryGraph;
 
 /// <summary>
 /// <c>Bazaar.Server.Host memory-graph doc-ids [--run --confirm]</c> (docs/design/constellation-memory-graph.md, "Convergence design", item 5):
@@ -19,9 +20,9 @@ namespace Bazaar.Server.Host.Startup;
 /// prints the report and changes nothing. <c>--run</c> needs <c>--confirm</c> as well; the run then maps doc ids, prints what it did and
 /// appends one <c>memory.graph.doc_ids.migrated</c> audit entry (counts and note ids only). Reads the same host configuration as the service
 /// and refuses on a database whose schema is not current. Returns 0 on success and 1 when refused or failed. There is no admin panel
-/// surface for maintenance yet; this follows the <c>migrate</c> subcommand.
+/// surface for maintenance yet. Contributed through <see cref="IHostSubcommand"/> (BAZAAR-COMPONENTS section 3.3, PROPOSED).
 /// </summary>
-public static class MemoryGraphSubcommand
+public sealed class MemoryGraphSubcommand : ICdaxModule, IHostSubcommand
 {
     /// <summary>The audit kind of a confirmed run.</summary>
     public const string RunAuditKind = "memory.graph.doc_ids.migrated";
@@ -34,14 +35,51 @@ public static class MemoryGraphSubcommand
 
     private const string _usage = "usage: memory-graph doc-ids [--run --confirm]";
 
-    public static async Task<int> RunAsync(string[] args, TextWriter output, IConfiguration? configuration = null, CancellationToken ct = default)
+    /// <summary>The component manifest.</summary>
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "constellation-memory-graph-command",
+        Version: "0.1.0",
+        Kind: ComponentKind.Adapter,
+        DependsOn: [],
+        Provides: ["host:subcommand:memory-graph"],
+        Description: "Operator command memory-graph doc-ids: maps memory graph notes to document ids, dry run first.",
+        Tags: ["constellation", "operator", "adapter"]);
+
+    /// <inheritdoc />
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    /// <inheritdoc />
+    public string Name => "memory-graph";
+
+    /// <inheritdoc />
+    public string Summary => "memory-graph doc-ids [--run --confirm]: map memory graph notes to document ids (dry run without flags).";
+
+    /// <inheritdoc />
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        services.AddModuleHealth(Manifest);
+    }
+
+    /// <inheritdoc />
+    public Task<int> RunAsync(HostSubcommandContext context, string[] args, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return RunAsync(args, context.Output, context.Configuration, context.Database, ct);
+    }
+
+    /// <summary>Runs the command. Exposed for tests, which pass their own database opener.</summary>
+    public static async Task<int> RunAsync(string[] args, TextWriter output, IConfiguration configuration, IHostSubcommandDatabase database, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(database);
 
         if (args.Length == 0 || !args[0].Equals("doc-ids", StringComparison.OrdinalIgnoreCase))
         {
-            await output.WriteLineAsync(_usage, ct);
+            await output.WriteLineAsync(_usage.AsMemory(), ct);
             return 1;
         }
 
@@ -50,50 +88,27 @@ public static class MemoryGraphSubcommand
         bool confirm = flags.Remove("--confirm");
         if (flags.Count > 0 || (confirm && !run))
         {
-            await output.WriteLineAsync(_usage, ct);
+            await output.WriteLineAsync(_usage.AsMemory(), ct);
             return 1;
         }
 
         if (run && !confirm)
         {
-            await output.WriteLineAsync("memory-graph doc-ids --run refused: add --confirm to change data; run without flags for a dry run first.", ct);
+            await output.WriteLineAsync("memory-graph doc-ids --run refused: add --confirm to change data; run without flags for a dry run first.".AsMemory(), ct);
             return 1;
         }
 
-        configuration ??= new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddEnvironmentVariables("BAZAAR__")
-            .Build();
-
-        var options = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
-        var kekOptions = configuration.GetSection(KekHostOptions.SectionName).Get<KekHostOptions>() ?? new KekHostOptions();
-        var validations = new[] { new BazaarHostOptionsValidator().Validate(null, options), new KekHostOptionsValidator().Validate(null, kekOptions) };
-        var failures = validations.Where(result => result.Failed).SelectMany(result => result.Failures ?? []).ToList();
-        if (failures.Count > 0)
-        {
-            await output.WriteLineAsync($"memory-graph refused: {string.Join(' ', failures)}", ct);
-            return 1;
-        }
-
-        var secrets = new ServiceCollection().AddBazaarSecrets().BuildServiceProvider().GetRequiredService<ISecretResolver>();
-        await using var database = new DatabaseConnection(Microsoft.Extensions.Options.Options.Create(options), secrets);
+        NpgsqlDataSource dataSource;
         try
         {
-            await new MigrationSchemaGate(database, configuration).EnsureCurrentAsync(ct);
+            dataSource = (NpgsqlDataSource)await database.OpenCurrentAsync(ct);
         }
-        catch (SecretResolutionException ex)
+        catch (HostSubcommandRefusedException ex)
         {
-            await output.WriteLineAsync($"memory-graph refused: {ex.Message}", ct);
-            return 1;
-        }
-        catch (SchemaVersionException ex)
-        {
-            await output.WriteLineAsync($"memory-graph refused: {ex.Message}", ct);
+            await output.WriteLineAsync($"memory-graph refused: {ex.Message}".AsMemory(), ct);
             return 1;
         }
 
-        var dataSource = await database.GetAsync(ct);
         Guid? vaultId = Guid.TryParse(configuration[ConstellationComponent.VaultIdKey], out var parsed) ? parsed : null;
         var migrator = new MemoryGraphDocIdMigrator(dataSource, vaultId);
 
@@ -106,7 +121,7 @@ public static class MemoryGraphSubcommand
         var report = await migrator.RunAsync(ct);
         await WriteReportAsync(report, output, ct);
         await AuditAsync(new PostgresAuditLog(dataSource), report, ct);
-        await output.WriteLineAsync($"Audited as {RunAuditKind}.", ct);
+        await output.WriteLineAsync($"Audited as {RunAuditKind}.".AsMemory(), ct);
         return 0;
     }
 
