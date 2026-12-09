@@ -423,6 +423,7 @@
     { "type": "Bazaar.Server.Setup.Storage.SetupStorageComponent", "assembly": "Bazaar.Server.Setup.Storage" },
     { "type": "Bazaar.Server.Setup.Postgres.SetupPostgresComponent", "assembly": "Bazaar.Server.Setup.Postgres" },
     { "type": "Bazaar.Server.Setup.FirstRun.Gateway.SetupFirstRunGatewayComponent", "assembly": "Bazaar.Server.Setup.FirstRun.Gateway" },
+    { "type": "Bazaar.Server.Gateway.Seeding.GatewaySeedingComponent", "assembly": "Bazaar.Server.Gateway.Seeding" },
     { "type": "Bazaar.Server.Setup.FirstRun.Postgres.SetupFirstRunPostgresComponent", "assembly": "Bazaar.Server.Setup.FirstRun.Postgres" },
     { "type": "Bazaar.Components.ManagedPostgres.ManagedPostgresComponent", "assembly": "Bazaar.Components.ManagedPostgres" },
     { "type": "Bazaar.Server.Sql.SqlComponent", "assembly": "Bazaar.Server.Sql" },
