@@ -442,6 +442,7 @@
     <ProjectReference Include="..\Bazaar.Server.Org\Bazaar.Server.Org.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Org.Postgres\Bazaar.Server.Org.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup\Bazaar.Server.Components.Backup.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Components.Backup.Postgres\Bazaar.Server.Components.Backup.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Fun\Bazaar.Server.Fun.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OfflineSync\Bazaar.Server.OfflineSync.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OfflineSync.Postgres\Bazaar.Server.OfflineSync.Postgres.csproj" />

@@ -10,7 +10,12 @@ public sealed class PgGcMembershipSource(NpgsqlDataSource dataSource) : IGcMembe
 {
     private const string _gcSql = "SELECT parent_gc_id, type_key, archived_at, head_seq, created_by FROM gc WHERE gc_id = $1";
 
-    private const string _membersSql = "SELECT principal_id, role, joined_seq, left_seq FROM gc_member_current WHERE gc_id = $1";
+    // The kind is not stored on gc_member. A member whose id is a row of agent is an agent; every other member is a person (human or owner).
+    private const string _membersSql = """
+        SELECT m.principal_id, m.role, m.joined_seq, m.left_seq, EXISTS (SELECT 1 FROM agent a WHERE a.agent_id = m.principal_id) AS is_agent
+        FROM gc_member_current m
+        WHERE m.gc_id = $1
+        """;
 
     /// <summary>Loads the snapshot, or null when the GC does not exist.</summary>
     public async Task<GcMembershipSnapshot?> LoadAsync(Guid gcId, CancellationToken ct)
@@ -42,11 +47,12 @@ public sealed class PgGcMembershipSource(NpgsqlDataSource dataSource) : IGcMembe
         await using var rows = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await rows.ReadAsync(ct).ConfigureAwait(false))
         {
-            // The kind is not stored on gc_member; the planners only need it for the acting viewer, so it is left as human here.
+            // An agent member must read as an agent: the digest planner writes wake rows only for agent members, and the Thinking GC
+            // rules look for agents too. A person is left as human; the owner is told apart from the viewer, not from this list.
             members.Add(new GcMemberRecord(
                 gcId,
                 rows.GetGuid(0),
-                PrincipalKind.Human,
+                rows.GetBoolean(4) ? PrincipalKind.Agent : PrincipalKind.Human,
                 Bazaar.Server.Gc.GcEnumText.ParseMemberRole(rows.GetString(1)),
                 rows.GetInt64(2),
                 rows.IsDBNull(3) ? null : rows.GetInt64(3)));

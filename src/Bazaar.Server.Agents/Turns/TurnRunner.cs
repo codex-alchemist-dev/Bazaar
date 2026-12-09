@@ -189,6 +189,11 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             run.Reason = plan.Messages.Count == 0
                 ? TurnEndReason.GatewayFailed
                 : await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);
+            // A wake that came from a GC line (a mention or a DM) is answered by the model's words. A first response with no words and no
+            // tool call answered nothing: ending it as a final message would post nothing and mark the item done, so the wake would be
+            // lost. It fails like an empty gateway answer instead, so the item is released and the backoff applies (doc 06, step 8).
+            if (run.Reason == TurnEndReason.FinalMessage && run.ModelResponses == 1 && run.Request.TriggerGcId is not null && string.IsNullOrWhiteSpace(run.Summary))
+                run.Reason = TurnEndReason.GatewayFailed;
             // The kill switch is read again before the reply goes out (doc 15): a stop that landed while the model ran keeps the reply out.
             if (run.Reason == TurnEndReason.FinalMessage && IsStopped(run.Request.AgentId))
                 run.Reason = TurnEndReason.Interrupted;

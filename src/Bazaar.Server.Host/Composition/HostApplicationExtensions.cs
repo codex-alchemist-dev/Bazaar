@@ -107,6 +107,7 @@ using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Setup.Probes.Postgres;
+using Bazaar.Server.Components.Backup.Postgres;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
@@ -208,6 +209,7 @@ public static class HostApplicationExtensions
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
+        services.AddBazaarBackupPostgres();
         services.AddBazaarAdminSessionsPostgres();
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
