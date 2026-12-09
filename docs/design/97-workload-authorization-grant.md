@@ -1,6 +1,6 @@
 # Workload Authorization Grant (WAG) support
 
-Status: PROPOSED (owner name pending; nothing below is DECIDED) · Owner questions: 3 (decision cards filed in the project thread) · Spec: `draft-carleton-workload-authz-grant-02` (IETF individual Internet-Draft, Informational, 2 November 2026, expires 6 May 2027)
+Status: PROPOSED (owner name pending; nothing below is DECIDED) · Owner questions: 3 (answered by card, 2026-12-09) · Spec: `draft-carleton-workload-authz-grant-02` (IETF individual Internet-Draft, Informational, 2 November 2026, expires 6 May 2027)
 Depends on: 14-identity-service-and-passport.md, 15-security-taint-and-approvals.md, 48-gap-decisions-security-identity.md (credential broker), 06-agent-runtime.md, 32-remote-access-auth-and-privacy.md, 42-deps-as-modules.md · Used by: none yet
 
 ## Purpose
