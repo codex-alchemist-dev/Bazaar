@@ -1,9 +1,9 @@
-using ReleaseChannel = Bazaar.Server.Modules.Releases.ReleaseChannel;
-using ReleaseRing = Bazaar.Server.Modules.Releases.ReleaseRing;
 using Bazaar.Server.Modules.Releases;
 using Cdax.Kodo.Rings;
 using Microsoft.Extensions.Configuration;
 using KodoChannel = Cdax.Kodo.Rings.ReleaseChannel;
+using ReleaseChannel = Bazaar.Server.Modules.Releases.ReleaseChannel;
+using ReleaseRing = Bazaar.Server.Modules.Releases.ReleaseRing;
 
 namespace Bazaar.Server.Rollout;
 

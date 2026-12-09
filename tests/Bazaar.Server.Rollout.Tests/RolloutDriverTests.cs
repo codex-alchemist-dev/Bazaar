@@ -6,9 +6,9 @@ namespace Bazaar.Server.Rollout.Tests;
 
 public class RolloutDriverTests
 {
-    private const string Version = "0.2.0+abc1234";
-    private const string Id = "stable:0.2.0_abc1234";
-    private static readonly HashSet<string> Approver = new(["kodo.runbook.approve"], StringComparer.Ordinal);
+    private const string _version = "0.2.0+abc1234";
+    private const string _id = "stable:0.2.0_abc1234";
+    private static readonly HashSet<string> _approver = new(["kodo.runbook.approve"], StringComparer.Ordinal);
 
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 9, 0, 0, 0, TimeSpan.Zero));
     private readonly FakeStore _store = new();
@@ -23,8 +23,8 @@ public class RolloutDriverTests
     private async Task<RolloutDriver> RollingAsync(RolloutOptions? options = null)
     {
         RolloutDriver driver = Driver(options);
-        Assert.True((await driver.ProposeAsync(Version, "stable", "owner", Ct)).Applied);
-        Assert.True((await driver.StartAsync(Id, "owner", Ct)).Applied);
+        Assert.True((await driver.ProposeAsync(_version, "stable", "owner", Ct)).Applied);
+        Assert.True((await driver.StartAsync(_id, "owner", Ct)).Applied);
         return driver;
     }
 
@@ -45,14 +45,14 @@ public class RolloutDriverTests
     [Fact]
     public async Task Propose_creates_a_candidate_on_the_canary_ring_and_audits_it()
     {
-        RolloutResult result = await Driver().ProposeAsync(Version, "stable", "owner", Ct);
+        RolloutResult result = await Driver().ProposeAsync(_version, "stable", "owner", Ct);
 
         Assert.True(result.Applied);
         Assert.Equal((RolloutStatuses.Candidate, "canary"), (result.Record!.Status, result.Record.Ring));
         Assert.Contains(_audit.Entries, e => e.Kind == "rollout.proposed");
-        Assert.Equal(RolloutRefusals.AlreadyExists, (await Driver().ProposeAsync(Version, "stable", "owner", Ct)).Refusal);
+        Assert.Equal(RolloutRefusals.AlreadyExists, (await Driver().ProposeAsync(_version, "stable", "owner", Ct)).Refusal);
         Assert.Equal(RolloutRefusals.InvalidInput, (await Driver().ProposeAsync("bad version!", "stable", "owner", Ct)).Refusal);
-        Assert.Equal(RolloutRefusals.InvalidInput, (await Driver().ProposeAsync(Version, "alpha", "owner", Ct)).Refusal);
+        Assert.Equal(RolloutRefusals.InvalidInput, (await Driver().ProposeAsync(_version, "alpha", "owner", Ct)).Refusal);
     }
 
     [Fact]
@@ -63,19 +63,19 @@ public class RolloutDriverTests
         RolloutDriver driver = await RollingAsync();
 
         _time.Advance(TimeSpan.FromHours(2));
-        Assert.Equal(RolloutOutcomes.HeldProbation, (await driver.EvaluateAsync(Id, Ct)).Outcome);
+        Assert.Equal(RolloutOutcomes.HeldProbation, (await driver.EvaluateAsync(_id, Ct)).Outcome);
 
         _time.Advance(TimeSpan.FromHours(25));
-        Assert.Equal(RolloutOutcomes.Advanced, (await driver.EvaluateAsync(Id, Ct)).Outcome);
-        Assert.Equal("early", _store.Row(Id).Ring);
+        Assert.Equal(RolloutOutcomes.Advanced, (await driver.EvaluateAsync(_id, Ct)).Outcome);
+        Assert.Equal("early", _store.Row(_id).Ring);
 
         _time.Advance(TimeSpan.FromHours(25));
-        Assert.Equal(RolloutOutcomes.Advanced, (await driver.EvaluateAsync(Id, Ct)).Outcome);
-        Assert.Equal("broad", _store.Row(Id).Ring);
+        Assert.Equal(RolloutOutcomes.Advanced, (await driver.EvaluateAsync(_id, Ct)).Outcome);
+        Assert.Equal("broad", _store.Row(_id).Ring);
 
         _time.Advance(TimeSpan.FromHours(25));
-        Assert.Equal(RolloutOutcomes.Completed, (await driver.EvaluateAsync(Id, Ct)).Outcome);
-        Assert.Equal(RolloutStatuses.Complete, _store.Row(Id).Status);
+        Assert.Equal(RolloutOutcomes.Completed, (await driver.EvaluateAsync(_id, Ct)).Outcome);
+        Assert.Equal(RolloutStatuses.Complete, _store.Row(_id).Status);
         Assert.Equal(2, _audit.Entries.Count(e => e.Kind == "rollout.ring_advanced"));
         Assert.Contains(_audit.Entries, e => e.Kind == "rollout.completed");
     }
@@ -86,12 +86,12 @@ public class RolloutDriverTests
         RolloutDriver driver = await RollingAsync();
         _time.Advance(TimeSpan.FromDays(10));
 
-        Assert.Equal(RolloutOutcomes.HeldNoSignal, (await driver.EvaluateAsync(Id, Ct)).Outcome);
-        Assert.Equal("canary", _store.Row(Id).Ring);
+        Assert.Equal(RolloutOutcomes.HeldNoSignal, (await driver.EvaluateAsync(_id, Ct)).Outcome);
+        Assert.Equal("canary", _store.Row(_id).Ring);
 
         RolloutDriver noSource = Driver(signals: false);
-        Assert.Equal(RolloutOutcomes.HeldNoSignal, (await noSource.EvaluateAsync(Id, Ct)).Outcome);
-        Assert.Equal(RolloutStatuses.Rolling, _store.Row(Id).Status);
+        Assert.Equal(RolloutOutcomes.HeldNoSignal, (await noSource.EvaluateAsync(_id, Ct)).Outcome);
+        Assert.Equal(RolloutStatuses.Rolling, _store.Row(_id).Status);
     }
 
     [Fact]
@@ -101,11 +101,11 @@ public class RolloutDriverTests
         RolloutDriver driver = await RollingAsync();
         _time.Advance(TimeSpan.FromHours(25));
 
-        Assert.Equal(RolloutOutcomes.HeldInsufficient, (await driver.EvaluateAsync(Id, Ct)).Outcome);
+        Assert.Equal(RolloutOutcomes.HeldInsufficient, (await driver.EvaluateAsync(_id, Ct)).Outcome);
 
-        RolloutResult advanced = await driver.AdvanceAsync(Id, "owner", "first_build_no_baseline", Ct);
+        RolloutResult advanced = await driver.AdvanceAsync(_id, "owner", "first_build_no_baseline", Ct);
         Assert.True(advanced.Applied);
-        Assert.Equal("early", _store.Row(Id).Ring);
+        Assert.Equal("early", _store.Row(_id).Ring);
         Assert.Contains(_audit.Entries, e => e.Kind == "rollout.ring_advanced" && e.Actor == "owner" && e.Payload.Contains("first_build_no_baseline", StringComparison.Ordinal));
     }
 
@@ -115,10 +115,10 @@ public class RolloutDriverTests
         RolloutDriver driver = await RollingAsync();
         _time.Advance(TimeSpan.FromHours(1));
 
-        RolloutResult refused = await driver.AdvanceAsync(Id, "owner", "too_soon", Ct);
+        RolloutResult refused = await driver.AdvanceAsync(_id, "owner", "too_soon", Ct);
 
         Assert.Equal((RolloutRefusals.WrongState, "probation_not_over"), (refused.Refusal, refused.Detail));
-        Assert.Equal("canary", _store.Row(Id).Ring);
+        Assert.Equal("canary", _store.Row(_id).Ring);
     }
 
     [Fact]
@@ -130,19 +130,19 @@ public class RolloutDriverTests
         RolloutDriver driver = await RollingAsync();
         _time.Advance(TimeSpan.FromMinutes(5));
 
-        RolloutEvaluation result = await driver.EvaluateAsync(Id, Ct);
+        RolloutEvaluation result = await driver.EvaluateAsync(_id, Ct);
 
         Assert.Equal(RolloutOutcomes.Halted, result.Outcome);
-        RolloutRecord row = _store.Row(Id);
+        RolloutRecord row = _store.Row(_id);
         Assert.Equal(RolloutStatuses.Halted, row.Status);
         Assert.NotNull(row.HaltDecisionJson);
         Assert.True(row.HaltAlerted);
         RolloutAlert alert = Assert.Single(_alerts.Sent);
-        Assert.Equal((RolloutAlertKinds.Halted, Id, "canary", false), (alert.Kind, alert.ReleaseId, alert.Ring, alert.ManualRollbackOffered));
+        Assert.Equal((RolloutAlertKinds.Halted, _id, "canary", false), (alert.Kind, alert.ReleaseId, alert.Ring, alert.ManualRollbackOffered));
         Assert.Contains(_audit.Entries, e => e.Kind == "rollout.halted");
 
         // A later tick does not alert again, and does not move the halted build.
-        Assert.Equal(RolloutOutcomes.Idle, (await driver.EvaluateAsync(Id, Ct)).Outcome);
+        Assert.Equal(RolloutOutcomes.Idle, (await driver.EvaluateAsync(_id, Ct)).Outcome);
         Assert.Single(_alerts.Sent);
     }
 
@@ -155,14 +155,14 @@ public class RolloutDriverTests
         RolloutDriver driver = await RollingAsync();
         _alerts.Fail = true;
 
-        await driver.EvaluateAsync(Id, Ct);
-        Assert.False(_store.Row(Id).HaltAlerted);
+        await driver.EvaluateAsync(_id, Ct);
+        Assert.False(_store.Row(_id).HaltAlerted);
 
         _alerts.Fail = false;
         IReadOnlyList<RolloutEvaluation> tick = await driver.EvaluateAllAsync(Ct);
 
         Assert.Single(tick);
-        Assert.True(_store.Row(Id).HaltAlerted);
+        Assert.True(_store.Row(_id).HaltAlerted);
         Assert.Single(_alerts.Sent);
     }
 
@@ -175,13 +175,13 @@ public class RolloutDriverTests
         for (int i = 0; i < 2; i++)
         {
             _time.Advance(TimeSpan.FromHours(25));
-            await driver.EvaluateAsync(Id, Ct);
+            await driver.EvaluateAsync(_id, Ct);
         }
 
-        Assert.Equal("broad", _store.Row(Id).Ring);
+        Assert.Equal("broad", _store.Row(_id).Ring);
         _signals.Cohort = FakeSignals.WithRedProbe;
         _time.Advance(TimeSpan.FromHours(2));
-        await driver.EvaluateAsync(Id, Ct);
+        await driver.EvaluateAsync(_id, Ct);
 
         Assert.True(Assert.Single(_alerts.Sent).ManualRollbackOffered);
     }
@@ -190,9 +190,9 @@ public class RolloutDriverTests
     public async Task A_halted_version_cannot_be_proposed_again_on_any_channel()
     {
         RolloutDriver driver = await RollingAsync();
-        Assert.True((await driver.HaltAsync(Id, "owner", "bad_migration", Ct)).Applied);
+        Assert.True((await driver.HaltAsync(_id, "owner", "bad_migration", Ct)).Applied);
 
-        RolloutResult again = await Driver().ProposeAsync(Version, "beta", "owner", Ct);
+        RolloutResult again = await Driver().ProposeAsync(_version, "beta", "owner", Ct);
 
         Assert.Equal(RolloutRefusals.VersionHalted, again.Refusal);
     }
@@ -201,27 +201,27 @@ public class RolloutDriverTests
     public async Task A_manual_halt_needs_a_rolling_build_and_a_code_reason()
     {
         RolloutDriver driver = Driver();
-        await driver.ProposeAsync(Version, "stable", "owner", Ct);
+        await driver.ProposeAsync(_version, "stable", "owner", Ct);
 
-        Assert.Equal(RolloutRefusals.WrongState, (await driver.HaltAsync(Id, "owner", "reason", Ct)).Refusal);
-        await driver.StartAsync(Id, "owner", Ct);
-        Assert.Equal(RolloutRefusals.InvalidInput, (await driver.HaltAsync(Id, "owner", "free text with spaces", Ct)).Refusal);
-        Assert.True((await driver.HaltAsync(Id, "owner", "owner_halt", Ct)).Applied);
-        Assert.Equal("halted:owner_halt", _store.Row(Id).HaltReason);
+        Assert.Equal(RolloutRefusals.WrongState, (await driver.HaltAsync(_id, "owner", "reason", Ct)).Refusal);
+        await driver.StartAsync(_id, "owner", Ct);
+        Assert.Equal(RolloutRefusals.InvalidInput, (await driver.HaltAsync(_id, "owner", "free text with spaces", Ct)).Refusal);
+        Assert.True((await driver.HaltAsync(_id, "owner", "owner_halt", Ct)).Applied);
+        Assert.Equal("halted:owner_halt", _store.Row(_id).HaltReason);
     }
 
     [Fact]
     public async Task Resume_without_an_approval_leaves_the_build_halted()
     {
         RolloutDriver driver = await RollingAsync();
-        await driver.HaltAsync(Id, "owner", "owner_halt", Ct);
+        await driver.HaltAsync(_id, "owner", "owner_halt", Ct);
         _gate.Refusal = "approval_pending";
 
-        RolloutResult pending = await driver.ResumeAsync(Id, "owner", Approver, "fixed_in_0_2_1", Ct);
+        RolloutResult pending = await driver.ResumeAsync(_id, "owner", _approver, "fixed_in_0_2_1", Ct);
 
         Assert.Equal((RolloutRefusals.ApprovalRequired, "approval_pending"), (pending.Refusal, pending.Detail));
-        Assert.Equal(RolloutStatuses.Halted, _store.Row(Id).Status);
-        Assert.NotNull(_store.Row(Id).HaltReason);
+        Assert.Equal(RolloutStatuses.Halted, _store.Row(_id).Status);
+        Assert.NotNull(_store.Row(_id).HaltReason);
         Assert.DoesNotContain(_audit.Entries, e => e.Kind == "rollout.resumed");
     }
 
@@ -229,28 +229,28 @@ public class RolloutDriverTests
     public async Task Resume_without_the_control_or_without_a_gate_is_refused()
     {
         RolloutDriver driver = await RollingAsync();
-        await driver.HaltAsync(Id, "owner", "owner_halt", Ct);
+        await driver.HaltAsync(_id, "owner", "owner_halt", Ct);
 
         _gate.Refusal = "missing_control";
-        Assert.Equal("missing_control", (await driver.ResumeAsync(Id, "owner", new HashSet<string>(), "why", Ct)).Detail);
+        Assert.Equal("missing_control", (await driver.ResumeAsync(_id, "owner", new HashSet<string>(), "why", Ct)).Detail);
 
         RolloutDriver noGate = Driver(gate: false);
-        RolloutResult refused = await noGate.ResumeAsync(Id, "owner", Approver, "why", Ct);
+        RolloutResult refused = await noGate.ResumeAsync(_id, "owner", _approver, "why", Ct);
         Assert.Equal((RolloutRefusals.ApprovalRequired, "approval_unavailable"), (refused.Refusal, refused.Detail));
-        Assert.Equal(RolloutStatuses.Halted, _store.Row(Id).Status);
+        Assert.Equal(RolloutStatuses.Halted, _store.Row(_id).Status);
     }
 
     [Fact]
     public async Task An_approved_resume_returns_the_build_to_rolling_with_the_decision_in_the_audit_entry()
     {
         RolloutDriver driver = await RollingAsync();
-        await driver.HaltAsync(Id, "owner", "owner_halt", Ct);
+        await driver.HaltAsync(_id, "owner", "owner_halt", Ct);
         _gate.Refusal = null;
 
-        RolloutResult resumed = await driver.ResumeAsync(Id, "owner", Approver, "fixed_in_0_2_1", Ct);
+        RolloutResult resumed = await driver.ResumeAsync(_id, "owner", _approver, "fixed_in_0_2_1", Ct);
 
         Assert.True(resumed.Applied);
-        RolloutRecord row = _store.Row(Id);
+        RolloutRecord row = _store.Row(_id);
         Assert.Equal((RolloutStatuses.Rolling, "canary", null), (row.Status, row.Ring, row.HaltReason));
         Assert.NotNull(_gate.Seen);
         AuditEntryText(_audit, "rollout.resumed", _gate.Seen!.Decision.Digest, "appr-1", "fixed_in_0_2_1");
@@ -270,12 +270,12 @@ public class RolloutDriverTests
     public async Task A_build_halted_before_it_started_cannot_resume()
     {
         RolloutDriver driver = Driver();
-        await driver.ProposeAsync(Version, "stable", "owner", Ct);
-        RolloutRecord row = _store.Row(Id);
+        await driver.ProposeAsync(_version, "stable", "owner", Ct);
+        RolloutRecord row = _store.Row(_id);
         await _store.TryReplaceAsync(row with { Status = RolloutStatuses.Halted, HaltReason = "halted:manual" }, row.Revision, Ct);
         _gate.Refusal = null;
 
-        Assert.Equal(RolloutRefusals.NotResumable, (await driver.ResumeAsync(Id, "owner", Approver, "why", Ct)).Refusal);
+        Assert.Equal(RolloutRefusals.NotResumable, (await driver.ResumeAsync(_id, "owner", _approver, "why", Ct)).Refusal);
     }
 
     [Fact]
@@ -285,9 +285,9 @@ public class RolloutDriverTests
         RolloutDriver driver = await RollingAsync(options);
 
         _time.Advance(TimeSpan.FromHours(2));
-        Assert.Equal(RolloutOutcomes.HeldProbation, (await driver.EvaluateAsync(Id, Ct)).Outcome);
+        Assert.Equal(RolloutOutcomes.HeldProbation, (await driver.EvaluateAsync(_id, Ct)).Outcome);
         _time.Advance(TimeSpan.FromHours(25));
-        Assert.Equal(RolloutOutcomes.Advanced, (await driver.EvaluateAsync(Id, Ct)).Outcome);
+        Assert.Equal(RolloutOutcomes.Advanced, (await driver.EvaluateAsync(_id, Ct)).Outcome);
         Assert.Contains(_audit.Entries, e => e.Kind == "rollout.ring_advanced" && e.Payload.Contains("\"gateSkipped\":true", StringComparison.Ordinal));
     }
 
@@ -298,7 +298,7 @@ public class RolloutDriverTests
         _store.Down = true;
 
         Assert.Equal(RolloutRefusals.StoreUnavailable, (await driver.ProposeAsync("0.3.0", "stable", "owner", Ct)).Refusal);
-        Assert.Equal(RolloutOutcomes.StoreUnavailable, (await driver.EvaluateAsync(Id, Ct)).Outcome);
+        Assert.Equal(RolloutOutcomes.StoreUnavailable, (await driver.EvaluateAsync(_id, Ct)).Outcome);
         Assert.Equal(RolloutOutcomes.StoreUnavailable, Assert.Single(await driver.EvaluateAllAsync(Ct)).Outcome);
     }
 
@@ -309,17 +309,17 @@ public class RolloutDriverTests
         HealthyEverywhere();
         RolloutDriver driver = await RollingAsync();
         _time.Advance(TimeSpan.FromHours(25));
-        RolloutRecord row = _store.Row(Id);
+        RolloutRecord row = _store.Row(_id);
         // Another writer moves the revision between the read and the save.
         await _store.TryReplaceAsync(row, row.Revision, Ct);
         _signals.Cohort = (v, r, s, e) =>
         {
-            RolloutRecord current = _store.Row(Id);
+            RolloutRecord current = _store.Row(_id);
             _store.TryReplaceAsync(current, current.Revision, Ct).AsTask().GetAwaiter().GetResult();
             return FakeSignals.Healthy(v, r, s, e);
         };
 
-        Assert.Equal(RolloutOutcomes.Conflict, (await driver.EvaluateAsync(Id, Ct)).Outcome);
-        Assert.Equal("canary", _store.Row(Id).Ring);
+        Assert.Equal(RolloutOutcomes.Conflict, (await driver.EvaluateAsync(_id, Ct)).Outcome);
+        Assert.Equal("canary", _store.Row(_id).Ring);
     }
 }

@@ -1,11 +1,11 @@
-using ReleaseChannel = Bazaar.Server.Modules.Releases.ReleaseChannel;
-using ReleaseRing = Bazaar.Server.Modules.Releases.ReleaseRing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bazaar.Server.Modules.Releases;
+using Cdax.Kodo.Rings;
 using KodoChannel = Cdax.Kodo.Rings.ReleaseChannel;
 using KodoRing = Cdax.Kodo.Rings.ReleaseRing;
-using Cdax.Kodo.Rings;
+using ReleaseChannel = Bazaar.Server.Modules.Releases.ReleaseChannel;
+using ReleaseRing = Bazaar.Server.Modules.Releases.ReleaseRing;
 
 namespace Bazaar.Server.Rollout;
 

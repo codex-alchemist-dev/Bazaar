@@ -1,5 +1,3 @@
-using ReleaseChannel = Bazaar.Server.Modules.Releases.ReleaseChannel;
-using ReleaseRing = Bazaar.Server.Modules.Releases.ReleaseRing;
 using System.Text.Json;
 using Bazaar.Server.Modules.Releases;
 using Bazaar.Server.Security.Audit;
@@ -7,6 +5,8 @@ using Cdax.Core;
 using Cdax.Kodo.Rings;
 using Microsoft.Extensions.Logging;
 using KodoRing = Cdax.Kodo.Rings.ReleaseRing;
+using ReleaseChannel = Bazaar.Server.Modules.Releases.ReleaseChannel;
+using ReleaseRing = Bazaar.Server.Modules.Releases.ReleaseRing;
 
 namespace Bazaar.Server.Rollout;
 
@@ -64,7 +64,7 @@ public static class RolloutOutcomes
 /// </remarks>
 public sealed class RolloutDriver : IRolloutService
 {
-    private const string Actor = "rollout";
+    private const string _actor = "rollout";
 
     private readonly IRolloutStore _store;
     private readonly ICohortSignalSource? _signals;
@@ -477,7 +477,7 @@ public sealed class RolloutDriver : IRolloutService
             RingCheck check = _monitor.Check(state.Rollout, live.Ring, cohort, baseline);
             if (check.Decision is { } decision)
             {
-                return new RolloutEvaluation(RolloutOutcomes.Halted, (await SaveHaltAsync(record, state.Candidate, check.Rollout, decision, Actor, cancellationToken).ConfigureAwait(false)).Record ?? record);
+                return new RolloutEvaluation(RolloutOutcomes.Halted, (await SaveHaltAsync(record, state.Candidate, check.Rollout, decision, _actor, cancellationToken).ConfigureAwait(false)).Record ?? record);
             }
 
             verdict = check.Evaluation.Verdict;
@@ -487,7 +487,7 @@ public sealed class RolloutDriver : IRolloutService
             }
         }
 
-        return await ClearAndAdvanceAsync(record, state, live, verdict, gateSkipped, Actor, cancellationToken).ConfigureAwait(false);
+        return await ClearAndAdvanceAsync(record, state, live, verdict, gateSkipped, _actor, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -533,7 +533,7 @@ public sealed class RolloutDriver : IRolloutService
             actor,
             record.ReleaseId,
             next.Ring,
-            new { from = RolloutMapping.Word(ring), verdict = verdict.ToString(), gateSkipped, byOwner = actor != Actor, reason = reasonCode },
+            new { from = RolloutMapping.Word(ring), verdict = verdict.ToString(), gateSkipped, byOwner = actor != _actor, reason = reasonCode },
             cancellationToken).ConfigureAwait(false);
         return new RolloutEvaluation(outcome, next with { Revision = record.Revision + 1 });
     }
@@ -678,7 +678,7 @@ public sealed class RolloutDriver : IRolloutService
     }
 
     private static bool IsCode(string? value) =>
-        value is { Length: > 0 and <= 64 } && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '.' or '-') ;
+        value is { Length: > 0 and <= 64 } && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '.' or '-');
 
     private static State? Load(RolloutRecord record) =>
         RolloutMapping.ToCandidate(record) is { } candidate && RolloutMapping.ParseRollout(record.RolloutJson) is { } rollout ? new State(candidate, rollout) : null;
