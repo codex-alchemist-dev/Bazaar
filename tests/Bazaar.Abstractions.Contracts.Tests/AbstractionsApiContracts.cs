@@ -1070,7 +1070,7 @@ public sealed class Bazaar_Server_DevSandbox_Abstractions_ApiContract : ModuleAp
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.DevSandbox.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.DevSandbox.Abstractions");
 }
@@ -1556,7 +1556,7 @@ public sealed class Bazaar_Server_Portability_Sandbox_Abstractions_ApiContract :
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.Portability.Sandbox.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Portability.Sandbox.Abstractions");
 }

@@ -52,6 +52,8 @@ VERSIONS = {
     "Bazaar.Server.Observatory.Abstractions": "1, 1, 0",
     "Bazaar.Server.Vms.Abstractions": "1, 1, 0",
     "Bazaar.Server.Agents.Abstractions": "1, 1, 0",
+    "Bazaar.Server.DevSandbox.Abstractions": "1, 1, 0",
+    "Bazaar.Server.Portability.Sandbox.Abstractions": "1, 1, 0",
 }
 
 
