@@ -316,6 +316,7 @@
     { "type": "Bazaar.Server.Kodo.KodoServerComponent", "assembly": "Bazaar.Server.Kodo" },
     { "type": "Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent", "assembly": "Bazaar.Server.Kodo.Incidents" },
     { "type": "Bazaar.Server.Rollout.RolloutComponent", "assembly": "Bazaar.Server.Rollout" },
+    { "type": "Bazaar.Server.Rollout.Kodo.RolloutKodoComponent", "assembly": "Bazaar.Server.Rollout.Kodo" },
     { "type": "Bazaar.Server.Agents.IncidentFreeze.AgentsIncidentFreezeComponent", "assembly": "Bazaar.Server.Agents.IncidentFreeze" },
     { "type": "Bazaar.Server.Jobs.IncidentFreeze.JobsIncidentFreezeComponent", "assembly": "Bazaar.Server.Jobs.IncidentFreeze" },
     { "type": "Bazaar.Server.Mail.IncidentFreeze.MailIncidentFreezeComponent", "assembly": "Bazaar.Server.Mail.IncidentFreeze" },

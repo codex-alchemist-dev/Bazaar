@@ -328,6 +328,7 @@
     <Project Path="src/Bazaar.Server.Rollout.Abstractions/Bazaar.Server.Rollout.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Rollout/Bazaar.Server.Rollout.csproj" />
     <Project Path="src/Bazaar.Server.Rollout.Postgres/Bazaar.Server.Rollout.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Rollout.Kodo/Bazaar.Server.Rollout.Kodo.csproj" />
     <Project Path="src/Bazaar.Server.Agents.IncidentFreeze/Bazaar.Server.Agents.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Jobs.IncidentFreeze/Bazaar.Server.Jobs.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Mail.IncidentFreeze/Bazaar.Server.Mail.IncidentFreeze.csproj" />

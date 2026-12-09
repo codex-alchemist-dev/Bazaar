@@ -433,7 +433,7 @@ public class RolloutDriverTests
     [Fact]
     public async Task A_rollback_that_is_not_accepted_stays_pending_and_is_asked_again_each_tick()
     {
-        _rollback.Accept = false;
+        _rollback.Answer = RolloutRollbackOutcome.Waiting;
         RolloutDriver driver = await HaltedInAsync("canary");
         Assert.True(_store.Row(_id).RollbackPending);
 
@@ -442,7 +442,7 @@ public class RolloutDriverTests
         Assert.True(_store.Row(_id).RollbackPending);
 
         _rollback.Throw = false;
-        _rollback.Accept = true;
+        _rollback.Answer = RolloutRollbackOutcome.Accepted;
         Assert.Single(await driver.EvaluateAllAsync(Ct));
         Assert.False(_store.Row(_id).RollbackPending);
         Assert.Equal(1, _audit.Entries.Count(e => e.Kind == "rollout.rollback_requested"));
@@ -476,9 +476,22 @@ public class RolloutDriverTests
     }
 
     [Fact]
+    public async Task A_declined_rollback_stops_being_asked_and_is_audited()
+    {
+        _rollback.Answer = RolloutRollbackOutcome.Declined;
+        RolloutDriver driver = await HaltedInAsync("canary");
+
+        Assert.False(_store.Row(_id).RollbackPending);
+        Assert.Contains(_audit.Entries, e => e.Kind == "rollout.rollback_declined");
+        Assert.DoesNotContain(_audit.Entries, e => e.Kind == "rollout.rollback_requested");
+        await driver.EvaluateAllAsync(Ct);
+        Assert.Single(_rollback.Requests);
+    }
+
+    [Fact]
     public async Task A_resume_clears_a_pending_rollback()
     {
-        _rollback.Accept = false;
+        _rollback.Answer = RolloutRollbackOutcome.Waiting;
         RolloutDriver driver = await HaltedInAsync("canary");
         _gate.Refusal = null;
 

@@ -665,11 +665,12 @@ public sealed class RolloutDriver : IRolloutService
         }
 
         string[] rings = [.. Enum.GetValues<ReleaseRing>().Where(r => r <= haltedRing && _options.AutoRollsBack(r)).Select(RolloutMapping.Word)];
-        bool accepted;
+        RolloutRollbackOutcome outcome;
         try
         {
-            accepted = rings.Length == 0
-                || await _rollback.RequestRollbackAsync(new RolloutRollbackRequest(record.ReleaseId, record.Version, record.Channel, rings, decision.Digest), cancellationToken).ConfigureAwait(false);
+            outcome = rings.Length == 0
+                ? RolloutRollbackOutcome.Accepted
+                : await _rollback.RequestRollbackAsync(new RolloutRollbackRequest(record.ReleaseId, record.Version, record.Channel, rings, decision.Digest), cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -681,7 +682,7 @@ public sealed class RolloutDriver : IRolloutService
             return record;
         }
 
-        if (!accepted)
+        if (outcome == RolloutRollbackOutcome.Waiting)
         {
             return record;
         }
@@ -690,6 +691,12 @@ public sealed class RolloutDriver : IRolloutService
         if (!await _store.TryReplaceAsync(done, record.Revision, cancellationToken).ConfigureAwait(false))
         {
             return record;
+        }
+
+        if (outcome == RolloutRollbackOutcome.Declined)
+        {
+            await AuditAsync("rollout.rollback_declined", _actor, record.ReleaseId, record.Ring, new { rings, decisionDigest = decision.Digest }, cancellationToken).ConfigureAwait(false);
+            return done with { Revision = record.Revision + 1 };
         }
 
         await AuditAsync("rollout.rollback_requested", _actor, record.ReleaseId, record.Ring, new { rings, decisionDigest = decision.Digest }, cancellationToken).ConfigureAwait(false);
