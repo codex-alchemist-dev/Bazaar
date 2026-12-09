@@ -55,6 +55,7 @@
     { "type": "Bazaar.Server.GcReactions.GcReactionsComponent", "assembly": "Bazaar.Server.GcReactions" },
     { "type": "Bazaar.Server.Calendar.CalendarComponent", "assembly": "Bazaar.Server.Calendar" },
     { "type": "Bazaar.Server.Interrupts.InterruptsComponent", "assembly": "Bazaar.Server.Interrupts" },
+    { "type": "Bazaar.Server.Interrupts.Agents.InterruptsAgentsComponent", "assembly": "Bazaar.Server.Interrupts.Agents" },
     { "type": "Bazaar.Server.Alerts.AlertsComponent", "assembly": "Bazaar.Server.Alerts" },
     { "type": "Bazaar.Server.Alerts.Http.AlertsHttpComponent", "assembly": "Bazaar.Server.Alerts.Http" },
     { "type": "Bazaar.Server.Alerts.Postgres.AlertsPostgresComponent", "assembly": "Bazaar.Server.Alerts.Postgres" },
@@ -253,6 +254,9 @@
     { "type": "Bazaar.Server.MailPolicy.MailPolicyComponent", "assembly": "Bazaar.Server.MailPolicy" },
     { "type": "Bazaar.Server.MailDns.MailDnsComponent", "assembly": "Bazaar.Server.MailDns" },
     { "type": "Bazaar.Server.Privacy.PrivacyComponent", "assembly": "Bazaar.Server.Privacy" },
+    { "type": "Bazaar.Server.Compliance.ComplianceComponent", "assembly": "Bazaar.Server.Compliance" },
+    { "type": "Bazaar.Server.Compliance.Postgres.CompliancePostgresComponent", "assembly": "Bazaar.Server.Compliance.Postgres" },
+    { "type": "Bazaar.Server.Compliance.Http.ComplianceHttpComponent", "assembly": "Bazaar.Server.Compliance.Http" },
     { "type": "Bazaar.Conduit.ConduitComponent", "assembly": "Bazaar.Conduit" },
     { "type": "Bazaar.Server.Wire.Discovery.WireDiscoveryComponent", "assembly": "Bazaar.Server.Wire.Discovery" },
     // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.

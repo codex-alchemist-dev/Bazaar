@@ -36,6 +36,8 @@ public sealed class ObservatoryComponent : ICdaxModule
     {
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton(TimeProvider.System);
+        // The dashboard card and cost chip routes belong to this module (BAZAAR-COMPONENTS 3.2, PROPOSED): switched off, nothing maps and the paths answer 404.
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, ObservatoryEndpoints>();
         services.AddSingleton(_ => ReadOptions(configuration));
         services.TryAddSingleton<IUsageCostCalculator>(sp => PriceTableCostCalculator.FromSource(() => sp.GetService<PriceTable>()));
         services.AddSingleton<IObservatoryService>(sp => new ObservatoryService(

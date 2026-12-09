@@ -21,6 +21,7 @@
     { "type": "Bazaar.Client.PullRequests.PullRequestsPaneModule", "assembly": "Bazaar.Client.PullRequests.Avalonia" },
     { "type": "Bazaar.Client.Analytics.AgentAnalyticsPaneModule", "assembly": "Bazaar.Client.Analytics.Avalonia" },
     { "type": "Bazaar.Client.Alerts.AlertsPaneModule", "assembly": "Bazaar.Client.Alerts.Avalonia" },
+    { "type": "Bazaar.Client.Observatory.ObservatoryPaneModule", "assembly": "Bazaar.Client.Observatory.Avalonia" },
     // Optional modules (EnabledByDefault false): shipped here, loaded only when the head enables them (docs 74 to 77).
     { "type": "Bazaar.Client.Support.SupportPaneModule", "assembly": "Bazaar.Client.Support.Avalonia" },
     { "type": "Bazaar.Client.StatusIncidents.StatusIncidentsPaneModule", "assembly": "Bazaar.Client.StatusIncidents.Avalonia" },
