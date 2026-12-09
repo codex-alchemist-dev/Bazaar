@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Security.Approvals.ApprovalDecision.Approve
 F:Bazaar.Server.Security.Approvals.ApprovalDecision.Deny
 F:Bazaar.Server.Security.Approvals.ApprovalStatus.Approved
@@ -125,9 +125,16 @@ M:Bazaar.Server.Security.Approvals.ApprovalRequest.Equals(Bazaar.Server.Security
 M:Bazaar.Server.Security.Approvals.ApprovalRequest.Equals(System.Object)
 M:Bazaar.Server.Security.Approvals.ApprovalRequest.GetHashCode()
 M:Bazaar.Server.Security.Approvals.ApprovalRequest.ToString()
+M:Bazaar.Server.Security.Approvals.GrantedApproval.#ctor(System.String,System.DateTimeOffset)
+M:Bazaar.Server.Security.Approvals.GrantedApproval.Deconstruct(System.String&,System.DateTimeOffset&)
+M:Bazaar.Server.Security.Approvals.GrantedApproval.Equals(Bazaar.Server.Security.Approvals.GrantedApproval)
+M:Bazaar.Server.Security.Approvals.GrantedApproval.Equals(System.Object)
+M:Bazaar.Server.Security.Approvals.GrantedApproval.GetHashCode()
+M:Bazaar.Server.Security.Approvals.GrantedApproval.ToString()
 M:Bazaar.Server.Security.Approvals.IApprovalStore.GetAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IApprovalStore.InsertAsync(Bazaar.Server.Security.Approvals.ApprovalRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IApprovalStore.TryReplaceAsync(System.Guid,Bazaar.Server.Security.Approvals.ApprovalStatus,Bazaar.Server.Security.Approvals.ApprovalRequest,System.Threading.CancellationToken)
+M:Bazaar.Server.Security.Approvals.IGrantedApprovalReader.ListGrantedAsync(System.String,System.Collections.Generic.IReadOnlyCollection`1[System.Guid],System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IOwnerApprovalEnqueuer.EnqueueAsync(Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IPendingApprovalLister.ListPendingAsync(System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest.#ctor(System.String,System.String,System.String,System.String)
@@ -340,6 +347,7 @@ M:Bazaar.Server.Security.Policy.DispatchHash.Compute(Bazaar.Server.Security.Poli
 M:Bazaar.Server.Security.Policy.DispatchHash.Compute(System.String,System.String,System.Text.Json.JsonElement,System.Collections.Generic.IEnumerable`1[Bazaar.Server.Security.Taint.TaintSource])
 M:Bazaar.Server.Security.Policy.IRateBucketStore.TryConsume(System.String,Bazaar.Server.Security.Policy.RateRule,System.DateTimeOffset)
 M:Bazaar.Server.Security.Policy.IToolPolicyEngine.Evaluate(Bazaar.Server.Security.Policy.DispatchContext)
+M:Bazaar.Server.Security.Policy.IToolPolicyEngine.Probe(Bazaar.Server.Security.Policy.DispatchContext)
 M:Bazaar.Server.Security.Policy.IToolPolicyEngine.TaintAfterResult(Bazaar.Server.Security.Policy.DispatchContext,System.Guid)
 M:Bazaar.Server.Security.Policy.InMemoryRateBucketStore.#ctor()
 M:Bazaar.Server.Security.Policy.InMemoryRateBucketStore.TryConsume(System.String,Bazaar.Server.Security.Policy.RateRule,System.DateTimeOffset)
@@ -489,6 +497,8 @@ P:Bazaar.Server.Security.Approvals.ApprovalRequest.Status
 P:Bazaar.Server.Security.Approvals.ApprovalRequest.TaintSources
 P:Bazaar.Server.Security.Approvals.ApprovalRequest.Target
 P:Bazaar.Server.Security.Approvals.ApprovalRequest.Tool
+P:Bazaar.Server.Security.Approvals.GrantedApproval.ExpiresAt
+P:Bazaar.Server.Security.Approvals.GrantedApproval.Tool
 P:Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest.ActionKey
 P:Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest.AgentId
 P:Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest.Summary
@@ -661,7 +671,9 @@ T:Bazaar.Server.Security.Approvals.ApprovalDecision
 T:Bazaar.Server.Security.Approvals.ApprovalOptions
 T:Bazaar.Server.Security.Approvals.ApprovalRequest
 T:Bazaar.Server.Security.Approvals.ApprovalStatus
+T:Bazaar.Server.Security.Approvals.GrantedApproval
 T:Bazaar.Server.Security.Approvals.IApprovalStore
+T:Bazaar.Server.Security.Approvals.IGrantedApprovalReader
 T:Bazaar.Server.Security.Approvals.IOwnerApprovalEnqueuer
 T:Bazaar.Server.Security.Approvals.IPendingApprovalLister
 T:Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest

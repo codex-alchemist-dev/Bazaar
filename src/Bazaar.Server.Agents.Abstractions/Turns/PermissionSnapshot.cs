@@ -15,6 +15,17 @@ public sealed record PermissionSnapshot(
     IReadOnlyList<string>? WithheldTools = null,
     IReadOnlyList<GrantedApproval>? Approvals = null)
 {
+    /// <summary>Compatible constructor from before the probe and approvals were added (doc 49 section 8: nothing is removed without a deprecation release).</summary>
+    /// <param name="taint">The worst taint across the agent's active sessions.</param>
+    public PermissionSnapshot(TaintState taint)
+        : this(taint, null, null)
+    {
+    }
+
+    /// <summary>Compatible deconstruction of the original single-component shape.</summary>
+    /// <param name="taint">The worst taint across the agent's active sessions.</param>
+    public void Deconstruct(out TaintState taint) => taint = Taint;
+
     /// <summary>The withheld tools, never null.</summary>
     public IReadOnlyList<string> Withheld => WithheldTools ?? [];
 
