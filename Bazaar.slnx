@@ -540,6 +540,9 @@
     <Project Path="src/Bazaar.Server.Observatory.Abstractions/Bazaar.Server.Observatory.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Observatory/Bazaar.Server.Observatory.csproj" />
     <Project Path="src/Bazaar.Server.Observatory.Postgres/Bazaar.Server.Observatory.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.PilotMetrics.Abstractions/Bazaar.Server.PilotMetrics.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.PilotMetrics/Bazaar.Server.PilotMetrics.csproj" />
+    <Project Path="src/Bazaar.Server.PilotMetrics.Postgres/Bazaar.Server.PilotMetrics.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Projects/Bazaar.Server.Projects.csproj" />
     <Project Path="src/Bazaar.Server.Projects.Abstractions/Bazaar.Server.Projects.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Council.Http/Bazaar.Server.Council.Http.csproj" />
@@ -1287,6 +1290,8 @@
     <Project Path="tests/Bazaar.Server.Quarantine.Postgres.Tests/Bazaar.Server.Quarantine.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Observatory.Tests/Bazaar.Server.Observatory.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Observatory.Postgres.Tests/Bazaar.Server.Observatory.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.PilotMetrics.Tests/Bazaar.Server.PilotMetrics.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.PilotMetrics.Postgres.Tests/Bazaar.Server.PilotMetrics.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Athanor.Tests/Bazaar.Client.Athanor.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Athanor.AvaloniaEdit.Tests/Bazaar.Client.Athanor.AvaloniaEdit.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Athanor.Wire.Tests/Bazaar.Client.Athanor.Wire.Tests.csproj" />
