@@ -293,6 +293,7 @@
     <Project Path="src/Bazaar.Server.Mentions.Postgres/Bazaar.Server.Mentions.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.MemberRoster.Postgres/Bazaar.Server.MemberRoster.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Interrupts.Postgres/Bazaar.Server.Interrupts.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Interrupts.Agents/Bazaar.Server.Interrupts.Agents.csproj" />
     <Project Path="src/Bazaar.Server.AgentSafety.Drill.Postgres/Bazaar.Server.AgentSafety.Drill.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.AgentSafety.Postgres/Bazaar.Server.AgentSafety.Postgres.csproj" />
     <Project Path="src/Bazaar.Erasure.Postgres/Bazaar.Erasure.Postgres.csproj" />
@@ -1104,6 +1105,7 @@
     <Project Path="tests/Bazaar.Server.Org.Tests/Bazaar.Server.Org.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Alerts.Tests/Bazaar.Server.Alerts.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Interrupts.Tests/Bazaar.Server.Interrupts.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Interrupts.Agents.Tests/Bazaar.Server.Interrupts.Agents.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GcDigest.Tests/Bazaar.Server.GcDigest.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.HandoverInbox.Tests/Bazaar.Server.HandoverInbox.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GcMetadata.Tests/Bazaar.Server.GcMetadata.Tests.csproj" />
