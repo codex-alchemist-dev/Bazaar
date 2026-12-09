@@ -313,6 +313,8 @@
     <Project Path="src/Bazaar.Server.Kodo.Incidents.Abstractions/Bazaar.Server.Kodo.Incidents.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Kodo.Incidents/Bazaar.Server.Kodo.Incidents.csproj" />
     <Project Path="src/Bazaar.Server.Kodo.Incidents.Postgres/Bazaar.Server.Kodo.Incidents.Postgres.csproj" />
+    <Project Path="src/Bazaar.Release.Sbom.Abstractions/Bazaar.Release.Sbom.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Release.Sbom/Bazaar.Release.Sbom.csproj" />
     <Project Path="src/Bazaar.Server.Rollout.Abstractions/Bazaar.Server.Rollout.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Rollout/Bazaar.Server.Rollout.csproj" />
     <Project Path="src/Bazaar.Server.Rollout.Postgres/Bazaar.Server.Rollout.Postgres.csproj" />
@@ -1128,6 +1130,7 @@
     <Project Path="tests/Bazaar.Server.Kodo.Tests/Bazaar.Server.Kodo.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Kodo.Postgres.Tests/Bazaar.Server.Kodo.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Kodo.Incidents.Tests/Bazaar.Server.Kodo.Incidents.Tests.csproj" />
+    <Project Path="tests/Bazaar.Release.Sbom.Tests/Bazaar.Release.Sbom.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Rollout.Tests/Bazaar.Server.Rollout.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Agents.IncidentFreeze.Tests/Bazaar.Server.Agents.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Jobs.IncidentFreeze.Tests/Bazaar.Server.Jobs.IncidentFreeze.Tests.csproj" />

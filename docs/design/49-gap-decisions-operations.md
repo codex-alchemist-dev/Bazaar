@@ -101,7 +101,31 @@ Testing:
 
 **Cross-links.** 30 (signing and release pipeline), 33 (rollback), 34 (CI gates), 37 (packaging and signing), 46 (Kodo immutability), 47 (licence checks).
 
-**Build state.** PLANNED. The release pipeline in doc 30 is the starting point.
+**Build state.** PLANNED for provenance, SLSA level 3 and reproducible builds. The SBOM generation and signing, client verification and the promotion gate are built as the optional `Bazaar.Release.Sbom` module (see 3.1). The release pipeline in doc 30 is the starting point.
+
+### 3.1 Implementation notes (PROPOSED, owner approval pending)
+
+These notes record how the DECIDED supply-chain rules are built. Nothing here changes a DECIDED item.
+
+- **Module.** `Bazaar.Release.Sbom` and `Bazaar.Release.Sbom.Abstractions`, manifest id `release-sbom`, off by default. The CI workflow `.github/workflows/sbom.yml` keeps producing `bazaar.cdx.json` for the tag; the module is the runtime path for the company update feed.
+- **Package graph.** Read from restore output (`project.assets.json`), which is the locked graph under central package management. No lock files exist in the repository yet. An empty or missing graph fails the publish.
+- **Signing.** The module holds and creates no key. It signs through the existing `IUpdateFeedSigner` (Identity's `client-update` key). The signed digest is SHA-256 over a fixed text naming the version, the SBOM digest and every archive digest, so the signature covers the artifacts and the SBOM together. The attestation is `sbom/bazaar-<version>.sbom-attestation.json` next to `sbom/bazaar-<version>.cdx.json`, served at `/updates/sbom/{name}`.
+- **Where the SBOM sits in the manifest.** The wire `ReleaseManifest` is not changed. A client fetches the attestation by version. Adding optional `sbom` fields to `ReleaseManifest` is a wire change (doc 02) and is PROPOSED only.
+- **Client check.** `SbomVerifier` recomputes the SBOM digest and the signed digest and checks the signature against a pinned key (`EcdsaP256EnvelopeChecker`). Wiring it into each updater's install and update path is a follow-up.
+- **Promotion gate.** `IReleasePromotionGate` is consulted by the rollout driver before a ring clears, including the owner's advance. A critical advisory (setting may tighten to High, never loosen), a denied licence, a missing SBOM or an unreachable advisory source holds the ring. The live advisory feed is OPEN; a mirrored JSON file source ships, and with no source configured the gate holds.
+- **Key custody** for the first-party release key stays an open owner card.
+
+### 3.2 Live advisory source (PROPOSED, owner approval pending)
+
+The promotion gate in 3.1 reads advisories through `IAdvisorySource`. This note proposes the first live source, as its own optional module `Bazaar.Release.Sbom.Osv`, off by default.
+
+- **Source.** OSV.dev (`POST /v1/querybatch`, then `GET /v1/vulns/{id}` for severity). It needs no API key. The ecosystem is `NuGet`. The base URL is a setting (`Bazaar:Release:Sbom:Osv:BaseUrl`, default `https://api.osv.dev`), so an operator can point it at a mirror. A non-HTTPS URL is refused unless it is a loopback address.
+- **Severity.** The record's `database_specific.severity` when present (GHSA records), otherwise the CVSS v3 base score computed from the vector: 9.0 and above is critical, 7.0 and above is high. A record with no rating is `Unknown` and is reported but does not block.
+- **Cache.** In memory, per package version and per advisory id, with a time to live (setting, default 6 hours). A cached answer is used only inside its time to live; a stale entry is never served when the feed is down.
+- **Bounds.** A per-request timeout (default 10 seconds), a total budget per scan (default 60 seconds), at most 500 packages per batch, at most 8 detail requests at once, and a cap on detail lookups per scan (default 500). A response over 8 MiB is refused.
+- **Fail-hold.** Any timeout, HTTP error, malformed answer, paged answer or exceeded cap throws, and the gate reports `scan_unavailable` and holds the ring. The source never answers "clean" on failure.
+- **Privacy.** Only package ids and versions leave the server, never the company name, project names or the SBOM itself. The operator can switch the module off, or use `AdvisoryFile`.
+- **Precedence.** When this module is on it is the advisory source; `AdvisoryFile` is used only when it is off.
 
 ## 4. Offline editing with merge
 
