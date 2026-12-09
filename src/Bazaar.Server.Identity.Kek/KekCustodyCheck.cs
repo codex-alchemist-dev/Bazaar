@@ -68,15 +68,37 @@ public sealed class KekCustodyCheck(Func<IKekProvider> openKek, Func<IReadOnlyLi
 
     private static async ValueTask<bool> OpensAsync(IKekProvider kek, KekWrapRecord row, CancellationToken cancellationToken)
     {
-        try
+        // A Guid-keyed row carries no KEK id, so it is tried under every generation the provider holds (the active one first). A wrap made
+        // before a rotation is still under its old generation until the re-wrap reaches it, and a host killed before then must still start.
+        foreach (var id in KekIdsToTry(kek))
         {
-            var key = await kek.UnwrapAsync(kek.KekId, row.Wrapped, row.AssociatedData, cancellationToken).ConfigureAwait(false);
-            Array.Clear(key);
-            return true;
+            try
+            {
+                var key = await kek.UnwrapAsync(id, row.Wrapped, row.AssociatedData, cancellationToken).ConfigureAwait(false);
+                Array.Clear(key);
+                return true;
+            }
+            catch (KekUnwrapException)
+            {
+                // Not this generation; try the next.
+            }
         }
-        catch (KekUnwrapException)
+
+        return false;
+    }
+
+    private static IEnumerable<string> KekIdsToTry(IKekProvider kek)
+    {
+        yield return kek.KekId;
+        if (kek is IVersionedKekProvider versioned)
         {
-            return false;
+            foreach (var generation in versioned.Generations)
+            {
+                if (!string.Equals(generation.KekId, kek.KekId, StringComparison.Ordinal))
+                {
+                    yield return generation.KekId;
+                }
+            }
         }
     }
 }

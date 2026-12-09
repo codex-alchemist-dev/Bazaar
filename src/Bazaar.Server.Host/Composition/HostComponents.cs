@@ -1,4 +1,5 @@
 using Bazaar.Distribution;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -29,13 +30,15 @@ public static class HostComponents
             .ToList();
     }
 
-    /// <summary>Keeps a component's manifest but registers none of its services, for a component whose platform is not this one.</summary>
+    /// <summary>
+    /// Keeps a component's manifest but registers none of its services, for a component whose platform is not this one. It still registers the
+    /// manifest-derived health contract (doc 46 section 10): the module activation host refuses to load a module without one and logs an error,
+    /// and a module that is simply not for this system is not an error.
+    /// </summary>
     private sealed class UnsupportedHereComponent(ICdaxModule inner) : ICdaxModule
     {
         public ComponentManifest Manifest => inner.Manifest;
 
-        public void AddServices(IServiceCollection services, IConfiguration configuration)
-        {
-        }
+        public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddModuleHealth(inner.Manifest);
     }
 }

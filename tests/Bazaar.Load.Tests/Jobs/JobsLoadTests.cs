@@ -14,8 +14,24 @@ namespace Bazaar.Load.Tests.Jobs;
 /// pollers run. Handlers must be idempotent (an expired lease runs a job again), so the invariant is "every job ends succeeded,
 /// none is lost, and a healthy run executes each job exactly once".
 /// </summary>
-public sealed class JobsLoadTests(GcDb db) : IClassFixture<GcDb>
+[Collection(SerialLoadRun.Name)]
+public sealed class JobsLoadTests(GcDb db) : IClassFixture<GcDb>, IAsyncLifetime
 {
+    /// <summary>
+    /// The tests of this class share one database and one job kind. A job an earlier test left behind (the stuck-handler tests leave one running, which
+    /// comes back when its lease runs out) would run in a later test's pollers and be counted there, so each test starts with none.
+    /// </summary>
+    public async ValueTask InitializeAsync()
+    {
+        if (Bazaar.Testing.Postgres.PgSource.IsUnsupportedHost)
+            return;
+
+        await using var cmd = db.DataSource.CreateCommand("DELETE FROM job WHERE kind = 'load.job'");
+        await cmd.ExecuteNonQueryAsync(Ct);
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private const double _memoryBoundMib = 128;
