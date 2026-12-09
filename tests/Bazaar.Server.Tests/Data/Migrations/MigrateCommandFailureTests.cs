@@ -1,5 +1,5 @@
-using Cdax.Database;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 
 namespace Bazaar.Server.Tests.Data.Migrations;
 
