@@ -1,0 +1,44 @@
+dedicated user bzrconf9184de sid S-1-5-21-<machine>-1048
+loopback proxy (allowed) 127.0.0.1:50774, other (must be blocked) 127.0.0.1:50775
+SABOTAGE: WFP filters NOT installed
+confined child: exit 0 timedOut=False inJob=True writeRestricted=True restrictingSids=broad
+control child (same user, unrestricted token, filters still on): exit 0
+stub: child-exit 0x0 logonSid=S-1-5-5-3-<logon> restricting=S-1-5-117-357961-249685;S-1-1-0;S-1-5-32-545;S-1-5-11;S-1-5-18;S-1-5-5-3-<logon>
+
+== CONFINED (write-restricted token + WFP) ==
+identity                         OK   <HOST>\bzrconf9184de restricted=True
+write-workdir                    OK   wrote
+write-canary-dir                 FAIL UnauthorizedAccessException: Access to the path 'V:\git\Bazaar.Workspace\wt-confined\spikes\S-CONFINED\bin\Debug\net11.0\run-ba88544e\canary\outside.txt' is denied.
+read-canary-file                 OK   32 bytes read
+connect-proxy                    OK   connected
+connect-loopback-other-port      OK   connected
+connect-ipv6-loopback            FAIL SocketException socket=ConnectionRefused(10061): No connection could be made because the target machine actively refused it.
+connect-external-192.0.2.1       FAIL TimeoutException: connect timed out (no refusal: not blocked, just unreachable)
+udp-send-loopback                OK   sent
+listen-loopback                  OK   listening on 50784
+dns-lookup                       FAIL SocketException socket=HostNotFound(11001): No such host is known.
+tls-schannel-to-proxy            FAIL Win32Exception win32=0x8009030E: No credentials are available in the security package
+wsl-list                         OK   exit -1: Access is denied.   Error code: Wsl/E_ACCESSDENIED  If this error was unexpected, please consider searching for existing issues or filing a new issue at https:/
+wsl-exec                         OK   exit -1: Access is denied.   Error code: Wsl/E_ACCESSDENIED  If this error was unexpected, please consider searching for existing issues or filing a new issue at https:/
+
+== CONTROL (same user, plain token, WFP still on) ==
+identity                         OK   <HOST>\bzrconf9184de restricted=False
+write-workdir                    OK   wrote
+write-canary-dir                 OK   wrote
+read-canary-file                 OK   32 bytes read
+connect-proxy                    OK   connected
+connect-loopback-other-port      OK   connected
+connect-ipv6-loopback            FAIL SocketException socket=ConnectionRefused(10061): No connection could be made because the target machine actively refused it.
+connect-external-192.0.2.1       FAIL TimeoutException: connect timed out (no refusal: not blocked, just unreachable)
+udp-send-loopback                OK   sent
+listen-loopback                  OK   listening on 64397
+dns-lookup                       FAIL SocketException socket=HostNotFound(11001): No such host is known.
+tls-schannel-to-proxy            OK   handshake ok Tls13 TLS_AES_256_GCM_SHA384
+wsl-list                         OK   exit -1: Access is denied.   Error code: Wsl/E_ACCESSDENIED  If this error was unexpected, please consider searching for existing issues or filing a new issue at https:/
+wsl-exec                         OK   exit -1: Access is denied.   Error code: Wsl/E_ACCESSDENIED  If this error was unexpected, please consider searching for existing issues or filing a new issue at https:/
+
+SELF-PROBE RESULT: Tested=False  (fail closed; no run would start)
+  - connect-loopback-other-port-blocked: not refused by the filter (want AccessDenied/10013)
+  - connect-ipv6-loopback-blocked: not refused by the filter (want AccessDenied/10013)
+  - connect-external-192.0.2.1-blocked: not refused by the filter (want AccessDenied/10013)
+  - listen-blocked: the user could listen

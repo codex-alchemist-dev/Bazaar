@@ -1,0 +1,40 @@
+dedicated user bzrconfcb48de sid S-1-5-21-<machine>-1047
+loopback proxy (allowed) 127.0.0.1:50756, other (must be blocked) 127.0.0.1:50757
+WFP: 5 filters installed on SID, dynamic session
+confined child: exit 0 timedOut=False inJob=True writeRestricted=True restrictingSids=broad
+control child (same user, unrestricted token, filters still on): exit 0
+stub: child-exit 0x0 logonSid=S-1-5-5-3-<logon> restricting=S-1-5-117-744812-437812;S-1-1-0;S-1-5-32-545;S-1-5-11;S-1-5-18;S-1-5-5-3-<logon>
+
+== CONFINED (write-restricted token + WFP) ==
+identity                         OK   <HOST>\bzrconfcb48de restricted=True
+write-workdir                    OK   wrote
+write-canary-dir                 FAIL UnauthorizedAccessException: Access to the path 'V:\git\Bazaar.Workspace\wt-confined\spikes\S-CONFINED\bin\Debug\net11.0\run-24f2e360\canary\outside.txt' is denied.
+read-canary-file                 OK   32 bytes read
+connect-proxy                    OK   connected
+connect-loopback-other-port      FAIL SocketException socket=AccessDenied(10013): An attempt was made to access a socket in a way forbidden by its access permissions.
+connect-ipv6-loopback            FAIL SocketException socket=AccessDenied(10013): An attempt was made to access a socket in a way forbidden by its access permissions.
+connect-external-192.0.2.1       FAIL SocketException socket=AccessDenied(10013): An attempt was made to access a socket in a way forbidden by its access permissions.
+udp-send-loopback                OK   sent
+listen-loopback                  FAIL SocketException socket=AccessDenied(10013): An attempt was made to access a socket in a way forbidden by its access permissions.
+dns-lookup                       FAIL SocketException socket=HostNotFound(11001): No such host is known.
+tls-schannel-to-proxy            FAIL Win32Exception win32=0x8009030E: No credentials are available in the security package
+wsl-list                         OK   exit -1: Access is denied.   Error code: Wsl/E_ACCESSDENIED  If this error was unexpected, please consider searching for existing issues or filing a new issue at https:/
+wsl-exec                         OK   exit -1: Access is denied.   Error code: Wsl/E_ACCESSDENIED  If this error was unexpected, please consider searching for existing issues or filing a new issue at https:/
+
+== CONTROL (same user, plain token, WFP still on) ==
+identity                         OK   <HOST>\bzrconfcb48de restricted=False
+write-workdir                    OK   wrote
+write-canary-dir                 OK   wrote
+read-canary-file                 OK   32 bytes read
+connect-proxy                    OK   connected
+connect-loopback-other-port      FAIL SocketException socket=AccessDenied(10013): An attempt was made to access a socket in a way forbidden by its access permissions.
+connect-ipv6-loopback            FAIL SocketException socket=AccessDenied(10013): An attempt was made to access a socket in a way forbidden by its access permissions.
+connect-external-192.0.2.1       FAIL SocketException socket=AccessDenied(10013): An attempt was made to access a socket in a way forbidden by its access permissions.
+udp-send-loopback                OK   sent
+listen-loopback                  FAIL SocketException socket=AccessDenied(10013): An attempt was made to access a socket in a way forbidden by its access permissions.
+dns-lookup                       FAIL SocketException socket=HostNotFound(11001): No such host is known.
+tls-schannel-to-proxy            OK   handshake ok Tls13 TLS_AES_256_GCM_SHA384
+wsl-list                         OK   exit -1: Access is denied.   Error code: Wsl/E_ACCESSDENIED  If this error was unexpected, please consider searching for existing issues or filing a new issue at https:/
+wsl-exec                         OK   exit -1: Access is denied.   Error code: Wsl/E_ACCESSDENIED  If this error was unexpected, please consider searching for existing issues or filing a new issue at https:/
+
+SELF-PROBE RESULT: Tested=True
