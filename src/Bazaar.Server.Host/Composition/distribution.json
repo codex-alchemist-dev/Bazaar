@@ -98,6 +98,7 @@
     { "type": "Bazaar.RyuseiFuda.Kanban.KanbanComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Orrery.RyuseiScheduleComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Roadmap.RoadmapComponent", "assembly": "Bazaar.RyuseiFuda" },
+    { "type": "Bazaar.RyuseiFuda.Dispatch.DispatchComponent", "assembly": "Bazaar.RyuseiFuda.Dispatch" },
     { "type": "Bazaar.RyuseiFuda.Intake.IntakeComponent", "assembly": "Bazaar.RyuseiFuda.Intake" },
     { "type": "Bazaar.RyuseiFuda.PrDone.PrDoneComponent", "assembly": "Bazaar.RyuseiFuda.PrDone" },
     { "type": "Bazaar.Server.Community.CommunityComponent", "assembly": "Bazaar.Server.Community" },
