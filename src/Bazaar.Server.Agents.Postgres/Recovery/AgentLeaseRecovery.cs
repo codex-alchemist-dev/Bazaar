@@ -34,15 +34,28 @@ public sealed class AgentLeaseRecovery(NpgsqlDataSource dataSource) : IAgentLeas
         var released = 0;
         foreach (var (agentId, holder) in expired)
         {
-            (var stepAbandoned, var stepUnknown) = await MarkUnfinishedStepsAsync(connection, tx, agentId, ct).ConfigureAwait(false);
-            abandoned += stepAbandoned;
-            unknown += stepUnknown;
-            turns += await AbandonRunningTurnsAsync(connection, tx, agentId, ct).ConfigureAwait(false);
-            released += await ReleaseClaimsAsync(connection, tx, holder, ct).ConfigureAwait(false);
+            var one = await RecoverHolderAsync(connection, tx, agentId, holder, ct).ConfigureAwait(false);
+            abandoned += one.StepsAbandoned;
+            unknown += one.StepsUnknown;
+            turns += one.TurnsAbandoned;
+            released += one.ItemsReleased;
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return new LeaseRecoveryReport(expired.Count, turns, abandoned, unknown, released);
+    }
+
+    /// <summary>
+    /// Settles what a dead lease holder left behind, inside the caller's transaction: its unfinished steps, its running turns and its claimed inbox items.
+    /// Shared by the recovery sweep and by <see cref="LeaseRepository"/>, which takes an expired lease row over and so must recover its holder first,
+    /// or the dead turn would stay <c>running</c> and its inbox item <c>claimed</c> for good (found by the whole-install soak, doc 34).
+    /// </summary>
+    internal static async Task<LeaseRecoveryReport> RecoverHolderAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid agentId, string holder, CancellationToken ct)
+    {
+        (var stepAbandoned, var stepUnknown) = await MarkUnfinishedStepsAsync(connection, tx, agentId, ct).ConfigureAwait(false);
+        var turns = await AbandonRunningTurnsAsync(connection, tx, agentId, ct).ConfigureAwait(false);
+        var released = await ReleaseClaimsAsync(connection, tx, holder, ct).ConfigureAwait(false);
+        return new LeaseRecoveryReport(1, turns, stepAbandoned, stepUnknown, released);
     }
 
     /// <summary>Marks the agent's pending steps on running turns. Returns how many were abandoned and how many were unknown.</summary>

@@ -23,6 +23,8 @@ public sealed class PostgresFirstRunStoreTests
         Assert.Equal(1, await FirstRunDatabase.ScalarAsync<long>(db.DataSource, "SELECT count(*) FROM gc", ct));
         Assert.Equal("general", await FirstRunDatabase.ScalarAsync<string>(db.DataSource, "SELECT type_key FROM gc", ct));
         Assert.Equal(owner, await FirstRunDatabase.ScalarAsync<Guid>(db.DataSource, $"SELECT principal_id FROM gc_member WHERE gc_id = '{first.GcId}'", ct));
+        // The membership reader accepts only member and observer; an 'owner' role made the digest producer fail on the General GC (soak 2026-12-10).
+        Assert.Equal("member", await FirstRunDatabase.ScalarAsync<string>(db.DataSource, $"SELECT role FROM gc_member WHERE gc_id = '{first.GcId}'", ct));
     }
 
     [Fact]
