@@ -157,6 +157,26 @@ public sealed class SignInTests(SignInEndToEndFixture env) : IClassFixture<SignI
     }
 
     [Fact]
+    public async Task A_device_class_the_database_refuses_answers_400_not_a_stack_trace_and_keeps_the_code()
+    {
+        env.RequireRunning();
+        using var http = NewHttp();
+        var ceremony = await NewDevicePasskeyAsync(http);
+        var redirect = await ceremony.AssertAsync(Ct);
+        var code = HandoffCode.TryRead(redirect);
+        Assert.NotNull(code);
+
+        using var bad = await http.PostAsync("auth/handoff", System.Net.Http.Json.JsonContent.Create(new { code, device_class = "headless", client_build = "x" }), Ct);
+        var body = await bad.Content.ReadAsStringAsync(Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        Assert.DoesNotContain("Exception", body, StringComparison.Ordinal);
+
+        // The code was not burned: the same code still redeems with a valid class.
+        var result = await new HttpSignInService(http, new InMemorySessionStore(), "terminal", "0.0.0-e2e").RedeemHandoffAsync(redirect!, Ct);
+        Assert.True(result.Succeeded, result.Message);
+    }
+
+    [Fact]
     public async Task Gap13_a_passkey_that_already_signed_in_cannot_sign_in_again_on_the_same_device()
     {
         env.RequireRunning();
