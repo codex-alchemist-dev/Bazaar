@@ -1,5 +1,4 @@
 using Bazaar.Approvals;
-using Bazaar.Server.Security.Audit;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingGit.Fakes;
 using Bazaar.Server.CodingGit.GitHub;
@@ -12,6 +11,7 @@ using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.Git.LibGit2;
 using Bazaar.Server.Git.Merge;
 using Bazaar.Server.GitHub.Workspace;
+using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Vault.Git;
 
 namespace Bazaar.EndToEnd.Tests.Harness;

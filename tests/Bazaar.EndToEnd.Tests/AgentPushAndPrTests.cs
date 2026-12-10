@@ -14,7 +14,7 @@ namespace Bazaar.EndToEnd.Tests;
 /// </summary>
 public sealed class AgentPushAndPrTests
 {
-    private const string Task = "fix-add";
+    private const string _task = "fix-add";
 
     private static class NativeEnvironment
     {
@@ -82,7 +82,7 @@ public sealed class AgentPushAndPrTests
             await SampleRepo.GitAsync(repo.MainPath, ["remote", "add", "origin", $"https://127.0.0.1:{github.Port}/{PushFlow.Owner}/{PushFlow.Repo}.git"], ct);
 
             var push = PushFlow.Create(repo.MainPath, Path.Combine(root, "share"), github);
-            var open = await push.Flow.Workspace.OpenAsync("agent-1", Task, PushFlow.RepoId, Guid.NewGuid().ToString("D"), ct);
+            var open = await push.Flow.Workspace.OpenAsync("agent-1", _task, PushFlow.RepoId, Guid.NewGuid().ToString("D"), ct);
             await SampleRepo.ApplyAsync(open.Path, SampleRepo.FixDiff, ct);
             await push.Flow.Service.CommitAsync(
                 push.Flow.Registry.Find(open.WorktreeKey)!,
@@ -119,7 +119,7 @@ public sealed class AgentPushAndPrTests
         Assert.Empty(rig.Github.Requests);
         Assert.Empty(rig.Github.GitAuthorizations);
         Assert.Empty(rig.Push.Credentials.Leases);
-        Assert.DoesNotContain("agent/" + Task, await SampleRepo.GitAsync(rig.Bare, ["branch", "--list"], ct), StringComparison.Ordinal);
+        Assert.DoesNotContain("agent/" + _task, await SampleRepo.GitAsync(rig.Bare, ["branch", "--list"], ct), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -133,8 +133,8 @@ public sealed class AgentPushAndPrTests
         var pr = await rig.Push.Flow.Service.PushDraftPrAsync(rig.Worktree, new PushDraftPrInput("fix(add): add instead of subtract", "Fixes the failing test."), ct);
 
         // The branch is in the forge's repository at the agent's commit; its default branch did not move.
-        Assert.Equal(local, (await SampleRepo.GitAsync(rig.Bare, ["rev-parse", "refs/heads/agent/" + Task], ct)).Trim());
-        Assert.Equal("1", (await SampleRepo.GitAsync(rig.Bare, ["rev-list", "--count", "main.." + "agent/" + Task], ct)).Trim());
+        Assert.Equal(local, (await SampleRepo.GitAsync(rig.Bare, ["rev-parse", "refs/heads/agent/" + _task], ct)).Trim());
+        Assert.Equal("1", (await SampleRepo.GitAsync(rig.Bare, ["rev-list", "--count", "main.." + "agent/" + _task], ct)).Trim());
         Assert.Equal(1, (await SampleRepo.RunTestsAsync(rig.Clone, ct)).ExitCode);
         // The git client sent the installation token as the Basic password, and it was leased for a push on this one repository.
         // The first request is anonymous (git asks, the forge challenges with 401); every request after it carries the token as the Basic password.
@@ -148,7 +148,7 @@ public sealed class AgentPushAndPrTests
         Assert.True(pr.IsDraft);
         var create = Assert.Single(rig.Github.Requests, r => r.Method == "POST");
         Assert.Contains("\"draft\":true", create.Body, StringComparison.Ordinal);
-        Assert.Contains("\"head\":\"agent/" + Task + "\"", create.Body, StringComparison.Ordinal);
+        Assert.Contains("\"head\":\"agent/" + _task + "\"", create.Body, StringComparison.Ordinal);
         Assert.Contains("\"base\":\"main\"", create.Body, StringComparison.Ordinal);
         Assert.Equal("Bearer " + PushFlow.Token, create.Authorization);
         Assert.Equal($"https://127.0.0.1:{rig.Github.Port}/acme/sample/pull/{pr.Number}", pr.Url);
@@ -164,7 +164,7 @@ public sealed class AgentPushAndPrTests
         var pr = new PrRef("github", PushFlow.Owner + "/" + PushFlow.Repo, opened.Number);
         var forge = rig.Push.Forges.Resolve("github");
         var head = await forge.GetHeadShaAsync(pr, ct);
-        Assert.Equal((await SampleRepo.GitAsync(rig.Bare, ["rev-parse", "refs/heads/agent/" + Task], ct)).Trim(), head);
+        Assert.Equal((await SampleRepo.GitAsync(rig.Bare, ["rev-parse", "refs/heads/agent/" + _task], ct)).Trim(), head);
 
         var merge = new MergeRequest(head, "fix(add): add instead of subtract (#" + opened.Number + ")", "Signed-off-by: Owner <owner@example.test>");
         var approval = PushFlow.Approval(pr, merge);

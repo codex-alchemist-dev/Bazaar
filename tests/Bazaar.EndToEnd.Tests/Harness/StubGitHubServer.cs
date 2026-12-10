@@ -63,7 +63,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
     /// One certificate for the whole test process. The native TLS library loads its trust store once, so every stub in a run has to present the
     /// same certificate for a test that pushes through libgit2 to trust it.
     /// </summary>
-    private static readonly Lazy<X509Certificate2> SharedCertificate = new(CreateCertificate);
+    private static readonly Lazy<X509Certificate2> _sharedCertificate = new(CreateCertificate);
 
     /// <summary>The path of the shared certificate as a PEM file, written once for the process.</summary>
     public static string CertificatePemPath { get; } = Path.Combine(Path.GetTempPath(), "bazaar-e2e-stub-forge-" + Environment.ProcessId + ".pem");
@@ -88,7 +88,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
     /// <summary>Starts the stub. With <paramref name="gitRoot"/> it serves git over smart HTTP; with <paramref name="requiredToken"/> it refuses a git request whose Basic password differs.</summary>
     public static async Task<StubGitHubServer> StartAsync(string? gitRoot, string? requiredToken)
     {
-        var certificate = SharedCertificate.Value;
+        var certificate = _sharedCertificate.Value;
 
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
