@@ -36,7 +36,9 @@ public sealed class DataVolumeGuard(DataVolumeOptions options, IKekProvider kek,
         if (descriptor.InstanceClass != options.InstanceClass)
             throw Refuse(DataVolumeRefusal.IdentityMismatch, "The instance class in host config differs from the descriptor. An instance class never changes.");
 
-        if (!Same(descriptor.KekId, kek.KekId))
+        // The descriptor stays wrapped under the generation that was active when it was written until the generation jobs re-wrap it (doc 63 section 6),
+        // so a retained generation of the same KEK still opens it. The unwrap below is what proves the key: an id this provider does not hold cannot unwrap.
+        if (!Same(descriptor.KekId, kek.KekId) && !HoldsGeneration(kek, descriptor.KekId))
             throw Refuse(DataVolumeRefusal.IdentityMismatch, $"The descriptor was wrapped under KEK '{descriptor.KekId}', and this host opened '{kek.KekId}'.");
 
         var provider = providers.FirstOrDefault(p => Same(p.Kind, descriptor.ProviderKind))
@@ -109,6 +111,10 @@ public sealed class DataVolumeGuard(DataVolumeOptions options, IKekProvider kek,
     public void EnsureInsideDataRoot(IEnumerable<string> paths) => DataRootPaths.EnsureInside(options.DataRoot, paths);
 
     private static bool IsAbsolute(string path) => !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path);
+
+    private static bool HoldsGeneration(IKekProvider kek, string kekId) =>
+        kek is IVersionedKekProvider versioned
+        && versioned.Generations.Any(g => g.State is KekGenerationState.Active or KekGenerationState.Retained && Same(g.KekId, kekId));
 
     private static bool Same(string? left, string? right) => string.Equals(left, right, StringComparison.Ordinal);
 
