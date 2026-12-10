@@ -11,6 +11,7 @@ using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Gateway.ClaudeLane;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.FreeLlmApi;
+using Bazaar.Server.Gateway.LocalRuntime;
 using Bazaar.Server.Gateway.Health;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
@@ -36,7 +37,7 @@ namespace Bazaar.Server.Host.Composition;
 /// <summary>
 /// Wires the model gateway (docs/design/05-model-gateway.md) onto the host's database. Database repositories supply the
 /// usage store and the other gateway stores. FreeLLMAPI is registered from <c>Bazaar:Gateway:FreeLlmApi</c>
-/// and the owner's Anthropic key from <c>Bazaar:Gateway:AnthropicDirect</c>, each only when enabled; otherwise provider secrets
+/// the owner's Anthropic key from <c>Bazaar:Gateway:AnthropicDirect</c> and a local runtime from <c>Bazaar:Gateway:LocalRuntime</c>, each only when enabled; otherwise provider secrets
 /// fail closed.
 /// </summary>
 public static class GatewayCompositionExtensions
@@ -89,12 +90,15 @@ public static class GatewayCompositionExtensions
         services.Replace(ServiceDescriptor.Singleton<IGatewayDirectory>(sp =>
         {
             var anthropic = AnthropicDirectOptionsOf(sp);
-            IGatewayDirectory directory = AnthropicDirectWiring.CreateDirectory(
-                FreeLlmApiWiring.CreateDirectory(
-                    sp.GetRequiredService<GatewayDirectoryRepository>(),
-                    FreeLlmApiOptionsOf(sp),
+            IGatewayDirectory directory = LocalRuntimeWiring.CreateDirectory(
+                AnthropicDirectWiring.CreateDirectory(
+                    FreeLlmApiWiring.CreateDirectory(
+                        sp.GetRequiredService<GatewayDirectoryRepository>(),
+                        FreeLlmApiOptionsOf(sp),
+                        sp.GetRequiredService<TimeProvider>()),
+                    anthropic,
                     sp.GetRequiredService<TimeProvider>()),
-                anthropic,
+                LocalRuntimeOptionsOf(sp),
                 sp.GetRequiredService<TimeProvider>());
             var lane = sp.GetRequiredService<IOptions<ClaudeLaneOptions>>().Value;
             IGatewayDirectory routed = lane.Enabled
@@ -201,14 +205,25 @@ public static class GatewayCompositionExtensions
     private static AnthropicDirectOptions AnthropicDirectOptionsOf(IServiceProvider sp) =>
         sp.GetService<IOptions<AnthropicDirectOptions>>()?.Value ?? new AnthropicDirectOptions();
 
+    /// <summary>
+    /// The local runtime options when <see cref="LocalRuntimeComponent"/> is registered and on, otherwise the disabled defaults:
+    /// no provider, no route, no key.
+    /// </summary>
+    private static LocalRuntimeOptions LocalRuntimeOptionsOf(IServiceProvider sp) =>
+        sp.GetService<IOptions<LocalRuntimeOptions>>()?.Value ?? new LocalRuntimeOptions();
+
     private static IProviderSecretSource CreateProviderSecretSource(IServiceProvider sp) =>
-        AnthropicDirectWiring.CreateProviderSecretSource(
-            AnthropicDirectOptionsOf(sp),
+        LocalRuntimeWiring.CreateProviderSecretSource(
+            LocalRuntimeOptionsOf(sp),
             sp.GetRequiredService<ISecretResolver>(),
-            FreeLlmApiWiring.CreateProviderSecretSource(
-                FreeLlmApiOptionsOf(sp),
+            AnthropicDirectWiring.CreateProviderSecretSource(
+                AnthropicDirectOptionsOf(sp),
                 sp.GetRequiredService<ISecretResolver>(),
-                new GatewaySecretSource(sp.GetRequiredService<ISecretResolver>()),
+                FreeLlmApiWiring.CreateProviderSecretSource(
+                    FreeLlmApiOptionsOf(sp),
+                    sp.GetRequiredService<ISecretResolver>(),
+                    new GatewaySecretSource(sp.GetRequiredService<ISecretResolver>()),
+                    sp.GetService<IProviderKeyReferences>()),
                 sp.GetService<IProviderKeyReferences>()),
             sp.GetService<IProviderKeyReferences>());
 

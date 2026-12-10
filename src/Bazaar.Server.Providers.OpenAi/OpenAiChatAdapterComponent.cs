@@ -49,7 +49,14 @@ public sealed class OpenAiChatAdapterComponent : ICdaxModule
         var plain = sp.GetRequiredService<IOpenAiChatAdapterFactory>()
             .Create(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<TimeProvider>());
 
-        // Wrappers are neutral features (FreeLLMAPI). With none registered, the plain adapter is the registration.
-        return sp.GetService<IOpenAiChatAdapterWrapper>()?.Wrap(plain, sp) ?? plain;
+        // Wrappers are neutral features (FreeLLMAPI routing, the local runtime). Each one registered wraps the adapter in
+        // registration order; a wrapper that resolved to null (a missing need) is skipped. With none, the plain adapter is the registration.
+        var adapter = plain;
+        foreach (var wrapper in sp.GetServices<IOpenAiChatAdapterWrapper>())
+        {
+            adapter = wrapper?.Wrap(adapter, sp) ?? adapter;
+        }
+
+        return adapter;
     }
 }

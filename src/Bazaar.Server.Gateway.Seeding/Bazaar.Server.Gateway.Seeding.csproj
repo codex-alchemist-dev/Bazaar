@@ -16,6 +16,7 @@
     <ProjectReference Include="..\Bazaar.Server.Gateway.Postgres\Bazaar.Server.Gateway.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.FreeLlmApi\Bazaar.Server.Providers.FreeLlmApi.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.Anthropic\Bazaar.Server.Providers.Anthropic.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Providers.LocalRuntime\Bazaar.Server.Providers.LocalRuntime.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.ClaudeCode.Abstractions\Bazaar.Server.Providers.ClaudeCode.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.FirstRun.Gateway\Bazaar.Server.Setup.FirstRun.Gateway.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.ClaudeLane\Bazaar.Server.Providers.ClaudeLane.csproj" />
