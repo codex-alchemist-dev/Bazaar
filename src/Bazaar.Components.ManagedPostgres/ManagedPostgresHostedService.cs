@@ -27,6 +27,12 @@ public sealed class ManagedPostgresHostedService(
 
     public Task<string?> GetConnectionStringAsync(CancellationToken cancellationToken) => EnsureRunningAsync(cancellationToken);
 
+    /// <summary>
+    /// True when this process started the running cluster itself, false when it adopted one that was already running (a host is running it)
+    /// or none runs. An operator command stops the cluster at its end only when this is true, so it never stops a running host's database.
+    /// </summary>
+    public bool StartedClusterHere => _controller is { IsAdopted: false, State: PostgresProcessState.Running };
+
     public Task StartAsync(CancellationToken cancellationToken) => EnsureRunningAsync(cancellationToken);
 
     /// <summary>Starts the cluster once and returns its connection string; null in External mode.</summary>
@@ -46,7 +52,7 @@ public sealed class ManagedPostgresHostedService(
                 return ConnectionString(running);
             }
 
-            var store = passwordStores.FirstOrDefault()
+            var store = ManagedPasswordStores.Pick(passwordStores)
                 ?? throw new InvalidOperationException("Managed PostgreSQL needs a superuser password store, and none is registered.");
 
             var paths = new BundleLayout(settings.BundleRoot, settings.DataRoot).Resolve(settings.Major);

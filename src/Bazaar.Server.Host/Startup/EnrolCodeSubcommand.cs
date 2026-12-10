@@ -1,3 +1,4 @@
+using Bazaar.Server.DataVolume;
 using Bazaar.Server.DeviceEnrolment;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.Host.Composition;
@@ -23,23 +24,23 @@ public static class EnrolCodeSubcommand
             return 1;
         }
 
-        configuration ??= new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddEnvironmentVariables("BAZAAR__")
-            .AddKekHostConfig()
-            .Build();
+        // The same sources as the service and migrate, so a managed install's volume file and database mode are seen.
+        configuration ??= HostConfigurationSetup.Build(args);
 
         try
         {
-            var host = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
-            var connectionString = await new BootstrapSecretResolver().ResolveAsync(host.DatabaseConnectionReference, ct);
-            return await EnrolCodeCommand.RunAsync(connectionString, output, DateTimeOffset.UtcNow, ct);
+            await using var lease = await OperatorDatabase.AcquireAsync(configuration, ct);
+            return await EnrolCodeCommand.RunAsync(lease.ConnectionString, output, DateTimeOffset.UtcNow, ct);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or FileNotFoundException)
         {
             await output.WriteLineAsync($"Enrolment code not issued: {ex.Message}", ct);
             return 1;
+        }
+        catch (DataVolumeRefusedException ex)
+        {
+            await output.WriteLineAsync($"Enrolment code not issued: {ex.Message}", ct);
+            return DataVolumeRefusedException.ExitCode;
         }
     }
 }

@@ -4,7 +4,7 @@ using Bazaar.Server.Status;
 
 namespace Bazaar.Server.Host.Startup;
 
-public sealed class DatabaseReadinessCheck(DatabaseConnection database) : IReadinessCheck
+public sealed class DatabaseReadinessCheck(HostDatabaseConnection database) : IReadinessCheck
 {
     public string Name => "postgres";
 

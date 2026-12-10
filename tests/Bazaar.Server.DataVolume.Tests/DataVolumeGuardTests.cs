@@ -69,6 +69,35 @@ public sealed class DataVolumeGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task A_kek_rotation_within_the_kind_does_not_lock_the_volume_out_before_the_descriptor_is_rewrapped()
+    {
+        var options = Options();
+        var descriptor = await InitializeAsync(options);
+
+        // The credential broker rotates the KEK within its kind at first start: the active generation moves to .g2 and generation 1 is retained.
+        var candidate = await _kek.CreateCandidateGenerationAsync(Ct);
+        await _kek.ActivateAsync(2, Ct);
+        Assert.NotEqual(descriptor.KekId, _kek.KekId);
+
+        var result = await Guard(options).VerifyAsync(Ct);
+
+        Assert.Equal(descriptor.VolumeId, result.Descriptor.VolumeId);
+        Assert.NotNull(candidate);
+    }
+
+    [Fact]
+    public async Task A_descriptor_wrapped_under_a_kek_this_host_does_not_hold_is_still_refused()
+    {
+        var options = Options();
+        await InitializeAsync(options);
+        using var other = FileKekProvider.Open(Path.Combine(_root, "other", "keys", "kek.bin"));
+
+        var refused = await RefusedAsync(Guard(options, other));
+
+        Assert.Equal(DataVolumeRefusal.IdentityMismatch, refused.Reason);
+    }
+
+    [Fact]
     public async Task A_missing_descriptor_is_refused_and_nothing_is_created()
     {
         // The chaos finding (PR #872): an unmounted root must never look like a fresh install.

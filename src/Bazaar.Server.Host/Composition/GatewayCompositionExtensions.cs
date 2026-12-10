@@ -53,7 +53,7 @@ public static class GatewayCompositionExtensions
     /// <summary>
     /// Registers the gateway pipeline and its database-backed stores. Needs <c>AddBazaarHostOptions</c>, <c>AddBazaarSecrets</c>
     /// and <c>AddBazaarHostRuntime</c> to have run first, because the shared <see cref="DbDataSource"/> comes from
-    /// <see cref="DatabaseConnection"/>.
+    /// <see cref="HostDatabaseConnection"/>.
     /// </summary>
     public static IServiceCollection AddBazaarGateway(this IServiceCollection services)
     {

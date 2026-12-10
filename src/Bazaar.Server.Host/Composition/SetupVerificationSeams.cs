@@ -26,7 +26,7 @@ public static class SetupVerificationSeams
     }
 }
 
-internal sealed class HostSchemaStateReader(DatabaseConnection database, IHostDatabaseProvider provider) : ISchemaStateReader
+internal sealed class HostSchemaStateReader(HostDatabaseConnection database, IHostDatabaseProvider provider) : ISchemaStateReader
 {
     public async Task<SetupSchemaState> ReadAsync(CancellationToken cancellationToken)
     {

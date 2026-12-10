@@ -137,6 +137,8 @@
     <ProjectReference Include="..\Bazaar.Server.Providers.OpenAi\Bazaar.Server.Providers.OpenAi.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Postgres\Bazaar.Server.Identity.Kek.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.DatabaseConnection\Bazaar.Server.DatabaseConnection.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.DatabaseConnection.Setup.Postgres\Bazaar.Server.DatabaseConnection.Setup.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume\Bazaar.Server.DataVolume.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume.Linux\Bazaar.Server.DataVolume.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume.Windows\Bazaar.Server.DataVolume.Windows.csproj" />

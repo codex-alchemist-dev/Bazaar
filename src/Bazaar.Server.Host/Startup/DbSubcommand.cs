@@ -1,6 +1,9 @@
 using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Maintenance;
 using Bazaar.Components.ManagedPostgres.Secrets;
+using Bazaar.Server.DatabaseConnection;
+using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Providers.Windows;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -38,7 +41,7 @@ public static class DbSubcommand
             var maintenance = new ManagedPostgresMaintenance(
                 Options.Create(settings),
                 new ProcessPostgresCommandRunner(),
-                platform.GetRequiredService<IManagedPasswordStore>(),
+                new SelectedManagedPasswordStore(platform.GetServices<IManagedPasswordStore>().ToList()),
                 TimeProvider.System,
                 platform.GetService<IDataDirectoryAccessRestrictor>());
 
@@ -76,13 +79,26 @@ public static class DbSubcommand
         }
     }
 
-    /// <summary>The platform services of the maintenance commands. Windows keeps the password under DPAPI (registered by its provider); elsewhere it is AES-GCM encrypted under the store key.</summary>
-    internal static ServiceProvider PlatformServices(ManagedPostgresOptions settings, IConfiguration configuration)
+    /// <summary>
+    /// The platform services of the maintenance commands. Windows keeps the machine-keyed password under DPAPI (registered by its provider);
+    /// elsewhere it is AES-GCM encrypted under the store key. Where the host has a KEK, the password store sealed under it (doc 42 section 6.8)
+    /// is registered too and wins by priority, so every command reads the same password the host does.
+    /// </summary>
+    internal static ServiceProvider PlatformServices(ManagedPostgresOptions settings, IConfiguration configuration) =>
+        PlatformServiceCollection(settings, configuration).BuildServiceProvider();
+
+    /// <summary>The same registrations as <see cref="PlatformServices"/>, for a caller that adds more before it builds the provider.</summary>
+    internal static IServiceCollection PlatformServiceCollection(ManagedPostgresOptions settings, IConfiguration configuration)
     {
         var services = new ServiceCollection();
         new ProvidersWindowsComponent().AddServices(services, configuration);
         services.TryAddSingleton<IManagedPasswordStore>(_ => new AesGcmManagedPasswordStore(settings.ResolvedPasswordStorePath, new LinuxManagedStoreKeyProvider()));
-        return services.BuildServiceProvider();
+        services.AddSingleton(Options.Create(settings));
+
+        // Opened without custody sinks and never created here: setup (storage init) owns creation. A host with no KEK keeps the machine-keyed store.
+        services.AddSingleton<IKekProvider>(_ => KekComponent.OpenExisting(configuration, HostKekProviders.All));
+        DatabaseConnectionComponent.AddSealedStore(services);
+        return services;
     }
 
     private static int? IntOption(string[] args, string name)

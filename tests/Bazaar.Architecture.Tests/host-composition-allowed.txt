@@ -9,7 +9,7 @@ src/Bazaar.Server.Host/Composition/CompositeGatewayEventSink.cs | Fan-out adapte
 src/Bazaar.Server.Host/Startup/CompositeMigrationSource.cs | Start-up: combines migration sources from several assemblies.
 src/Bazaar.Server.Host/Composition/ConsoleBootstrapCodeAnnouncer.cs | Process-level setup: prints the setup bootstrap code to standard output (never through logging).
 src/Bazaar.Server.Host/Composition/ConstitutionHostComposition.cs | Bridge from the settings store to the Constitution module, which cannot reference settings.
-src/Bazaar.Server.Host/Startup/DatabaseConnection.cs | Start-up: resolves the database secret reference and shares one data source; tracked in host-npgsql-baseline.
+src/Bazaar.Server.Host/Startup/HostDatabaseConnection.cs | Start-up: resolves the database secret reference and shares one data source; tracked in host-npgsql-baseline.
 src/Bazaar.Server.Host/Composition/DenyAllAuthenticator.cs | Fail-closed fallback used when the remote wire part is not composed.
 src/Bazaar.Server.Host/Composition/DenyAllOwnerApprovalVerifier.cs | Fail-closed placeholder until the owner approval key (doc 32 5a, PROPOSED) exists.
 src/Bazaar.Server.Host/Composition/DevAuthOptions.cs | Options for the development authenticator (host-only, dev).
@@ -39,3 +39,4 @@ src/Bazaar.Server.Host/Startup/VolatileStoreGuard.cs | Start-up: refuses to star
 src/Bazaar.Server.Host/Composition/WireDiscoveryHostComposition.cs | Host side of the wire discovery component: schema source and wiring.
 src/Bazaar.Server.Host/Startup/InstanceLockWatchdog.cs | Start-up (doc 03 step 3): re-checks the instance lock through the neutral IInstanceLock port and stops the host when another instance owns it.
 src/Bazaar.Server.Host/Startup/HostSubcommands.cs | Start-up: dispatches contributed IHostSubcommand components and opens the pre-module database for them (BAZAAR-COMPONENTS 3.3 and 3.4, PROPOSED).
+src/Bazaar.Server.Host/Startup/OperatorDatabase.cs | Start-up: the operator commands (migrate, kek, enrol-code, github-app) open the database through IHostConnectionSource before any module loads (doc 42 6.8).

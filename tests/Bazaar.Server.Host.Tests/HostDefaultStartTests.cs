@@ -40,7 +40,7 @@ public sealed class HostDefaultStartTests
     {
         await using var sp = Build(null);
         Assert.NotNull(sp.GetRequiredService<ISecretResolver>());
-        Assert.NotNull(sp.GetRequiredService<DatabaseConnection>());
+        Assert.NotNull(sp.GetRequiredService<HostDatabaseConnection>());
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class HostDefaultStartTests
         Environment.SetEnvironmentVariable(name, dir);
         try
         {
-            File.WriteAllText(Path.Combine(dir, "installed-modules.json"), "{\"revision\":1,\"modules\":{\"some-module\":false}}");
+            File.WriteAllText(Path.Combine(dir, "installed-modules.json"), "{"revision":1,"modules":{"some - module":false}}");
             var configuration = HostConfigurationSetup.Build([]);
             Assert.Equal("False", configuration["Cdax:Modules:some-module:Enabled"], ignoreCase: true);
         }

@@ -424,6 +424,9 @@
     <Project Path="src/Bazaar.Server.Tls.Abstractions/Bazaar.Server.Tls.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.Http/Bazaar.Server.Components.Backup.Http.csproj" />
     <Project Path="src/Bazaar.Server.Tls/Bazaar.Server.Tls.csproj" />
+    <Project Path="src/Bazaar.Server.DatabaseConnection.Abstractions/Bazaar.Server.DatabaseConnection.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.DatabaseConnection/Bazaar.Server.DatabaseConnection.csproj" />
+    <Project Path="src/Bazaar.Server.DatabaseConnection.Setup.Postgres/Bazaar.Server.DatabaseConnection.Setup.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Abstractions/Bazaar.Server.DataVolume.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume/Bazaar.Server.DataVolume.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Linux/Bazaar.Server.DataVolume.Linux.csproj" />
@@ -1251,6 +1254,8 @@
     <Project Path="tests/Bazaar.Server.Kodo.Incidents.Compliance.Tests/Bazaar.Server.Kodo.Incidents.Compliance.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.Compliance.Tests/Bazaar.Server.Gateway.Compliance.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Modules.Tests/Bazaar.Server.Modules.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.DatabaseConnection.Tests/Bazaar.Server.DatabaseConnection.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.DatabaseConnection.Setup.Postgres.Tests/Bazaar.Server.DatabaseConnection.Setup.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Tests/Bazaar.Server.DataVolume.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Linux.Tests/Bazaar.Server.DataVolume.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Windows.Tests/Bazaar.Server.DataVolume.Windows.Tests.csproj" />
