@@ -20,7 +20,7 @@ public static class TeamSetupSettings
     /// <summary>Wires agent task creation (doc 12 intake): the company project, the Vault, and the planning role tool.</summary>
     public static readonly SettingKey<bool> Intake = new(
         "team.intake", false, SettingScope.Install, SettingRole.Operator,
-        "Wires agent task creation for the starting roster: makes the company project, points intake at the Constitution Vault, and grants the Architect role kanban.create_task. Off by default; your applied plan is the approval of that one tool.");
+        "Wires agent task creation for the starting roster: makes the company project, points intake at the Constitution Vault, and queues kanban.create_task for the Architect role. Off by default. The tool still needs your device-signed approval; applying the plan does not give it.");
 
     /// <summary>Every key of the step.</summary>
     public static IReadOnlyList<SettingDefinition> All { get; } = [Template, Intake];
