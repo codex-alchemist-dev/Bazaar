@@ -7,12 +7,14 @@ namespace Bazaar.Server.Components.Remote;
 /// It follows the same rules as <c>PostgresRefreshCredentialStore</c> (in Bazaar.Server.Remote.Postgres): one live credential
 /// per device, atomic rotation, and revocation that is set once.
 /// </summary>
-public sealed class InMemoryRefreshCredentialStore : IRefreshCredentialStore, IIdentityDirectoryStore
+public sealed class InMemoryRefreshCredentialStore : IRefreshCredentialStore, IDeviceSessionStore, IIdentityDirectoryStore
 {
     private readonly object _gate = new();
     private readonly Dictionary<Guid, DeviceRecord> _devices = [];
     private readonly Dictionary<Guid, HumanRecord> _humans = [];
     private readonly List<CredentialRow> _credentials = [];
+    private readonly HashSet<Guid> _signedOut = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _chainStart = [];
 
     /// <summary>Adds or replaces a human row. The in-memory store has no pairing flow that creates humans, so tests and dev hosts seed them here.</summary>
     public void SetHuman(HumanRecord human)
@@ -143,6 +145,54 @@ public sealed class InMemoryRefreshCredentialStore : IRefreshCredentialStore, II
         }
     }
 
+    public Task<bool> SignOutDeviceAsync(Guid deviceId, DateTimeOffset now, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            if (!_devices.TryGetValue(deviceId, out var device) || device.RevokedAt is not null)
+                return Task.FromResult(false);
+            _devices[deviceId] = device with { RevokedAt = now, Revision = device.Revision + 1 };
+            _signedOut.Add(deviceId);
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task<DeviceResumeOutcome> TryResumeDeviceAsync(
+        Guid deviceId,
+        Guid humanId,
+        Guid credentialId,
+        byte[] hash,
+        DateTimeOffset now,
+        DateTimeOffset expiresAt,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(hash);
+        ct.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            if (!_devices.TryGetValue(deviceId, out var device) || device.HumanId != humanId)
+                return Task.FromResult(DeviceResumeOutcome.NotResumable);
+            var wasRevoked = device.RevokedAt is not null;
+            if (wasRevoked && !_signedOut.Contains(deviceId))
+                return Task.FromResult(DeviceResumeOutcome.NotResumable);
+            if (_credentials.Any(c => CryptographicOperations.FixedTimeEquals(c.Hash, hash)))
+                throw new InvalidOperationException("The refresh credential hash is already stored.");
+
+            foreach (var live in _credentials.Where(c => c.DeviceId == deviceId && c.RetiredAt is null))
+                live.RetiredAt = now;
+            if (wasRevoked)
+            {
+                _devices[deviceId] = device with { RevokedAt = null, Revision = device.Revision + 1 };
+                _signedOut.Remove(deviceId);
+            }
+
+            _chainStart[deviceId] = now;
+            _credentials.Add(new CredentialRow(credentialId, deviceId, hash, now, null, expiresAt));
+            return Task.FromResult(wasRevoked ? DeviceResumeOutcome.ResumedAfterSignOut : DeviceResumeOutcome.Resumed);
+        }
+    }
+
     public Task<SuspendResult> SuspendHumanAsync(Guid humanId, DateTimeOffset now, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
@@ -177,7 +227,9 @@ public sealed class InMemoryRefreshCredentialStore : IRefreshCredentialStore, II
     // Callers hold _gate.
     private RefreshCredentialRecord ToRecord(CredentialRow row)
     {
-        var chainStart = _credentials.Where(c => c.DeviceId == row.DeviceId).Min(c => c.IssuedAt);
+        var chainStart = _chainStart.TryGetValue(row.DeviceId, out var restarted)
+            ? restarted
+            : _credentials.Where(c => c.DeviceId == row.DeviceId).Min(c => c.IssuedAt);
         return new RefreshCredentialRecord(row.Id, row.DeviceId, row.IssuedAt, row.RetiredAt, row.ExpiresAt, chainStart);
     }
 

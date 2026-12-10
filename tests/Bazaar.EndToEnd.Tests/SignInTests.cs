@@ -177,17 +177,47 @@ public sealed class SignInTests(SignInEndToEndFixture env) : IClassFixture<SignI
     }
 
     [Fact]
-    public async Task Gap13_a_passkey_that_already_signed_in_cannot_sign_in_again_on_the_same_device()
+    public async Task A_signed_out_device_signs_back_in_with_the_same_passkey_as_the_same_device()
     {
         env.RequireRunning();
         using var device = await SignInDeviceAsync();
+        var who = new HttpWhoAmIClient(device.Http);
+        var first = (await who.WhoAmIAsync(device.Session, Ct)).Person!;
 
-        // The passkey carries the device id, and the device row outlives its session, so a second sign-in with the same passkey finds
-        // the device already issued and the handoff is refused. Today the way back in after a sign-out is a new passkey (GAPS.md row 13).
-        // When the product mints a fresh device per sign-in this assertion fails; then replace it with the positive test and drop the row.
+        using var signOut = new HttpRequestMessage(HttpMethod.Post, "auth/signout");
+        signOut.Headers.Authorization = new AuthenticationHeaderValue("Bearer", device.Session.AccessToken);
+        using var signedOut = await device.Http.SendAsync(signOut, Ct);
+        Assert.Equal(HttpStatusCode.NoContent, signedOut.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await WhoAmIStatusAsync(device.Http, device.Session.AccessToken));
+
+        // The same passkey signs in again (doc 32 section 5, "Resuming a device"): the same device, with a working new session.
         var again = await device.Ceremony.AssertAsync(Ct);
-        Assert.NotNull(again);
-        var result = await new HttpSignInService(device.Http, new InMemorySessionStore(), "terminal", "0.0.0-e2e").RedeemHandoffAsync(again, Ct);
+        var resumed = new HttpSignInService(device.Http, new InMemorySessionStore(), "terminal", "0.0.0-e2e");
+        var result = await resumed.RedeemHandoffAsync(again!, Ct);
+        Assert.True(result.Succeeded, result.Message);
+        var session = (await resumed.CurrentSessionAsync(Ct))!;
+        var second = (await who.WhoAmIAsync(session, Ct)).Person!;
+        Assert.Equal(first.DeviceId, second.DeviceId);
+        Assert.Equal(first.HumanId, second.HumanId);
+        Assert.True((await resumed.RefreshAsync(Ct)).Succeeded);
+    }
+
+    [Fact]
+    public async Task A_device_revoked_for_another_reason_than_sign_out_is_not_resumed_by_the_passkey()
+    {
+        env.RequireRunning();
+        using var device = await SignInDeviceAsync();
+        var deviceId = (await new HttpWhoAmIClient(device.Http).WhoAmIAsync(device.Session, Ct)).Person!.DeviceId;
+
+        // An owner revocation records no sign-out reason (doc 32 section 5).
+        await using (var revoke = env.Db.CreateCommand("UPDATE device SET revoked_at = now(), revision = revision + 1 WHERE id = $1"))
+        {
+            revoke.Parameters.AddWithValue(deviceId);
+            Assert.Equal(1, await revoke.ExecuteNonQueryAsync(Ct));
+        }
+
+        var again = await device.Ceremony.AssertAsync(Ct);
+        var result = await new HttpSignInService(device.Http, new InMemorySessionStore(), "terminal", "0.0.0-e2e").RedeemHandoffAsync(again!, Ct);
         Assert.Equal(SignInOutcome.Refused, result.Outcome);
     }
 
@@ -237,6 +267,11 @@ public sealed class SignInTests(SignInEndToEndFixture env) : IClassFixture<SignI
         var replay = await device.SignIn.RefreshAsync(Ct);
         Assert.Equal(SignInOutcome.Refused, replay.Outcome);
         Assert.Equal(HttpStatusCode.Unauthorized, await WhoAmIStatusAsync(device.Http, current.AccessToken));
+
+        // A revocation by reuse detection is final: the passkey cannot bring the device back.
+        var again = await device.Ceremony.AssertAsync(Ct);
+        var result = await new HttpSignInService(device.Http, new InMemorySessionStore(), "terminal", "0.0.0-e2e").RedeemHandoffAsync(again!, Ct);
+        Assert.Equal(SignInOutcome.Refused, result.Outcome);
     }
 
     [Fact]

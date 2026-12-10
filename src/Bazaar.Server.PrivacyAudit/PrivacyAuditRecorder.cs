@@ -34,6 +34,14 @@ public sealed class PrivacyAuditRecorder
             ["reason"] = Label(reason, nameof(reason)),
         }, ct);
 
+    /// <summary>A device was signed back in by the same passkey after a sign-out, or its session was replaced (doc 32 section 5, PROPOSED).</summary>
+    public Task DeviceResumedAsync(string actorId, string deviceId, string from, CancellationToken ct = default) =>
+        AppendAsync(actorId, PrivacyAuditKinds.DeviceResumed, new JsonObject
+        {
+            ["device_id"] = Id(deviceId, nameof(deviceId)),
+            ["from"] = Label(from, nameof(from)),
+        }, ct);
+
     /// <summary>A retired refresh credential was presented again; the device is revoked (doc 32 section 5).</summary>
     public Task TokenReuseDetectedAsync(string actorId, string deviceId, string credentialRecordId, CancellationToken ct = default) =>
         AppendAsync(actorId, PrivacyAuditKinds.TokenReuseDetected, new JsonObject

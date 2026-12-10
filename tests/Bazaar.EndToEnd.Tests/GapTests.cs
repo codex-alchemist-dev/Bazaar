@@ -23,9 +23,6 @@ public sealed class GapTests
     public void Gap4_the_gui_shell_screens_run_headless_against_a_real_server() => AssertTracked(4, "Avalonia sign-in screen");
 
     [Fact]
-    public void Gap13_a_repeat_sign_in_with_the_same_passkey_is_refused() => AssertTracked(13, "cannot sign in again on the same device");
-
-    [Fact]
     public void Gap5_an_agent_picks_up_a_board_card_and_finishes_it() => AssertTracked(5, "BoardTaskTests");
 
     private static void AssertTracked(int gap, string phrase)
