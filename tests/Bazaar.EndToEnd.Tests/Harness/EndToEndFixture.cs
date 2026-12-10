@@ -128,6 +128,9 @@ public class EndToEndFixture : IAsyncLifetime
             "--Bazaar:DevAuth:TokenSecret=env:BAZAAR_E2E_DEV_TOKEN",
             $"--Bazaar:DevAuth:PrincipalId={OwnerId}",
             .. GatewayKeys(),
+            // The agent lease is 2 minutes by default and is renewed once per step, so a local model that takes longer than that for one call loses its lease and the
+            // recovery sweep abandons the turn (seen with a 7B model on 4 CPU cores). A live-model run lengthens it; a real install with a local runtime must do the same.
+            .. (LiveModel is null ? Array.Empty<string>() : ["--Bazaar:Turns:LeaseSeconds=1200"]),
             $"--Bazaar:Intake:ProjectId={IntakeProjectId}",
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
             "--Bazaar:Dispatch:Enabled=true",
