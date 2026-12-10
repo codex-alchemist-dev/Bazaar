@@ -286,6 +286,7 @@
     <ProjectReference Include="..\Bazaar.Server.Reimport.Postgres\Bazaar.Server.Reimport.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget\Bazaar.Server.Reimport.KanbanTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
+    <ProjectReference Include="..\Bazaar.RyuseiFuda.Dispatch\Bazaar.RyuseiFuda.Dispatch.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Intake\Bazaar.RyuseiFuda.Intake.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.PrDone\Bazaar.RyuseiFuda.PrDone.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.SettingsTarget\Bazaar.Server.Reimport.SettingsTarget.csproj" />
