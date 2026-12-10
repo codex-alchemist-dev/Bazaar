@@ -37,6 +37,19 @@ public sealed class PatchToolTests
     }
 
     [Fact]
+    public async Task A_patch_with_literal_backslash_n_instead_of_line_breaks_is_refused_with_that_reason()
+    {
+        _files.SetText("a.txt", "one\n");
+
+        var result = await Apply("*** Begin Patch\\n*** Update File: a.txt\\n-one\\n+uno\\n*** End Patch");
+
+        Assert.False(result.Applied);
+        Assert.Equal(EditRejectReason.Malformed, result.Reason);
+        Assert.Contains("backslash-n", result.Detail, StringComparison.Ordinal);
+        Assert.Equal("one\n", _files.GetText("a.txt"));
+    }
+
+    [Fact]
     public async Task A_failing_hunk_changes_no_file()
     {
         _files.SetText("a.txt", "one\n");

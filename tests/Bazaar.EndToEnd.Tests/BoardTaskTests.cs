@@ -51,7 +51,16 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
             }
 
             Assert.True(state == "review", await DiagnosticsAsync(ct));
-            Assert.Equal("done", await ScalarAsync("SELECT state FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1", lane.AgentId, ct));
+            // The card reaches review in the middle of the turn (kanban.transition is a tool call); the inbox item is closed when the turn ends,
+            // after the model's closing reply. So the item is 'claimed' for a moment after the card moves, and the test waits for the turn to end.
+            string? inbox = null;
+            for (var i = 0; i < 40 && inbox != "done"; i++)
+            {
+                inbox = await ScalarAsync("SELECT state FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1", lane.AgentId, ct);
+                if (inbox != "done") await Task.Delay(500, ct);
+            }
+
+            Assert.Equal("done", inbox);
             Assert.Contains(env.Model.Requests, r => r.Body.Contains("Write the smoke note", StringComparison.Ordinal));
 
             // The reply lands in the card's GC. The tests share that GC, so match this card's reply by the card id the stub echoes.
