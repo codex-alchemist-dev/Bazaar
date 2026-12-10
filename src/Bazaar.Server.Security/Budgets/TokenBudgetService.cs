@@ -64,6 +64,47 @@ public sealed class TokenBudgetService : ITokenBudgetService, IDisposable
         }
     }
 
+    public async Task<TokenBudgetDecision> Peek(string agentId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
+        ct.ThrowIfCancellationRequested();
+
+        var now = _time.GetUtcNow();
+        try
+        {
+            var spends = await _store.LoadSince(agentId, TokenBudgetEvaluator.WidestStart(now), ct).ConfigureAwait(false);
+            return TokenBudgetEvaluator.Evaluate(spends, now, 1, _options);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // The spend cannot be read (no database, or a store fault): fail closed with no window named, as TryConsume does.
+            return new TokenBudgetDecision(Allowed: false, Window: null, Remaining: 0, RetryAfter: UnavailableTokenBudgetStore.RetryHint);
+        }
+    }
+
+    public async Task Record(string agentId, long tokens, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
+        ArgumentOutOfRangeException.ThrowIfNegative(tokens);
+        ct.ThrowIfCancellationRequested();
+
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var now = _time.GetUtcNow();
+            await _store.PruneOlderThan(TokenBudgetEvaluator.WidestStart(now), ct).ConfigureAwait(false);
+            await _store.Append(agentId, now, tokens, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     private async Task ReportHardStopAsync(string agentId, TokenBudgetDecision decision, CancellationToken ct)
     {
         // No window means the store could not be read (no database), not that the agent spent its quota: nothing to report to the ward.
