@@ -77,6 +77,9 @@ public sealed class DatabaseConnectionComponent : ICdaxModule
                 },
                 removeLegacy: () => File.Delete(legacyPath));
         });
+        services.AddSingleton<IManagedRolePasswordStore>(sp => new KekSealedManagedRolePasswordStore(
+            sp.GetRequiredService<IOptions<ManagedPostgresOptions>>().Value.ResolvedPasswordStorePath + ".application.sealed",
+            () => sp.GetService<IKekProvider>()));
         return services;
     }
 }

@@ -15,7 +15,7 @@ namespace Bazaar.Server.Host.Startup;
 internal static class OperatorDatabase
 {
     /// <exception cref="Bazaar.Server.DataVolume.DataVolumeRefusedException">Managed mode, and the volume guard or the cluster check refused (exit code 78).</exception>
-    public static async Task<HostConnectionLease> AcquireAsync(IConfiguration configuration, CancellationToken cancellationToken)
+    public static async Task<HostConnectionLease> AcquireAsync(IConfiguration configuration, CancellationToken cancellationToken, HostConnectionRole role = HostConnectionRole.Application)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         var host = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
@@ -43,7 +43,7 @@ internal static class OperatorDatabase
         try
         {
             var lease = await new ManagedHostConnectionSource(platform.GetRequiredService<ManagedPostgresHostedService>(), stopWhenStartedHere: true)
-                .AcquireAsync(cancellationToken);
+                .AcquireAsync(role, cancellationToken);
             return new HostConnectionLease(lease.ConnectionString, async () =>
             {
                 await lease.DisposeAsync();

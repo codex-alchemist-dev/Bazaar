@@ -1,8 +1,12 @@
-api-version: 1.0.0
+api-version: 1.1.0
+F:Bazaar.Server.DatabaseConnection.HostConnectionRole.Application
+F:Bazaar.Server.DatabaseConnection.HostConnectionRole.Owner
 M:Bazaar.Server.DatabaseConnection.HostConnectionLease.#ctor(System.String,System.Func`1[System.Threading.Tasks.ValueTask])
 M:Bazaar.Server.DatabaseConnection.HostConnectionLease.DisposeAsync()
 M:Bazaar.Server.DatabaseConnection.HostConnectionLease.ToString()
+M:Bazaar.Server.DatabaseConnection.IHostConnectionSource.AcquireAsync(Bazaar.Server.DatabaseConnection.HostConnectionRole,System.Threading.CancellationToken)
 M:Bazaar.Server.DatabaseConnection.IHostConnectionSource.AcquireAsync(System.Threading.CancellationToken)
 P:Bazaar.Server.DatabaseConnection.HostConnectionLease.ConnectionString
 T:Bazaar.Server.DatabaseConnection.HostConnectionLease
+T:Bazaar.Server.DatabaseConnection.HostConnectionRole
 T:Bazaar.Server.DatabaseConnection.IHostConnectionSource

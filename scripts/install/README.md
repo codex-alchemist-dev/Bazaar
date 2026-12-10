@@ -8,7 +8,7 @@ running, migrated `Bazaar.Server.Host`, with no prompts, and log every step (doc
 
 Both scripts use managed database mode (`Bazaar__Database__Mode=Managed`): the host runs its own private PostgreSQL 18 with pgvector,
 and the script creates no database, role or system cluster. The flow, in order: preflight, prerequisites (PostgreSQL binaries, .NET SDK
-from `global.json`), `dotnet publish` of the host, a setup plan file (dev-plain volume, file KEK, first-run default agent seed off),
+from `global.json`), `dotnet publish` of the host, a setup plan file (dev-plain volume, file KEK),
 `storage bootstrap --setup-plan <plan>` (volume, KEK, managed cluster with its sealed password), `migrate`, host start, the plan sent through
 `POST /setup/plans` and `POST /setup/plans/{hash}/apply`, smoke checks on `/health/live`, `/health/ready` and `/status`, and a
 kill-postgres recovery check (the host must bring PostgreSQL back). Everything binds to 127.0.0.1, no secret is written to a file or the log

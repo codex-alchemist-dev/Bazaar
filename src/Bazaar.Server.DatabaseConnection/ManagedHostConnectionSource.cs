@@ -11,9 +11,13 @@ namespace Bazaar.Server.DatabaseConnection;
 public sealed class ManagedHostConnectionSource(ManagedPostgresHostedService cluster, bool stopWhenStartedHere = false) : IHostConnectionSource
 {
     /// <inheritdoc />
-    public async ValueTask<HostConnectionLease> AcquireAsync(CancellationToken cancellationToken)
+    public ValueTask<HostConnectionLease> AcquireAsync(CancellationToken cancellationToken) => AcquireAsync(HostConnectionRole.Owner, cancellationToken);
+
+    /// <inheritdoc />
+    public async ValueTask<HostConnectionLease> AcquireAsync(HostConnectionRole role, CancellationToken cancellationToken)
     {
-        var connectionString = await cluster.EnsureRunningAsync(cancellationToken)
+        var connectionString = (role == HostConnectionRole.Application ? await cluster.EnsureRunningAsApplicationAsync(cancellationToken) : null)
+            ?? await cluster.EnsureRunningAsync(cancellationToken)
             ?? throw new InvalidOperationException("The managed database is not switched on: Bazaar:Database:Mode is not Managed.");
 
         return new HostConnectionLease(
