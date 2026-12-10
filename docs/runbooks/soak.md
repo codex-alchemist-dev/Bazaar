@@ -35,6 +35,12 @@ What must be true at the end:
 
 `gc_digest` inbox items stay pending until the digest cadence (2 h); expect them to grow with the agent count during the run.
 
-## Findings so far
+## Findings (2026-12-10)
 
-See the PR that introduced this runbook for the 2026-12-10 run: head-of-line blocking of a scheduler pass, expired-lease takeover without recovery, shutdown order of managed Postgres, and leases not renewed during a long model call.
+Fixed, each with tests: a scheduler pass waited for its slowest turn, so one slow model call stopped every agent's wakes; an expired lease was taken over without recovering the dead holder's turn and inbox claims (turn `running` and item `claimed` forever); leases were renewed only before each step, so a model call longer than the lease lost the turn, and the holder was not unique per turn; managed Postgres stopped before the host's turns finished at SIGTERM; the first-run seed wrote the owner into the General GC with role `owner`, which the membership reader rejects, so the digest producer failed on that GC.
+
+Measured on a clean managed install, 6 agents, scripted model with 1 slow call (135 s) per 250 and 1 failure per 100, host SIGTERM, postmaster SIGKILL and host SIGKILL at 25, 50 and 75 %:
+
+- 60 minutes, loop guard lifted: mentions 594 of 601 answered within 5 minutes (p50 1.5 s, p95 2.6 s), board cards 188 of 197, chains 68 of 81. No turn running or item claimed for more than 10 minutes at the end, no lease held, no guard trip. The misses are late replies after a failed or slow model call (retry backoff) and board probes where the turn ended without the scripted transition; not analysed further.
+- 120 minutes, shipped guards: after about 5 minutes the loop guard (30 wakes per agent per hour, 20 agent messages per GC) stops waking the agents, as designed, so most probes time out. No stuck turns or leases, RSS flat (about 250 to 350 MB), 24 to 38 threads, about 1,850 descriptors, 17 to 33 database backends. The soak lifts the guard limits unless `--shipped-guards` is given.
+- `gc_digest` inbox items wait for the 2 h digest cadence and grow by about 11 per minute with 6 agents (677 pending after an hour); they are not a stall.
