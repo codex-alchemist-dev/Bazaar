@@ -426,6 +426,8 @@
     { "type": "Bazaar.Server.VmTransport.HyperVSocket.HyperVSocketTransportComponent", "assembly": "Bazaar.Server.VmTransport.HyperVSocket", "os": ["windows"] },
     { "type": "Bazaar.Server.VmTransport.Vsock.VsockTransportComponent", "assembly": "Bazaar.Server.VmTransport.Vsock", "os": ["linux"] },
     { "type": "Bazaar.Server.VmTransport.Vms.VmTransportVmsComponent", "assembly": "Bazaar.Server.VmTransport.Vms" },
+    // Dev and test only: runs the guest agent as a server child process, no isolation; registers nothing unless acknowledged (doc 16, Process guest).
+    { "type": "Bazaar.Server.VmTransport.ProcessGuest.ProcessGuestComponent", "assembly": "Bazaar.Server.VmTransport.ProcessGuest" },
     { "type": "Bazaar.Server.VmGuestNonce.VmGuestNonceComponent", "assembly": "Bazaar.Server.VmGuestNonce" },
     { "type": "Bazaar.Server.VmGuestNonce.Postgres.VmGuestNoncePostgresComponent", "assembly": "Bazaar.Server.VmGuestNonce.Postgres" },
     // Composes its manager only when VmMounts:AgentsRoot is set; with no root it registers nothing.
