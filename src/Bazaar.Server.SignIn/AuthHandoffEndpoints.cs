@@ -24,6 +24,9 @@ public static class AuthHandoffEndpoints
     private const int _maxBodyBytes = 4 * 1024;
     private const int _maxCodeLength = 512;
 
+    // The classes the device table accepts (remote migration 0002, device_class check).
+    private static readonly HashSet<string> _deviceClasses = new(["windows", "linux", "android", "terminal", "other"], StringComparer.Ordinal);
+
     /// <summary>Maps <c>POST /auth/handoff</c>. Served only while <c>signin:enabled</c> (the native audience) is on.</summary>
     public static IEndpointRouteBuilder MapBazaarAuthHandoff(this IEndpointRouteBuilder routes)
     {
@@ -59,6 +62,10 @@ public static class AuthHandoffEndpoints
         if (body is null
             || string.IsNullOrWhiteSpace(body.Code)
             || string.IsNullOrWhiteSpace(body.DeviceClass))
+            return Error(StatusCodes.Status400BadRequest, "malformed_request");
+
+        // A class the device table would refuse is the caller's mistake: answer 400 before the single-use code is touched, not a 500 after it is burned.
+        if (!_deviceClasses.Contains(body.DeviceClass))
             return Error(StatusCodes.Status400BadRequest, "malformed_request");
 
         // Checked before the code is touched, so an unavailable service does not burn a code the client could retry.
