@@ -53,6 +53,7 @@ using Bazaar.Server.Gateway.Adapters.OpenAi;
 using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
+using Bazaar.Server.Gateway.LocalRuntime;
 using Bazaar.Server.Gateway.Seeding;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Postgres;
@@ -412,6 +413,7 @@ public static class HostApplicationExtensions
         services.AddBazaarCouncilSettings();
         FreeLlmApiComponent.RequireComponentWhenGatewayIsOn(configuration);
         AnthropicDirectComponent.RequireComponentWhenGatewayIsOn(configuration);
+        LocalRuntimeComponent.RequireComponentWhenGatewayIsOn(configuration);
         // The dev policy seed's agent list (dev only). Bound here because the gateway composition has no configuration.
         services.AddOptions<DevAgentSeedOptions>()
             .Bind(configuration.GetSection(DevAgentSeedOptions.SectionName))

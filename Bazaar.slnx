@@ -675,6 +675,7 @@
     <Project Path="src/Bazaar.Server.Providers.Gemini/Bazaar.Server.Providers.Gemini.csproj" />
     <Project Path="src/Bazaar.Server.Providers.OpenAi/Bazaar.Server.Providers.OpenAi.csproj" />
     <Project Path="src/Bazaar.Server.Providers.FreeLlmApi/Bazaar.Server.Providers.FreeLlmApi.csproj" />
+    <Project Path="src/Bazaar.Server.Providers.LocalRuntime/Bazaar.Server.Providers.LocalRuntime.csproj" />
     <Project Path="src/Bazaar.Server.Providers.ClaudeLane/Bazaar.Server.Providers.ClaudeLane.csproj" />
     <Project Path="src/Bazaar.Client.OfflineSync.PlatformKeys/Bazaar.Client.OfflineSync.PlatformKeys.csproj" />
     <Project Path="src/Bazaar.Client.OfflineSync.PlatformKeys.Dpapi/Bazaar.Client.OfflineSync.PlatformKeys.Dpapi.csproj" />
@@ -1590,6 +1591,7 @@
     <Project Path="tests/Bazaar.Server.PrivacyAudit.Tests/Bazaar.Server.PrivacyAudit.Tests.csproj" />
     <Project Path="tests/Bazaar.Conduit.LiveTests/Bazaar.Conduit.LiveTests.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.Tests/Bazaar.Server.Providers.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Providers.LocalRuntime.Tests/Bazaar.Server.Providers.LocalRuntime.Tests.csproj" />
     <Project Path="tests/Bazaar.Search.Tests/Bazaar.Search.Tests.csproj" />
     <Project Path="tests/Bazaar.Search.Http.Tests/Bazaar.Search.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.Linux.Tests/Bazaar.Server.Providers.Linux.Tests.csproj" />

@@ -54,7 +54,7 @@ public sealed class LiveModelTests(EndToEndFixture env) : IClassFixture<EndToEnd
         usage.Parameters.AddWithValue(lane.AgentId.ToString("D"));
         await using var reader = await usage.ExecuteReaderAsync(ct);
         Assert.True(await reader.ReadAsync(ct), "No successful gw_usage row for the agent.\n" + await UsageAsync(ct));
-        Assert.Equal("freellmapi", reader.GetString(0));
+        Assert.Equal(EndToEndFixture.LiveModel!.ThroughLocalRuntime ? "local" : "freellmapi", reader.GetString(0));
         Assert.True(reader.GetInt64(3) > 0 && reader.GetInt64(4) > 0, "The live model reported no token counts.");
     }
 
