@@ -199,4 +199,66 @@ public sealed class ImageFilesTests : IDisposable
         Assert.Contains("does not match its hash", error);
         Assert.False(File.Exists(Path.Combine(root, "usr/local/lib/bazaar/bazaar-guest-agent")));
     }
+
+    [Fact]
+    public void The_spec_refuses_an_unknown_duplicate_or_malformed_tool()
+    {
+        var ok = new LinuxGuestImageTool("ripgrep", "14.1.1", _hash);
+        LinuxGuestImageFiles.Validate(Spec() with { Tools = [ok, new("dotnet", "11.0.100", _hash)] });
+        Assert.Throws<ArgumentException>(() => LinuxGuestImageFiles.Validate(Spec() with { Tools = [new("curl", "1", _hash)] }));
+        Assert.Throws<ArgumentException>(() => LinuxGuestImageFiles.Validate(Spec() with { Tools = [ok, ok] }));
+        Assert.Throws<ArgumentException>(() => LinuxGuestImageFiles.Validate(Spec() with { Tools = [ok with { Version = "1;rm" }] }));
+        Assert.Throws<ArgumentException>(() => LinuxGuestImageFiles.Validate(Spec() with { Tools = [ok with { Sha256 = "xyz" }] }));
+    }
+
+    [Fact]
+    public async Task The_provision_script_installs_pinned_tools_and_links_rg_and_dotnet()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Needs a POSIX sh and tar.");
+        var (root, stage) = await Stage();
+        var rgSrc = Path.Combine(_dir, "rgsrc/ripgrep-14.1.1-x86_64-unknown-linux-musl");
+        var dnSrc = Path.Combine(_dir, "dnsrc");
+        Directory.CreateDirectory(rgSrc);
+        Directory.CreateDirectory(dnSrc);
+        await File.WriteAllTextAsync(Path.Combine(rgSrc, "rg"), "rg-bytes", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(dnSrc, "dotnet"), "dn-bytes", TestContext.Current.CancellationToken);
+        var rgTar = Path.Combine(stage, "tool-ripgrep.tar.gz");
+        var dnTar = Path.Combine(stage, "tool-dotnet.tar.gz");
+        Assert.Equal(0, (await RunSh($"tar -czf {rgTar} -C {Path.Combine(_dir, "rgsrc")} ripgrep-14.1.1-x86_64-unknown-linux-musl && tar -czf {dnTar} -C {dnSrc} .", _dir)).Exit);
+        string Sha(string path) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
+        var spec = Spec() with
+        {
+            GuestAgentSha256 = HashOf("agent-bytes"),
+            Tools = [new("ripgrep", "14.1.1", Sha(rgTar)), new("dotnet", "11.0.100", Sha(dnTar))],
+        };
+
+        var (exit, _, error) = await RunSh(LinuxGuestImageFiles.RenderProvisionScript(spec), _dir, new() { ["BAZAAR_IMAGE_ROOT"] = root, ["BAZAAR_IMAGE_STAGE"] = stage });
+
+        Assert.True(exit == 0, error);
+        Assert.Equal("rg-bytes", await File.ReadAllTextAsync(Path.Combine(root, "opt/bazaar/tools/ripgrep-14.1.1/rg"), TestContext.Current.CancellationToken));
+        Assert.Equal("dn-bytes", await File.ReadAllTextAsync(Path.Combine(root, "opt/bazaar/tools/dotnet-11.0.100/dotnet"), TestContext.Current.CancellationToken));
+        Assert.Equal("/opt/bazaar/tools/ripgrep-14.1.1/rg", new FileInfo(Path.Combine(root, "usr/local/bin/rg")).LinkTarget);
+        Assert.Equal("/opt/bazaar/tools/dotnet-11.0.100/dotnet", new FileInfo(Path.Combine(root, "usr/local/bin/dotnet")).LinkTarget);
+    }
+
+    [Fact]
+    public async Task The_provision_script_refuses_a_tool_archive_that_does_not_match_its_hash()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Needs a POSIX sh.");
+        var (root, stage) = await Stage();
+        await File.WriteAllTextAsync(Path.Combine(stage, "tool-ripgrep.tar.gz"), "tampered", TestContext.Current.CancellationToken);
+        var spec = Spec() with { GuestAgentSha256 = HashOf("agent-bytes"), Tools = [new("ripgrep", "14.1.1", _hash)] };
+        var (exit, _, error) = await RunSh(LinuxGuestImageFiles.RenderProvisionScript(spec), _dir, new() { ["BAZAAR_IMAGE_ROOT"] = root, ["BAZAAR_IMAGE_STAGE"] = stage });
+        Assert.NotEqual(0, exit);
+        Assert.Contains("ripgrep archive does not match its hash", error);
+    }
+
+    [Fact]
+    public void The_script_checks_the_reported_versions_only_in_a_real_image()
+    {
+        var script = LinuxGuestImageFiles.RenderProvisionScript(Spec() with { Tools = [new("ripgrep", "14.1.1", _hash), new("dotnet", "11.0.100", _hash)] });
+        Assert.Contains("if [ -z \"$root\" ]; then case", script);
+        Assert.Contains("'ripgrep 14.1.1'*", script);
+        Assert.Contains("= '11.0.100'", script);
+    }
 }
