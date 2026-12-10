@@ -44,7 +44,9 @@ public sealed class SoakModel : IAsyncDisposable
 
     public string BaseUrl => $"http://127.0.0.1:{Port}/v1";
 
-    public string Summary => $"requests={Interlocked.Read(ref _requests)} tool_calls={Interlocked.Read(ref _toolCalls)} slow={Interlocked.Read(ref _slow)} failed={Interlocked.Read(ref _failed)} peak_concurrent={_peak}";
+    private long _toolRefusals;
+
+    public string Summary => $"requests={Interlocked.Read(ref _requests)} tool_calls={Interlocked.Read(ref _toolCalls)} slow={Interlocked.Read(ref _slow)} failed={Interlocked.Read(ref _failed)} tool_refusals={Interlocked.Read(ref _toolRefusals)} peak_concurrent={_peak}";
 
     /// <summary>Scripts the model: a request whose last user message contains <paramref name="marker"/> and that offers tools answers with this one tool call.</summary>
     public void Script(string marker, string tool, string argumentsJson) => _calls[marker] = (tool, argumentsJson);
@@ -86,16 +88,29 @@ public sealed class SoakModel : IAsyncDisposable
             using var doc = await JsonDocument.ParseAsync(http.Request.Body, cancellationToken: http.RequestAborted);
             var lastUser = "";
             var lastRole = "";
+            var lastTool = "";
             if (doc.RootElement.TryGetProperty("messages", out var messages))
             {
                 foreach (var m in messages.EnumerateArray())
                 {
                     lastRole = m.TryGetProperty("role", out var role) ? role.GetString() ?? "" : "";
+                    if (lastRole == "tool" && m.TryGetProperty("content", out var toolContent))
+                    {
+                        lastTool = toolContent.ValueKind == JsonValueKind.String ? toolContent.GetString() ?? "" : toolContent.ToString();
+                    }
+
                     if (lastRole == "user" && m.TryGetProperty("content", out var c))
                     {
                         lastUser = c.ValueKind == JsonValueKind.String ? c.GetString() ?? "" : c.ToString();
                     }
                 }
+            }
+
+            if (lastRole == "tool" && System.Text.RegularExpressions.Regex.IsMatch(lastTool, "\"ok\"\\s*:\\s*false"))
+            {
+                // A tool the model called answered with a refusal: logged, because the card then silently stays where it was.
+                Interlocked.Increment(ref _toolRefusals);
+                Console.WriteLine($"{DateTimeOffset.UtcNow:HH:mm:ss} tool refused: {(lastTool.Length > 300 ? lastTool[..300] : lastTool)}");
             }
 
             var offeredTools = doc.RootElement.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.Array && tools.GetArrayLength() > 0;
@@ -123,16 +138,25 @@ public sealed class SoakModel : IAsyncDisposable
 
             await Task.Delay(delayMs, http.RequestAborted);
             http.Response.ContentType = "text/event-stream";
-            var call = offeredTools && lastRole != "tool" ? _calls.Where(kv => lastUser.Contains(kv.Key, StringComparison.Ordinal)).OrderByDescending(kv => kv.Key.StartsWith("soak-", StringComparison.Ordinal)).FirstOrDefault() : default;
-            if (call.Key is null && offeredTools && lastRole != "tool")
+            // An assignment turn's text starts with the assigned card and ends with the chat's latest message, which can be another probe's marker. The card (the earliest
+            // match, scripted ahead of time or resolved when asked) is what the turn is for.
+            KeyValuePair<string, (string Tool, string ArgumentsJson)> call = default;
+            if (offeredTools && lastRole != "tool")
             {
-                foreach (var later in _dynamicCalls.Where(kv => lastUser.Contains(kv.Key, StringComparison.Ordinal)))
+                var ranked = _calls.Select(kv => (kv.Key, At: lastUser.IndexOf(kv.Key, StringComparison.Ordinal), Fixed: (string?)kv.Value.ArgumentsJson, Tool: kv.Value.Tool, Later: (Func<Task<string?>>?)null))
+                    .Concat(_dynamicCalls.Select(kv => (kv.Key, At: lastUser.IndexOf(kv.Key, StringComparison.Ordinal), Fixed: (string?)null, Tool: kv.Value.Tool, Later: (Func<Task<string?>>?)kv.Value.ArgumentsJson)))
+                    .Where(c => c.At >= 0)
+                    .OrderBy(c => c.At);
+                foreach (var candidate in ranked)
                 {
-                    if (await later.Value.ArgumentsJson() is { } resolved)
+                    var arguments = candidate.Later is null ? candidate.Fixed : await candidate.Later();
+                    if (arguments is null)
                     {
-                        call = new KeyValuePair<string, (string Tool, string ArgumentsJson)>(later.Key, (later.Value.Tool, resolved));
-                        break;
+                        continue;
                     }
+
+                    call = new KeyValuePair<string, (string Tool, string ArgumentsJson)>(candidate.Key, (candidate.Tool, arguments));
+                    break;
                 }
             }
 
