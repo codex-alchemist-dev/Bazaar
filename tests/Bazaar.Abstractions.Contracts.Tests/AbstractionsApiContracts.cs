@@ -2209,6 +2209,15 @@ public sealed class Bazaar_Server_VmEgress_Approvals_Abstractions_ApiContract : 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.VmEgress.Approvals.Abstractions");
 }
 
+public sealed class Bazaar_Server_VmEnvironment_Abstractions_ApiContract : ModuleApiSurfaceContractTests
+{
+    protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.VmEnvironment.Abstractions");
+
+    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+
+    protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.VmEnvironment.Abstractions");
+}
+
 public sealed class Bazaar_Server_VmGuestNonce_Abstractions_ApiContract : ModuleApiSurfaceContractTests
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.VmGuestNonce.Abstractions");
@@ -2249,7 +2258,7 @@ public sealed class Bazaar_Server_Vms_Abstractions_ApiContract : ModuleApiSurfac
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.Vms.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 2, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Vms.Abstractions");
 }

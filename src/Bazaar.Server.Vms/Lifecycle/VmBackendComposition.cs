@@ -68,6 +68,7 @@ public static class VmBackendComposition
             sp.GetServices<IVmStartGuard>(),
             sp.GetServices<IVmStartedObserver>()));
         services.TryAddSingletonOrNull<IVmControl>(module, "control", needs, sp => new LifecycleVmControl(sp.GetRequiredService<VmLifecycleService>()));
+        services.TryAddSingletonOrNull<IVmStarter>(module, "starter", needs, sp => new LifecycleVmControl(sp.GetRequiredService<VmLifecycleService>()));
         return services;
     }
 
