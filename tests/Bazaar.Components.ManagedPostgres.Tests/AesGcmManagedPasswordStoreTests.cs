@@ -19,6 +19,21 @@ public sealed class AesGcmManagedPasswordStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_creates_a_missing_secrets_folder_owner_only()
+    {
+        var path = Path.Combine(_directory, "secrets", "managed-postgres-superuser");
+        var store = new AesGcmManagedPasswordStore(path, new FixedKey(Key(1)));
+
+        await store.SaveAsync("s3cret-pass", TestContext.Current.CancellationToken);
+
+        Assert.Equal("s3cret-pass", await store.LoadAsync(TestContext.Current.CancellationToken));
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(Path.GetDirectoryName(path)!) & (UnixFileMode)0b111_111_111);
+        }
+    }
+
+    [Fact]
     public async Task Save_then_load_round_trips_the_password()
     {
         var store = new AesGcmManagedPasswordStore(Path.Combine(_directory, "superuser.enc"), new FixedKey(Key(1)));

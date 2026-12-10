@@ -45,6 +45,7 @@ public static class AgentsPostgresServiceCollectionExtensions
         services.TryAddSingleton<IInFlightCallStore, PostgresInFlightCallStore>();
         services.TryAddSingleton(sp => new PostgresAgentToolGrants(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IAgentToolGrants>(sp => sp.GetRequiredService<PostgresAgentToolGrants>());
+        services.TryAddSingleton<IAgentToolGrantWriter>(sp => sp.GetRequiredService<PostgresAgentToolGrants>());
         // Default read-only tool grants for agents with none (operator setting Bazaar:Agents:DefaultToolGrants, doc 06 PROPOSED).
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, DefaultToolGrantService>());
         return services;

@@ -43,6 +43,8 @@ public sealed class CodingProofTests(CodingEndToEndFixture env) : IClassFixture<
         var marker = _cardId.ToString("D");
         env.Model.QueueToolCall("shell", """{"argv":["sh","tests/test.sh"]}""", marker);
         env.Model.QueueToolCall("read", """{"path":"src/add.sh"}""", marker);
+        env.Model.QueueToolCall("search", """{"pattern":"add","literal":true}""", marker);
+        env.Model.QueueToolCall("repo_map", "{}", marker);
         env.Model.QueueToolCall("patch", System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["patch_text"] = Fix }), marker);
         env.Model.QueueToolCall("run_checks", "{}", marker);
         env.Model.QueueToolCall("git_commit", """{"subject":"Fix add so it adds"}""", marker);
@@ -89,7 +91,7 @@ public sealed class CodingProofTests(CodingEndToEndFixture env) : IClassFixture<
 
             // The commit: the model's subject, the host-built author, and never a Signed-off-by (a human signs off at merge).
             var message = await SampleRepo.GitAsync(repo.MainPath, ["log", "-1", "--format=%an%n%B", branch], ct);
-            Assert.StartsWith("Stub Coder", message, StringComparison.Ordinal);
+            Assert.StartsWith("Smoke coding\n", message, StringComparison.Ordinal); // the agent row's own name, no override
             Assert.Contains("Fix add so it adds", message, StringComparison.Ordinal);
             Assert.DoesNotContain("Signed-off-by", message, StringComparison.Ordinal);
 
@@ -104,7 +106,7 @@ public sealed class CodingProofTests(CodingEndToEndFixture env) : IClassFixture<
                 }
             }
 
-            Assert.Equal(["shell:failed", "read:succeeded", "patch:succeeded", "run_checks:succeeded", "git_commit:succeeded"], calls);
+            Assert.Equal(["shell:failed", "read:succeeded", "search:succeeded", "repo_map:succeeded", "patch:succeeded", "run_checks:succeeded", "git_commit:succeeded"], calls);
 
             // The server-owned check run: the build passed, and nothing flagged the change.
             await using (var cmd = env.Db.CreateCommand("SELECT build_exit_code::text || ' ' || cardinality(flags)::text FROM check_runs"))

@@ -15,6 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Coding.GuestHost\Bazaar.Server.Coding.GuestHost.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.VmTransport\Bazaar.Server.VmTransport.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Coding\Bazaar.Server.Setup.Coding.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Guest.Agent\Bazaar.Guest.Agent.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Verification\Bazaar.Server.Verification.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />

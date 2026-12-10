@@ -14,7 +14,7 @@ public static class TeamSetupContract
     /// <summary>Plan setting: wire agent task creation (the intake project and Vault, and the tool for the planning role).</summary>
     public const string IntakeName = "team.intake";
 
-    /// <summary>The tool the planning role of a roster holds when intake is wired.</summary>
+    /// <summary>The tool the planning role of a roster asks for when intake is wired; held only after the owner's signed approval.</summary>
     public const string CreateTaskTool = "kanban.create_task";
 
     /// <summary>The project slug the step makes or finds for intake.</summary>

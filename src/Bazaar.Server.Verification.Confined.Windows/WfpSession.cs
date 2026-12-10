@@ -13,22 +13,22 @@ namespace Bazaar.Server.Verification.Confined.Windows;
 /// </summary>
 internal sealed unsafe class WfpSession : IDisposable
 {
-    private static readonly Guid ConnectV4 = new("c38d57d1-05a7-4c33-904f-7fbceee60e82");
-    private static readonly Guid ConnectV6 = new("4a72393b-319f-44bc-84c3-ba54dcb3b6b4");
-    private static readonly Guid ListenV4 = new("88bb5dad-76d7-4227-9c71-df0a3ed7be7e");
-    private static readonly Guid ListenV6 = new("7ac9de24-17dd-4814-b4bd-a9fbc95a321b");
-    private static readonly Guid ConditionUserId = new("af043a0a-b34d-4f86-979c-c90371af6e66");
-    private static readonly Guid ConditionRemoteAddress = new("b235ae9a-1d64-49b8-a44c-5ff3d9095045");
-    private static readonly Guid ConditionRemotePort = new("c35a604d-d22b-4e1a-91b4-68f674ee674b");
+    private static readonly Guid _connectV4 = new("c38d57d1-05a7-4c33-904f-7fbceee60e82");
+    private static readonly Guid _connectV6 = new("4a72393b-319f-44bc-84c3-ba54dcb3b6b4");
+    private static readonly Guid _listenV4 = new("88bb5dad-76d7-4227-9c71-df0a3ed7be7e");
+    private static readonly Guid _listenV6 = new("7ac9de24-17dd-4814-b4bd-a9fbc95a321b");
+    private static readonly Guid _conditionUserId = new("af043a0a-b34d-4f86-979c-c90371af6e66");
+    private static readonly Guid _conditionRemoteAddress = new("b235ae9a-1d64-49b8-a44c-5ff3d9095045");
+    private static readonly Guid _conditionRemotePort = new("c35a604d-d22b-4e1a-91b4-68f674ee674b");
 
-    private const int FwpUint8 = 1;
-    private const int FwpUint16 = 2;
-    private const int FwpUint32 = 3;
-    private const int FwpSecurityDescriptorType = 14;
-    private const int FwpMatchEqual = 0;
-    private const int FwpActionBlock = 0x1001;
-    private const int FwpActionPermit = 0x1002;
-    private const uint FwpActrlMatchFilter = 1;
+    private const int _fwpUint8 = 1;
+    private const int _fwpUint16 = 2;
+    private const int _fwpUint32 = 3;
+    private const int _fwpSecurityDescriptorType = 14;
+    private const int _fwpMatchEqual = 0;
+    private const int _fwpActionBlock = 0x1001;
+    private const int _fwpActionPermit = 0x1002;
+    private const uint _fwpActrlMatchFilter = 1;
 
     private readonly Guid _subLayer = Guid.NewGuid();
     private readonly List<nint> _allocations = [];
@@ -46,7 +46,7 @@ internal sealed unsafe class WfpSession : IDisposable
         Check(FwpmSubLayerAdd0(_engine, &sublayer, 0), "FwpmSubLayerAdd0");
 
         // The descriptor names the user SID with FWP_ACTRL_MATCH_FILTER: the filter matches any connection whose token passes this access check.
-        var descriptor = new RawSecurityDescriptor($"D:(A;;0x{FwpActrlMatchFilter:x};;;{user.Value})");
+        var descriptor = new RawSecurityDescriptor($"D:(A;;0x{_fwpActrlMatchFilter:x};;;{user.Value})");
         var bytes = new byte[descriptor.BinaryLength];
         descriptor.GetBinaryForm(bytes, 0);
         var data = Marshal.AllocHGlobal(bytes.Length);
@@ -64,19 +64,19 @@ internal sealed unsafe class WfpSession : IDisposable
     /// <summary>Blocks every connect and listen for the user, then permits only 127.0.0.1:<paramref name="proxyPort"/> when it is above zero.</summary>
     internal void InstallEgressPolicy(int proxyPort)
     {
-        Add("block connect v4", ConnectV4, FwpActionBlock, 1);
-        Add("block connect v6", ConnectV6, FwpActionBlock, 1);
-        Add("block listen v4", ListenV4, FwpActionBlock, 1);
-        Add("block listen v6", ListenV6, FwpActionBlock, 1);
+        Add("block connect v4", _connectV4, _fwpActionBlock, 1);
+        Add("block connect v6", _connectV6, _fwpActionBlock, 1);
+        Add("block listen v4", _listenV4, _fwpActionBlock, 1);
+        Add("block listen v6", _listenV6, _fwpActionBlock, 1);
         if (proxyPort > 0)
         {
             Add(
                 "permit loopback proxy",
-                ConnectV4,
-                FwpActionPermit,
+                _connectV4,
+                _fwpActionPermit,
                 10,
-                new Condition { Field = ConditionRemoteAddress, Match = FwpMatchEqual, Value = new Value { Type = FwpUint32, Data = 0x7F000001 } },
-                new Condition { Field = ConditionRemotePort, Match = FwpMatchEqual, Value = new Value { Type = FwpUint16, Data = (ulong)proxyPort } });
+                new Condition { Field = _conditionRemoteAddress, Match = _fwpMatchEqual, Value = new Value { Type = _fwpUint32, Data = 0x7F000001 } },
+                new Condition { Field = _conditionRemotePort, Match = _fwpMatchEqual, Value = new Value { Type = _fwpUint16, Data = (ulong)proxyPort } });
         }
     }
 
@@ -106,7 +106,7 @@ internal sealed unsafe class WfpSession : IDisposable
     private void Add(string name, Guid layer, int action, byte weight, params Condition[] extra)
     {
         var conditions = new Condition[1 + extra.Length];
-        conditions[0] = new Condition { Field = ConditionUserId, Match = FwpMatchEqual, Value = new Value { Type = FwpSecurityDescriptorType, Data = (ulong)_securityDescriptorBlob } };
+        conditions[0] = new Condition { Field = _conditionUserId, Match = _fwpMatchEqual, Value = new Value { Type = _fwpSecurityDescriptorType, Data = (ulong)_securityDescriptorBlob } };
         extra.CopyTo(conditions, 1);
         var memory = Marshal.AllocHGlobal(sizeof(Condition) * conditions.Length);
         _allocations.Add(memory);
@@ -123,7 +123,7 @@ internal sealed unsafe class WfpSession : IDisposable
             ActionType = action,
             NumConditions = (uint)conditions.Length,
             Conditions = memory,
-            Weight = new Value { Type = FwpUint8, Data = weight },
+            Weight = new Value { Type = _fwpUint8, Data = weight },
         };
         filter.Display.Name = Text(name);
         Check(FwpmFilterAdd0(_engine, &filter, 0, out _), "FwpmFilterAdd0 " + name);

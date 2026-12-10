@@ -46,6 +46,11 @@ public sealed class TeamSetupComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, TeamSetupSettingContribution>());
+        services.AddSingleton<IToolGrantApprovalListener>(sp => new TeamHireCompleter(
+            sp.GetService<ITalentPool>(),
+            new TeamRosterState(() => configuration["Bazaar:Host:DataRoot"] ?? throw new InvalidOperationException("Bazaar:Host:DataRoot is not set.")),
+            sp.GetService<IAuditLog>(),
+            sp.GetService<TimeProvider>()));
         services.AddSingleton<ISetupStep>(sp =>
         {
             var pool = sp.GetService<ITalentPool>();
@@ -54,7 +59,7 @@ public sealed class TeamSetupComponent : ICdaxModule
             Func<string> dataRoot = () => configuration["Bazaar:Host:DataRoot"] ?? throw new InvalidOperationException("Bazaar:Host:DataRoot is not set.");
             return pool is null || owner is null || routes is null
                 ? new UnavailableTeamSetupStep()
-                : new TeamSetupStep(pool, owner, routes, new TeamRosterState(dataRoot), sp.GetService<IToolGrantRecorder>(), sp.GetService<IProjectStore>(), dataRoot, key => configuration[key] ?? DefaultVaultHostConfig.ReadValue(configuration["Bazaar:Host:DataRoot"] ?? string.Empty, key), sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>());
+                : new TeamSetupStep(pool, owner, routes, new TeamRosterState(dataRoot), sp.GetService<ITalentToolGrantApproval>(), sp.GetService<IProjectStore>(), dataRoot, key => configuration[key] ?? DefaultVaultHostConfig.ReadValue(configuration["Bazaar:Host:DataRoot"] ?? string.Empty, key), sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>());
         });
     }
 }

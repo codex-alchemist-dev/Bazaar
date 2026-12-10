@@ -113,8 +113,11 @@ public sealed class HostConfigFilesTests : IDisposable
     {
         var builder = Base(($"{BazaarHostOptions.SectionName}:DataRoot", _root));
 
+        var before = builder.Sources.Count;
+
         builder.AddKekHostConfig().AddKekHostConfig();
 
-        Assert.Equal(6, builder.Sources.Count);
+        // kek, wag, coding, intake, vault and custody: one source each, however many times it is called.
+        Assert.Equal(before + 6, builder.Sources.Count);
     }
 }

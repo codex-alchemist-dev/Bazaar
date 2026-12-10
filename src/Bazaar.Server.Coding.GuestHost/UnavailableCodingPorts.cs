@@ -5,9 +5,9 @@ using Bazaar.Server.RepoMap;
 namespace Bazaar.Server.Coding.GuestHost;
 
 /// <summary>
-/// The repo workspace until a worktree-aware binding exists. The repo map and search tools read one worktree through this singleton, and the
-/// port carries no worktree key, so nothing can bind it without a design (open). Search and repo map answer a tool error; the host and the
-/// rest of the harness are unaffected (docs/design/BAZAAR-COMPONENTS.md section 4.3, degrade rule).
+/// The single-worktree repo workspace, which has no worktree key and so cannot be bound. It only keeps the single-worktree search and repo map
+/// services resolvable; the tools themselves read through <see cref="IRepoWorkspaceSource"/> (doc 17, worktree-keyed repo workspace), which
+/// wins when bound. A direct use answers a tool error (docs/design/BAZAAR-COMPONENTS.md section 4.3, degrade rule).
 /// </summary>
 internal sealed class UnavailableRepoWorkspace(DegradedPart part) : IRepoWorkspace
 {

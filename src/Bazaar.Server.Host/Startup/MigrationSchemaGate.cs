@@ -8,7 +8,7 @@ using Cdax.Database;
 namespace Bazaar.Server.Host.Startup;
 
 /// <summary>Startup step 4: the database schema must match this build exactly. Migrations never run at start; only <c>migrate</c> applies them.</summary>
-public sealed class MigrationSchemaGate(DatabaseConnection database, IHostDatabaseProvider provider, IConfiguration? configuration = null) : ISchemaGate
+public sealed class MigrationSchemaGate(HostDatabaseConnection database, IHostDatabaseProvider provider, IConfiguration? configuration = null) : ISchemaGate
 {
     public async Task EnsureCurrentAsync(CancellationToken ct)
     {

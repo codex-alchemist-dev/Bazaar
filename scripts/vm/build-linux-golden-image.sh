@@ -12,6 +12,12 @@
 #   --package <name>         extra package to install (repeatable; needs the network inside the build appliance)
 #   --root <path>            agent root (repeatable; default /mnt/bazaar/workspace first, /mnt/bazaar/soul, /var/lib/bazaar, /run/bazaar/display)
 #   --rid <linux-x64|linux-arm64>   guest architecture (default linux-x64; the base image must match)
+#   --tool <name>:<version>:<sha256>:<archive>   a pinned tool archive (ripgrep or dotnet; repeatable). Given any, the defaults are not used.
+#   --no-tools               install no tools
+# By default linux-x64 images get ripgrep (rg, for search) and the .NET SDK (for the default run_checks), downloaded here and checked
+# against the hashes pinned below; the image build checks them again and runs rg and dotnet in the image to confirm the versions.
+# The hashes were taken from the official release downloads on 2026-12-10 (first use); compare them with the publishers' own before a release.
+# linux-arm64 has no pinned defaults: pass --tool or --no-tools.
 #
 # Needs: dotnet (SDK in global.json), qemu-img (qemu-utils), virt-customize and virt-cat (libguestfs-tools). No KVM is needed:
 # the image is edited offline, not booted. Tool names and limits: Bazaar__VmImageBuild__* environment variables
@@ -21,6 +27,11 @@ set -eu
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 rid=${BAZAAR_IMAGE_RID:-linux-x64}
+rg_version=14.1.1
+rg_sha256=4cf9f2741e6c465ffdb7c26f38056a59e2a2544b51f7cc128ef28337eeae4d8e
+dotnet_version=11.0.100
+dotnet_sha256=6fdb8822f47ccdba28f507dcd5d92e632d5b99cd27908d6838f0cc575be33baf
+tools=default
 abs() { case "$1" in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$(pwd)" "$1" ;; esac; }
 
 # Processed options are appended to the end of "$@" (so paths with spaces survive); a sentinel marks where the input ends.
@@ -29,8 +40,10 @@ while [ "$1" != "--end-of-input" ]; do
   case "$1" in
     --rid) [ "$2" != "--end-of-input" ] || { echo "--rid needs a value" >&2; exit 2; }; rid=$2; shift 2 ;;
     --base|--out) [ "$2" != "--end-of-input" ] || { echo "$1 needs a value" >&2; exit 2; }; name=$1; value=$(abs "$2"); shift 2; set -- "$@" "$name" "$value" ;;
+    --no-tools) shift; tools=none ;;
+    --tool) [ "$2" != "--end-of-input" ] || { echo "--tool needs a value" >&2; exit 2; }; value=$2; shift 2; set -- "$@" --tool "$value"; tools=given ;;
     --base-sha256|--image-version|--image-id|--package|--root) [ "$2" != "--end-of-input" ] || { echo "$1 needs a value" >&2; exit 2; }; name=$1; value=$2; shift 2; set -- "$@" "$name" "$value" ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -46,6 +59,15 @@ done
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+if [ "$tools" = default ]; then
+  [ "$rid" = linux-x64 ] || { echo "no pinned tool archives for $rid: pass --tool or --no-tools" >&2; exit 2; }
+  command -v curl >/dev/null 2>&1 || { echo "missing program: curl (or pass --tool / --no-tools)" >&2; exit 2; }
+  echo "downloading ripgrep $rg_version and the .NET SDK $dotnet_version"
+  curl -fsSL -o "$work/ripgrep.tar.gz" "https://github.com/BurntSushi/ripgrep/releases/download/$rg_version/ripgrep-$rg_version-x86_64-unknown-linux-musl.tar.gz"
+  curl -fsSL -o "$work/dotnet.tar.gz" "https://builds.dotnet.microsoft.com/dotnet/Sdk/$dotnet_version/dotnet-sdk-$dotnet_version-linux-x64.tar.gz"
+  set -- "$@" --tool "ripgrep:$rg_version:$rg_sha256:$work/ripgrep.tar.gz" --tool "dotnet:$dotnet_version:$dotnet_sha256:$work/dotnet.tar.gz"
+fi
 
 echo "publishing the guest agent ($rid, native AOT)"
 dotnet publish "$root/src/Bazaar.Guest.Agent/Bazaar.Guest.Agent.csproj" -c Release -r "$rid" -p:PublishAot=true -p:SelfContained=true -o "$work/agent" --nologo -v q

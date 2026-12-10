@@ -1,6 +1,8 @@
 using System.Data.Common;
 using Bazaar.Host.Subcommands;
 using Bazaar.Server.Data.Migrations;
+using Bazaar.Server.DatabaseConnection;
+using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Identity.Kek;
@@ -54,7 +56,9 @@ public static class HostSubcommands
 
         try
         {
-            var context = new HostSubcommandContext(output, configuration, new HostSubcommandDatabase(configuration));
+            // Disposed when the command ends, so a managed cluster this command started is stopped with it.
+            await using var database = new HostSubcommandDatabase(configuration);
+            var context = new HostSubcommandContext(output, configuration, database);
             return await subcommand.RunAsync(context, args[1..], ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -67,21 +71,45 @@ public static class HostSubcommands
 }
 
 /// <summary>The host's pre-module database for a subcommand: validated options, the resolved secret and a schema that matches this build.</summary>
-internal sealed class HostSubcommandDatabase(IConfiguration configuration) : IHostSubcommandDatabase
+internal sealed class HostSubcommandDatabase(IConfiguration configuration) : IHostSubcommandDatabase, IAsyncDisposable
 {
+    private HostDatabaseConnection? _database;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_database is not null)
+        {
+            await _database.DisposeAsync();
+        }
+    }
+
     public async Task<DbDataSource> OpenCurrentAsync(CancellationToken ct)
     {
         var options = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
         var kekOptions = configuration.GetSection(KekHostOptions.SectionName).Get<KekHostOptions>() ?? new KekHostOptions();
-        var validations = new[] { new BazaarHostOptionsValidator().Validate(null, options), new KekHostOptionsValidator().Validate(null, kekOptions) };
+        var validations = new[] { BazaarHostOptionsValidator.For(configuration).Validate(null, options), new KekHostOptionsValidator().Validate(null, kekOptions) };
         var failures = validations.Where(result => result.Failed).SelectMany(result => result.Failures ?? []).ToList();
         if (failures.Count > 0)
         {
             throw new HostSubcommandRefusedException(string.Join(' ', failures));
         }
 
-        var secrets = new ServiceCollection().AddBazaarSecrets().BuildServiceProvider().GetRequiredService<ISecretResolver>();
-        var database = new DatabaseConnection(Microsoft.Extensions.Options.Options.Create(options), secrets, HostDatabaseProviders.Resolve());
+        HostConnectionLease lease;
+        try
+        {
+            lease = await OperatorDatabase.AcquireAsync(configuration, ct);
+        }
+        catch (SecretResolutionException ex)
+        {
+            throw new HostSubcommandRefusedException(ex.Message, ex);
+        }
+        catch (DataVolumeRefusedException ex)
+        {
+            throw new HostSubcommandRefusedException(ex.Message, ex);
+        }
+
+        // The data source it returns outlives this call, as before, so the lease (which would stop a cluster this command started) is held for the process.
+        var database = _database = new HostDatabaseConnection(new LeaseSource(lease), HostDatabaseProviders.Resolve());
         try
         {
             await new MigrationSchemaGate(database, HostDatabaseProviders.Resolve(), configuration).EnsureCurrentAsync(ct);

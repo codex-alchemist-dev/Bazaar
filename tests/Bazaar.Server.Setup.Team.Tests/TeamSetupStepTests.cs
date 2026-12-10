@@ -7,7 +7,7 @@ public sealed class TeamSetupStepTests : IDisposable
     private const string _vault = "0198a000-0000-7000-8000-000000000042";
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bazaar-teamsetup-" + Guid.NewGuid().ToString("N"));
     private readonly FakePool _pool = new();
-    private readonly FakeGrants _grants = new();
+    private readonly FakeApproval _approval = new();
     private readonly FakeProjects _projects = new();
     private readonly RecordingAudit _audit = new();
     private readonly Guid _owner = Guid.NewGuid();
@@ -20,9 +20,11 @@ public sealed class TeamSetupStepTests : IDisposable
         }
     }
 
+    public TeamSetupStepTests() => _pool.Approval = _approval;
+
     private TeamSetupStep Step(bool owner = true, string[]? models = null, bool stores = true, string? vault = _vault) =>
         new(_pool, new FakeOwner(owner ? _owner : null), new FakeRoutes(models ?? ["anthropic:claude-haiku-5-5"]), new TeamRosterState(() => _root),
-            stores ? _grants : null, stores ? _projects : null, () => _root, key => key == "Memory:Vault:VaultId" ? vault : null, _audit);
+            stores ? _approval : null, stores ? _projects : null, () => _root, key => key == "Memory:Vault:VaultId" ? vault : null, _audit);
 
     private static Cdax.Setup.SetupPlan Core(bool intake = false) =>
         Plans.With(("team.template", "\"core-engineering\""), ("team.intake", intake ? "true" : "false"));
@@ -61,7 +63,6 @@ public sealed class TeamSetupStepTests : IDisposable
         Assert.All(_pool.Owners, o => Assert.Equal(_owner.ToString("D"), o));
         Assert.All(_pool.Templates, t => Assert.Empty(t.Manifest.ToolAllowlist));
         Assert.All(_pool.Templates, t => Assert.Equal(["anthropic:claude-haiku-5-5"], t.Manifest.ModelWhitelist));
-        Assert.Empty(_grants.Recorded);
         Assert.False(File.Exists(IntakeHostConfig.PathFor(_root)));
         Assert.Single(_audit.Entries);
     }
@@ -89,20 +90,39 @@ public sealed class TeamSetupStepTests : IDisposable
     }
 
     [Fact]
-    public async Task Intake_wires_the_project_and_vault_and_grants_only_the_architect_one_tool()
+    public async Task Intake_wires_the_project_and_vault_but_the_architect_waits_for_the_owners_signature()
     {
         var result = await Step().ApplyAsync(Core(intake: true), Plans.Context(), default);
 
+        var roles = TeamRosterTemplates.Entries("core-engineering").Count;
         Assert.True(result.Succeeded);
-        var grant = Assert.Single(_grants.Recorded);
-        Assert.StartsWith("architect@", grant.HireKey, StringComparison.Ordinal);
-        Assert.Equal(["kanban.create_task"], grant.Tools);
-        Assert.Equal(_owner.ToString("D"), grant.By);
-        Assert.Single(_pool.Templates, t => t.Manifest.ToolAllowlist.Count > 0);
+        Assert.Contains("1 waiting for your device signature", result.Message!, StringComparison.Ordinal);
+        Assert.Equal(roles - 1, _pool.Instantiated.Count);
+        Assert.DoesNotContain("architect", _pool.Instantiated);
+        Assert.Empty(_approval.Approved);
+        var architect = Assert.Single(_pool.Templates, t => t.Manifest.ToolAllowlist.Count > 0);
+        Assert.Equal(["kanban.create_task"], architect.Manifest.ToolAllowlist);
+        Assert.Contains(architect.HireKey, _pool.Released);
         using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(IntakeHostConfig.PathFor(_root)));
         var intake = json.RootElement.GetProperty("Bazaar").GetProperty("Intake");
         Assert.Equal(_projects.ProjectId.ToString("D"), intake.GetProperty("ProjectId").GetString());
         Assert.Equal(_vault, intake.GetProperty("VaultId").GetString());
+        Assert.Contains("\"waitingForSignature\":1", Assert.Single(_audit.Entries).Payload, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task After_the_owner_signs_applying_again_hires_the_architect_once()
+    {
+        await Step().ApplyAsync(Core(intake: true), Plans.Context(), default);
+        var architect = _pool.Templates.Single(t => t.Manifest.ToolAllowlist.Count > 0);
+        _approval.Approved.Add(architect.HireKey);
+
+        var again = await Step().ApplyAsync(Core(intake: true), Plans.Context("h2"), default);
+        await Step().ApplyAsync(Core(intake: true), Plans.Context("h3"), default);
+
+        Assert.DoesNotContain("waiting", again.Message!, StringComparison.Ordinal);
+        Assert.Equal(_pool.Templates.Count, _pool.Instantiated.Count);
+        Assert.Equal(_pool.Instantiated.Count, _pool.Instantiated.Distinct().Count());
     }
 
     [Fact]
@@ -172,5 +192,114 @@ public sealed class TeamSetupStepTests : IDisposable
         Assert.Equal(entries.Count, entries.Select(e => ManifestValidator.TemplateIdFor(e.Name)).Distinct().Count());
         Assert.All(entries, e => Assert.Empty(e.Tools(intake: false)));
         Assert.Equal(["Architect"], entries.Where(e => e.Tools(intake: true).Count > 0).Select(e => e.Name));
+    }
+}
+
+public sealed class TeamHireCompleterTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "bazaar-teamcomplete-" + Guid.NewGuid().ToString("N"));
+    private readonly FakePool _pool = new();
+    private readonly FakeApproval _approval = new();
+    private readonly RecordingAudit _audit = new();
+    private readonly TeamRosterState _state;
+
+    public TeamHireCompleterTests()
+    {
+        _pool.Approval = _approval;
+        _state = new TeamRosterState(() => _root);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+
+    private TeamSetupStep Step() =>
+        new(_pool, new FakeOwner(Guid.NewGuid()), new FakeRoutes("anthropic:claude-haiku-5-5"), _state, _approval, new FakeProjects(), () => _root,
+            key => key == "Memory:Vault:VaultId" ? "0198a000-0000-7000-8000-000000000042" : null, _audit);
+
+    private TeamHireCompleter Completer() => new(_pool, _state, _audit);
+
+    private static Cdax.Setup.SetupPlan Plan() => Plans.With(("team.template", "\"core-engineering\""), ("team.intake", "true"));
+
+    private async Task<string> ParkArchitectAsync()
+    {
+        await Step().ApplyAsync(Plan(), Plans.Context(), default);
+        var architect = _pool.Templates.Single(t => t.Manifest.ToolAllowlist.Count > 0);
+        Assert.Contains(architect.HireKey, _state.LoadPending());
+        return architect.HireKey;
+    }
+
+    [Fact]
+    public async Task The_signed_grant_completes_the_parked_hire_once_and_leaves_no_pending_key()
+    {
+        var key = await ParkArchitectAsync();
+        _approval.Approved.Add(key);
+        var (id, version) = (key.Split('@')[0], int.Parse(key.Split('@')[1], System.Globalization.CultureInfo.InvariantCulture));
+
+        await Completer().OnApprovedAsync(id, version, "owner-1", default);
+        await Completer().OnApprovedAsync(id, version, "owner-1", default);
+
+        Assert.Equal(1, _pool.Instantiated.Count(i => i == id));
+        Assert.Equal("owner-1", _pool.Owners.Last());
+        Assert.Contains(key, _state.Load());
+        Assert.Empty(_state.LoadPending());
+        Assert.Single(_audit.Entries, e => e.Kind == TeamHireCompleter.AuditKind);
+        // A later apply finds it hired and hires nothing more.
+        await Step().ApplyAsync(Plan(), Plans.Context("h2"), default);
+        Assert.Equal(_pool.Templates.Count, _pool.Instantiated.Count);
+        Assert.Equal(_pool.Instantiated.Count, _pool.Instantiated.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task A_grant_for_a_template_the_step_never_parked_is_ignored()
+    {
+        await ParkArchitectAsync();
+        var before = _pool.Instantiated.Count;
+
+        await Completer().OnApprovedAsync("some-marketplace-agent", 1, "owner-1", default);
+
+        Assert.Equal(before, _pool.Instantiated.Count);
+        Assert.Single(_state.LoadPending());
+    }
+
+    [Fact]
+    public async Task Two_signals_at_once_hire_the_parked_role_only_once()
+    {
+        var key = await ParkArchitectAsync();
+        _approval.Approved.Add(key);
+        var (id, version) = (key.Split('@')[0], int.Parse(key.Split('@')[1], System.Globalization.CultureInfo.InvariantCulture));
+
+        await Task.WhenAll(Completer().OnApprovedAsync(id, version, "o", default), Completer().OnApprovedAsync(id, version, "o", default), Step().ApplyAsync(Plan(), Plans.Context("h2"), default));
+
+        Assert.Equal(1, _pool.Instantiated.Count(i => i == id));
+    }
+
+    [Fact]
+    public async Task A_hire_that_is_still_refused_stays_parked()
+    {
+        var key = await ParkArchitectAsync();
+        var (id, version) = (key.Split('@')[0], int.Parse(key.Split('@')[1], System.Globalization.CultureInfo.InvariantCulture));
+
+        await Completer().OnApprovedAsync(id, version, "owner-1", default);
+
+        Assert.Contains(key, _state.LoadPending());
+        Assert.DoesNotContain(id, _pool.Instantiated);
+    }
+
+    [Fact]
+    public void The_older_state_file_shape_is_still_read()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "setup"));
+        File.WriteAllText(Path.Combine(_root, "setup", "team-roster.json"), "[\"reviewer@1\"]");
+
+        Assert.Contains("reviewer@1", _state.Load());
+        Assert.Empty(_state.LoadPending());
+        _state.AddPending("architect@1");
+        Assert.Contains("reviewer@1", _state.Load());
+        Assert.Contains("architect@1", _state.LoadPending());
     }
 }

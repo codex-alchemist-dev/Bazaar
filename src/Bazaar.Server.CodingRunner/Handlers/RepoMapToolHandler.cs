@@ -7,8 +7,22 @@ namespace Bazaar.Server.CodingRunner.Handlers;
 /// The <c>repo_map</c> tool: a token-bounded outline of the symbols under a directory (doc 17: Read). Arguments: <c>root</c>
 /// (default "."), <c>token_budget</c> (1 to 16000, default 1000) and <c>focus_files</c>, listed first in the order given.
 /// </summary>
-public sealed class RepoMapToolHandler(IRepoMapBuilder builder) : ICodingToolHandler
+public sealed class RepoMapToolHandler : ICodingToolHandler
 {
+    private readonly IRepoMapBuilder? _builder;
+    private readonly IRepoWorkspaceSource? _source;
+    private readonly IRepoToolFactory? _factory;
+
+    /// <summary>Creates the handler over one fixed builder (a host with a single worktree).</summary>
+    public RepoMapToolHandler(IRepoMapBuilder builder) => _builder = builder ?? throw new ArgumentNullException(nameof(builder));
+
+    /// <summary>Creates the handler so each call maps the worktree of the calling agent (doc 17, worktree-keyed repo workspace).</summary>
+    public RepoMapToolHandler(IRepoWorkspaceSource source, IRepoToolFactory factory)
+    {
+        _source = source ?? throw new ArgumentNullException(nameof(source));
+        _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+    }
+
     /// <summary>The tool name.</summary>
     public const string ToolName = "repo_map";
 
@@ -43,6 +57,20 @@ public sealed class RepoMapToolHandler(IRepoMapBuilder builder) : ICodingToolHan
         catch (CodingToolArgumentException ex)
         {
             return ex.ToOutput();
+        }
+
+        var builder = _builder;
+        if (builder is null)
+        {
+            var workspace = string.IsNullOrWhiteSpace(toolCall.WorktreeKey)
+                ? null
+                : await _source!.ForWorktreeAsync(toolCall.AgentId, toolCall.WorktreeKey, cancellationToken).ConfigureAwait(false);
+            if (workspace is null)
+            {
+                return CodingToolResults.Failure("worktree_files_unavailable", "This session has no worktree to map.");
+            }
+
+            builder = _factory!.CreateRepoMap(workspace);
         }
 
         RepoMapResult map;

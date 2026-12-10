@@ -372,6 +372,7 @@
     <Project Path="src/Bazaar.Server.Reimport.Postgres/Bazaar.Server.Reimport.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget/Bazaar.Server.Reimport.KanbanTarget.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
+    <Project Path="src/Bazaar.RyuseiFuda.Dispatch/Bazaar.RyuseiFuda.Dispatch.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Intake/Bazaar.RyuseiFuda.Intake.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PrDone/Bazaar.RyuseiFuda.PrDone.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.SettingsTarget/Bazaar.Server.Reimport.SettingsTarget.csproj" />
@@ -425,6 +426,9 @@
     <Project Path="src/Bazaar.Server.Tls.Abstractions/Bazaar.Server.Tls.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.Http/Bazaar.Server.Components.Backup.Http.csproj" />
     <Project Path="src/Bazaar.Server.Tls/Bazaar.Server.Tls.csproj" />
+    <Project Path="src/Bazaar.Server.DatabaseConnection.Abstractions/Bazaar.Server.DatabaseConnection.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.DatabaseConnection/Bazaar.Server.DatabaseConnection.csproj" />
+    <Project Path="src/Bazaar.Server.DatabaseConnection.Setup.Postgres/Bazaar.Server.DatabaseConnection.Setup.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Abstractions/Bazaar.Server.DataVolume.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume/Bazaar.Server.DataVolume.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Linux/Bazaar.Server.DataVolume.Linux.csproj" />
@@ -1236,6 +1240,7 @@
     <Project Path="tests/Bazaar.Server.Reimport.Postgres.Tests/Bazaar.Server.Reimport.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.Tests/Bazaar.Server.Reimport.KanbanTarget.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests.csproj" />
+    <Project Path="tests/Bazaar.RyuseiFuda.Dispatch.Tests/Bazaar.RyuseiFuda.Dispatch.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Intake.Tests/Bazaar.RyuseiFuda.Intake.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.PrDone.Tests/Bazaar.RyuseiFuda.PrDone.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.SettingsTarget.Tests/Bazaar.Server.Reimport.SettingsTarget.Tests.csproj" />
@@ -1256,6 +1261,8 @@
     <Project Path="tests/Bazaar.Server.Kodo.Incidents.Compliance.Tests/Bazaar.Server.Kodo.Incidents.Compliance.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.Compliance.Tests/Bazaar.Server.Gateway.Compliance.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Modules.Tests/Bazaar.Server.Modules.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.DatabaseConnection.Tests/Bazaar.Server.DatabaseConnection.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.DatabaseConnection.Setup.Postgres.Tests/Bazaar.Server.DatabaseConnection.Setup.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Tests/Bazaar.Server.DataVolume.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Linux.Tests/Bazaar.Server.DataVolume.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Windows.Tests/Bazaar.Server.DataVolume.Windows.Tests.csproj" />

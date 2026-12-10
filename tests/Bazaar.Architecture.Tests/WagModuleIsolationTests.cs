@@ -9,6 +9,9 @@ public class WagModuleIsolationTests
 {
     private const string _prefix = "Bazaar.Server.CredentialBroker.Wag";
     private const string _host = "Bazaar.Server.Host";
+    // The generated contract-snapshot tests reference every *.Abstractions project (doc 49 section 8) to pin its API surface. That is a test-only
+    // reference, not a product dependency: deleting the Wag module still changes nothing else.
+    private const string _contractsKit = "Bazaar.Abstractions.Contracts.Tests";
     private static readonly string[] _roots = ["src", "tests"];
 
     /// <summary>True for a module project (<c>Bazaar.Server.CredentialBroker.Wag</c> and its dotted children) or a test project named after one.</summary>
@@ -18,7 +21,7 @@ public class WagModuleIsolationTests
     /// <summary>The referencing projects that may not reference a Wag project.</summary>
     internal static IEnumerable<string> Offenders(IEnumerable<(string Project, IEnumerable<string> References)> projects) =>
         projects
-            .Where(p => !IsWagProject(p.Project) && p.Project != _host)
+            .Where(p => !IsWagProject(p.Project) && p.Project != _host && p.Project != _contractsKit)
             .SelectMany(p => p.References.Where(IsWagProject).Select(r => $"{p.Project} -> {r}"))
             .Order(StringComparer.Ordinal);
 

@@ -11,13 +11,13 @@ namespace Bazaar.Server.VmImageBuild.Tests;
 /// </summary>
 public sealed class RealImageTests
 {
-    private const string BinaryVariable = "BAZAAR_IMAGE_AGENT_BINARY";
+    private const string _binaryVariable = "BAZAAR_IMAGE_AGENT_BINARY";
 
     [Fact]
     public async Task The_agent_from_a_built_image_completes_the_nonce_handshake_and_an_exec_echo()
     {
-        var binary = Environment.GetEnvironmentVariable(BinaryVariable);
-        Assert.SkipWhen(string.IsNullOrEmpty(binary), $"Set {BinaryVariable} to the guest agent copied out of a built image.");
+        var binary = Environment.GetEnvironmentVariable(_binaryVariable);
+        Assert.SkipWhen(string.IsNullOrEmpty(binary), $"Set {_binaryVariable} to the guest agent copied out of a built image.");
         Assert.SkipWhen(!OperatingSystem.IsLinux(), "Linux guest agent.");
 
         var dir = Directory.CreateTempSubdirectory("vmimage-agent-").FullName;

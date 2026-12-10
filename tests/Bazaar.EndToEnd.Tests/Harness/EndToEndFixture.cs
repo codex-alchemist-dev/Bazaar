@@ -20,10 +20,13 @@ public class EndToEndFixture : IAsyncLifetime
     /// <inheritdoc cref="IntakeProjectId"/>
     public static readonly Guid IntakeVaultId = new("0e2e0000-0000-4000-8000-0000000003a2");
 
+    /// <summary>The board the dispatch module serves (docs/design/12, "Dispatch of unassigned Ready cards").</summary>
+    public static readonly Guid DispatchProjectId = new("0e2e0000-0000-4000-8000-0000000003b1");
+
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -130,6 +133,9 @@ public class EndToEndFixture : IAsyncLifetime
             $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={LiveModel?.ModelId ?? StubModelServer.Model}",
             $"--Bazaar:Intake:ProjectId={IntakeProjectId}",
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
+            "--Bazaar:Dispatch:Enabled=true",
+            $"--Bazaar:Dispatch:ProjectIds:0={DispatchProjectId}",
+            "--Bazaar:Dispatch:PassInterval=00:00:01",
             .. _laneNames.Select((n, i) => $"--Bazaar:DevAgents:Agents:{i}:AgentId={LaneOf(n).AgentId}"),
             .. ExtraKeys(),
         ];
