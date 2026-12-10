@@ -125,6 +125,39 @@ public sealed class PostgresProcessControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Start_waits_while_postgres_answers_that_it_is_starting_up()
+    {
+        // A restored base backup replays WAL after the port is open; the server answers SQLSTATE 57P03 until recovery is done.
+        ProcessTestSupport.MarkAsCluster(_dataDirectory);
+        var port = ProcessTestSupport.FreePort();
+        var listener = ProcessTestSupport.ListenOn(port);
+        _listeners.Add(listener);
+        var answered = 0;
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                using var client = await listener.AcceptTcpClientAsync();
+                var stream = client.GetStream();
+                var request = new byte[64];
+                _ = await stream.ReadAsync(request);
+                var reply = System.Text.Encoding.ASCII.GetBytes(Interlocked.Increment(ref answered) <= 2 ? "E\0\0\0\x20SFATAL\0C57P03\0Mthe database system is starting up\0\0" : "R\0\0\0\x08\0\0\0\0");
+                await stream.WriteAsync(reply);
+            }
+        }, TestContext.Current.CancellationToken);
+        var runner = new FakePostgresCommandRunner();
+        var options = ProcessTestSupport.OptionsFor(_dataDirectory, port);
+        options.StartupTimeout = TimeSpan.FromSeconds(10);
+        var controller = new PostgresProcessController(options, runner, ProcessTestSupport.Restrictor);
+
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(PostgresProcessState.Running, controller.State);
+        Assert.True(Volatile.Read(ref answered) >= 3);
+        await controller.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public async Task Start_refuses_when_the_port_is_held_by_a_listener_that_is_not_this_cluster()
     {
         ProcessTestSupport.MarkAsCluster(_dataDirectory);

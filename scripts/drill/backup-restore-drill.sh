@@ -58,7 +58,7 @@ stop_host() {
 }
 start_host() {
   : > "$HOST_LOG"; chown "$SVC_USER:$SVC_USER" "$HOST_LOG"
-  ( cd "$APP_DIR"; nohup runuser -u "$SVC_USER" -- env "${host_env[@]}" dotnet Bazaar.Server.Host.dll --Bazaar:Status:Port="$STATUS_PORT" >"$HOST_LOG" 2>&1 & )
+  ( cd "$APP_DIR"; nohup runuser -u "$SVC_USER" -- env "${host_env[@]}" dotnet Bazaar.Server.Host.dll --Bazaar:Host:Status:Port="$STATUS_PORT" >"$HOST_LOG" 2>&1 & )
   local i
   for i in $(seq 1 180); do
     [ "$(curl -sS -m 3 -o /dev/null -w '%{http_code}' "$STATUS/health/ready" 2>/dev/null)" = "200" ] && { log "host ready after ~${i}s"; return 0; }
