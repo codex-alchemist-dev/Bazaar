@@ -32,7 +32,7 @@ public sealed class WhoAmIBearerPersonLookup(IAccessTokenVerifier verifier, Sign
     public async Task<Guid?> FindHumanAsync(string accessToken, CancellationToken cancellationToken = default)
     {
         if (!verifier.TryVerify(accessToken, out var caller)) return null;
-        var person = await people.FindAsync(caller.DeviceId, caller.HumanId, cancellationToken).ConfigureAwait(false);
+        var person = await people.FindAsync(caller.DeviceId, caller.HumanId, caller.DeviceRevision, cancellationToken).ConfigureAwait(false);
         return person?.HumanId;
     }
 }

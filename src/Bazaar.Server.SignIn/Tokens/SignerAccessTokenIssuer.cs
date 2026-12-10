@@ -13,11 +13,14 @@ public sealed class SignerAccessTokenIssuer(IAccessTokenSigner signer) : IAccess
     /// closed as <see cref="AccessTokenIssuerUnavailableException"/>, so routes answer 503 rather than 500. The cause is kept as the inner exception.
     /// </summary>
     /// <inheritdoc />
-    public string Issue(Guid deviceId, Guid humanId, DateTimeOffset expiresAt)
+    public string Issue(Guid deviceId, Guid humanId, DateTimeOffset expiresAt) => Issue(deviceId, humanId, expiresAt, 1);
+
+    /// <inheritdoc />
+    public string Issue(Guid deviceId, Guid humanId, DateTimeOffset expiresAt, int deviceRevision)
     {
         try
         {
-            return _signer.SignAsync(deviceId, humanId, expiresAt).AsTask().GetAwaiter().GetResult();
+            return _signer.SignAsync(deviceId, humanId, expiresAt, deviceRevision).AsTask().GetAwaiter().GetResult();
         }
         catch (AccessTokenIssuerUnavailableException)
         {

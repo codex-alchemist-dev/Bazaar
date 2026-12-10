@@ -22,6 +22,9 @@ public sealed class TokenService(
     TimeProvider time,
     IEnumerable<IDeviceRevocationObserver>? observers = null) : ITokenService, IDeviceSignOut
 {
+    /// <summary>The revision a device is created with. A token that names no revision counts as this one (doc 32, "Token revision").</summary>
+    private const int _newDeviceRevision = 1;
+
     private readonly IDeviceRevocationObserver[] _observers = observers?.ToArray() ?? [];
 
     private readonly RemoteTokenOptions _options = ValidatedCopy(options);
@@ -66,7 +69,7 @@ public sealed class TokenService(
         // Issue the access token before rotating. If the issuer is unavailable it throws here, and the presented secret stays
         // live for a retry. Rotating first would retire the secret, lose the new one, and make the retry look like reuse.
         var accessExpiresAt = now + TimeSpan.FromMinutes(_options.AccessTokenMinutes);
-        var accessToken = accessTokens.Issue(record.Id, record.HumanId, accessExpiresAt);
+        var accessToken = accessTokens.Issue(record.Id, record.HumanId, accessExpiresAt, record.Revision);
 
         var rotated = await store.TryRotateAsync(
             record.Id,
@@ -108,15 +111,17 @@ public sealed class TokenService(
 
         // Issue the access token first: if the issuer is unavailable nothing has been stored, so the caller can retry.
         var accessExpiresAt = now + TimeSpan.FromMinutes(_options.AccessTokenMinutes);
-        var accessToken = accessTokens.Issue(deviceId, humanId, accessExpiresAt);
+        // A resume bumps the revision, so the token names the revision the device will have; ResumeAsync re-issues it if a race moved it.
+        var tokenRevision = existing is null ? _newDeviceRevision : existing.Revision + 1;
+        var accessToken = accessTokens.Issue(deviceId, humanId, accessExpiresAt, tokenRevision);
 
         if (existing is not null)
-            return await ResumeAsync((IDeviceSessionStore)store, deviceId, humanId, accessToken, accessExpiresAt, secret, refreshExpiresAt, now, ct).ConfigureAwait(false);
+            return await ResumeAsync((IDeviceSessionStore)store, deviceId, humanId, accessToken, tokenRevision, accessExpiresAt, secret, refreshExpiresAt, now, ct).ConfigureAwait(false);
 
         try
         {
             await store.CreateDeviceAsync(
-                new DeviceRecord(deviceId, humanId, device.DeviceClass, device.DeviceClass, 1, null),
+                new DeviceRecord(deviceId, humanId, device.DeviceClass, device.DeviceClass, _newDeviceRevision, null),
                 Guid.CreateVersion7(now),
                 RefreshCredentialSecret.Hash(secret),
                 now,
@@ -141,6 +146,7 @@ public sealed class TokenService(
         Guid deviceId,
         Guid humanId,
         string accessToken,
+        int tokenRevision,
         DateTimeOffset accessExpiresAt,
         string secret,
         DateTimeOffset refreshExpiresAt,
@@ -160,6 +166,11 @@ public sealed class TokenService(
 
         if (outcome == DeviceResumeOutcome.NotResumable)
             throw new TokenIssueException(TokenIssueFailure.DeviceAlreadyExists);
+
+        // The token must name the revision the resume actually produced. A concurrent change moved it: sign again (the issuer is known to work).
+        var resumed = await store.FindDeviceAsync(deviceId, ct).ConfigureAwait(false);
+        if (resumed is not null && resumed.Revision != tokenRevision)
+            accessToken = accessTokens.Issue(deviceId, humanId, accessExpiresAt, resumed.Revision);
 
         await audit.DeviceResumedAsync("human:" + humanId.ToString("D"), deviceId.ToString("D"),
             outcome == DeviceResumeOutcome.ResumedAfterSignOut ? "signout" : "live", ct).ConfigureAwait(false);

@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Components.Remote.DeviceResumeOutcome.NotResumable
 F:Bazaar.Server.Components.Remote.DeviceResumeOutcome.Resumed
 F:Bazaar.Server.Components.Remote.DeviceResumeOutcome.ResumedAfterSignOut
@@ -34,6 +34,7 @@ M:Bazaar.Server.Components.Remote.HumanRecord.Equals(System.Object)
 M:Bazaar.Server.Components.Remote.HumanRecord.GetHashCode()
 M:Bazaar.Server.Components.Remote.HumanRecord.ToString()
 M:Bazaar.Server.Components.Remote.IAccessTokenIssuer.Issue(System.Guid,System.Guid,System.DateTimeOffset)
+M:Bazaar.Server.Components.Remote.IAccessTokenIssuer.Issue(System.Guid,System.Guid,System.DateTimeOffset,System.Int32)
 M:Bazaar.Server.Components.Remote.IDeviceRevocationObserver.DeviceRevokedAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Components.Remote.IDeviceSessionStore.SignOutDeviceAsync(System.Guid,System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.Components.Remote.IDeviceSessionStore.TryResumeDeviceAsync(System.Guid,System.Guid,System.Guid,System.Byte[],System.DateTimeOffset,System.DateTimeOffset,System.Threading.CancellationToken)
@@ -66,7 +67,7 @@ M:Bazaar.Server.Components.Remote.SignedInPerson.Equals(System.Object)
 M:Bazaar.Server.Components.Remote.SignedInPerson.GetHashCode()
 M:Bazaar.Server.Components.Remote.SignedInPerson.ToString()
 M:Bazaar.Server.Components.Remote.SignedInPersonLookup.#ctor(Bazaar.Server.Components.Remote.IRefreshCredentialStore)
-M:Bazaar.Server.Components.Remote.SignedInPersonLookup.FindAsync(System.Guid,System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.Components.Remote.SignedInPersonLookup.FindAsync(System.Guid,System.Guid,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Server.Components.Remote.SuspendResult.#ctor(System.Boolean,System.Collections.Generic.IReadOnlyList`1[System.Guid])
 M:Bazaar.Server.Components.Remote.SuspendResult.Deconstruct(System.Boolean&,System.Collections.Generic.IReadOnlyList`1[System.Guid]&)
 M:Bazaar.Server.Components.Remote.SuspendResult.Equals(Bazaar.Server.Components.Remote.SuspendResult)

@@ -43,6 +43,12 @@ public interface IAccessTokenIssuer
 {
     /// <summary>Issues a bearer access token for a device and its human that expires at <paramref name="expiresAt"/>.</summary>
     string Issue(Guid deviceId, Guid humanId, DateTimeOffset expiresAt);
+
+    /// <summary>
+    /// Issues a token that also names the device's current <paramref name="deviceRevision"/>, so a token issued before a revoke or a
+    /// resume is refused afterwards (doc 32 section 5, "Token revision"). An issuer that cannot carry it issues without.
+    /// </summary>
+    string Issue(Guid deviceId, Guid humanId, DateTimeOffset expiresAt, int deviceRevision) => Issue(deviceId, humanId, expiresAt);
 }
 
 /// <summary>

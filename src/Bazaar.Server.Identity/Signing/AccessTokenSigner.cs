@@ -49,14 +49,18 @@ public sealed class AccessTokenSigner : IAccessTokenSigner, IDisposable
     }
 
     /// <inheritdoc />
-    public async ValueTask<string> SignAsync(Guid deviceId, Guid humanId, DateTimeOffset expiresAt, CancellationToken cancellationToken = default)
+    public ValueTask<string> SignAsync(Guid deviceId, Guid humanId, DateTimeOffset expiresAt, CancellationToken cancellationToken = default) =>
+        SignAsync(deviceId, humanId, expiresAt, 1, cancellationToken);
+
+    /// <inheritdoc />
+    public async ValueTask<string> SignAsync(Guid deviceId, Guid humanId, DateTimeOffset expiresAt, int deviceRevision, CancellationToken cancellationToken = default)
     {
         var live = await EnsureLiveAsync(cancellationToken).ConfigureAwait(false);
         var key = await ResolveKeyAsync(live.DekId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("The live access-token signing key could not be unwrapped.");
 
         var payload = JsonSerializer.SerializeToUtf8Bytes(
-            new AccessTokenPayload(deviceId, humanId, expiresAt.ToUnixTimeSeconds()),
+            new AccessTokenPayload(deviceId, humanId, expiresAt.ToUnixTimeSeconds(), deviceRevision),
             AccessTokenJsonContext.Default.AccessTokenPayload);
         var kid = live.DekId.ToString("N");
         var payloadB64 = Base64Url.EncodeToString(payload);
@@ -103,7 +107,7 @@ public sealed class AccessTokenSigner : IAccessTokenSigner, IDisposable
         }
 
         if (claims is null || claims.Exp <= _time.GetUtcNow().ToUnixTimeSeconds()) return null;
-        return new AccessTokenClaims(claims.Sub, claims.Hum, DateTimeOffset.FromUnixTimeSeconds(claims.Exp));
+        return new AccessTokenClaims(claims.Sub, claims.Hum, DateTimeOffset.FromUnixTimeSeconds(claims.Exp), claims.Rev);
     }
 
     /// <inheritdoc />
@@ -243,7 +247,8 @@ public sealed class AccessTokenSigner : IAccessTokenSigner, IDisposable
     internal sealed record AccessTokenPayload(
         [property: JsonPropertyName("sub")] Guid Sub,
         [property: JsonPropertyName("hum")] Guid Hum,
-        [property: JsonPropertyName("exp")] long Exp);
+        [property: JsonPropertyName("exp")] long Exp,
+        [property: JsonPropertyName("rev")] int Rev = 1);
 }
 
 /// <summary>Source-generated JSON for the token payload (System.Text.Json source generation, CLAUDE.md).</summary>
