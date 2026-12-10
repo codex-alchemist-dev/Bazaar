@@ -314,6 +314,8 @@ M:Bazaar.Server.Agents.Turns.ITurnPostLimitSource.ReadMaxPostBytesAsync(System.T
 M:Bazaar.Server.Agents.Turns.ITurnReplyTarget.ResolveGcAsync(Bazaar.Server.Agents.Turns.TurnRunRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.ITurnResumer.ResumeAsync(System.Guid,Bazaar.Server.Agents.Turns.TurnRunRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.ITurnRunner.RunAsync(Bazaar.Server.Agents.Turns.TurnRunRequest,System.Threading.CancellationToken)
+M:Bazaar.Server.Agents.Turns.ITurnTokenBudget.CheckAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.Agents.Turns.ITurnTokenBudget.RecordAsync(System.Guid,System.Int64,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.PermissionSnapshot.#ctor(Bazaar.Server.Security.Taint.TaintState)
 M:Bazaar.Server.Agents.Turns.PermissionSnapshot.#ctor(Bazaar.Server.Security.Taint.TaintState,System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Security.Approvals.GrantedApproval])
 M:Bazaar.Server.Agents.Turns.PermissionSnapshot.Deconstruct(Bazaar.Server.Security.Taint.TaintState&)
@@ -455,6 +457,13 @@ M:Bazaar.Server.Agents.Turns.TurnBoundary.Equals(Bazaar.Server.Agents.Turns.Turn
 M:Bazaar.Server.Agents.Turns.TurnBoundary.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.TurnBoundary.GetHashCode()
 M:Bazaar.Server.Agents.Turns.TurnBoundary.ToString()
+M:Bazaar.Server.Agents.Turns.TurnBudgetDecision.#ctor(System.Boolean,System.String)
+M:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Deconstruct(System.Boolean&,System.String&)
+M:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Deny(System.String)
+M:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Equals(Bazaar.Server.Agents.Turns.TurnBudgetDecision)
+M:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Equals(System.Object)
+M:Bazaar.Server.Agents.Turns.TurnBudgetDecision.GetHashCode()
+M:Bazaar.Server.Agents.Turns.TurnBudgetDecision.ToString()
 M:Bazaar.Server.Agents.Turns.TurnContextRequest.#ctor(System.Guid,System.Guid,Bazaar.Server.Agents.TurnRole,System.String,System.Collections.Generic.IReadOnlyList`1[System.Guid],System.String,System.Nullable`1[System.Int64],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Agents.Inbox.InboxItemRef])
 M:Bazaar.Server.Agents.Turns.TurnContextRequest.Deconstruct(System.Guid&,System.Guid&,Bazaar.Server.Agents.TurnRole&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.Guid]&,System.String&,System.Nullable`1[System.Int64]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Agents.Inbox.InboxItemRef]&)
 M:Bazaar.Server.Agents.Turns.TurnContextRequest.Equals(Bazaar.Server.Agents.Turns.TurnContextRequest)
@@ -724,6 +733,9 @@ P:Bazaar.Server.Agents.Turns.TurnBoundary.Kind
 P:Bazaar.Server.Agents.Turns.TurnBoundary.Point
 P:Bazaar.Server.Agents.Turns.TurnBoundary.ToolName
 P:Bazaar.Server.Agents.Turns.TurnBoundary.TurnId
+P:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Allow
+P:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Allowed
+P:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Reason
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.AgentId
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.InboxItemIds
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.InboxRefs
@@ -842,6 +854,7 @@ T:Bazaar.Server.Agents.Turns.ITurnPostLimitSource
 T:Bazaar.Server.Agents.Turns.ITurnReplyTarget
 T:Bazaar.Server.Agents.Turns.ITurnResumer
 T:Bazaar.Server.Agents.Turns.ITurnRunner
+T:Bazaar.Server.Agents.Turns.ITurnTokenBudget
 T:Bazaar.Server.Agents.Turns.ModelFailureCodes
 T:Bazaar.Server.Agents.Turns.PermissionSnapshot
 T:Bazaar.Server.Agents.Turns.Posting.AgentPostRefusedException
@@ -879,6 +892,7 @@ T:Bazaar.Server.Agents.Turns.Tools.ToolRegistration
 T:Bazaar.Server.Agents.Turns.Tools.ToolRegistry
 T:Bazaar.Server.Agents.Turns.TurnBoundary
 T:Bazaar.Server.Agents.Turns.TurnBoundaryPoint
+T:Bazaar.Server.Agents.Turns.TurnBudgetDecision
 T:Bazaar.Server.Agents.Turns.TurnContextRequest
 T:Bazaar.Server.Agents.Turns.TurnEndReason
 T:Bazaar.Server.Agents.Turns.TurnInterruptSignal

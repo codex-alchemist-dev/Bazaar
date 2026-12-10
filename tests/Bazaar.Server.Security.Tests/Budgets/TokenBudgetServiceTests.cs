@@ -383,4 +383,68 @@ public class TokenBudgetServiceTests
 
         public Task PruneOlderThan(DateTimeOffset instant, CancellationToken ct = default) => inner.PruneOlderThan(instant, ct);
     }
+
+    [Fact]
+    public async Task Peek_allows_while_every_window_has_room_and_records_nothing()
+    {
+        var store = new InMemoryTokenBudgetStore();
+        var service = Service(Limits(100, 1000, 5000), new FakeTimeProvider(_start), store);
+
+        var first = await service.Peek("agent-a", TestContext.Current.CancellationToken);
+        var second = await service.Peek("agent-a", TestContext.Current.CancellationToken);
+
+        Assert.True(first.Allowed);
+        Assert.True(second.Allowed);
+        Assert.Empty(await store.LoadSince("agent-a", _start.AddDays(-8), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Peek_denies_a_full_window_and_names_it()
+    {
+        var service = Service(Limits(100, 1000, 5000), new FakeTimeProvider(_start));
+        await Consume(service, "agent-a", 100);
+
+        var decision = await service.Peek("agent-a", TestContext.Current.CancellationToken);
+
+        Assert.False(decision.Allowed);
+        Assert.Equal(TokenBudgetWindow.Hour, decision.Window);
+        Assert.True(decision.RetryAfter > TimeSpan.Zero);
+        // Another agent has its own quota.
+        Assert.True((await service.Peek("agent-b", TestContext.Current.CancellationToken)).Allowed);
+    }
+
+    [Fact]
+    public async Task Record_books_a_spend_past_the_limit_so_the_next_peek_denies()
+    {
+        var service = Service(Limits(100, 1000, 5000), new FakeTimeProvider(_start));
+
+        await service.Record("agent-a", 250, TestContext.Current.CancellationToken);
+
+        var decision = await service.Peek("agent-a", TestContext.Current.CancellationToken);
+        Assert.False(decision.Allowed);
+        Assert.Equal(TokenBudgetWindow.Hour, decision.Window);
+    }
+
+    [Fact]
+    public async Task Peek_denies_with_no_window_when_the_spend_cannot_be_read()
+    {
+        var service = Service(Limits(100, 1000, 5000), new FakeTimeProvider(_start), new ThrowingStore());
+
+        var decision = await service.Peek("agent-a", TestContext.Current.CancellationToken);
+
+        Assert.False(decision.Allowed);
+        Assert.Null(decision.Window);
+    }
+
+    private sealed class ThrowingStore : ITokenBudgetStore
+    {
+        public Task Append(string agentId, DateTimeOffset at, long tokens, CancellationToken ct = default) => throw new InvalidOperationException("down");
+
+        public Task<IReadOnlyList<TokenBudgetSpend>> LoadSince(string agentId, DateTimeOffset since, CancellationToken ct = default) => throw new InvalidOperationException("down");
+
+        public Task PruneOlderThan(DateTimeOffset instant, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task<TokenBudgetDecision> TryConsume(string agentId, DateTimeOffset at, long tokens, TokenBudgetOptions limits, CancellationToken ct = default) =>
+            throw new InvalidOperationException("down");
+    }
 }

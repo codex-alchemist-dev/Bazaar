@@ -23,4 +23,21 @@ public interface ITokenBudgetService
     /// <exception cref="ArgumentException"><paramref name="agentId"/> is null, empty or whitespace.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="tokens"/> is negative.</exception>
     Task<TokenBudgetDecision> TryConsume(string agentId, long tokens, CancellationToken ct = default);
+
+    /// <summary>
+    /// Whether <paramref name="agentId"/> has room for at least one more token in every window right now. Records nothing and tells the
+    /// Psych Ward nothing, so a wake loop may ask it as often as it likes. A store that cannot be read answers denied with no window (fail
+    /// closed, doc 15). The turn runner uses it before each model call and the wake loop uses it before each wake.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="agentId"/> is null, empty or whitespace.</exception>
+    Task<TokenBudgetDecision> Peek(string agentId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Records tokens the agent has already spent, even when that takes a window over its limit: the model call happened, so the window
+    /// must show it and the next <see cref="Peek"/> denies. This is how a turn books the actual usage a model call reported (one call can
+    /// overshoot a window; the next call is denied). A store that cannot be written throws.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="agentId"/> is null, empty or whitespace.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="tokens"/> is negative.</exception>
+    Task Record(string agentId, long tokens, CancellationToken ct = default);
 }

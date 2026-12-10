@@ -1,8 +1,10 @@
 using Bazaar.Approvals;
 using Bazaar.Degradation;
 using Bazaar.Server.Agents.Scheduling;
+using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.AgentSafety.Anomaly;
 using Bazaar.Server.AgentSafety.AutoContainment;
+using Bazaar.Server.AgentSafety.Budgets;
 using Bazaar.Server.AgentSafety.Containment;
 using Bazaar.Server.AgentSafety.Startup;
 using Bazaar.Server.AgentSafety.Wake;
@@ -133,6 +135,10 @@ public static class AgentSafetyModule
                 : new UnavailableGuestScrubber()));
 
         services.AddAgentSafety(configuration);
+        // The agent's token quota (doc 48 section 11) bites in two places: the turn runner checks it before each model call and books what the
+        // call used, and the wake loop does not wake an agent whose quota is used up. Both fail closed when the spend cannot be read.
+        services.TryAddSingleton<ITurnTokenBudget, TurnTokenBudgetAdapter>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IAsyncAgentWakeGate, TokenBudgetWakeGate>());
         // A canary report is never dropped: without the kill switch engine the sink throws.
         services.TryAddSingletonOrUnavailable<ICanarySink>(
             _module,

@@ -179,6 +179,7 @@ M:Bazaar.Server.Gc.Mentions.GcMentionRow.ToString()
 M:Bazaar.Server.Gc.Mentions.IBroadcastLimitSource.GetAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Gc.Mentions.IBroadcastRateCounter.CountInLastHour(System.Guid,System.Guid)
 M:Bazaar.Server.Gc.Mentions.IBroadcastRateCounter.Record(System.Guid,System.Guid)
+M:Bazaar.Server.Gc.Mentions.IGcHumanMessageObserver.OnHumanMessage(System.Guid)
 M:Bazaar.Server.Gc.Mentions.IInboxRowWriter.WriteAsync(System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Gc.Mentions.InboxRow],System.Threading.CancellationToken)
 M:Bazaar.Server.Gc.Mentions.IInboxRowWriter.WriteAsync(System.Data.Common.DbTransaction,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Gc.Mentions.InboxRow],System.Threading.CancellationToken)
 M:Bazaar.Server.Gc.Mentions.InboxPlanner.PlanMentionInbox(Bazaar.Server.Gc.Model.GcRecord,System.Int64,System.Collections.Generic.IEnumerable`1[Bazaar.Server.Gc.Mentions.AcceptedMention],System.Guid)
@@ -565,6 +566,7 @@ T:Bazaar.Server.Gc.Mentions.BroadcastPolicyRules
 T:Bazaar.Server.Gc.Mentions.GcMentionRow
 T:Bazaar.Server.Gc.Mentions.IBroadcastLimitSource
 T:Bazaar.Server.Gc.Mentions.IBroadcastRateCounter
+T:Bazaar.Server.Gc.Mentions.IGcHumanMessageObserver
 T:Bazaar.Server.Gc.Mentions.IInboxRowWriter
 T:Bazaar.Server.Gc.Mentions.InboxPlanner
 T:Bazaar.Server.Gc.Mentions.InboxReason

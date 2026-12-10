@@ -132,8 +132,12 @@ public sealed class StubModelServer : IAsyncDisposable
         return stub;
     }
 
+    // When several markers occur in the text (a backread holds older lines), the one that occurs last decides: it belongs to the newest line.
     private string? ScriptedReply(string lastUser) =>
-        _scripts.FirstOrDefault(kv => lastUser.Contains(kv.Key, StringComparison.Ordinal)).Value;
+        _scripts.Where(kv => lastUser.Contains(kv.Key, StringComparison.Ordinal))
+            .OrderByDescending(kv => lastUser.LastIndexOf(kv.Key, StringComparison.Ordinal))
+            .Select(kv => kv.Value)
+            .FirstOrDefault();
 
     private static async Task WriteAsync(HttpContext http, object chunk)
     {

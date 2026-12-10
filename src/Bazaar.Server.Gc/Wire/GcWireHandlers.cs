@@ -50,7 +50,7 @@ public sealed class SubscribeHandler : IWireRequestHandler
 /// original). Denied and missing GCs get the same answer. The commit notifies listeners, so subscribers receive the message
 /// through the dispatcher; this handler does not fan out.
 /// </summary>
-public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox, Cdax.Settings.ISettingStore? settings = null, Bazaar.Server.Gc.Mentions.BroadcastMentionService? broadcast = null) : IWireRequestHandler
+public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox, Cdax.Settings.ISettingStore? settings = null, Bazaar.Server.Gc.Mentions.BroadcastMentionService? broadcast = null, IEnumerable<Bazaar.Server.Gc.Mentions.IGcHumanMessageObserver>? humanObservers = null) : IWireRequestHandler
 {
     /// <inheritdoc />
     public string Type => WireTypes.GcSend;
@@ -136,6 +136,23 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
         try
         {
             var result = await writer.AppendAsync(append, cancellationToken).ConfigureAwait(false);
+            // A person's message resets the thread's loop-guard counts. It runs before the mention rows are written, so the reset is in place before
+            // any agent the message mentions can wake and answer.
+            if (kind != PrincipalKind.Agent && humanObservers is not null)
+            {
+                foreach (var observer in humanObservers)
+                {
+                    try
+                    {
+                        observer.OnHumanMessage(request.GcId);
+                    }
+                    catch (Exception)
+                    {
+                        // An observer never fails the send.
+                    }
+                }
+            }
+
             if (mentions.Count > 0)
             {
                 // A human @mention wakes the mentioned agents. The write is idempotent per (recipient, message), so a

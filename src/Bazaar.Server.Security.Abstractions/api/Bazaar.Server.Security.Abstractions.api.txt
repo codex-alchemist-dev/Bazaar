@@ -214,6 +214,8 @@ M:Bazaar.Server.Security.Audit.Checkpoints.AuditProofVerifier.Verify(Bazaar.Serv
 M:Bazaar.Server.Security.Audit.Checkpoints.AuditProofVerifier.Verify(System.String,Bazaar.Server.Security.Audit.Checkpoints.IAuditCheckpointSigner)
 M:Bazaar.Server.Security.Audit.Checkpoints.IAuditCheckpointSigner.Sign(System.ReadOnlyMemory`1[System.Byte])
 M:Bazaar.Server.Security.Audit.Checkpoints.IAuditCheckpointSigner.Verify(System.ReadOnlyMemory`1[System.Byte],System.ReadOnlyMemory`1[System.Byte])
+M:Bazaar.Server.Security.Budgets.ITokenBudgetService.Peek(System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Security.Budgets.ITokenBudgetService.Record(System.String,System.Int64,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Budgets.ITokenBudgetService.TryConsume(System.String,System.Int64,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Budgets.ITokenBudgetStore.Append(System.String,System.DateTimeOffset,System.Int64,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Budgets.ITokenBudgetStore.LoadSince(System.String,System.DateTimeOffset,System.Threading.CancellationToken)

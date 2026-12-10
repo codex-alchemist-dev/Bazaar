@@ -25,7 +25,8 @@ internal static class PgTurnRunner
         ITurnContextAssembler? assembler = null,
         IAgentPostSink? posts = null,
         TimeProvider? time = null,
-        IEnumerable<ITurnReplyTarget>? replyTargets = null) =>
+        IEnumerable<ITurnReplyTarget>? replyTargets = null,
+        ITurnTokenBudget? budget = null) =>
         new(
             new LeaseRepository(dataSource),
             new InboxRepository(dataSource),
@@ -40,7 +41,8 @@ internal static class PgTurnRunner
             running: null,
             activity,
             thinking,
-            replyTargets);
+            replyTargets,
+            budget: budget);
 
     /// <summary>A run request for an actor turn of the default route, with no tool allowlist.</summary>
     public static TurnRunRequest Request(

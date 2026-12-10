@@ -53,6 +53,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private readonly ITurnInterruptGate? _interrupts;
     private readonly ITurnFaultInjector? _faults;
     private readonly ITurnNoticeSink? _notices;
+    private readonly ITurnTokenBudget? _budget;
     private readonly ILogger? _logger;
 
     private static readonly Action<ILogger, Guid, Guid, string, string, Exception?> _logModelCallFailed = LoggerMessage.Define<Guid, Guid, string, string>(
@@ -60,6 +61,12 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
 
     private static readonly Action<ILogger, Guid, Guid, TurnEndReason, string, Exception?> _logTurnNotCompleted = LoggerMessage.Define<Guid, Guid, TurnEndReason, string>(
         LogLevel.Warning, new EventId(2, "TurnNotCompleted"), "Turn {TurnId} (agent {AgentId}) ended as {Reason}: {Detail}");
+
+    private static readonly Action<ILogger, Guid, Guid, string, Exception?> _logTokenBudgetRecordFailed = LoggerMessage.Define<Guid, Guid, string>(
+        LogLevel.Warning, new EventId(3, "TokenBudgetRecordFailed"), "Turn {TurnId} (agent {AgentId}) could not book its tokens against the quota: {Reason}");
+
+    private static readonly Action<ILogger, Guid, Guid, string, Exception?> _logTokenBudgetStop = LoggerMessage.Define<Guid, Guid, string>(
+        LogLevel.Warning, new EventId(4, "TokenBudgetStop"), "Turn {TurnId} (agent {AgentId}) stopped: {Reason}");
 
     public TurnRunner(
         ILeaseStore leases,
@@ -81,7 +88,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         ILogger<TurnRunner>? logger = null,
         ITurnInterruptGate? interrupts = null,
         ITurnFaultInjector? faults = null,
-        ITurnNoticeSink? notices = null)
+        ITurnNoticeSink? notices = null,
+        ITurnTokenBudget? budget = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -107,6 +115,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         _interrupts = interrupts;
         _faults = faults;
         _notices = notices;
+        _budget = budget;
     }
 
     public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
@@ -201,6 +210,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 await PostFinalAsync(run, ct).ConfigureAwait(false);
             // Any other end is logged with its reason: a turn that never reached the model (empty context, kill switch, lost lease,
             // step cap, refused post) would otherwise leave only a failed turn row and no log line.
+            if (run.Reason == TurnEndReason.TokenBudget && _logger is not null)
+                _logTokenBudgetStop(_logger, run.TurnId, run.Request.AgentId, run.BudgetReason ?? "the token quota is used up", null);
             if (run.Reason is { } ended && ended is not (TurnEndReason.FinalMessage or TurnEndReason.Suspended) && _logger is not null)
                 _logTurnNotCompleted(_logger, run.TurnId, run.Request.AgentId, ended, plan.Messages.Count == 0 ? "the assembled context had no messages" : $"{run.StepCount} step(s) run", null);
         }
@@ -291,9 +302,11 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 return TurnEndReason.Suspended;
 
             ModelStepPayload response;
+            var replayedModel = false;
             if (run.ReplayModel.TryDequeue(out var replayed))
             {
                 response = replayed;
+                replayedModel = true;
             }
             else
             {
@@ -310,7 +323,11 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             }
 
             run.ModelResponses++;
-            run.Tokens += TotalTokens(response.Usage);
+            var used = TotalTokens(response.Usage);
+            run.Tokens += used;
+            // A response replayed from an earlier run of this turn was booked when it was first made.
+            if (_budget is not null && !replayedModel)
+                await RecordSpendAsync(run, used, ct).ConfigureAwait(false);
             if (response.ToolCalls.Count == 0)
             {
                 run.Text.Append(response.Text);
@@ -377,6 +394,35 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     /// <summary>Whether the kill switch denies this agent now. With no gate composed the turn runs, as in unit tests; the host composes one, and fails closed when no kill switch is registered.</summary>
     private bool IsStopped(Guid agentId) => _killSwitch?.Check(agentId) is { Allowed: false };
 
+    /// <summary>
+    /// True when the agent's token quota has no room (doc 48 section 11). Asked before every new step, so a tool step after the quota filled also stops,
+    /// not only a model call. With no budget composed (unit tests) nothing is checked; the host composes one. A budget that throws counts as no room: a quota
+    /// that cannot be read never lets spending go on (doc 15, fail closed).
+    /// </summary>
+    private async Task<bool> TokenBudgetStopAsync(RunState run, CancellationToken ct)
+    {
+        if (_budget is null)
+            return false;
+        TurnBudgetDecision decision;
+        try
+        {
+            decision = await _budget.CheckAsync(run.Request.AgentId, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            decision = TurnBudgetDecision.Deny($"the token quota could not be read ({ex.GetType().Name})");
+        }
+
+        if (decision.Allowed)
+            return false;
+        run.BudgetReason = decision.Reason ?? "the token quota is used up";
+        return true;
+    }
+
     /// <summary>Checks the step cap and renews the lease before a new model or tool step. Null means the step may go ahead.</summary>
     private async Task<TurnEndReason?> BeforeNewStepAsync(RunState run, CancellationToken ct)
     {
@@ -386,6 +432,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             return TurnEndReason.Interrupted;
         if (run.StepCount >= StepCapFor(run.Request))
             return TurnEndReason.StepCap;
+        if (await TokenBudgetStopAsync(run, ct).ConfigureAwait(false))
+            return TurnEndReason.TokenBudget;
         var renewed = await _leases.RenewAsync(run.Request.AgentId, run.Request.Holder, _options.LeaseDuration, ct).ConfigureAwait(false);
         return renewed ? null : TurnEndReason.LeaseLost;
     }
@@ -892,6 +940,29 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private static TurnStepStatus UnfinishedStatus(TurnStepKind kind, bool idempotent) =>
         kind == TurnStepKind.Model || (kind == TurnStepKind.Tool && idempotent) ? TurnStepStatus.Abandoned : TurnStepStatus.Unknown;
 
+    /// <summary>
+    /// Books a model call's tokens against the agent's quota. The call already happened, so a failure to book is logged and the turn goes on; the
+    /// next check still reads whatever was booked, and a store that cannot be read denies it.
+    /// </summary>
+    private async Task RecordSpendAsync(RunState run, long tokens, CancellationToken ct)
+    {
+        if (_budget is null || tokens <= 0)
+            return;
+        try
+        {
+            await _budget.RecordAsync(run.Request.AgentId, tokens, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            if (_logger is not null)
+                _logTokenBudgetRecordFailed(_logger, run.TurnId, run.Request.AgentId, ex.Message, ex);
+        }
+    }
+
     private static long TotalTokens(GatewayTokenUsage usage) =>
         usage.Input + usage.CacheWrite5m + usage.CacheWrite1h + usage.CacheRead + usage.Output + usage.Thinking;
 
@@ -931,6 +1002,9 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         public int ModelResponses { get; set; }
         public int ReusedSteps { get; set; }
         public long Tokens { get; set; }
+
+        /// <summary>Why the token quota stopped the turn, when it did.</summary>
+        public string? BudgetReason { get; set; }
         public string? Summary { get; set; }
 
         /// <summary>The answer so far, across continuations after an output-limit stop.</summary>
