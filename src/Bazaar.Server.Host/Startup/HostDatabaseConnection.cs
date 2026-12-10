@@ -25,7 +25,7 @@ public sealed class HostDatabaseConnection(IHostConnectionSource source, IHostDa
             if (_dataSource is null)
             {
                 // Managed mode starts the private cluster here, so the first connection waits for it.
-                _lease = await source.AcquireAsync(ct);
+                _lease = await source.AcquireAsync(HostConnectionRole.Application, ct);
                 _dataSource = provider.CreateDataSource(_lease.ConnectionString);
             }
 

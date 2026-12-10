@@ -33,7 +33,14 @@ public sealed class ManagedPostgresOptions
 
     public string ListenAddress { get; set; } = "127.0.0.1";
 
+    /// <summary>The owner role: the cluster superuser. Migrations, extensions and cluster maintenance use it (doc 42 section 6.4).</summary>
     public string SuperuserName { get; set; } = "bazaar_admin";
+
+    /// <summary>
+    /// The application role the serving host connects as (doc 42 section 6.4). A plain login with no superuser, create-database, create-role,
+    /// replication or row-security bypass right. Created by <c>storage bootstrap</c> as a member of <c>bazaar_app</c>, the group the migrations grant to.
+    /// </summary>
+    public string ApplicationRoleName { get; set; } = "bazaar_host";
 
     /// <summary>Scheduled logical dumps of the managed cluster.</summary>
     public ManagedPostgresBackupOptions Backup { get; set; } = new();

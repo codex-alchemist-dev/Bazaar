@@ -15,8 +15,10 @@ public sealed class KekSealedManagedPasswordStore : IManagedPasswordStore
     /// <summary>Priority above the machine-keyed and DPAPI stores, which keep the default 0.</summary>
     public const int SealedPriority = 100;
 
-    private static readonly byte[] _associatedData = Encoding.UTF8.GetBytes("bazaar:managed-postgres:superuser:v1");
+    /// <summary>The purpose label bound to the superuser password.</summary>
+    public const string SuperuserPurpose = "bazaar:managed-postgres:superuser:v1";
 
+    private readonly byte[] _associatedData;
     private readonly string _path;
     private readonly Func<IKekProvider?> _kek;
     private readonly Func<CancellationToken, Task<string?>> _loadLegacy;
@@ -30,8 +32,11 @@ public sealed class KekSealedManagedPasswordStore : IManagedPasswordStore
         string path,
         Func<IKekProvider?> kek,
         Func<CancellationToken, Task<string?>>? loadLegacy = null,
-        Action? removeLegacy = null)
+        Action? removeLegacy = null,
+        string purpose = SuperuserPurpose)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(purpose);
+        _associatedData = Encoding.UTF8.GetBytes(purpose);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(kek);
         _path = path;

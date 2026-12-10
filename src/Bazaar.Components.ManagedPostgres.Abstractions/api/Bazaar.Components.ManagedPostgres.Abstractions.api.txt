@@ -1,11 +1,15 @@
-api-version: 1.1.0
+api-version: 1.2.0
 M:Bazaar.Components.ManagedPostgres.IDataDirectoryAccessRestrictor.RestrictToCurrentUser(System.String)
 M:Bazaar.Components.ManagedPostgres.IManagedPostgresConnectionProvider.GetConnectionStringAsync(System.Threading.CancellationToken)
 M:Bazaar.Components.ManagedPostgres.Secrets.IManagedPasswordStore.LoadAsync(System.Threading.CancellationToken)
 M:Bazaar.Components.ManagedPostgres.Secrets.IManagedPasswordStore.SaveAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Components.ManagedPostgres.Secrets.IManagedRolePasswordStore.LoadAsync(System.Threading.CancellationToken)
+M:Bazaar.Components.ManagedPostgres.Secrets.IManagedRolePasswordStore.SaveAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Components.ManagedPostgres.Secrets.IManagedStoreKeyProvider.GetKeyAsync(System.Threading.CancellationToken)
 P:Bazaar.Components.ManagedPostgres.Secrets.IManagedPasswordStore.Priority
+P:Bazaar.Components.ManagedPostgres.Secrets.IManagedRolePasswordStore.IsUsable
 T:Bazaar.Components.ManagedPostgres.IDataDirectoryAccessRestrictor
 T:Bazaar.Components.ManagedPostgres.IManagedPostgresConnectionProvider
 T:Bazaar.Components.ManagedPostgres.Secrets.IManagedPasswordStore
+T:Bazaar.Components.ManagedPostgres.Secrets.IManagedRolePasswordStore
 T:Bazaar.Components.ManagedPostgres.Secrets.IManagedStoreKeyProvider

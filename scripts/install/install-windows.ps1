@@ -11,7 +11,7 @@
   Everything binds to 127.0.0.1. Nothing is written outside -Prefix (default V:\git\bazaar-install) except what the OS needs: temp files,
   the NuGet cache and the .NET CLI home are redirected under -Prefix. Elevation is never requested from the person running it: where a step needs
   it (the Visual C++ runtime that PostgreSQL needs, if missing) the script runs that one command through Windows `sudo`.
-  The plan turns the first-run default agent seed off (it needs the Vault, doc 61). Only the dev-plain volume (DOTNET_ENVIRONMENT=Development,
+  Only the dev-plain volume (DOTNET_ENVIRONMENT=Development,
   doc 63 section 8) is covered. Exit 0 = every required check passed.
 .EXAMPLE
   ./scripts/install/install-windows.ps1 -Prefix V:\git\bazaar-install -PgBundle V:\git\pg-bundle
@@ -132,7 +132,7 @@ Run $dotnet.Source @('publish', (Join-Path $Root 'src\Bazaar.Server.Host\Bazaar.
 if (-not (Test-Path (Join-Path $AppDir 'Bazaar.Server.Host.dll'))) { Fail 'publish produced no Bazaar.Server.Host.dll' }
 Ok
 
-# The plan holds references only, no secret values. The first-run default agent seed is off: it needs the Vault and its sealed mount (doc 61).
+# The plan holds references only, no secret values.
 # Windows custody is DPAPI (doc 45 section 1.6, doc 14): the key file is DPAPI-wrapped, so only this account on this machine can open it.
 $kekRef = 'dpapi:' + (Join-Path $BootRoot 'keys\kek-dpapi.bin')
 $plan = [ordered]@{
@@ -150,7 +150,6 @@ $plan = [ordered]@{
     company = @{ source = 'template:starter@1.0.0' }
     modules = @()
     network = [ordered]@{ statusBind = 'loopback'; statusPort = $StatusPort }
-    extensions = @{ firstRun = [ordered]@{ seedDefaultAgent = $false; acceptConstitution = $false } }
     settings = @{}
 }
 $planJson = $plan | ConvertTo-Json -Depth 8
