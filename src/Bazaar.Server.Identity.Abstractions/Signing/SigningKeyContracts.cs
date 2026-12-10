@@ -63,7 +63,8 @@ public interface ISigningKeyWrapper
 /// <param name="DeviceId">The device the token was issued to (claim <c>sub</c>).</param>
 /// <param name="HumanId">The human that owns the device (claim <c>hum</c>).</param>
 /// <param name="ExpiresAt">When the token stops being valid (claim <c>exp</c>), or null when a signer cannot tell. The wire socket closes then (doc 02: close 4401).</param>
-public sealed record AccessTokenClaims(Guid DeviceId, Guid HumanId, DateTimeOffset? ExpiresAt = null);
+/// <param name="DeviceRevision">The device revision when the token was issued (claim <c>rev</c>); 1 (the revision of a new device) when the token names none. A host refuses the token when the device's revision is higher (doc 32 section 5, "Token revision").</param>
+public sealed record AccessTokenClaims(Guid DeviceId, Guid HumanId, DateTimeOffset? ExpiresAt = null, int DeviceRevision = 1);
 
 /// <summary>
 /// Signs and verifies bearer access tokens with the identity signing key. Token format: <c>v1.&lt;kid&gt;.&lt;payload&gt;.&lt;mac&gt;</c>, where
@@ -74,6 +75,10 @@ public interface IAccessTokenSigner
 {
     /// <summary>Issues a token for a device and its human that expires at <paramref name="expiresAt"/>.</summary>
     ValueTask<string> SignAsync(Guid deviceId, Guid humanId, DateTimeOffset expiresAt, CancellationToken cancellationToken = default);
+
+    /// <summary>Issues a token that also names the device's current <paramref name="deviceRevision"/> (claim <c>rev</c>). A signer that cannot carry it signs without.</summary>
+    ValueTask<string> SignAsync(Guid deviceId, Guid humanId, DateTimeOffset expiresAt, int deviceRevision, CancellationToken cancellationToken = default) =>
+        SignAsync(deviceId, humanId, expiresAt, cancellationToken);
 
     /// <summary>The claims of a valid token, or null for a malformed, unknown-key, forged, expired or unverifiable token.</summary>
     ValueTask<AccessTokenClaims?> VerifyAsync(string token, CancellationToken cancellationToken = default);

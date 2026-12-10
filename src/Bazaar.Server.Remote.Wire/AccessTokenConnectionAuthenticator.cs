@@ -32,7 +32,7 @@ public sealed class AccessTokenConnectionAuthenticator(IAccessTokenSigner signer
             var claims = await signer.VerifyAsync(token, cancellationToken).ConfigureAwait(false);
             if (claims is null) return AuthResult.Fail("access token refused");
 
-            var person = await people.FindAsync(claims.DeviceId, claims.HumanId, cancellationToken).ConfigureAwait(false);
+            var person = await people.FindAsync(claims.DeviceId, claims.HumanId, claims.DeviceRevision, cancellationToken).ConfigureAwait(false);
             if (person is null) return AuthResult.Fail("device revoked or person not active");
 
             return AuthResult.Success(

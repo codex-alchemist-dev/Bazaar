@@ -13,10 +13,19 @@ internal sealed class FakeAccessTokenIssuer : IAccessTokenIssuer
 {
     public List<(Guid DeviceId, Guid HumanId, DateTimeOffset ExpiresAt)> Issued { get; } = [];
 
+    /// <summary>The device revision each token named, in issue order.</summary>
+    public List<int> Revisions { get; } = [];
+
     public string Issue(Guid deviceId, Guid humanId, DateTimeOffset expiresAt)
     {
         Issued.Add((deviceId, humanId, expiresAt));
         return "access-" + Issued.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public string Issue(Guid deviceId, Guid humanId, DateTimeOffset expiresAt, int deviceRevision)
+    {
+        Revisions.Add(deviceRevision);
+        return Issue(deviceId, humanId, expiresAt);
     }
 }
 
@@ -404,6 +413,9 @@ public sealed class TokenServiceTests
         var credential = await h.Store.FindByHashAsync(RefreshCredentialSecret.Hash(pair.RefreshToken), Ct);
         Assert.Equal(h.Time.GetUtcNow(), credential!.ChainStartedAt);
         await h.Service.RefreshAsync(pair.RefreshToken, DeviceOf(h.DeviceId), Ct);
+
+        // The resume's token names the new revision and so does the refresh after it: a token from before the sign-out is older than both.
+        Assert.Equal([resumed.Revision, resumed.Revision], h.Issuer.Revisions);
     }
 
     [Fact]

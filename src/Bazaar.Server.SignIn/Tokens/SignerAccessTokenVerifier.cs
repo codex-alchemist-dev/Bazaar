@@ -29,7 +29,7 @@ public sealed class SignerAccessTokenVerifier(IAccessTokenSigner signer) : IAcce
         }
 
         if (claims is null) return false;
-        caller = new AuthenticatedCaller(claims.DeviceId, claims.HumanId);
+        caller = new AuthenticatedCaller(claims.DeviceId, claims.HumanId, claims.DeviceRevision);
         return true;
     }
 }

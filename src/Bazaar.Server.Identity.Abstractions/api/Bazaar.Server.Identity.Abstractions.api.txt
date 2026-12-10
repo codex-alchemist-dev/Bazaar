@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Identity.BrowserProfiles.BrowserProfileKind.Account
 F:Bazaar.Server.Identity.BrowserProfiles.BrowserProfileKind.Anonymous
 F:Bazaar.Server.Identity.CredentialKind.AppKey
@@ -156,12 +156,13 @@ M:Bazaar.Server.Identity.RevocationScope.Equals(Bazaar.Server.Identity.Revocatio
 M:Bazaar.Server.Identity.RevocationScope.Equals(System.Object)
 M:Bazaar.Server.Identity.RevocationScope.GetHashCode()
 M:Bazaar.Server.Identity.RevocationScope.ToString()
-M:Bazaar.Server.Identity.Signing.AccessTokenClaims.#ctor(System.Guid,System.Guid,System.Nullable`1[System.DateTimeOffset])
-M:Bazaar.Server.Identity.Signing.AccessTokenClaims.Deconstruct(System.Guid&,System.Guid&,System.Nullable`1[System.DateTimeOffset]&)
+M:Bazaar.Server.Identity.Signing.AccessTokenClaims.#ctor(System.Guid,System.Guid,System.Nullable`1[System.DateTimeOffset],System.Int32)
+M:Bazaar.Server.Identity.Signing.AccessTokenClaims.Deconstruct(System.Guid&,System.Guid&,System.Nullable`1[System.DateTimeOffset]&,System.Int32&)
 M:Bazaar.Server.Identity.Signing.AccessTokenClaims.Equals(Bazaar.Server.Identity.Signing.AccessTokenClaims)
 M:Bazaar.Server.Identity.Signing.AccessTokenClaims.Equals(System.Object)
 M:Bazaar.Server.Identity.Signing.AccessTokenClaims.GetHashCode()
 M:Bazaar.Server.Identity.Signing.AccessTokenClaims.ToString()
+M:Bazaar.Server.Identity.Signing.IAccessTokenSigner.SignAsync(System.Guid,System.Guid,System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Server.Identity.Signing.IAccessTokenSigner.SignAsync(System.Guid,System.Guid,System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.Identity.Signing.IAccessTokenSigner.VerifyAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Identity.Signing.ISigningKeyStore.ClearRetiredWrapsAsync(System.String,System.DateTimeOffset,System.Threading.CancellationToken)
@@ -227,6 +228,7 @@ P:Bazaar.Server.Identity.Leases.CredentialLease.Scope
 P:Bazaar.Server.Identity.NeedsApproval.ApprovalId
 P:Bazaar.Server.Identity.NeedsApproval.Tier
 P:Bazaar.Server.Identity.Signing.AccessTokenClaims.DeviceId
+P:Bazaar.Server.Identity.Signing.AccessTokenClaims.DeviceRevision
 P:Bazaar.Server.Identity.Signing.AccessTokenClaims.ExpiresAt
 P:Bazaar.Server.Identity.Signing.AccessTokenClaims.HumanId
 P:Bazaar.Server.Identity.Signing.ISigningKeyWrapper.KekId

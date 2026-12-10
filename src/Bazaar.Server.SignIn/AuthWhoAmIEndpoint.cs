@@ -46,7 +46,7 @@ public static class AuthWhoAmIEndpoint
         if (token is null) return Refused(logger, WhoAmIRefusal.NoBearerToken);
         if (!verifier.TryVerify(token, out var caller)) return Refused(logger, WhoAmIRefusal.TokenNotValid);
 
-        var person = await lookup.FindAsync(caller.DeviceId, caller.HumanId, http.RequestAborted).ConfigureAwait(false);
+        var person = await lookup.FindAsync(caller.DeviceId, caller.HumanId, caller.DeviceRevision, http.RequestAborted).ConfigureAwait(false);
         if (person is null) return Refused(logger, WhoAmIRefusal.DeviceOrHumanNotActive);
 
         return Results.Json(

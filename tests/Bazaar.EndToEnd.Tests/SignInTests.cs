@@ -199,6 +199,10 @@ public sealed class SignInTests(SignInEndToEndFixture env) : IClassFixture<SignI
         var second = (await who.WhoAmIAsync(session, Ct)).Person!;
         Assert.Equal(first.DeviceId, second.DeviceId);
         Assert.Equal(first.HumanId, second.HumanId);
+
+        // The access token from before the sign-out stays dead after the resume (doc 32 section 5, "Token revision"); the new one works.
+        Assert.Equal(HttpStatusCode.Unauthorized, await WhoAmIStatusAsync(device.Http, device.Session.AccessToken));
+        Assert.Equal(HttpStatusCode.OK, await WhoAmIStatusAsync(device.Http, session.AccessToken));
         Assert.True((await resumed.RefreshAsync(Ct)).Succeeded);
     }
 

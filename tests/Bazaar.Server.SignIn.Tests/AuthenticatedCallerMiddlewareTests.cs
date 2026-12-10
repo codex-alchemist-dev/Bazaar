@@ -34,7 +34,7 @@ public sealed class AuthenticatedCallerMiddlewareTests
         var issuer = new SignerAccessTokenIssuer(signer);
         var store = new InMemoryRefreshCredentialStore();
         var device = new DeviceRecord(deviceId ?? Guid.NewGuid(), humanId ?? Guid.NewGuid(), "test-device", "desktop", 1, null);
-        await store.CreateDeviceAsync(device, Guid.NewGuid(), RandomNumberGenerator.GetBytes(32), _now, _now.AddDays(30));
+        await store.CreateDeviceAsync(device, Guid.NewGuid(), RandomNumberGenerator.GetBytes(32), _now, _now.AddDays(30), TestContext.Current.CancellationToken);
         return new Harness
         {
             Issuer = issuer,
@@ -64,7 +64,31 @@ public sealed class AuthenticatedCallerMiddlewareTests
 
         var context = await RunAsync(h, "Bearer " + token);
 
-        Assert.Equal(new AuthenticatedCaller(h.DeviceId, h.HumanId), context.GetAuthenticatedCaller());
+        Assert.Equal(new AuthenticatedCaller(h.DeviceId, h.HumanId, 1), context.GetAuthenticatedCaller());
+    }
+
+    [Fact]
+    public async Task A_token_issued_before_a_sign_out_and_resume_sets_no_caller_but_a_new_one_does()
+    {
+        var h = await CreateAsync();
+        var old = h.Issuer.Issue(h.DeviceId, h.HumanId, _now.AddMinutes(10), 1);
+        Assert.NotNull((await RunAsync(h, "Bearer " + old)).GetAuthenticatedCaller());
+
+        await h.Store.SignOutDeviceAsync(h.DeviceId, _now, TestContext.Current.CancellationToken);
+        await h.Store.TryResumeDeviceAsync(h.DeviceId, h.HumanId, Guid.NewGuid(), RandomNumberGenerator.GetBytes(32), _now, _now.AddDays(30), TestContext.Current.CancellationToken);
+
+        Assert.Null((await RunAsync(h, "Bearer " + old)).GetAuthenticatedCaller());
+        var fresh = h.Issuer.Issue(h.DeviceId, h.HumanId, _now.AddMinutes(10), 3);
+        Assert.Equal(3, (await RunAsync(h, "Bearer " + fresh)).GetAuthenticatedCaller()!.DeviceRevision);
+    }
+
+    [Fact]
+    public async Task A_token_that_names_no_revision_counts_as_the_first_revision_of_a_device()
+    {
+        var h = await CreateAsync();
+        var token = h.Issuer.Issue(h.DeviceId, h.HumanId, _now.AddMinutes(10));
+
+        Assert.NotNull((await RunAsync(h, "Bearer " + token)).GetAuthenticatedCaller());
     }
 
     [Fact]

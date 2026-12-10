@@ -23,7 +23,7 @@ public sealed class SignedInPersonLookupTests
     public async Task Active_human_and_live_device_resolve()
     {
         var (lookup, _, deviceId, humanId) = await SeedAsync();
-        Assert.Equal(new SignedInPerson(humanId, "Ada", "owner", deviceId), await lookup.FindAsync(deviceId, humanId, Ct));
+        Assert.Equal(new SignedInPerson(humanId, "Ada", "owner", deviceId), await lookup.FindAsync(deviceId, humanId, 1, Ct));
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed class SignedInPersonLookupTests
     {
         var (lookup, store, deviceId, humanId) = await SeedAsync();
         await store.RevokeDeviceAsync(deviceId, _now, Ct);
-        Assert.Null(await lookup.FindAsync(deviceId, humanId, Ct));
+        Assert.Null(await lookup.FindAsync(deviceId, humanId, 1, Ct));
     }
 
     [Theory]
@@ -40,14 +40,29 @@ public sealed class SignedInPersonLookupTests
     public async Task Inactive_human_does_not_resolve(string status)
     {
         var (lookup, _, deviceId, humanId) = await SeedAsync(status);
-        Assert.Null(await lookup.FindAsync(deviceId, humanId, Ct));
+        Assert.Null(await lookup.FindAsync(deviceId, humanId, 1, Ct));
     }
 
     [Fact]
     public async Task Device_of_another_human_or_unknown_device_does_not_resolve()
     {
         var (lookup, _, deviceId, humanId) = await SeedAsync();
-        Assert.Null(await lookup.FindAsync(deviceId, Guid.NewGuid(), Ct));
-        Assert.Null(await lookup.FindAsync(Guid.NewGuid(), humanId, Ct));
+        Assert.Null(await lookup.FindAsync(deviceId, Guid.NewGuid(), 1, Ct));
+        Assert.Null(await lookup.FindAsync(Guid.NewGuid(), humanId, 1, Ct));
+    }
+
+    [Fact]
+    public async Task Token_issued_at_an_older_device_revision_does_not_resolve()
+    {
+        var (lookup, store, deviceId, humanId) = await SeedAsync();
+        Assert.NotNull(await lookup.FindAsync(deviceId, humanId, 1, Ct));
+
+        // A sign-out and a resume: the revision moves on, the device is live again, and the old token stays dead.
+        var sessions = store;
+        await sessions.SignOutDeviceAsync(deviceId, _now, Ct);
+        await sessions.TryResumeDeviceAsync(deviceId, humanId, Guid.NewGuid(), [4, 5, 6], _now, _now.AddDays(30), Ct);
+
+        Assert.Null(await lookup.FindAsync(deviceId, humanId, 1, Ct));
+        Assert.NotNull(await lookup.FindAsync(deviceId, humanId, 3, Ct));
     }
 }
