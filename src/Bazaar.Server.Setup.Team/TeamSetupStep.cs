@@ -117,7 +117,6 @@ public sealed class TeamSetupStep(
         }
 
         var owned = ownerId.ToString("D");
-        var hired = state.Load();
         int submitted = 0, newlyHired = 0, total = 0, refused = 0, waiting = 0;
         foreach (var entry in entries)
         {
@@ -139,33 +138,44 @@ public sealed class TeamSetupStep(
             }
 
             var hireKey = $"{submit.TemplateId}@{submit.Version}";
-            if (hired.Contains(hireKey))
-            {
-                total++;
-                continue;
-            }
 
-            // A tool needs the owner's device-signed approval; setup never records one. The hire call still releases the template
-            // (so it shows in the pending list) and then refuses to create the agent until the approval exists.
-            var needsSignature = manifest.ToolAllowlist.Count > 0
-                && (approvals is null || !await approvals.IsApprovedAsync(hireKey, manifest.ToolAllowlist, cancellationToken).ConfigureAwait(false));
+            // Held with the grant listener's lock: whichever of the two sees an unhired key first hires it, the other finds it hired.
+            await TeamRosterState.HireLock.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                await pool.HireByOwnerAsync(submit.TemplateId, submit.Version, owned, cancellationToken).ConfigureAwait(false);
-                state.Add(hireKey);
-                newlyHired++;
-                total++;
+                if (state.Load().Contains(hireKey))
+                {
+                    total++;
+                    continue;
+                }
+
+                // A tool needs the owner's device-signed approval; setup never records one. The hire call still releases the template
+                // (so it shows in the pending list) and then refuses to create the agent until the approval exists.
+                var needsSignature = manifest.ToolAllowlist.Count > 0
+                    && (approvals is null || !await approvals.IsApprovedAsync(hireKey, manifest.ToolAllowlist, cancellationToken).ConfigureAwait(false));
+                try
+                {
+                    await pool.HireByOwnerAsync(submit.TemplateId, submit.Version, owned, cancellationToken).ConfigureAwait(false);
+                    state.Add(hireKey);
+                    newlyHired++;
+                    total++;
+                }
+                catch (InstantiationRefusedException)
+                {
+                    if (needsSignature)
+                    {
+                        state.AddPending(hireKey);
+                        waiting++;
+                    }
+                    else
+                    {
+                        refused++;
+                    }
+                }
             }
-            catch (InstantiationRefusedException)
+            finally
             {
-                if (needsSignature)
-                {
-                    waiting++;
-                }
-                else
-                {
-                    refused++;
-                }
+                TeamRosterState.HireLock.Release();
             }
         }
 

@@ -91,6 +91,54 @@ public sealed class ToolGrantTests : IDisposable
         Assert.Equal(TalentToolGrantApprover.Action, ToolGrantGate.Action);
     }
 
+    private sealed class Listener(bool fail = false) : IToolGrantApprovalListener
+    {
+        public List<(string Id, int Version, string By)> Told { get; } = [];
+
+        public Task OnApprovedAsync(string templateId, int version, string approvedBy, CancellationToken ct)
+        {
+            Told.Add((templateId, version, approvedBy));
+            return fail ? throw new InvalidOperationException("listener down") : Task.CompletedTask;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_recorded_grant_tells_the_listeners_and_a_failing_listener_does_not_undo_it(bool listenerFails)
+    {
+        var store = new InMemoryTalentTemplateStore();
+        var ct = TestContext.Current.CancellationToken;
+        await store.AddAsync(new TalentTemplate("code-reviewer", 1, new SoulManifest("Code Reviewer", "p", _tools, ["anthropic:claude-haiku-5-5"], []), new string('a', 64), "a", DateTimeOffset.UnixEpoch), ct);
+        var keys = new Keys(new OwnerDeviceKey(_owner.ToString("D"), _signer.DeviceId, _signer.PublicKeySpki));
+        var recorder = new Recorder();
+        var listener = new Listener(listenerFails);
+        var approver = new TalentToolGrantApprover(store, new OwnerSignatureVerifier(keys, new InMemoryOwnerNonceStore()), recorder, TimeProvider.System, [listener]);
+
+        await Gate().ApproveAsync(Card(), ApprovalInputSource.CardButton, ct);
+        var sent = _sender.Sent[0];
+
+        Assert.Equal(ToolGrantApprovalResult.Approved, await approver.ApproveAsync(sent.TemplateId, sent.Version, sent.Payload, sent.Signature, ct));
+        Assert.Equal("code-reviewer@1", Assert.Single(recorder.Recorded));
+        Assert.Equal(("code-reviewer", 1, _owner.ToString("D")), Assert.Single(listener.Told));
+    }
+
+    [Fact]
+    public async Task A_refused_signature_tells_no_listener()
+    {
+        var store = new InMemoryTalentTemplateStore();
+        var ct = TestContext.Current.CancellationToken;
+        await store.AddAsync(new TalentTemplate("code-reviewer", 1, new SoulManifest("Code Reviewer", "p", _tools, ["anthropic:claude-haiku-5-5"], []), new string('a', 64), "a", DateTimeOffset.UnixEpoch), ct);
+        var listener = new Listener();
+        var approver = new TalentToolGrantApprover(store, new OwnerSignatureVerifier(new Keys(new OwnerDeviceKey(_owner.ToString("D"), "another-device", _signer.PublicKeySpki)), new InMemoryOwnerNonceStore()), new Recorder(), TimeProvider.System, [listener]);
+
+        await Gate().ApproveAsync(Card(), ApprovalInputSource.CardButton, ct);
+        var sent = _sender.Sent[0];
+
+        Assert.Equal(ToolGrantApprovalResult.SignatureRefused, await approver.ApproveAsync(sent.TemplateId, sent.Version, sent.Payload, sent.Signature, ct));
+        Assert.Empty(listener.Told);
+    }
+
     [Fact]
     public async Task The_server_accepts_what_the_phone_signs()
     {
