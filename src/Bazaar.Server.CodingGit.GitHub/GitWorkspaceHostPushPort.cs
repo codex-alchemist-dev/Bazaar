@@ -23,6 +23,7 @@ public sealed class GitWorkspaceHostPushPort : IHostPushPort
     private readonly IForgeRegistry _forges;
     private readonly ICodingRepoDirectory _repos;
     private readonly string _webBase;
+    private readonly IWorkShareLayout? _layout;
 
     /// <summary>Creates the port.</summary>
     /// <param name="workspace">The host workspace.</param>
@@ -30,12 +31,14 @@ public sealed class GitWorkspaceHostPushPort : IHostPushPort
     /// <param name="forges">The forge registry; its GitHub provider opens the draft pull request.</param>
     /// <param name="repos">Repository lookup.</param>
     /// <param name="webBase">The GitHub web address used to build the pull request URL; null means the <see cref="GitHubEndpointSettings.DefaultWebBaseAddress"/>.</param>
+    /// <param name="layout">Per-agent work-share roots; null keeps the single global root. It must be the layout the workspace and the git engine were given, because the worktree is under the agent's own work share.</param>
     public GitWorkspaceHostPushPort(
         GitWorkspace workspace,
         string workspaceRoot,
         IForgeRegistry forges,
         ICodingRepoDirectory repos,
-        string? webBase = null)
+        string? webBase = null,
+        IWorkShareLayout? layout = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentException.ThrowIfNullOrWhiteSpace(workspaceRoot);
@@ -46,6 +49,7 @@ public sealed class GitWorkspaceHostPushPort : IHostPushPort
         _forges = forges;
         _repos = repos;
         _webBase = (webBase ?? GitHubEndpointSettings.DefaultWebBaseAddress.AbsoluteUri).TrimEnd('/');
+        _layout = layout;
     }
 
     /// <inheritdoc />
@@ -56,7 +60,9 @@ public sealed class GitWorkspaceHostPushPort : IHostPushPort
             ?? throw new CodingGitException(CodingGitError.InvalidRequest, "The repository is not known to the host.");
 
         var taskId = request.Branch.TaskSlug;
-        var worktree = new TaskWorktree(request.Repo.Id, taskId, request.Branch.Value, Path.Combine(_root, request.Repo.Id, taskId));
+        // The worktree is under the agent's own work share when a layout is bound (the engine created it there); the workspace refuses any other path.
+        var root = _layout is null ? _root : Path.GetFullPath(_layout.GetWorktreeRoot(request.AgentId));
+        var worktree = new TaskWorktree(request.Repo.Id, taskId, request.Branch.Value, Path.Combine(root, request.Repo.Id, taskId), _layout is null ? null : request.AgentId);
 
         await _workspace.PushAsync(worktree, cancellationToken).ConfigureAwait(false);
 

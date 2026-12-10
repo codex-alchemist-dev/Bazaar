@@ -23,6 +23,11 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingRunner\Bazaar.Server.CodingRunner.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingGit.GitHub\Bazaar.Server.CodingGit.GitHub.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git\Bazaar.Server.Git.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git.GitHub\Bazaar.Server.Git.GitHub.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git.LibGit2\Bazaar.Server.Git.LibGit2.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Approvals.Abstractions\Bazaar.Approvals.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
     <!-- The server is run as a real process. Its assembly is also referenced for the in-process per-task worktree flow (doc 17), the
          same composition tests/Bazaar.Server.Host.Tests uses, until the host drives that flow from a turn itself. -->
     <ProjectReference Include="..\..\src\Bazaar.Server.Host\Bazaar.Server.Host.csproj" />
