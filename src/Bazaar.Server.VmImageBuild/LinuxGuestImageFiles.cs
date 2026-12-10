@@ -4,6 +4,13 @@ using System.Text.RegularExpressions;
 
 namespace Bazaar.Server.VmImageBuild;
 
+/// <summary>A tool archive staged for install: name (<c>ripgrep</c> or <c>dotnet</c>), exact version and the archive's SHA-256.</summary>
+public sealed record LinuxGuestImageTool(string Name, string Version, string Sha256)
+{
+    /// <summary>The file name the archive has in the stage directory.</summary>
+    public string StageFileName => "tool-" + Name + ".tar.gz";
+}
+
 /// <summary>What the Linux guest image carries besides the agent binary, as inputs to rendering.</summary>
 /// <param name="Version">The recipe version N of the image.</param>
 /// <param name="GuestAgentVersion">The agent's reported version.</param>
@@ -11,7 +18,8 @@ namespace Bazaar.Server.VmImageBuild;
 /// <param name="Roots">The agent's allowed roots (absolute, safe).</param>
 /// <param name="VsockPort">The host vsock port the agent dials.</param>
 /// <param name="NonceWaitSeconds">How long the agent waits for its nonce file after boot.</param>
-public sealed record LinuxGuestImageSpec(int Version, string GuestAgentVersion, string GuestAgentSha256, IReadOnlyList<string> Roots, uint VsockPort, int NonceWaitSeconds);
+/// <param name="Tools">Pinned tool archives to install; null or empty installs none.</param>
+public sealed record LinuxGuestImageSpec(int Version, string GuestAgentVersion, string GuestAgentSha256, IReadOnlyList<string> Roots, uint VsockPort, int NonceWaitSeconds, IReadOnlyList<LinuxGuestImageTool>? Tools = null);
 
 /// <summary>
 /// Renders the files baked into the Linux guest image (docs/design/16 "Golden image build", PROPOSED): the systemd unit, the launcher that
@@ -22,6 +30,12 @@ public static partial class LinuxGuestImageFiles
 {
     /// <summary>The agent roots the image allows when the request names none. The workspace mount is FIRST because the agent resolves relative paths against its first root (doc 17 "Guest ports bound by Bazaar.Server.Coding.GuestHost"); then the Soul mount, the guest profile folder (strictly inside <c>/var/lib/bazaar</c>), and the display directory (doc 59).</summary>
     public static IReadOnlyList<string> DefaultRoots { get; } = ["/mnt/bazaar/workspace", "/mnt/bazaar/soul", "/var/lib/bazaar", "/run/bazaar/display"];
+
+    /// <summary>Tool name for ripgrep (installs <c>rg</c> in <c>/usr/local/bin</c>).</summary>
+    public const string ToolRipgrep = "ripgrep";
+
+    /// <summary>Tool name for the .NET SDK (installs <c>dotnet</c> in <c>/usr/local/bin</c>).</summary>
+    public const string ToolDotnet = "dotnet";
 
     /// <summary>Where the agent binary is installed.</summary>
     public const string AgentInstallPath = "/usr/local/lib/bazaar/bazaar-guest-agent";
@@ -74,6 +88,20 @@ public static partial class LinuxGuestImageFiles
         if (spec.VsockPort == 0 || spec.NonceWaitSeconds is < 1 or > 3600)
         {
             throw new ArgumentException("The vsock port or the nonce wait is out of range.", nameof(spec));
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var tool in spec.Tools ?? [])
+        {
+            if (tool.Name is not (ToolRipgrep or ToolDotnet) || !seen.Add(tool.Name))
+            {
+                throw new ArgumentException($"Tool '{tool.Name}' is unknown or listed twice (known: {ToolRipgrep}, {ToolDotnet}).", nameof(spec));
+            }
+
+            if (!VersionText().IsMatch(tool.Version ?? string.Empty) || !Sha256Text().IsMatch(tool.Sha256 ?? string.Empty))
+            {
+                throw new ArgumentException($"Tool '{tool.Name}' needs a safe version and a 64 lower-case hex hash.", nameof(spec));
+            }
         }
     }
 
@@ -159,12 +187,34 @@ public static partial class LinuxGuestImageFiles
             sb.Append(CultureInfo.InvariantCulture, $"install -d -m 0755 \"$root{path}\"\n");
         }
 
+        foreach (var tool in spec.Tools ?? [])
+        {
+            AppendTool(sb, tool);
+        }
+
         sb.Append("install -d -m 0755 \"$root/mnt/bazaar/soul\" \"$root/mnt/bazaar/workspace\" \"$root/var/lib/bazaar/profile\"\n");
         sb.Append("printf '{\\n  \"imageVersion\": %s,\\n  \"guestAgentVersion\": \"%s\",\\n  \"guestAgentSha256\": \"%s\"\\n}\\n' ");
         sb.Append(CultureInfo.InvariantCulture, $"{spec.Version} '{spec.GuestAgentVersion}' '{spec.GuestAgentSha256}' > \"$root{ManifestPath}\"\n");
         sb.Append("chmod 0644 \"$root" + ManifestPath + "\"\n");
         sb.Append("rm -rf \"$stage\"\n");
         return sb.ToString();
+    }
+
+    private static void AppendTool(StringBuilder sb, LinuxGuestImageTool tool)
+    {
+        var dir = $"/opt/bazaar/tools/{tool.Name}-{tool.Version}";
+        var isRipgrep = tool.Name == ToolRipgrep;
+        sb.Append(CultureInfo.InvariantCulture, $"echo '{tool.Sha256}  '\"$stage/{tool.StageFileName}\" | sha256sum -c - >/dev/null || {{ echo 'staged {tool.Name} archive does not match its hash' >&2; exit 1; }}\n");
+        sb.Append(CultureInfo.InvariantCulture, $"install -d -m 0755 \"$root{dir}\" \"$root/usr/local/bin\"\n");
+        sb.Append(CultureInfo.InvariantCulture, $"tar -xzf \"$stage/{tool.StageFileName}\" -C \"$root{dir}\"{(isRipgrep ? " --strip-components=1" : string.Empty)}\n");
+        var program = isRipgrep ? "rg" : "dotnet";
+        sb.Append(CultureInfo.InvariantCulture, $"ln -sf {dir}/{program} \"$root/usr/local/bin/{program}\"\n");
+
+        // Run the installed program only in the real image (empty root): the version it reports must be the pinned one.
+        var check = isRipgrep
+            ? $"case \"$(/usr/local/bin/rg --version | head -n 1)\" in 'ripgrep {tool.Version}'*) ;; *) echo 'rg does not report {tool.Version}' >&2; exit 1 ;; esac"
+            : $"[ \"$(DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 DOTNET_NOLOGO=1 DOTNET_CLI_HOME=/tmp /usr/local/bin/dotnet --version)\" = '{tool.Version}' ] || {{ echo 'dotnet does not report {tool.Version}' >&2; exit 1; }}";
+        sb.Append(CultureInfo.InvariantCulture, $"if [ -z \"$root\" ]; then {check}; fi\n");
     }
 
     [GeneratedRegex(@"^/[A-Za-z0-9._/-]+$")]
