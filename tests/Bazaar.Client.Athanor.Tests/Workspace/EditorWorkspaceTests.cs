@@ -358,6 +358,22 @@ public sealed class EditorWorkspaceTests
     }
 
     [Fact]
+    public async Task Ready_AfterReplaceContentReopensWithTheReplacedText()
+    {
+        var (workspace, host, _) = Create("a.cs");
+        await OpenAll(workspace, "a.cs");
+
+        Assert.True(await workspace.ReplaceContentAsync(Id("a.cs"), "restored draft", TestContext.Current.CancellationToken));
+        host.RaiseReady();
+
+        await WaitForAsync(() => host.Opened.Count == 3);
+        Assert.Equal("restored draft", host.Opened[1].Content);
+        Assert.Equal("restored draft", host.Opened[2].Content);
+        Assert.True(Assert.Single(workspace.Tabs).Dirty);
+        Assert.False(await workspace.ReplaceContentAsync(Id("missing.cs"), "x", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Ready_ResetsVersionGuardSoANewRendererCanReportChanges()
     {
         var (workspace, host, _) = Create("a.cs");
