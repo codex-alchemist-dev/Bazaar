@@ -114,6 +114,9 @@ host_env=(
   # The blob store would otherwise default to the service account's per-user folder, which a system account does not have; the data root is the encrypted volume (doc 63).
   "Bazaar__Http__BlobRoot=$DATA_ROOT/blobs"
   "DOTNET_ENVIRONMENT=Development"
+  # Setup writes the default Vault path (config/vault.json, doc 45 step 13a), and a start with a Vault and no sealed Vault is refused (doc 61).
+  # The dev-plain volume has no sealed mount, so --development takes the Development-only opt-out, or the host could not restart after setup.
+  "Bazaar__Host__DataVolume__DevOptOut=true"
 )
 as_svc() { runuser -u "$SVC_USER" -- env "${host_env[@]}" "$@"; }
 
@@ -215,6 +218,11 @@ else
     die "the setup plan was not accepted: $SETUP_RESULT"
   fi
 fi
+ok
+
+step "restart after setup (the configuration setup wrote must start again)"
+# Setup writes configuration files (the default Vault, the custody references). A host that only started before them proves nothing about a restart.
+stop_host; start_host
 ok
 
 step "smoke checks"

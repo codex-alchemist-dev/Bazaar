@@ -101,6 +101,24 @@ public sealed class OffsiteAndRestoreTests
     }
 
     [Fact]
+    public async Task Empty_folders_of_the_base_set_are_restored_because_postgres_refuses_to_start_without_them()
+    {
+        using var dir = new TempDir();
+        var set = Path.Combine(dir.Path, "set");
+        Directory.CreateDirectory(Path.Combine(set, "pg_notify"));
+        Directory.CreateDirectory(Path.Combine(set, "pg_replslot"));
+        Directory.CreateDirectory(Path.Combine(set, "pg_tblspc"));
+        File.WriteAllText(Path.Combine(set, "PG_VERSION"), "18\n");
+        var data = Path.Combine(dir.Path, "data");
+
+        await RestoreRunner.RunAsync(new RestoreRequest(set, data, 18, null, null, BaseOnly: true), TestContext.Current.CancellationToken);
+
+        Assert.True(Directory.Exists(Path.Combine(data, "pg_notify")));
+        Assert.True(Directory.Exists(Path.Combine(data, "pg_replslot")));
+        Assert.True(Directory.Exists(Path.Combine(data, "pg_tblspc")));
+    }
+
+    [Fact]
     public async Task Point_in_time_without_restore_command_is_refused()
     {
         using var dir = new TempDir();
