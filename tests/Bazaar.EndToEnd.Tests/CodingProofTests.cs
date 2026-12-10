@@ -27,6 +27,7 @@ public sealed class CodingProofTests(CodingEndToEndFixture env) : IClassFixture<
     public async Task A_model_driven_turn_edits_checks_and_commits_in_its_guest_on_its_own_branch()
     {
         env.RequireRunning();
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The process guest runs only on a Linux host (private mount namespace, doc 16).");
         Assert.True(env.Unavailable is null, env.Unavailable);
         var lane = EndToEndFixture.LaneOf("coding");
         var ct = TestContext.Current.CancellationToken;

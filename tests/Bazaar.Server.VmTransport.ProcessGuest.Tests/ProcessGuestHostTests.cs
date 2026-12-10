@@ -52,13 +52,13 @@ public sealed class ProcessGuestHostTests : IDisposable
             Assert.Equal("/mnt/bazaar/workspace", row.GuestPath);
 
             var text = new System.Text.StringBuilder();
-            var result = await guest!.Channel.ExecAsync(new ExecRequest(["/bin/echo", "from-the-guest"], _share, [], TimeSpan.FromSeconds(30)), chunk =>
+            var result = await guest!.Channel.ExecAsync(new ExecRequest(OperatingSystem.IsWindows() ? ["cmd.exe", "/c", "echo from-the-guest"] : ["/bin/echo", "from-the-guest"], _share, [], TimeSpan.FromSeconds(30)), chunk =>
             {
                 text.Append(chunk.Text);
                 return Task.CompletedTask;
             }, ct);
             Assert.Equal(0, result.ExitCode);
-            Assert.Equal("from-the-guest\n", text.ToString());
+            Assert.Equal("from-the-guest", text.ToString().TrimEnd('\r', '\n'));
         }
         finally
         {

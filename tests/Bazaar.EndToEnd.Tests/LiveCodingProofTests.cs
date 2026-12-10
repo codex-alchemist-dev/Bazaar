@@ -25,6 +25,7 @@ public sealed class LiveCodingProofTests(CodingEndToEndFixture env) : IClassFixt
     {
         env.RequireRunning();
         Assert.SkipUnless(EndToEndFixture.LiveModel is not null, EndToEndFixture.LiveModelSkipReason);
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The process guest runs only on a Linux host (private mount namespace, doc 16).");
         Assert.True(env.Unavailable is null, env.Unavailable);
         var lane = EndToEndFixture.LaneOf("coding");
         var ct = TestContext.Current.CancellationToken;
