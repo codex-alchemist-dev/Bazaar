@@ -1,0 +1,10 @@
+api-version: 1.0.0
+F:Bazaar.Server.Setup.Team.TeamSetupContract.CoreEngineeringTemplate
+F:Bazaar.Server.Setup.Team.TeamSetupContract.CreateTaskTool
+F:Bazaar.Server.Setup.Team.TeamSetupContract.IntakeName
+F:Bazaar.Server.Setup.Team.TeamSetupContract.IntakeProjectSlug
+F:Bazaar.Server.Setup.Team.TeamSetupContract.NoneTemplate
+F:Bazaar.Server.Setup.Team.TeamSetupContract.StepId
+F:Bazaar.Server.Setup.Team.TeamSetupContract.TemplateName
+F:Bazaar.Server.Setup.Team.TeamSetupContract.VaultIdConfigKey
+T:Bazaar.Server.Setup.Team.TeamSetupContract

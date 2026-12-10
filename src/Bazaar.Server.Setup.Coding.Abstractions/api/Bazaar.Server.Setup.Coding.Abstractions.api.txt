@@ -1,0 +1,13 @@
+api-version: 1.0.0
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.ChecksName
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.DotnetChecks
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.EnabledConfigKey
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.EnabledName
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.HealthCheckName
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.NoChecks
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.NoreplyEmailConfigKey
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.NoreplyEmailName
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.RepoConfigKey
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.RepoName
+F:Bazaar.Server.Setup.Coding.CodingSetupContract.StepId
+T:Bazaar.Server.Setup.Coding.CodingSetupContract
