@@ -1,3 +1,4 @@
+using Bazaar.Server.Blobs;
 using Bazaar.Server.Host.Composition;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -15,6 +16,26 @@ namespace Bazaar.Server.Modularity.Tests;
 /// </summary>
 internal static class ModuleHarness
 {
+    /// <summary>
+    /// The storage a module needs in order to start, supplied by the harness and not by composing another module. Two modules fail
+    /// closed on purpose when their storage is absent, and that behaviour must not change (they are product rules, not harness bugs):
+    /// <c>blobs</c> (BlobStoreProviderCheck throws at startup when no IBlobStore provider is registered) and <c>agent-safety</c>
+    /// (KillSwitchStartupGate refuses to start agents when the stored kill switch state cannot be read, and without a database the
+    /// default store is the unavailable one). A provider is not a hard dependency of either module (doc 4.3), so each gets the
+    /// smallest real provider: the filesystem blob store under the temp data root and the in-memory kill switch state store.
+    /// The module's own hard-dependency rule is still tested, because no other module is composed.
+    /// </summary>
+    private static readonly (string ModuleId, Action<IServiceCollection, IConfiguration, string> Register)[] _providerExtras =
+    [
+        ("blobs", static (services, configuration, root) =>
+        {
+            ((IConfigurationRoot)configuration)["Bazaar:Http:BlobRoot"] = Path.Combine(root, "blobs");
+            services.AddBazaarBlobFileSystem(configuration);
+        }),
+        ("agent-safety", static (services, _, _) =>
+            services.AddSingleton<Bazaar.Server.Security.KillSwitch.IKillSwitchStateStore, Bazaar.Server.Security.KillSwitch.InMemoryKillSwitchStateStore>()),
+    ];
+
     /// <summary>Every module the server host ships.</summary>
     internal static IReadOnlyList<ICdaxModule> All => HostComponents.All;
 
@@ -99,6 +120,12 @@ internal static class ModuleHarness
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IHostEnvironment>(new StubEnvironment());
         services.AddSingleton<IHostApplicationLifetime, StubLifetime>();
+
+        // Provider extras are added before the modules so the modules' own TryAdd registrations defer to them.
+        foreach (var extra in _providerExtras.Where(e => modules.Any(m => m.Manifest.Id == e.ModuleId)))
+        {
+            extra.Register(services, configuration, root);
+        }
 
         try
         {
