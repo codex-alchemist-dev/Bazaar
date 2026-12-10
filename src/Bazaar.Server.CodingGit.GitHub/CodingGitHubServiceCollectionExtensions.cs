@@ -81,7 +81,8 @@ public static class CodingGitHubServiceCollectionExtensions
                 workspaceRootOf(sp),
                 sp.GetRequiredService<IForgeRegistry>(),
                 sp.GetRequiredService<ICodingRepoDirectory>(),
-                GitHubEndpointSettings.ParseWebBaseAddress(configuration[GitHubEndpointSettings.WebBaseAddressKey]).AbsoluteUri),
+                GitHubEndpointSettings.ParseWebBaseAddress(configuration[GitHubEndpointSettings.WebBaseAddressKey]).AbsoluteUri,
+                sp.GetService<IWorkShareLayout>()),
             part => new UnavailableHostPushPort(part));
 
         return services;
