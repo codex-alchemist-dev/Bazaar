@@ -41,11 +41,9 @@ public static class HostSubcommands
             return null;
         }
 
-        configuration ??= new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddEnvironmentVariables("BAZAAR__")
-            .Build();
+        // The same sources as the service (HostConfigurationSetup): the plain Bazaar__Section__Key variables, the install set, and the volume
+        // and KEK host configuration. A narrower set made a command read Managed database mode as off under the service's own environment.
+        configuration ??= HostConfigurationSetup.Build([]);
 
         var subcommand = (IHostSubcommand)match;
         if (!CdaxModuleRegistration.IsEnabled(configuration, match.Manifest))
@@ -74,6 +72,7 @@ public static class HostSubcommands
 internal sealed class HostSubcommandDatabase(IConfiguration configuration) : IHostSubcommandDatabase, IAsyncDisposable
 {
     private HostDatabaseConnection? _database;
+    private string? _connectionString;
 
     public async ValueTask DisposeAsync()
     {
@@ -81,6 +80,12 @@ internal sealed class HostSubcommandDatabase(IConfiguration configuration) : IHo
         {
             await _database.DisposeAsync();
         }
+    }
+
+    public async Task<string> ResolveConnectionStringAsync(CancellationToken ct)
+    {
+        _ = await OpenCurrentAsync(ct);
+        return _connectionString ?? throw new HostSubcommandRefusedException("the database connection is not available.");
     }
 
     public async Task<DbDataSource> OpenCurrentAsync(CancellationToken ct)
@@ -107,6 +112,8 @@ internal sealed class HostSubcommandDatabase(IConfiguration configuration) : IHo
         {
             throw new HostSubcommandRefusedException(ex.Message, ex);
         }
+
+        _connectionString = lease.ConnectionString;
 
         // The data source it returns outlives this call, as before, so the lease (which would stop a cluster this command started) is held for the process.
         var database = _database = new HostDatabaseConnection(new LeaseSource(lease), HostDatabaseProviders.Resolve());

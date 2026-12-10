@@ -40,6 +40,14 @@ public interface IHostSubcommandDatabase
     /// </summary>
     /// <exception cref="HostSubcommandRefusedException">The options, the secret or the schema were refused; the message is one safe line.</exception>
     Task<DbDataSource> OpenCurrentAsync(CancellationToken ct);
+
+    /// <summary>
+    /// The connection string of the database <see cref="OpenCurrentAsync"/> opens, password included, for a command that must hand it to a tool
+    /// with its own connection (<c>pg_basebackup</c>). A data source hides the password, so this is the only way to get it. The caller passes it
+    /// on in the tool's environment, never in an argument, and never writes it to the output or a log. Opens the database first, with the same refusals.
+    /// </summary>
+    /// <exception cref="HostSubcommandRefusedException">The options, the secret or the schema were refused; the message is one safe line.</exception>
+    Task<string> ResolveConnectionStringAsync(CancellationToken ct);
 }
 
 /// <summary>A refusal with one safe line for the operator: no connection string, no stack trace.</summary>

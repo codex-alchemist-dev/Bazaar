@@ -52,6 +52,29 @@ public sealed class AuditedDbDataSourceTests
     }
 
     [Fact]
+    public async Task Dispose_disposes_the_inner_reader_once_and_never_closes_it_afterwards()
+    {
+        // Npgsql recycles its reader object per connection, so a second Dispose on a stale reference can hit a reader that serves another command.
+        var rig = new Rig();
+        rig.Inner.Rows = FakeDataSource.Table((1, "a"));
+        DisposeCountingReader? counting = null;
+        rig.Inner.WrapReader = inner => counting = new DisposeCountingReader(inner);
+        await using var cmd = rig.Source.CreateCommand("select id from t").DeclareRead("t");
+        var reader = await cmd.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        await Drain(reader);
+
+        await reader.DisposeAsync();
+        await reader.DisposeAsync();
+        reader.Dispose();
+
+        Assert.Equal(1, counting!.Disposals);
+        // The inner reader closes itself once, as part of its own disposal. DbDataReader.Dispose(true) also ends in the wrapper's Close(); passing that
+        // on would close a reader Npgsql may have recycled for another command.
+        Assert.Equal(1, counting.Closes);
+        Assert.Single(rig.Log.Payloads());
+    }
+
+    [Fact]
     public async Task Sync_reader_dispose_records_too()
     {
         var rig = new Rig();
