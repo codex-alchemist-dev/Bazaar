@@ -87,6 +87,10 @@ internal sealed class FakePool : Bazaar.Server.TalentPool.ITalentPool
 
     public string? RefuseFor { get; set; }
 
+    public FakeApproval? Approval { get; set; }
+
+    public List<string> Released { get; } = [];
+
     public List<string> Owners { get; } = [];
 
     public Task<string> HireByOwnerAsync(string templateId, int version, string ownerId, CancellationToken ct)
@@ -94,6 +98,13 @@ internal sealed class FakePool : Bazaar.Server.TalentPool.ITalentPool
         if (templateId == RefuseFor)
         {
             throw new Bazaar.Server.TalentPool.InstantiationRefusedException("refused");
+        }
+
+        var template = _templates[templateId];
+        Released.Add(template.HireKey);
+        if (template.Manifest.ToolAllowlist.Count > 0 && Approval is not null && !Approval.Approved.Contains(template.HireKey))
+        {
+            throw new Bazaar.Server.TalentPool.InstantiationRefusedException("no Tier 2 approval");
         }
 
         Owners.Add(ownerId);
@@ -104,15 +115,12 @@ internal sealed class FakePool : Bazaar.Server.TalentPool.ITalentPool
     public Task<string> InstantiateAsync(string templateId, int version, string actorId, CancellationToken ct) => throw new NotSupportedException();
 }
 
-internal sealed class FakeGrants : Bazaar.Server.TalentPool.IToolGrantRecorder
+/// <summary>The owner's device-signed approvals: a test adds a hire key to simulate the owner signing. Setup never adds one.</summary>
+internal sealed class FakeApproval : Bazaar.Server.TalentPool.ITalentToolGrantApproval
 {
-    public List<(string HireKey, string[] Tools, string By)> Recorded { get; } = [];
+    public HashSet<string> Approved { get; } = [];
 
-    public Task RecordAsync(string hireKey, IReadOnlyList<string> tools, string approvedBy, CancellationToken ct)
-    {
-        Recorded.Add((hireKey, [.. tools], approvedBy));
-        return Task.CompletedTask;
-    }
+    public Task<bool> IsApprovedAsync(string hireKey, IReadOnlyList<string> tools, CancellationToken ct) => Task.FromResult(Approved.Contains(hireKey));
 }
 
 internal sealed class FakeProjects : Bazaar.Server.Projects.IProjectStore
