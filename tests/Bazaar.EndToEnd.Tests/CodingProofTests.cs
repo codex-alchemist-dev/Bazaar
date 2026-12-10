@@ -20,7 +20,7 @@ public sealed class CodingProofTests(CodingEndToEndFixture env) : IClassFixture<
     private static readonly Guid _projectId = Guid.Parse("0e2e0000-0000-4000-8000-0000000005a1");
     private static readonly Guid _cardId = Guid.Parse("0e2e0000-0000-4000-8000-0000000005c1");
 
-    private const string Fix =
+    private const string _fix =
         "*** Begin Patch\n*** Update File: src/add.sh\n@@\n # add two integers\n-echo $(($1 - $2))\n+echo $(($1 + $2))\n*** End Patch";
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class CodingProofTests(CodingEndToEndFixture env) : IClassFixture<
         env.Model.QueueToolCall("read", """{"path":"src/add.sh"}""", marker);
         env.Model.QueueToolCall("search", """{"pattern":"add","literal":true}""", marker);
         env.Model.QueueToolCall("repo_map", "{}", marker);
-        env.Model.QueueToolCall("patch", System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["patch_text"] = Fix }), marker);
+        env.Model.QueueToolCall("patch", System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["patch_text"] = _fix }), marker);
         env.Model.QueueToolCall("run_checks", "{}", marker);
         env.Model.QueueToolCall("git_commit", """{"subject":"Fix add so it adds"}""", marker);
 
