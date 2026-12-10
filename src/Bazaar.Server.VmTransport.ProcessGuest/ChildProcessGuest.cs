@@ -69,11 +69,11 @@ public sealed partial class ChildProcessGuest : IRunningGuestProcess
     [LoggerMessage(Level = LogLevel.Debug, Message = "guest agent: {Line}")]
     private static partial void LogAgentLine(ILogger logger, string line);
 
-    private static async Task WaitQuietlyAsync(Task task, TimeSpan limit)
+    private static async Task WaitQuietlyAsync(Task task, TimeSpan timeout)
     {
         try
         {
-            await task.WaitAsync(limit).ConfigureAwait(false);
+            await task.WaitAsync(timeout).ConfigureAwait(false);
         }
         catch (TimeoutException)
         {

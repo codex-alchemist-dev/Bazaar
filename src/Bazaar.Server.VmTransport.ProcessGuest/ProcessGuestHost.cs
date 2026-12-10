@@ -1,8 +1,8 @@
+using System.Security.Cryptography;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.VmMounts.Abstractions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using System.Security.Cryptography;
 using HostWorkShareLayout = Bazaar.Server.CodingGit.IWorkShareLayout;
 
 namespace Bazaar.Server.VmTransport.ProcessGuest;
