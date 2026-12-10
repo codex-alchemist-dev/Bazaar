@@ -1,5 +1,4 @@
 using Bazaar.Server.Agents.LoopGuard;
-using Bazaar.Server.Gc.Mentions;
 using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Agents.LoopGuard;
@@ -14,7 +13,7 @@ public sealed class LoopGuardHumanMessageObserverTests
     public void A_human_message_resets_the_agent_message_count_of_that_gc_only()
     {
         var guard = new LoopGuardFacade(new FakeClock(), new LoopGuardOptions { ThreadAgentMessages = 2, PingPongLimit = 100 });
-        IGcHumanMessageObserver observer = new LoopGuardHumanMessageObserver(guard);
+        var observer = new LoopGuardHumanMessageObserver(guard);
         Assert.False(guard.Check(new AgentMessage(_gc, "agent-a", 0)).Tripped);
         Assert.False(guard.Check(new AgentMessage(_gc, "agent-a", 0)).Tripped);
         Assert.False(guard.Check(new AgentMessage(_otherGc, "agent-a", 0)).Tripped);
