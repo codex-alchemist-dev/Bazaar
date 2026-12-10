@@ -113,6 +113,35 @@ public sealed class BuilderTests : IDisposable
     }
 
     [Fact]
+    public async Task Tool_archives_are_hash_checked_on_the_host_then_staged_and_pinned()
+    {
+        var archive = Path.Combine(_dir, "rg.tar.gz");
+        await File.WriteAllBytesAsync(archive, [5, 5, 5], TestContext.Current.CancellationToken);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(archive)));
+        var request = Request() with { ToolArchives = [new GuestImageToolArchive("ripgrep", "14.1.1", archive, hash)] };
+
+        var result = await Builder().BuildAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(GuestImageBuildOutcome.Built, result.Outcome);
+        var record = ImageSealRecordJson.Load(await File.ReadAllTextAsync(result.SealRecordPath!, TestContext.Current.CancellationToken));
+        Assert.Contains(record.PinnedTools, t => t.Name == "ripgrep" && t.Version == "14.1.1");
+    }
+
+    [Fact]
+    public async Task A_tool_archive_with_the_wrong_hash_or_missing_stops_the_build_before_any_tool_runs()
+    {
+        var archive = Path.Combine(_dir, "rg.tar.gz");
+        await File.WriteAllBytesAsync(archive, [5, 5, 5], TestContext.Current.CancellationToken);
+        var bad = await Builder().BuildAsync(Request() with { ToolArchives = [new("ripgrep", "14.1.1", archive, new string('b', 64))] }, TestContext.Current.CancellationToken);
+        var missing = await Builder().BuildAsync(Request() with { ToolArchives = [new("dotnet", "11.0.100", Path.Combine(_dir, "none"), new string('b', 64))] }, TestContext.Current.CancellationToken);
+        var unknown = await Builder().BuildAsync(Request() with { ToolArchives = [new("curl", "1", archive, new string('b', 64))] }, TestContext.Current.CancellationToken);
+        Assert.Equal(GuestImageBuildOutcome.ToolArchiveHashMismatch, bad.Outcome);
+        Assert.Equal(GuestImageBuildOutcome.ToolArchiveMissing, missing.Outcome);
+        Assert.Equal(GuestImageBuildOutcome.InvalidRequest, unknown.Outcome);
+        Assert.Empty(_runner.Calls);
+    }
+
+    [Fact]
     public async Task A_missing_program_is_reported_and_leaves_nothing()
     {
         _runner.QemuMissing = true;
