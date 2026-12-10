@@ -91,7 +91,7 @@ public sealed class CodingProofTests(CodingEndToEndFixture env) : IClassFixture<
 
             // The commit: the model's subject, the host-built author, and never a Signed-off-by (a human signs off at merge).
             var message = await SampleRepo.GitAsync(repo.MainPath, ["log", "-1", "--format=%an%n%B", branch], ct);
-            Assert.StartsWith("Stub Coder", message, StringComparison.Ordinal);
+            Assert.StartsWith("Smoke coding\n", message, StringComparison.Ordinal); // the agent row's own name, no override
             Assert.Contains("Fix add so it adds", message, StringComparison.Ordinal);
             Assert.DoesNotContain("Signed-off-by", message, StringComparison.Ordinal);
 

@@ -1,3 +1,4 @@
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.CodingGit;
 
 namespace Bazaar.Server.CodingGit.GitHub;
@@ -93,4 +94,24 @@ public sealed class ConfiguredAgentDisplayNames : IAgentDisplayNames
     /// <inheritdoc />
     public ValueTask<string?> FindAsync(string agentId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(_names.TryGetValue(agentId, out var name) ? name : null);
+}
+
+/// <summary>
+/// The default commit author name (doc 17, "Host-side sources"): the operator's <c>Coding:Harness:Git:AgentNames</c> entry when there is one,
+/// else the agent's own name from the agent store (the name it was hired with). No agent store, a malformed id or an unknown agent gives null,
+/// so the commit fails rather than guessing a name.
+/// </summary>
+public sealed class StoreBackedAgentDisplayNames(IAgentDisplayNames overrides, IAgentStore? store) : IAgentDisplayNames
+{
+    /// <inheritdoc />
+    public async ValueTask<string?> FindAsync(string agentId, CancellationToken cancellationToken)
+    {
+        var overridden = await overrides.FindAsync(agentId, cancellationToken).ConfigureAwait(false);
+        if (overridden is not null || store is null || !Guid.TryParse(agentId, out var id))
+        {
+            return overridden;
+        }
+
+        return (await store.GetListingAsync(id, cancellationToken).ConfigureAwait(false))?.Name;
+    }
 }
