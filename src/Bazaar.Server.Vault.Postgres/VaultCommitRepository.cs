@@ -28,7 +28,7 @@ public sealed class VaultCommitRepository(NpgsqlDataSource dataSource) : IVaultC
             command.Parameters.AddWithValue(commit.Sha);
             command.Parameters.AddWithValue(commit.Parents.ToArray());
             command.Parameters.AddWithValue(commit.Author);
-            command.Parameters.AddWithValue(commit.CommittedAt);
+            command.Parameters.AddWithValue(commit.CommittedAt.ToUniversalTime());
             command.Parameters.AddWithValue(commit.Refs.ToArray());
             command.Parameters.AddWithValue(commit.TouchedPaths.ToArray());
             command.Parameters.AddWithValue(commit.GcId ?? (object)DBNull.Value);

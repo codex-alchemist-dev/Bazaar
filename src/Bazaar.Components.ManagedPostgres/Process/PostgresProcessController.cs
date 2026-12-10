@@ -511,13 +511,41 @@ public sealed class PostgresProcessController : IAsyncDisposable
         try
         {
             await client.ConnectAsync(ProbeHost, _options.Port, attempt.Token);
-            return true;
+            return !await ReportsStartingUpAsync(client, attempt.Token);
         }
         catch (SocketException)
         {
             return false;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// PostgreSQL opens its port before crash or backup recovery has finished, and answers a connection with SQLSTATE 57P03 until then (a restored
+    /// base backup always replays some WAL first). Sends a bare startup packet and reports true only for that error; anything else, including
+    /// no answer from a stand-in listener, counts as accepting.
+    /// </summary>
+    private static async Task<bool> ReportsStartingUpAsync(TcpClient client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            wait.CancelAfter(TimeSpan.FromMilliseconds(250));
+            var stream = client.GetStream();
+            var body = Encoding.ASCII.GetBytes("user\0postgres\0\0");
+            var packet = new byte[8 + body.Length];
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(packet, packet.Length);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(packet.AsSpan(4), 196608);
+            body.CopyTo(packet, 8);
+            await stream.WriteAsync(packet, wait.Token);
+            var reply = new byte[512];
+            var read = await stream.ReadAsync(reply, wait.Token);
+            return read > 0 && reply[0] == (byte)'E' && Encoding.ASCII.GetString(reply, 0, read).Contains("57P03", StringComparison.Ordinal);
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
         {
             return false;
         }

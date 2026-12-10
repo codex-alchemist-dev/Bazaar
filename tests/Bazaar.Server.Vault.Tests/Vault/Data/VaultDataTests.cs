@@ -298,6 +298,21 @@ public sealed class VaultDataTests(VaultDb db) : IClassFixture<VaultDb>
         Assert.False(await ScalarAsync<bool>("SELECT is_merge FROM vault_commit WHERE vault_id = $1 AND sha = $2", vault, _commitA));
     }
     [Fact]
+    public async Task Commit_authored_with_a_non_utc_offset_is_stored_as_the_same_instant()
+    {
+        SkipWithoutDatabase();
+        var commits = new VaultCommitRepository(db.DataSource);
+        var vault = Guid.NewGuid();
+        // git records the author's local offset; Npgsql accepts only UTC offsets, and a host in UTC+08:00 failed to start on such a commit.
+        var local = new DateTimeOffset(2026, 12, 10, 11, 25, 0, TimeSpan.FromHours(8));
+        Assert.Equal(1, await commits.InsertAsync([new VaultCommitRecord(vault, _commitA, [], "agent-a", local, [], ["Plan.md"], null, null)], Ct));
+
+        var stored = await commits.GetAsync(vault, _commitA, Ct);
+        Assert.NotNull(stored);
+        Assert.Equal(local.UtcDateTime, stored.CommittedAt.UtcDateTime);
+    }
+
+    [Fact]
     public async Task Commit_with_a_wrong_merge_flag_is_rejected()
     {
         SkipWithoutDatabase();

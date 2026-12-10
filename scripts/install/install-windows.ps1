@@ -48,15 +48,24 @@ $env:Bazaar__Host__BootRoot = $BootRoot; $env:Bazaar__Host__DataRoot = $DataRoot
 $env:Bazaar__Database__Mode = 'Managed'; $env:Bazaar__Database__BundleRoot = $BundleRoot; $env:Bazaar__Database__DataRoot = $DataRoot; $env:Bazaar__Database__Port = "$DbPort"
 $env:Bazaar__Http__BlobRoot = (Join-Path $DataRoot 'blobs')
 $env:DOTNET_ENVIRONMENT = 'Development'
+# Setup writes the default Vault path (config/vault.json, doc 45 step 13a), and a start with a Vault and no sealed Vault is refused (doc 61).
+# The dev-plain volume has no sealed mount, so this Development-only opt-out lets the host restart after setup.
+$env:Bazaar__Host__DataVolume__DevOptOut = 'true'
 $script:HostProc = $null; $script:Step = 0; $script:StepName = ''; $script:StepT0 = Get-Date; $script:T0 = Get-Date
 function Mask([string]$s) { foreach ($v in $script:Secrets) { if ($v) { $s = $s.Replace($v, '***') } }; $s }
 function Log([string]$m) { $ts = (Get-Date).ToUniversalTime().ToString('s') + 'Z'; $line = "$ts $(Mask $m)"; Add-Content -Path $Log -Value $line -Encoding utf8; Write-Host $line }
 function Step([string]$name) { $script:Step++; $script:StepName = $name; $script:StepT0 = Get-Date; Log "=== step $($script:Step): $name" }
 function Ok { Log ("--- ok: {0} ({1}s)" -f $script:StepName, [int]((Get-Date) - $script:StepT0).TotalSeconds) }
-function Fail([string]$m) { Log "!!! FAILED at step $($script:Step) ($($script:StepName)): $m"; Log "log: $Log"; Stop-Host; exit 1 }
-function Stop-Host {
-    if ($script:HostProc -and -not $script:HostProc.HasExited -and -not $KeepRunning) { Stop-Process -Id $script:HostProc.Id -Force -ErrorAction SilentlyContinue; $script:HostProc.WaitForExit(30000) | Out-Null }
+function Fail([string]$m) { Log "!!! FAILED at step $($script:Step) ($($script:StepName)): $m"; Log "log: $Log"; Stop-Host -AtExit; exit 1 }
+# -AtExit is the final cleanup, which -KeepRunning skips; a restart between steps always stops the host first.
+function Stop-Host([switch]$AtExit) {
+    if ($AtExit -and $KeepRunning) { return }
+    if ($script:HostProc -and -not $script:HostProc.HasExited) { Stop-Process -Id $script:HostProc.Id -Force -ErrorAction SilentlyContinue; $script:HostProc.WaitForExit(30000) | Out-Null }
     $script:HostProc = $null
+    # Windows has no SIGTERM for a console process, so the host is ended hard and cannot stop the cluster it started. A cluster left running would be
+    # adopted by the next host, which then does not supervise it (no restart after a kill). Stop it here, as a clean host shutdown would.
+    $pgctl = Join-Path $BundleRoot "$PgMajor\bin\pg_ctl.exe"; $pgData = Join-Path $DataRoot "pg\$PgMajor\data"
+    if ((Test-Path $pgctl) -and (Test-Path (Join-Path $pgData 'postmaster.pid'))) { & $pgctl -D $pgData -m fast -w stop 2>&1 | ForEach-Object { Log "  pg_ctl: $_" } }
 }
 # Runs a program with stdio captured to files and a hard timeout (a server that inherits a pipe would hold the step open forever).
 function Run([string]$Exe, [string[]]$Arguments, [int]$TimeoutSeconds = 600, [switch]$AllowFail) {
@@ -122,13 +131,14 @@ if (-not (Test-Path (Join-Path $AppDir 'Bazaar.Server.Host.dll'))) { Fail 'publi
 Ok
 
 # The plan holds references only, no secret values. The first-run default agent seed is off: it needs the Vault and its sealed mount (doc 61).
-$kekRef = 'file:' + ((Join-Path $BootRoot 'keys\kek.bin') -replace '\\', '/')
+# Windows custody is DPAPI (doc 45 section 1.6, doc 14): the key file is DPAPI-wrapped, so only this account on this machine can open it.
+$kekRef = 'dpapi:' + (Join-Path $BootRoot 'keys\kek-dpapi.bin')
 $plan = [ordered]@{
     schemaVersion = 1
     install = [ordered]@{ companyName = 'Clean Install Co'; companySlug = 'clean-install-co'; locale = 'en'; timezone = 'UTC'; releaseChannel = 'beta'; updatePolicy = [ordered]@{ security = 'automatic'; other = 'manual' } }
     database = [ordered]@{ postgresMajor = $PgMajor; dataRoot = $DataRoot }
     storage = [ordered]@{ instanceClass = 'development'; volume = @{ provider = 'dev-plain' } }
-    custody = [ordered]@{ kekProvider = 'file'; kekRef = $kekRef; identityKek = 'file' }
+    custody = [ordered]@{ kekProvider = 'dpapi'; kekRef = $kekRef; identityKek = 'dpapi' }
     owner = [ordered]@{ displayName = 'Owner'; requireSecondFactor = $false; recovery = [ordered]@{ printedCodes = $false; backupOwners = @() } }
     privacy = @{ profile = 'private' }
     backups = @{ acknowledgeNoTarget = $true }
@@ -156,7 +166,7 @@ Step 'migrate the schema'
 Run $dotnet.Source @($hostDll, 'migrate') | Out-Null
 Ok
 
-$HostArgs = @('Bazaar.Server.Host.dll', "--Bazaar:Status:Port=$StatusPort")
+$HostArgs = @('Bazaar.Server.Host.dll', "--Bazaar:Host:Status:Port=$StatusPort")
 # Starts the host and waits until it is live and (while no owner exists) has printed its one-time bootstrap code.
 function Start-BazaarHost {
     for ($attempt = 1; $attempt -le 6; $attempt++) {
@@ -204,6 +214,10 @@ else {
 }
 Ok
 
+Step 'restart after setup (the configuration setup wrote must start again)'
+Stop-Host; Start-BazaarHost
+Ok
+
 $script:SmokeFail = $false
 function Check([string]$Name, [string]$Path) {
     $r = Get-Http "$Status$Path"
@@ -221,8 +235,10 @@ if (-not $NoRecoveryCheck) {
     $pidFile = Join-Path $DataRoot "pg\$PgMajor\data\postmaster.pid"
     $oldPid = if (Test-Path $pidFile) { [int](Get-Content $pidFile -TotalCount 1) } else { 0 }
     if (-not $oldPid -or -not (Get-Process -Id $oldPid -ErrorAction SilentlyContinue)) { Fail "no running postmaster found through $pidFile" }
-    Log "killing postmaster pid=$oldPid and its children"
-    Run 'taskkill' @('/PID', "$oldPid", '/T', '/F') 60 -AllowFail | Out-Null
+    # Only the postmaster is killed (the Windows counterpart of kill -9): its workers must notice that and exit by themselves, as in a real crash.
+    # A tree kill can leave a worker that still holds the listening socket, which then blocks the restart.
+    Log "killing postmaster pid=$oldPid (TerminateProcess, like SIGKILL)"
+    Stop-Process -Id $oldPid -Force
     $recovered = $false; $newPid = 0
     for ($i = 1; $i -le 90; $i++) {
         Start-Sleep -Seconds 1
@@ -237,5 +253,5 @@ if (-not $NoRecoveryCheck) {
 }
 
 Log ("=== SUMMARY: install ok in {0}s; setup: {1}; host log {2}; install log {3}" -f [int]((Get-Date) - $script:T0).TotalSeconds, $setupResult, $HostLog, $Log)
-Stop-Host
+Stop-Host -AtExit
 exit 0

@@ -20,13 +20,15 @@ Files go under the prefix (Linux `--prefix`, default `/opt/bazaar`; Windows `-Pr
 
 ## Known limits
 
-- **Apply is not complete on main.** Until the setup wizard apply steps land (doc 45 section 1.9), apply of a plan that
-  changes anything ends in exit code 3 (HTTP 500). The script logs it and still passes if the smoke checks pass. When apply
-  succeeds the log says so.
+- **Apply works for this plan.** Both scripts end with the setup plan applied (HTTP 200, `appliedSteps` listed in the log) and
+  the host restarted once to prove the configuration setup wrote starts again. If apply returns anything else the log says which
+  step stopped it, and the script still passes only when the smoke checks pass.
+- **The Windows bundle must be complete.** `-PgBundle` needs `18\bin` with `postgres`, `initdb`, `pg_ctl`, `pg_controldata` and `psql`, and
+  `lib\vector.dll` with its extension files (the output of `packaging/postgres/build-pgvector-windows.ps1`).
 - **The bootstrap code is single use.** Validating and applying are two calls, so the script restarts the host between them
   to get a fresh code. A real unattended flow should either accept `--config` on the host or let validate not consume the code
   (a question for the setup wizard thread).
-- **Windows is untested here.** `install-windows.ps1` mirrors the Linux flow but has only been syntax-reviewed, not run end to end.
+- **Windows custody is DPAPI.** `install-windows.ps1` plans `custody.kekProvider` and `custody.identityKek` as `dpapi` (doc 45 section 1.6, doc 14), so the key file `boot\keys\kek-dpapi.bin` opens only for the account that ran the install, on this machine. Windows has no SIGTERM for a console process, so the script ends the host hard and then stops the cluster with `pg_ctl` itself (a cluster left running would be adopted by the next host, which does not supervise an adopted cluster). The kill-postgres check ends the postmaster only (the counterpart of `kill -9`) and expects the host to bring the cluster back within about 90 s. It was run end to end on Windows 11 (2026-12-10): clean install, setup apply (HTTP 200), restart, smoke checks and recovery in about 3 s.
 - A first `dotnet publish` right after a fresh SDK install failed once with no output; the script retries once.
 
 Reference log from a real clean run: `docs/audit/install-clean-run-2026-11-22.txt`. The same script runs on a hosted

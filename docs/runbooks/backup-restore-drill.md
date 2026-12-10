@@ -53,4 +53,8 @@ Source: `docs/design/33-backup-dr-and-export.md`, "Local instance bundle and the
 
 By hand, the same steps are: `Bazaar.Server.Host instance backup --to <new folder>`, then on the new or emptied machine `Bazaar.Server.Host instance restore --from <folder> --kek <keys folder>`, then start the host. Run both as the service account with the host's environment.
 
-Known limits (doc 33, Local instance bundle, point 5): the recovery point is the time of the last bundle (no WAL archive on the managed cluster, so no point-in-time recovery); nothing schedules a bundle yet; a fresh install has no sealed column rows, so the sealed-column check proves the key table and the KEK, not a sample of sealed values; the Windows path is not drilled.
+Known limits (doc 33, Local instance bundle, point 5): the recovery point is the time of the last bundle (no WAL archive on the managed cluster, so no point-in-time recovery); nothing schedules a bundle yet; a fresh install has no sealed column rows, so the sealed-column check proves the key table and the KEK, not a sample of sealed values; on Windows the escrowed KEK (`kek-dpapi.bin`) is DPAPI-wrapped, so a restore works on the same machine and account only.
+
+### Windows
+
+`scripts/drill/backup-restore-drill.ps1` is the same drill for a managed Windows install (PowerShell 7, no elevation): `pwsh scripts/drill/backup-restore-drill.ps1 -PgBundle <dir holding 18\bin> [-Prefix V:\git\bazaar-drill] [-StatusPort 7390] [-DbPort 54320] [-SkipInstall]`. It installs with `scripts/install/install-windows.ps1`, keeps everything under the prefix (it refuses `C:`), binds to 127.0.0.1, and runs the same seven steps. Differences from Linux: the cluster is opened for the fingerprint with `pg_ctl` and a throwaway trust file over loopback TCP (no socket directory), the wrong-KEK control is a random `kek-dpapi.bin`, and the host is ended hard and its cluster stopped with `pg_ctl` between steps.

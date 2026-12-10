@@ -153,7 +153,7 @@ step "migrate the schema"
 run as_svc dotnet "$APP_DIR/Bazaar.Server.Host.dll" migrate || die "migrate"
 ok
 
-HOST_ARGS=("--Bazaar:Status:Port=$STATUS_PORT")
+HOST_ARGS=("--Bazaar:Host:Status:Port=$STATUS_PORT")
 HOST_LOG="$PREFIX/host.log"; HOST_PID=""
 stop_host() {
   [ -n "$HOST_PID" ] || return 0
