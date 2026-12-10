@@ -94,6 +94,10 @@ auto_containment.state
 availability.overlay
 availability.reason
 availability.state
+backup_run.detail
+backup_run.kind
+backup_run.set_id
+backup_run.state
 biometric_credential.credential_id
 biometric_credential.public_key
 bot_profile.agent_id
