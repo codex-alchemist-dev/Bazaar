@@ -20,7 +20,7 @@ public sealed class InstanceIdentityComponent : ICdaxModule
         Id: "instance-identity",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        DependsOn: ["remote"],
         SoftDependsOn: ["instance-identity-postgres", "setup"],
         Provides: ["instance-identity"],
         Description: "Creates the instance id once (a UUIDv7 in privacy_settings), at setup and at startup, and exposes it read-only.",

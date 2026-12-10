@@ -6,7 +6,7 @@ namespace Bazaar.Server.Verification.Confined.Windows;
 /// <summary>Access-list changes for the folders the dedicated user touches. Every grant is inheritable, so files the confined command creates carry the same access.</summary>
 internal static class AclHelper
 {
-    private const InheritanceFlags Inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+    private const InheritanceFlags _inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
 
     /// <summary>Grants modify (read, write, delete) to each SID.</summary>
     internal static void GrantModify(string directory, params SecurityIdentifier[] sids) =>
@@ -53,7 +53,7 @@ internal static class AclHelper
         owners.AddRange(keep);
         foreach (var sid in owners)
         {
-            security.AddAccessRule(new FileSystemAccessRule(sid, FileSystemRights.FullControl, Inherit, PropagationFlags.None, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(sid, FileSystemRights.FullControl, _inherit, PropagationFlags.None, AccessControlType.Allow));
         }
 
         info.SetAccessControl(security);
@@ -65,7 +65,7 @@ internal static class AclHelper
         var security = info.GetAccessControl();
         foreach (var sid in sids)
         {
-            security.AddAccessRule(new FileSystemAccessRule(sid, rights, Inherit, PropagationFlags.None, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(sid, rights, _inherit, PropagationFlags.None, AccessControlType.Allow));
         }
 
         info.SetAccessControl(security);
