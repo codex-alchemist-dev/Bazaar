@@ -1,4 +1,6 @@
 using Bazaar.Server.Data.Migrations;
+using Bazaar.Server.DatabaseConnection;
+using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Identity.Kek;
@@ -22,7 +24,7 @@ public static class MigrateSubcommand
 
         var options = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
         var kekOptions = configuration.GetSection(KekHostOptions.SectionName).Get<KekHostOptions>() ?? new KekHostOptions();
-        var validations = new[] { new BazaarHostOptionsValidator().Validate(null, options), new KekHostOptionsValidator().Validate(null, kekOptions) };
+        var validations = new[] { BazaarHostOptionsValidator.For(configuration).Validate(null, options), new KekHostOptionsValidator().Validate(null, kekOptions) };
         var failures = validations.Where(result => result.Failed).SelectMany(result => result.Failures ?? []).ToList();
         if (failures.Count > 0)
         {
@@ -30,22 +32,27 @@ public static class MigrateSubcommand
             return 1;
         }
 
-        var services = new ServiceCollection().AddBazaarSecrets().BuildServiceProvider();
-        var secrets = services.GetRequiredService<ISecretResolver>();
-
-        string connectionString;
+        HostConnectionLease lease;
         try
         {
-            connectionString = await secrets.ResolveAsync(options.DatabaseConnectionReference, ct);
+            lease = await OperatorDatabase.AcquireAsync(configuration, ct);
         }
         catch (SecretResolutionException ex)
         {
             await output.WriteLineAsync($"migrate refused: {ex.Message}", ct);
             return 1;
         }
+        catch (DataVolumeRefusedException ex)
+        {
+            await output.WriteLineAsync($"migrate refused: {ex.Message}", ct);
+            return DataVolumeRefusedException.ExitCode;
+        }
+
+        await using var _ = lease;
+        var connectionString = lease.ConnectionString;
 
         var provider = HostDatabaseProviders.Resolve();
-        await using var database = new DatabaseConnection(Microsoft.Extensions.Options.Options.Create(options), new SingleSecretResolver(options.DatabaseConnectionReference, connectionString), provider);
+        await using var database = new HostDatabaseConnection(new FixedConnectionSource(connectionString), provider);
         await using var instanceLock = provider.CreateInstanceLock(database);
         try
         {
@@ -72,10 +79,8 @@ public static class MigrateSubcommand
             ct: ct);
     }
 
-    private sealed class SingleSecretResolver(string reference, string value) : ISecretResolver
+    private sealed class FixedConnectionSource(string connectionString) : IHostConnectionSource
     {
-        public bool CanResolve(string candidate) => candidate == reference;
-
-        public ValueTask<string> ResolveAsync(string candidate, CancellationToken cancellationToken) => ValueTask.FromResult(value);
+        public ValueTask<HostConnectionLease> AcquireAsync(CancellationToken cancellationToken) => ValueTask.FromResult(new HostConnectionLease(connectionString));
     }
 }

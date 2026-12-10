@@ -40,7 +40,7 @@ public sealed class HostDefaultStartTests
     {
         await using var sp = Build(null);
         Assert.NotNull(sp.GetRequiredService<ISecretResolver>());
-        Assert.NotNull(sp.GetRequiredService<DatabaseConnection>());
+        Assert.NotNull(sp.GetRequiredService<HostDatabaseConnection>());
     }
 
     [Fact]

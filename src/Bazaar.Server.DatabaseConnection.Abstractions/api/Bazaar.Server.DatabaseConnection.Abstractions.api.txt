@@ -1,0 +1,8 @@
+api-version: 1.0.0
+M:Bazaar.Server.DatabaseConnection.HostConnectionLease.#ctor(System.String,System.Func`1[System.Threading.Tasks.ValueTask])
+M:Bazaar.Server.DatabaseConnection.HostConnectionLease.DisposeAsync()
+M:Bazaar.Server.DatabaseConnection.HostConnectionLease.ToString()
+M:Bazaar.Server.DatabaseConnection.IHostConnectionSource.AcquireAsync(System.Threading.CancellationToken)
+P:Bazaar.Server.DatabaseConnection.HostConnectionLease.ConnectionString
+T:Bazaar.Server.DatabaseConnection.HostConnectionLease
+T:Bazaar.Server.DatabaseConnection.IHostConnectionSource

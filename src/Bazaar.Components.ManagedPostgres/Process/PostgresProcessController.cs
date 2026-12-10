@@ -446,12 +446,19 @@ public sealed class PostgresProcessController : IAsyncDisposable
                 $"Port {_options.Port} on {_options.ListenAddress} is held by another process that is not this PostgreSQL cluster. Refusing to start.");
         }
 
-        var arguments = new[]
+        var arguments = new List<string>
         {
             "-D", _options.DataDirectory,
             "-p", _options.Port.ToString(CultureInfo.InvariantCulture),
             "-h", _options.ListenAddress,
         };
+        if (!OperatingSystem.IsWindows())
+        {
+            // Everything reaches the cluster over loopback TCP. Without this the server writes a socket and lock file into the
+            // distribution's compiled-in folder (/var/run/postgresql on Debian), which the service account cannot write.
+            arguments.AddRange(["-c", "unix_socket_directories="]);
+        }
+
         var child = _runner.Start(ToolPath("postgres"), arguments);
         try
         {
