@@ -76,6 +76,54 @@ public sealed class AgentLeaseRecoveryTests(AgentDb db) : IClassFixture<AgentDb>
     }
 
     [Fact]
+    public async Task Taking_an_expired_lease_recovers_the_dead_holders_turn_first()
+    {
+        // Found by the whole-install soak: a wake that took the expired row before the recovery job ran left the dead turn running and its inbox item claimed for good.
+        SkipWithoutDatabase();
+        await DrainAsync();
+        var (agent, turn) = await HeldTurnAsync("wake:dead");
+        var step = await Steps.BeginAsync(turn, TurnStepKind.Model, "sha256:m1", ct: Ct);
+        await Inbox.EnqueueAsync(new InboxEnqueue(agent, "mention", 1, SourceRef: "dm-takeover"), Ct);
+        await Inbox.ClaimAsync(agent, "wake:dead", 5, Ct);
+        await ExpireAsync(agent);
+
+        Assert.True(await Leases.TryAcquireAsync(agent, "wake:new", _lease, Ct));
+
+        Assert.Equal(TurnStatus.Abandoned, (await Turns.GetAsync(turn, Ct))!.Status);
+        Assert.Equal(TurnStepStatus.Abandoned, (await Steps.ListAsync(turn, Ct)).Single(s => s.N == step).Status);
+        Assert.Equal(1, await Inbox.CountAsync(agent, InboxState.Pending, Ct));
+        Assert.Equal(0, await Inbox.CountAsync(agent, InboxState.Claimed, Ct));
+        Assert.Equal("wake:new", (await Leases.GetAsync(agent, Ct))!.Holder);
+    }
+
+    [Fact]
+    public async Task Taking_a_free_lease_touches_no_turn_and_a_live_lease_is_not_taken()
+    {
+        SkipWithoutDatabase();
+        await DrainAsync();
+        var (agent, turn) = await HeldTurnAsync("wake:live");
+
+        Assert.False(await Leases.TryAcquireAsync(agent, "wake:other", _lease, Ct));
+
+        Assert.Equal(TurnStatus.Running, (await Turns.GetAsync(turn, Ct))!.Status);
+        Assert.Equal("wake:live", (await Leases.GetAsync(agent, Ct))!.Holder);
+    }
+
+    [Fact]
+    public async Task Two_wakes_taking_one_expired_lease_give_it_to_exactly_one()
+    {
+        SkipWithoutDatabase();
+        await DrainAsync();
+        var (agent, turn) = await HeldTurnAsync("wake:dead2");
+        await ExpireAsync(agent);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => Leases.TryAcquireAsync(agent, "wake:racer-" + i, _lease, Ct)));
+
+        Assert.Single(results, won => won);
+        Assert.Equal(TurnStatus.Abandoned, (await Turns.GetAsync(turn, Ct))!.Status);
+    }
+
+    [Fact]
     public async Task A_live_lease_is_left_alone()
     {
         SkipWithoutDatabase();

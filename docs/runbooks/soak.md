@@ -1,0 +1,40 @@
+# Whole-install soak (runbook)
+
+Source: `docs/design/34-testing-strategy.md`, "Whole-install soak"; `docs/design/06-agent-runtime.md`, "Slow turns and crashed turns". Run it before a release, and after a change to the scheduler, the turn runner, leases, recovery or the managed Postgres lifecycle.
+
+## What it does
+
+`scripts/soak/soak.sh` installs (or reuses) a managed Linux instance, points the gateway at a scripted OpenAI-compatible model (`tests/Bazaar.Soak`), and runs several agents against it:
+
+- a mention probe about every 30 s per lane (must be answered),
+- a board probe about every 90 s (an assigned card must reach Review),
+- a chain probe about every 180 s (a planner agent creates a card, a worker agent claims and finishes it).
+
+The model makes about 1 call in 250 take 135 s (longer than the shipped 120 s lease) and fails about 1 call in 100, on purpose. At 25 %, 50 % and 75 % of the run the script restarts the host (SIGTERM), kills the Postgres postmaster (SIGKILL) and kills the host (SIGKILL).
+
+## Run
+
+```
+sudo scripts/soak/soak.sh --minutes 120 --agents 6 --out /var/tmp/soak-$(date +%Y%m%d)
+```
+
+Use `--skip-install` to reuse an existing install, `--no-faults` for a clean baseline, `--lease N` to set `Bazaar:Turns:LeaseSeconds`, `--keep-running` to leave the host up. Do not build while it runs (CPU contention skews latencies). For a long run in a cloud session, start it with `nohup ... &` and poll the output.
+
+Exit codes: 0 every probe finished, 1 some probe stalled, 2 the soak could not run.
+
+## Reading the report
+
+`$OUT/REPORT.md` holds the fault timeline, probe latencies (percentiles per kind), probe outcomes, a final database report, growth of RSS, threads, descriptors and Postgres connections, and the host's grouped warnings and failures. Raw data: `probes.jsonl`, `process-metrics.csv`, `db-metrics.csv`.
+
+What must be true at the end:
+
+- No probe timed out after a fault window (probes sent while the host was down are expected to retry).
+- No turn stays `running` and no inbox item stays `claimed` for more than 10 minutes.
+- Leases held at the end belong to live turns only.
+- RSS, threads and connections level off.
+
+`gc_digest` inbox items stay pending until the digest cadence (2 h); expect them to grow with the agent count during the run.
+
+## Findings so far
+
+See the PR that introduced this runbook for the 2026-12-10 run: head-of-line blocking of a scheduler pass, expired-lease takeover without recovery, shutdown order of managed Postgres, and leases not renewed during a long model call.

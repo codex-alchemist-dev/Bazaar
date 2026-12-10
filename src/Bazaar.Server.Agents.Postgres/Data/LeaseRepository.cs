@@ -9,22 +9,44 @@ namespace Bazaar.Server.Agents.Postgres;
 /// </summary>
 public sealed class LeaseRepository(NpgsqlDataSource dataSource) : ILeaseStore
 {
-    /// <summary>Takes the lease if it is free or expired. Returns false while another holder's lease is live.</summary>
+    /// <summary>
+    /// Takes the lease if it is free or expired. Returns false while another holder's lease is live. An expired row is taken over only after its holder is
+    /// recovered in the same transaction (running turns abandoned, unfinished steps marked, claimed inbox items back to pending; doc 06, "Slow turns and
+    /// crashed turns"): otherwise the new wake would take the row before the <c>agent.lease_recovery</c> job saw it and the dead turn would stay running.
+    /// </summary>
     public async Task<bool> TryAcquireAsync(Guid agentId, string holder, TimeSpan duration, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(holder);
-        await using var cmd = dataSource.CreateCommand("""
+        await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
+
+        // The DELETE locks an expired row. A concurrent taker waits for it, then finds a live row and loses.
+        string? previous = null;
+        await using (var delete = new NpgsqlCommand("DELETE FROM agent_lease WHERE agent_id = @agent_id AND expires_at <= now() RETURNING holder", connection, tx))
+        {
+            delete.Parameters.AddWithValue("agent_id", agentId);
+            previous = await delete.ExecuteScalarAsync(ct).ConfigureAwait(false) as string;
+        }
+
+        if (previous is not null)
+            await AgentLeaseRecovery.RecoverHolderAsync(connection, tx, agentId, previous, ct).ConfigureAwait(false);
+
+        bool acquired;
+        await using (var insert = new NpgsqlCommand("""
             INSERT INTO agent_lease (agent_id, holder, acquired_at, expires_at)
             VALUES (@agent_id, @holder, now(), now() + make_interval(secs => @seconds))
-            ON CONFLICT (agent_id) DO UPDATE
-            SET holder = EXCLUDED.holder, acquired_at = now(), expires_at = EXCLUDED.expires_at
-            WHERE agent_lease.expires_at <= now()
+            ON CONFLICT (agent_id) DO NOTHING
             RETURNING agent_id
-            """);
-        cmd.Parameters.AddWithValue("agent_id", agentId);
-        cmd.Parameters.AddWithValue("holder", holder);
-        cmd.Parameters.AddWithValue("seconds", duration.TotalSeconds);
-        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null;
+            """, connection, tx))
+        {
+            insert.Parameters.AddWithValue("agent_id", agentId);
+            insert.Parameters.AddWithValue("holder", holder);
+            insert.Parameters.AddWithValue("seconds", duration.TotalSeconds);
+            acquired = await insert.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null;
+        }
+
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return acquired;
     }
 
     /// <summary>Extends a live lease held by <paramref name="holder"/>. Returns false if the lease expired or moved.</summary>

@@ -62,7 +62,7 @@ public sealed class PostgresFirstRunStore(NpgsqlDataSource dataSource) : IFirstR
         insert.Parameters.AddWithValue("title", title.Trim());
         insert.Parameters.AddWithValue("owner", ownerPrincipalId);
         var gcId = (Guid)(await insert.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
-        await AddMemberAsync(connection, transaction, gcId, ownerPrincipalId, "owner", cancellationToken).ConfigureAwait(false);
+        await AddMemberAsync(connection, transaction, gcId, ownerPrincipalId, "member", cancellationToken).ConfigureAwait(false);
         await ReplaceMarkerAsync(connection, transaction, SeedKinds.GeneralGc, gcId, "{}", cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new SeededGc(gcId, true);

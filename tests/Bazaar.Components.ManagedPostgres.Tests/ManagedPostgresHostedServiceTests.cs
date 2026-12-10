@@ -1,5 +1,7 @@
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Server.DataVolume;
+using System.Net.Sockets;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Components.ManagedPostgres.Tests;
@@ -76,6 +78,91 @@ public sealed class ManagedPostgresHostedServiceTests
         Assert.Empty(runner.Runs);
         Assert.False(Directory.Exists(options.DataRoot));
         Assert.Contains(guard.CheckedPaths, path => path.EndsWith("pg_wal", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task With_an_application_lifetime_the_cluster_stops_after_every_other_hosted_service_has_stopped()
+    {
+        // Found by the whole-install soak: the cluster went away first at shutdown, so a turn still finishing could not record its end.
+        var root = ProcessTestSupport.NewTempDirectory();
+        var port = ProcessTestSupport.FreePort();
+        TcpListener? listener = null;
+        using var answering = new CancellationTokenSource();
+        try
+        {
+            var runner = new FakePostgresCommandRunner();
+            // The fake postgres answers on its port from the moment it is "started" (the controller refuses a port that is busy before that).
+            runner.OnChildStarted = started =>
+            {
+                listener = ProcessTestSupport.ListenOn(port);
+                _ = Task.Run(async () =>
+                {
+                    while (!answering.IsCancellationRequested)
+                    {
+                        using var client = await listener.AcceptTcpClientAsync(answering.Token);
+                        var stream = client.GetStream();
+                        var request = new byte[64];
+                        _ = await stream.ReadAsync(request, answering.Token);
+                        await stream.WriteAsync("R\0\0\0\x08\0\0\0\0"u8.ToArray(), answering.Token);
+                    }
+                }, answering.Token);
+            };
+            runner.OnRun = (file, arguments) =>
+            {
+                if (arguments.Contains("stop") && runner.Children.Count > 0)
+                {
+                    runner.Children[0].Exit(0);
+                }
+
+                return FakePostgresCommandRunner.SeedInitDb(file, arguments);
+            };
+            using var lifetime = new TestLifetime();
+            var options = new ManagedPostgresOptions { Mode = DatabaseMode.Managed, BundleRoot = Path.Combine(root, "bundle"), DataRoot = Path.Combine(root, "data"), Port = port };
+            // The cluster exists already, so no initdb child runs before the real start.
+            var dataDirectory = new Bazaar.Components.ManagedPostgres.Bundle.BundleLayout(options.BundleRoot, options.DataRoot).Resolve(options.Major).DataDirectory;
+            Directory.CreateDirectory(dataDirectory);
+            ProcessTestSupport.MarkAsCluster(dataDirectory);
+            var store = new MemoryPasswordStore();
+            await store.SaveAsync("test-password", TestContext.Current.CancellationToken);
+            await using var service = new ManagedPostgresHostedService(Options.Create(options), runner, [store], new ManagedPostgresEndpoint(), lifetime: lifetime);
+
+            await service.StartAsync(TestContext.Current.CancellationToken);
+            var child = Assert.Single(runner.Children);
+
+            // The host stops the hosted services: this one leaves the cluster running, because the others may still need it.
+            await service.StopAsync(TestContext.Current.CancellationToken);
+            Assert.False(child.HasExited);
+            Assert.DoesNotContain(runner.Runs, r => r.Arguments.Contains("stop"));
+
+            // Once every hosted service has stopped the host raises ApplicationStopped, and only then does the cluster stop.
+            lifetime.RaiseStopped();
+            Assert.True(child.HasExited);
+            Assert.Contains(runner.Runs, r => r.Arguments.Contains("stop"));
+        }
+        finally
+        {
+            await answering.CancelAsync();
+            listener?.Stop();
+        }
+    }
+
+    private sealed class TestLifetime : IHostApplicationLifetime, IDisposable
+    {
+        private readonly CancellationTokenSource _stopped = new();
+
+        public CancellationToken ApplicationStarted => CancellationToken.None;
+
+        public CancellationToken ApplicationStopping => CancellationToken.None;
+
+        public CancellationToken ApplicationStopped => _stopped.Token;
+
+        public void StopApplication()
+        {
+        }
+
+        public void RaiseStopped() => _stopped.Cancel();
+
+        public void Dispose() => _stopped.Dispose();
     }
 
     private sealed class StubGuard : IDataVolumeGuard

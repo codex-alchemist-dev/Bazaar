@@ -26,7 +26,9 @@ namespace Bazaar.Server.Agents.Scheduling;
 /// A turn whose lease is held elsewhere
 /// (<see cref="TurnEndReason.LeaseLost"/>) is counted as a lease skip, not an error. One agent's failure is logged and counted;
 /// it does not stop the other agents. Cancellation of the pass token stops the pass.
-/// A pass returns only after every turn it started has ended, so an agent that becomes due during a pass waits for the next one.
+/// A pass returns only after every turn it started has ended, but passes may overlap (see <see cref="AgentSchedulerService"/>): an agent
+/// with a turn still running is skipped by every later pass, and the running turns of all passes share one limit of
+/// <see cref="AgentSchedulerOptions.MaxConcurrentTurns"/>. So one slow turn holds only its own agent (doc 06, "Slow turns and crashed turns").
 /// </remarks>
 public sealed partial class InboxAgentScheduler(
     IDueAgentReader dueAgents,
@@ -49,6 +51,9 @@ public sealed partial class InboxAgentScheduler(
     private readonly ILoopGuard _guard = guard;
     private readonly AgentSchedulerOptions _options = options;
     private readonly TimeProvider _time = time;
+    private readonly ConcurrentDictionary<Guid, byte> _inFlight = new();
+    private readonly object _slotsGate = new();
+    private SemaphoreSlim? _slots;
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _guardHoldUntil = new();
     private readonly ConcurrentDictionary<Guid, int> _gatewayFailuresInARow = new();
     private readonly ILogger<InboxAgentScheduler> _logger = logger;
@@ -70,9 +75,23 @@ public sealed partial class InboxAgentScheduler(
         return tally.ToPass(due.Count);
     }
 
+    /// <summary>The running-turn limit shared by every pass, sized from the options the first pass saw.</summary>
+    private SemaphoreSlim Slots()
+    {
+        lock (_slotsGate)
+            return _slots ??= new SemaphoreSlim(_options.MaxConcurrentTurns, _options.MaxConcurrentTurns);
+    }
+
     /// <summary>Checks the guard for one agent and starts its turn. Never throws except for cancellation of the pass.</summary>
     private async ValueTask WakeAsync(Guid agentId, Tally tally, CancellationToken ct)
     {
+        // An earlier pass is still running this agent's turn: it is busy, not due. Its items stay as they are.
+        if (!_inFlight.TryAdd(agentId, 0))
+        {
+            Interlocked.Increment(ref tally.SkippedLeaseNotAcquired);
+            return;
+        }
+
         try
         {
             var now = _time.GetUtcNow();
@@ -140,17 +159,29 @@ public sealed partial class InboxAgentScheduler(
                 return;
             }
 
+            var sessionId = Guid.CreateVersion7();
             var request = new TurnStartRequest(
                 agentId,
-                Guid.CreateVersion7(),
+                sessionId,
                 TurnRole.Actor,
-                $"{_options.HolderPrefix}:{agentId:D}",
+                // One holder per turn, not per agent: a turn that outlives its lease must not release or complete what the next turn of the same agent holds.
+                $"{_options.HolderPrefix}:{agentId:D}:{sessionId:N}",
                 // Blank route: the gateway resolves this agent's own policy default route (doc 05, per-agent routing).
                 // The agent's own grants (doc 06, "Created"): a tool outside them is never offered. No grant, no tool.
                 string.Empty,
                 await _grants.GrantedToolsAsync(agentId, ct).ConfigureAwait(false),
                 _options.MaxItemsPerTurn);
-            var result = await _turns.StartAsync(request, ct).ConfigureAwait(false);
+            TurnStartResult result;
+            var slots = Slots();
+            await slots.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                result = await _turns.StartAsync(request, ct).ConfigureAwait(false);
+            }
+            finally
+            {
+                slots.Release();
+            }
 
             if (!result.Started)
             {
@@ -175,6 +206,10 @@ public sealed partial class InboxAgentScheduler(
         {
             LogWakeFailed(_logger, ex, agentId);
             Interlocked.Increment(ref tally.Errors);
+        }
+        finally
+        {
+            _inFlight.TryRemove(agentId, out _);
         }
     }
 

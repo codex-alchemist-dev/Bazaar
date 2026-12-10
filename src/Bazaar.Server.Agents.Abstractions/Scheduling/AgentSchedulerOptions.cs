@@ -49,7 +49,7 @@ public sealed class AgentSchedulerOptions
     /// <summary>Random spread of each wait, as a fraction of it (0.2 is plus or minus 20 percent, never above the maximum). Zero is exact.</summary>
     public double FailedTurnBackoffJitter { get; set; } = 0.2;
 
-    /// <summary>The prefix of the turn holder name; the holder is <c>{HolderPrefix}:{agentId}</c>.</summary>
+    /// <summary>The prefix of the turn holder name; the holder is <c>{HolderPrefix}:{agentId}:{sessionId}</c>, one per turn.</summary>
     public string HolderPrefix { get; set; } = "wake";
 
     /// <summary>Checks the limits. Throws on the first problem.</summary>

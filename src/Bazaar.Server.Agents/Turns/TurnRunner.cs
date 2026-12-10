@@ -142,9 +142,15 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         return await RunHeldAsync(request, resumeTurnId, ct).ConfigureAwait(false);
     }
 
-    private async Task<TurnRunOutcome> RunHeldAsync(TurnRunRequest request, Guid? resumeTurnId, CancellationToken ct)
+    private async Task<TurnRunOutcome> RunHeldAsync(TurnRunRequest request, Guid? resumeTurnId, CancellationToken callerToken)
     {
         var run = new RunState(request, _time.GetUtcNow() + _options.WallClock) { Nudge = new RepeatNudge(_options.ToolResults.RepeatNudgeAt) };
+        // The lease is kept alive from a heartbeat while a step runs (doc 06, "Slow turns and crashed turns"), so one slow model or tool call cannot lose it.
+        // A heartbeat that finds the lease taken cancels this token, which ends the turn as LeaseLost.
+        using var leaseToken = CancellationTokenSource.CreateLinkedTokenSource(callerToken);
+        var ct = leaseToken.Token;
+        using var stopHeartbeat = new CancellationTokenSource();
+        var heartbeat = HeartbeatAsync(run, leaseToken, stopHeartbeat.Token);
         Exception? failure = null;
         try
         {
@@ -189,6 +195,9 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             run.Reason = plan.Messages.Count == 0
                 ? TurnEndReason.GatewayFailed
                 : await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);
+            // A turn whose lease was taken by someone else must not post: another holder owns the agent's wake now.
+            if (run.LeaseTaken)
+                run.Reason = TurnEndReason.LeaseLost;
             // A wake that came from a GC line (a mention or a DM) is answered by the model's words. A first response with no words and no
             // tool call answered nothing: ending it as a final message would post nothing and mark the item done, so the wake would be
             // lost. It fails like an empty gateway answer instead, so the item is released and the backoff applies (doc 06, step 8).
@@ -206,12 +215,13 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            run.Reason = TurnEndReason.Interrupted;
+            run.Reason = run.LeaseTaken ? TurnEndReason.LeaseLost : TurnEndReason.Interrupted;
         }
         catch (TurnProcessKilledException)
         {
             // A simulated kill (fault injection): the process is gone, so nothing is settled, the lease and claims are not released
             // and no end is recorded. Only the in-process registration goes, as it would with the process.
+            await stopHeartbeat.CancelAsync().ConfigureAwait(false);
             run.Registration?.Dispose();
             throw;
         }
@@ -222,9 +232,33 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 _logTurnNotCompleted(_logger, run.TurnId, request.AgentId, TurnEndReason.GatewayFailed, $"unexpected {ex.GetType().Name}: {ex.Message}", ex);
         }
 
+        // The heartbeat stops before the lease is released, or it could renew a lease the end of this run has just let go of.
+        await stopHeartbeat.CancelAsync().ConfigureAwait(false);
+        await heartbeat.ConfigureAwait(false);
+
         // Whatever ended the run (final message, crash, lost lease, cancel), the turn stops being a running turn first, and always
         // before the lease is released.
         run.Registration?.Dispose();
+
+        if (run.LeaseTaken)
+        {
+            // The heartbeat found the lease gone: another holder took it, or it lapsed and the recovery sweep owns this turn now. Either way the turn, its steps and its
+            // claimed inbox items are settled by that recovery (doc 06, "Slow turns and crashed turns"). Settling them here too would throw on a step recovery already
+            // abandoned, or end a turn that is no longer ours, so this run ends without touching them and without releasing a lease it no longer holds.
+            try
+            {
+                await EndApprovalWaitAsync(run, CancellationToken.None).ConfigureAwait(false);
+                await ReportAsync(run, TurnActivityKind.TurnEnded, null, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A report that cannot be written does not change how the run ended.
+            }
+
+            if (_logger is not null)
+                _logTurnNotCompleted(_logger, run.TurnId, request.AgentId, TurnEndReason.LeaseLost, "the lease was taken or lapsed while the turn ran", null);
+            return new TurnRunOutcome(run.TurnId, TurnEndReason.LeaseLost, run.Summary, run.StepCount);
+        }
 
         try
         {
@@ -252,6 +286,41 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         if (failure is not null)
             ExceptionDispatchInfo.Throw(failure);
         return outcome;
+    }
+
+    /// <summary>
+    /// Renews the lease every third of its length until <paramref name="stop"/>. A renewal that finds the lease gone (expired and taken, or recovered) marks the run and cancels
+    /// <paramref name="lease"/>, so the call in flight is dropped and nothing is posted. A renewal that fails on the database is tried again on the next tick: the lease only
+    /// lapses if the outage outlasts it, and then a renewal returns false.
+    /// </summary>
+    private async Task HeartbeatAsync(RunState run, CancellationTokenSource lease, CancellationToken stop)
+    {
+        var every = _options.LeaseDuration / 3;
+        if (every < TimeSpan.FromMilliseconds(50))
+            every = TimeSpan.FromMilliseconds(50);
+        using var timer = new PeriodicTimer(every, _time);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false))
+            {
+                try
+                {
+                    if (await _leases.RenewAsync(run.Request.AgentId, run.Request.Holder, _options.LeaseDuration, stop).ConfigureAwait(false))
+                        continue;
+                    run.LeaseTaken = true;
+                    await lease.CancelAsync().ConfigureAwait(false);
+                    return;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // A database failure: the next tick tries again.
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The run ended.
+        }
     }
 
     /// <summary>Reports one lifecycle event for the run's turn. A no-op with no reporter or before the turn exists.</summary>
@@ -927,6 +996,9 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         public TurnRunRequest Request { get; } = request;
         public DateTimeOffset Deadline { get; } = deadline;
         public Guid TurnId { get; set; }
+
+        /// <summary>Set by the lease heartbeat when its renewal found the lease taken by another holder.</summary>
+        public volatile bool LeaseTaken;
         public int StepCount { get; set; }
         public int ModelResponses { get; set; }
         public int ReusedSteps { get; set; }

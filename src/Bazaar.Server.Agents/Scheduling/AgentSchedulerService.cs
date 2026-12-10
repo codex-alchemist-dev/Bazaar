@@ -8,8 +8,11 @@ namespace Bazaar.Server.Agents.Scheduling;
 /// <see cref="AgentSchedulerOptions.PollInterval"/>, for the life of the host. Registered only when the wake loop is enabled.
 /// </summary>
 /// <remarks>
-/// Passes never overlap: the next pass starts after the last one returned, at the next tick. A pass that throws is logged and
-/// the loop goes on at the next tick, so a failing pass never stops the host. Stopping the host cancels the pass in flight.
+/// A pass that is still running when the next tick comes does not hold the loop: the next pass starts anyway, so one slow turn cannot stop every other
+/// agent's wake (doc 06, "Slow turns and crashed turns"). The scheduler skips an agent whose turn is still running and keeps the running turns of all
+/// passes under one limit; the number of passes in flight is capped at <see cref="AgentSchedulerOptions.MaxConcurrentTurns"/>, and a tick with the cap
+/// reached starts no pass. A pass that throws is logged and the loop goes on at the next tick, so a failing pass never stops the host. Stopping the
+/// host cancels the passes in flight and waits for them.
 /// </remarks>
 public sealed partial class AgentSchedulerService(
     IAgentScheduler scheduler,
@@ -22,17 +25,31 @@ public sealed partial class AgentSchedulerService(
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var passes = new List<Task>();
         try
         {
             using var timer = new PeriodicTimer(options.PollInterval, time);
             do
             {
-                await RunPassAsync(stoppingToken).ConfigureAwait(false);
+                passes.RemoveAll(static t => t.IsCompleted);
+                if (passes.Count < Math.Max(1, options.MaxConcurrentTurns))
+                    passes.Add(RunPassAsync(stoppingToken));
             }
             while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+        }
+        finally
+        {
+            try
+            {
+                await Task.WhenAll(passes).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // The passes were cancelled by the stop.
+            }
         }
     }
 

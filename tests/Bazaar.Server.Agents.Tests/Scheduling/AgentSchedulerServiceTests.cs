@@ -109,6 +109,46 @@ public sealed class AgentSchedulerServiceTests
         Assert.True(service.ExecuteTask!.IsCompletedSuccessfully);
     }
 
+    [Fact]
+    public async Task A_pass_that_is_still_running_does_not_hold_the_next_tick()
+    {
+        // Found by the whole-install soak: the loop awaited each pass, so one slow turn stopped every other agent's wake until it ended.
+        var scheduler = new FakeScheduler { OnPass = (pass, ct) => pass == 1 ? Task.Delay(Timeout.InfiniteTimeSpan, ct) : Task.CompletedTask };
+        using var service = Service(scheduler);
+
+        await service.StartAsync(Ct);
+        Assert.Equal(1, await scheduler.NextPassAsync(Ct));
+        _time.Advance(_interval);
+        Assert.Equal(2, await scheduler.NextPassAsync(Ct));
+        _time.Advance(_interval);
+        Assert.Equal(3, await scheduler.NextPassAsync(Ct));
+
+        await service.StopAsync(Ct);
+        Assert.True(service.ExecuteTask!.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task The_number_of_passes_in_flight_is_capped_at_MaxConcurrentTurns()
+    {
+        var scheduler = new FakeScheduler { OnPass = (_, ct) => Task.Delay(Timeout.InfiniteTimeSpan, ct) };
+        using var service = new AgentSchedulerService(
+            scheduler,
+            new AgentSchedulerOptions { Enabled = true, PollInterval = _interval, MaxConcurrentTurns = 2 },
+            _time,
+            NullLogger<AgentSchedulerService>.Instance);
+
+        await service.StartAsync(Ct);
+        Assert.Equal(1, await scheduler.NextPassAsync(Ct));
+        _time.Advance(_interval);
+        Assert.Equal(2, await scheduler.NextPassAsync(Ct));
+        _time.Advance(_interval);
+        _time.Advance(_interval);
+        await Task.Delay(100, Ct);
+
+        Assert.Equal(2, scheduler.Passes);
+        await service.StopAsync(Ct);
+    }
+
     /// <summary>Counts passes, announces each one as it starts, and then does what <see cref="OnPass"/> says.</summary>
     private sealed class FakeScheduler : IAgentScheduler
     {

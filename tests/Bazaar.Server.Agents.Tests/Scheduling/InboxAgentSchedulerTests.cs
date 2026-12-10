@@ -1,3 +1,4 @@
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
@@ -81,7 +82,7 @@ public sealed class InboxAgentSchedulerTests
         Assert.Equal(agents.Order(), requests.Select(r => r.AgentId).Order());
         Assert.All(requests, r =>
         {
-            Assert.Equal($"wake:{r.AgentId:D}", r.Holder);
+            Assert.Equal($"wake:{r.AgentId:D}:{r.SessionId:N}", r.Holder);
             Assert.Equal(string.Empty, r.Route);
             Assert.Equal(TurnRole.Actor, r.Role);
             Assert.Equal(["tool.a"], r.ToolAllowlist);
@@ -424,6 +425,84 @@ public sealed class InboxAgentSchedulerTests
 
         Assert.Equal(10, pass.TurnsStarted);
         Assert.InRange(_runner.MaxInFlight, 1, 2);
+    }
+
+    [Fact]
+    public async Task A_slow_turn_holds_only_its_own_agent_and_a_later_pass_skips_it_but_wakes_the_others()
+    {
+        // Found by the whole-install soak: a pass returned only after its slowest turn, so one slow model call stopped every other agent's wake.
+        var agents = Agents(2);
+        var slow = agents[0];
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var slowStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _runner.OnRun = async (request, ct) =>
+        {
+            if (request.AgentId == slow)
+            {
+                slowStarted.TrySetResult();
+                await release.Task.WaitAsync(ct);
+            }
+
+            return TurnEndReason.FinalMessage;
+        };
+        var scheduler = Scheduler(new FakeDueAgentReader(agents));
+
+        var first = scheduler.RunOnceAsync(Ct);
+        await slowStarted.Task.WaitAsync(Ct);
+        var second = await scheduler.RunOnceAsync(Ct);
+
+        // The second pass returned while the first is still held by the slow agent: it skipped that agent and ran the other one again.
+        Assert.False(first.IsCompleted);
+        Assert.Equal(2, second.AgentsDue);
+        Assert.Equal(1, second.TurnsStarted);
+        Assert.Equal(1, second.SkippedLeaseNotAcquired);
+        Assert.Equal(1, _runner.Requests.Count(r => r.AgentId == slow));
+
+        release.SetResult();
+        var finished = await first;
+        Assert.Equal(2, finished.TurnsStarted);
+    }
+
+    [Fact]
+    public async Task The_running_turn_limit_is_shared_by_overlapping_passes()
+    {
+        var agents = Agents(4);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _runner.OnRun = async (_, ct) =>
+        {
+            await release.Task.WaitAsync(ct);
+            return TurnEndReason.FinalMessage;
+        };
+        var reader = new SequenceDueAgentReader([agents[..2], agents[2..]]);
+        var scheduler = Scheduler(reader, Options(maxConcurrentTurns: 2));
+
+        var first = scheduler.RunOnceAsync(Ct);
+        while (_runner.Requests.Count < 2)
+            await Task.Delay(10, Ct);
+        var second = scheduler.RunOnceAsync(Ct);
+        await Task.Delay(200, Ct);
+
+        // Two turns hold both slots; the second pass is waiting for one, so no third turn has started.
+        Assert.Equal(2, _runner.Requests.Count);
+        Assert.Equal(2, _runner.MaxInFlight);
+
+        release.SetResult();
+        await first;
+        await second;
+        Assert.Equal(4, _runner.Requests.Count);
+        Assert.Equal(2, _runner.MaxInFlight);
+    }
+
+    private sealed class SequenceDueAgentReader(Guid[][] passes) : IDueAgentReader
+    {
+        private int _next;
+
+        public Task<IReadOnlyList<DueAgent>> PeekDueAgentsAsync(int limit, CancellationToken ct)
+        {
+            var ids = passes[Math.Min(Interlocked.Increment(ref _next) - 1, passes.Length - 1)];
+            IReadOnlyList<DueAgent> due = [.. ids.Select(id => new DueAgent(id, 1, DateTimeOffset.UnixEpoch))];
+            return Task.FromResult(due);
+        }
     }
 
     [Fact]

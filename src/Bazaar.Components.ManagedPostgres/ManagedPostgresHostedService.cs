@@ -21,10 +21,12 @@ public sealed class ManagedPostgresHostedService(
     ManagedPostgresEndpoint endpoint,
     IEnumerable<IDataVolumeGuard>? dataVolumeGuards = null,
     IDataDirectoryAccessRestrictor? dataDirectoryAccess = null,
-    IManagedRolePasswordStore? rolePasswordStore = null) : IHostedService, IAsyncDisposable, IManagedPostgresConnectionProvider
+    IManagedRolePasswordStore? rolePasswordStore = null,
+    IHostApplicationLifetime? lifetime = null) : IHostedService, IAsyncDisposable, IManagedPostgresConnectionProvider
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private PostgresProcessController? _controller;
+    private CancellationTokenRegistration _stoppedRegistration;
 
     public Task<string?> GetConnectionStringAsync(CancellationToken cancellationToken) => EnsureRunningAsync(cancellationToken);
 
@@ -34,7 +36,19 @@ public sealed class ManagedPostgresHostedService(
     /// </summary>
     public bool StartedClusterHere => _controller is { IsAdopted: false, State: PostgresProcessState.Running };
 
-    public Task StartAsync(CancellationToken cancellationToken) => EnsureRunningAsync(cancellationToken);
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await EnsureRunningAsync(cancellationToken);
+
+        // Stopped last. The host stops its hosted services in the reverse of the order they were added, and the order this one was added in is not
+        // a promise: a stop that took the database away first left every turn still finishing unable to record its end (the turn stayed running and
+        // its inbox item stayed claimed, found by the whole-install soak, doc 34). With an application lifetime the cluster stops once every hosted
+        // service has stopped (ApplicationStopped); without one (a command or a test) StopAsync stops it at once, as before.
+        if (lifetime is not null && _controller is not null && _stoppedRegistration == default)
+        {
+            _stoppedRegistration = lifetime.ApplicationStopped.Register(() => StopControllerAsync(CancellationToken.None).GetAwaiter().GetResult());
+        }
+    }
 
     /// <summary>Starts the cluster once and returns its connection string; null in External mode.</summary>
     public async Task<string?> EnsureRunningAsync(CancellationToken cancellationToken)
@@ -152,7 +166,10 @@ public sealed class ManagedPostgresHostedService(
         Database = connection.Database,
     }.ConnectionString;
 
-    public async Task StopAsync(CancellationToken cancellationToken)
+    public Task StopAsync(CancellationToken cancellationToken) =>
+        _stoppedRegistration == default ? StopControllerAsync(cancellationToken) : Task.CompletedTask;
+
+    private async Task StopControllerAsync(CancellationToken cancellationToken)
     {
         if (_controller is not null)
         {
@@ -162,6 +179,7 @@ public sealed class ManagedPostgresHostedService(
 
     public async ValueTask DisposeAsync()
     {
+        await _stoppedRegistration.DisposeAsync();
         if (_controller is not null)
         {
             await _controller.DisposeAsync();
