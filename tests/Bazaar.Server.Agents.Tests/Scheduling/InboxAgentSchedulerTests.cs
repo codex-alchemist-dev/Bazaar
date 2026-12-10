@@ -1,5 +1,5 @@
-using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents;
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns;

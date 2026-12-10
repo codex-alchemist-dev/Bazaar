@@ -1,6 +1,6 @@
+using System.Net.Sockets;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Server.DataVolume;
-using System.Net.Sockets;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
