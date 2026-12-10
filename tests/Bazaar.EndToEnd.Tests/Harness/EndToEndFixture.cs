@@ -127,10 +127,7 @@ public class EndToEndFixture : IAsyncLifetime
             "--Bazaar:Gc:AgentPost:RequireSoulBinding=false",
             "--Bazaar:DevAuth:TokenSecret=env:BAZAAR_E2E_DEV_TOKEN",
             $"--Bazaar:DevAuth:PrincipalId={OwnerId}",
-            "--Bazaar:Gateway:FreeLlmApi:Enabled=true",
-            $"--Bazaar:Gateway:FreeLlmApi:BaseUrl={LiveModel?.BaseUrl ?? Model.BaseUrl}",
-            "--Bazaar:Gateway:FreeLlmApi:ApiKey=env:BAZAAR_E2E_FREELLM_KEY",
-            $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={LiveModel?.ModelId ?? StubModelServer.Model}",
+            .. GatewayKeys(),
             $"--Bazaar:Intake:ProjectId={IntakeProjectId}",
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
             "--Bazaar:Dispatch:Enabled=true",
@@ -200,6 +197,23 @@ public class EndToEndFixture : IAsyncLifetime
 
         await batch.ExecuteNonQueryAsync(ct);
     }
+
+    /// <summary>The gateway source keys: FreeLLMAPI pointed at the stub (or at a live model), or, for a live model through <c>local-runtime</c>, that source alone.</summary>
+    private string[] GatewayKeys() => LiveModel is { ThroughLocalRuntime: true } live
+        ?
+        [
+            "--Bazaar:Gateway:LocalRuntime:Enabled=true",
+            $"--Bazaar:Gateway:LocalRuntime:BaseUrl={live.BaseUrl}",
+            $"--Bazaar:Gateway:LocalRuntime:Models:0={live.ModelId}",
+            "--Bazaar:Gateway:LocalRuntime:TimeoutSeconds=600",
+        ]
+        :
+        [
+            "--Bazaar:Gateway:FreeLlmApi:Enabled=true",
+            $"--Bazaar:Gateway:FreeLlmApi:BaseUrl={LiveModel?.BaseUrl ?? Model.BaseUrl}",
+            "--Bazaar:Gateway:FreeLlmApi:ApiKey=env:BAZAAR_E2E_FREELLM_KEY",
+            $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={LiveModel?.ModelId ?? StubModelServer.Model}",
+        ];
 
     public virtual async ValueTask DisposeAsync()
     {

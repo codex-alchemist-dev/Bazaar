@@ -133,6 +133,7 @@
     <ProjectReference Include="..\Bazaar.Server.Providers.ClaudeCode.Windows\Bazaar.Server.Providers.ClaudeCode.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.Anthropic\Bazaar.Server.Providers.Anthropic.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.FreeLlmApi\Bazaar.Server.Providers.FreeLlmApi.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Providers.LocalRuntime\Bazaar.Server.Providers.LocalRuntime.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.ClaudeLane\Bazaar.Server.Providers.ClaudeLane.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.Gemini\Bazaar.Server.Providers.Gemini.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.OpenAi\Bazaar.Server.Providers.OpenAi.csproj" />

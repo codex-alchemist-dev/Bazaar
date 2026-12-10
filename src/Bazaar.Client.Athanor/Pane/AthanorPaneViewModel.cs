@@ -174,8 +174,11 @@ public sealed class AthanorPaneViewModel : IPaneViewModel, IAsyncDisposable
         }
 
         _saves.Track(document, draft);
-        // Show the draft text in the editor surface; the coordinator already holds it as dirty content.
-        await _host.OpenAsync(document with { Content = draft.Content }, cancellationToken).ConfigureAwait(true);
+        // Show the draft text in the editor surface through the workspace, which keeps its own copy in step; the coordinator already holds it as dirty content.
+        if (_workspace is null || !await _workspace.ReplaceContentAsync(document.Id, draft.Content, cancellationToken).ConfigureAwait(true))
+        {
+            await _host.OpenAsync(document with { Content = draft.Content }, cancellationToken).ConfigureAwait(true);
+        }
         Changed?.Invoke(this, EventArgs.Empty);
         return true;
     }

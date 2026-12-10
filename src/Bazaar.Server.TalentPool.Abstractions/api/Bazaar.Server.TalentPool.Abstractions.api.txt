@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.TalentPool.LineChangeKind.Added
 F:Bazaar.Server.TalentPool.LineChangeKind.Removed
 F:Bazaar.Server.TalentPool.LineChangeKind.Same
@@ -9,6 +9,7 @@ F:Bazaar.Server.TalentPool.TemplateStanding.VotePending
 M:Bazaar.Server.TalentPool.ITalentInstantiator.CreateAgentAsync(Bazaar.Server.TalentPool.TalentTemplate,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.ITalentModelWhitelist.IsAllowedAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.ITalentPool.GetAsync(System.String,System.Nullable`1[System.Int32],System.Threading.CancellationToken)
+M:Bazaar.Server.TalentPool.ITalentPool.HireByOwnerAsync(System.String,System.Int32,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.ITalentPool.InstantiateAsync(System.String,System.Int32,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.ITalentPool.ListAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.ITalentPool.ProposeHireAsync(System.String,System.Int32,System.Guid,System.String,System.DateTimeOffset,System.Threading.CancellationToken)
@@ -18,6 +19,7 @@ M:Bazaar.Server.TalentPool.ITalentTemplateStore.FindAsync(System.String,System.N
 M:Bazaar.Server.TalentPool.ITalentTemplateStore.ListLatestAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.ITalentTemplateStore.ListVersionsAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.ITalentToolGrantApproval.IsApprovedAsync(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.Threading.CancellationToken)
+M:Bazaar.Server.TalentPool.IToolGrantApprovalListener.OnApprovedAsync(System.String,System.Int32,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.IToolGrantRecorder.RecordAsync(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.InstantiationRefusedException.#ctor(System.String)
 M:Bazaar.Server.TalentPool.ManifestDiff.#ctor(System.String,System.Int32,System.Int32,System.Nullable`1[System.ValueTuple`2[System.String,System.String]],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.TalentPool.PromptLineChange],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String])
@@ -96,6 +98,7 @@ T:Bazaar.Server.TalentPool.ITalentModelWhitelist
 T:Bazaar.Server.TalentPool.ITalentPool
 T:Bazaar.Server.TalentPool.ITalentTemplateStore
 T:Bazaar.Server.TalentPool.ITalentToolGrantApproval
+T:Bazaar.Server.TalentPool.IToolGrantApprovalListener
 T:Bazaar.Server.TalentPool.IToolGrantRecorder
 T:Bazaar.Server.TalentPool.InstantiationRefusedException
 T:Bazaar.Server.TalentPool.LineChangeKind

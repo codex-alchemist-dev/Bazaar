@@ -7,6 +7,7 @@ using Bazaar.Server.Agents.Recovery;
 using Bazaar.Server.BackupPolicy;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.Offsite;
+using Bazaar.Server.DatabaseConnection;
 using Bazaar.Server.Gateway.Usage;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
@@ -57,6 +58,10 @@ public static class HostCompositionExtensions
         // External mode is the default and leaves the configured secret reference in charge.
         // The database provider component registers itself too; this fallback keeps a partial composition (a test, a tool) working by finding it in the distribution list.
         services.TryAddSingleton(_ => HostDatabaseProviders.Resolve());
+        // The database-connection component registers the real source (External or Managed, doc 42 section 6.8). This External fallback keeps a partial composition resolving; the component's own registration wins when present.
+        services.TryAddSingleton<IHostConnectionSource>(sp => new ExternalHostConnectionSource(
+            sp.GetRequiredService<IOptions<BazaarHostOptions>>().Value.DatabaseConnectionReference,
+            sp.GetRequiredService<ISecretResolver>()));
         services.TryAddSingleton<HostDatabaseConnection>();
         services.TryAddSingleton<IHostDataSource>(sp => sp.GetRequiredService<HostDatabaseConnection>());
         // Module repositories take the shared data source; resolving it blocks once on the bootstrap secret read.

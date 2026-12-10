@@ -325,6 +325,7 @@
     { "type": "Bazaar.Server.Gateway.Adapters.Gemini.GeminiGenerateContentAdapterComponent", "assembly": "Bazaar.Server.Providers.Gemini" },
     { "type": "Bazaar.Server.Gateway.FreeLlmApi.FreeLlmApiComponent", "assembly": "Bazaar.Server.Providers.FreeLlmApi" },
     { "type": "Bazaar.Server.Gateway.AnthropicDirect.AnthropicDirectComponent", "assembly": "Bazaar.Server.Providers.Anthropic" },
+    { "type": "Bazaar.Server.Gateway.LocalRuntime.LocalRuntimeComponent", "assembly": "Bazaar.Server.Providers.LocalRuntime" },
     { "type": "Bazaar.Server.Providers.ClaudeCode.ClaudeCodeComponent", "assembly": "Bazaar.Server.Providers.ClaudeCode" },
     { "type": "Bazaar.Server.Providers.ClaudeCode.Windows.ClaudeCodeWindowsComponent", "assembly": "Bazaar.Server.Providers.ClaudeCode.Windows" },
     { "type": "Bazaar.Server.Valkey.ValkeyComponent", "assembly": "Bazaar.Server.Valkey" },
