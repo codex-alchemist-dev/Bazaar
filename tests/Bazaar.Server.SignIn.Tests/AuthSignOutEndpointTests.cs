@@ -37,6 +37,29 @@ public sealed class AuthSignOutEndpointTests
         }
     }
 
+    /// <summary>A token service that also records a sign-out, so the endpoint's choice between the two paths is visible.</summary>
+    private sealed class SignOutAwareTokenService : ITokenService, IDeviceSignOut
+    {
+        public List<Guid> SignedOut { get; } = [];
+        public List<Guid> Revoked { get; } = [];
+
+        public Task<TokenPair> RefreshAsync(string refresh, DeviceInfo device, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<TokenPair> IssueAsync(Guid deviceId, Guid humanId, DeviceInfo device, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task RevokeDeviceAsync(Guid deviceId, PrincipalRef by, CancellationToken ct = default)
+        {
+            Revoked.Add(deviceId);
+            return Task.CompletedTask;
+        }
+
+        public Task SignOutDeviceAsync(Guid deviceId, PrincipalRef by, CancellationToken ct = default)
+        {
+            SignedOut.Add(deviceId);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class Harness
     {
         public required SignerAccessTokenIssuer Issuer { get; init; }
@@ -90,6 +113,33 @@ public sealed class AuthSignOutEndpointTests
         var revoked = Assert.Single(h.Tokens.Revoked);
         Assert.Equal(h.DeviceId, revoked.DeviceId);
         Assert.Equal(new PrincipalRef(h.HumanId, "human"), revoked.By);
+    }
+
+    [Fact]
+    public async Task A_token_service_that_supports_it_records_a_sign_out_so_the_passkey_can_resume_the_device()
+    {
+        var signer = NewSigner();
+        var tokens = new SignOutAwareTokenService();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(Options.Create(new WireOptions()));
+        services.AddSingleton<ITokenService>(tokens);
+        services.AddSingleton<IAccessTokenVerifier>(new SignerAccessTokenVerifier(signer));
+        var deviceId = Guid.NewGuid();
+        var token = new SignerAccessTokenIssuer(signer).Issue(deviceId, Guid.NewGuid(), _now.AddMinutes(10));
+        var context = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
+        context.Request.Method = "POST";
+        context.Request.Path = "/auth/signout";
+        context.Connection.RemoteIpAddress = IPAddress.Loopback;
+        context.Request.Headers.Authorization = "Bearer " + token;
+        context.Response.Body = new MemoryStream();
+
+        var result = await AuthSignOutEndpoint.HandleAsync(context);
+        await result.ExecuteAsync(context);
+
+        Assert.Equal(204, context.Response.StatusCode);
+        Assert.Equal([deviceId], tokens.SignedOut);
+        Assert.Empty(tokens.Revoked);
     }
 
     [Fact]

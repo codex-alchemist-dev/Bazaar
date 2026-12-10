@@ -20,7 +20,7 @@ public sealed class TokenService(
     PrivacyAuditRecorder audit,
     IOptions<RemoteTokenOptions> options,
     TimeProvider time,
-    IEnumerable<IDeviceRevocationObserver>? observers = null) : ITokenService
+    IEnumerable<IDeviceRevocationObserver>? observers = null) : ITokenService, IDeviceSignOut
 {
     private readonly IDeviceRevocationObserver[] _observers = observers?.ToArray() ?? [];
 
@@ -95,7 +95,8 @@ public sealed class TokenService(
         ArgumentNullException.ThrowIfNull(device);
         if (deviceId == Guid.Empty || humanId == Guid.Empty || string.IsNullOrWhiteSpace(device.DeviceClass))
             throw new TokenIssueException(TokenIssueFailure.InvalidDevice);
-        if (await store.FindDeviceAsync(deviceId, ct).ConfigureAwait(false) is not null)
+        var existing = await store.FindDeviceAsync(deviceId, ct).ConfigureAwait(false);
+        if (existing is not null && (store is not IDeviceSessionStore || existing.HumanId != humanId))
             throw new TokenIssueException(TokenIssueFailure.DeviceAlreadyExists);
 
         if (await store.FindHumanAsync(humanId, ct).ConfigureAwait(false) is { Status: not "active" })
@@ -108,6 +109,9 @@ public sealed class TokenService(
         // Issue the access token first: if the issuer is unavailable nothing has been stored, so the caller can retry.
         var accessExpiresAt = now + TimeSpan.FromMinutes(_options.AccessTokenMinutes);
         var accessToken = accessTokens.Issue(deviceId, humanId, accessExpiresAt);
+
+        if (existing is not null)
+            return await ResumeAsync((IDeviceSessionStore)store, deviceId, humanId, accessToken, accessExpiresAt, secret, refreshExpiresAt, now, ct).ConfigureAwait(false);
 
         try
         {
@@ -126,6 +130,61 @@ public sealed class TokenService(
         }
 
         return new TokenPair(accessToken, accessExpiresAt, secret, refreshExpiresAt);
+    }
+
+    /// <summary>
+    /// The device exists: resume it when it is live or was signed out and belongs to this human (doc 32 section 5, "Resuming a device",
+    /// PROPOSED). A device revoked any other way is refused as an existing device, so the passkey cannot undo that revocation.
+    /// </summary>
+    private async Task<TokenPair> ResumeAsync(
+        IDeviceSessionStore sessions,
+        Guid deviceId,
+        Guid humanId,
+        string accessToken,
+        DateTimeOffset accessExpiresAt,
+        string secret,
+        DateTimeOffset refreshExpiresAt,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        DeviceResumeOutcome outcome;
+        try
+        {
+            outcome = await sessions.TryResumeDeviceAsync(
+                deviceId, humanId, Guid.CreateVersion7(now), RefreshCredentialSecret.Hash(secret), now, refreshExpiresAt, ct).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            throw new TokenIssueException(TokenIssueFailure.DeviceAlreadyExists);
+        }
+
+        if (outcome == DeviceResumeOutcome.NotResumable)
+            throw new TokenIssueException(TokenIssueFailure.DeviceAlreadyExists);
+
+        await audit.DeviceResumedAsync("human:" + humanId.ToString("D"), deviceId.ToString("D"),
+            outcome == DeviceResumeOutcome.ResumedAfterSignOut ? "signout" : "live", ct).ConfigureAwait(false);
+        return new TokenPair(accessToken, accessExpiresAt, secret, refreshExpiresAt);
+    }
+
+    public async Task SignOutDeviceAsync(Guid deviceId, PrincipalRef by, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(by);
+        if (store is not IDeviceSessionStore sessions)
+        {
+            await RevokeDeviceAsync(deviceId, by, ct).ConfigureAwait(false);
+            return;
+        }
+
+        var device = await store.FindDeviceAsync(deviceId, ct).ConfigureAwait(false)
+            ?? throw new KeyNotFoundException("No such device.");
+        if (device.RevokedAt is not null)
+            return;
+
+        if (!await sessions.SignOutDeviceAsync(deviceId, time.GetUtcNow(), ct).ConfigureAwait(false))
+            return;
+
+        await audit.DeviceRevokedAsync(ActorOf(by), deviceId.ToString("D"), "signout", ct).ConfigureAwait(false);
+        await NotifyRevokedAsync(deviceId).ConfigureAwait(false);
     }
 
     public async Task RevokeDeviceAsync(Guid deviceId, PrincipalRef by, CancellationToken ct = default)

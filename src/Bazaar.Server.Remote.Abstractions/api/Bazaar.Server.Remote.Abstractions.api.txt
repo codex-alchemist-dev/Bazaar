@@ -1,4 +1,7 @@
 api-version: 1.0.0
+F:Bazaar.Server.Components.Remote.DeviceResumeOutcome.NotResumable
+F:Bazaar.Server.Components.Remote.DeviceResumeOutcome.Resumed
+F:Bazaar.Server.Components.Remote.DeviceResumeOutcome.ResumedAfterSignOut
 F:Bazaar.Server.Components.Remote.PersonSuspensionOutcome.Done
 F:Bazaar.Server.Components.Remote.PersonSuspensionOutcome.NoChange
 F:Bazaar.Server.Components.Remote.PersonSuspensionOutcome.NotAllowed
@@ -32,6 +35,9 @@ M:Bazaar.Server.Components.Remote.HumanRecord.GetHashCode()
 M:Bazaar.Server.Components.Remote.HumanRecord.ToString()
 M:Bazaar.Server.Components.Remote.IAccessTokenIssuer.Issue(System.Guid,System.Guid,System.DateTimeOffset)
 M:Bazaar.Server.Components.Remote.IDeviceRevocationObserver.DeviceRevokedAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.Components.Remote.IDeviceSessionStore.SignOutDeviceAsync(System.Guid,System.DateTimeOffset,System.Threading.CancellationToken)
+M:Bazaar.Server.Components.Remote.IDeviceSessionStore.TryResumeDeviceAsync(System.Guid,System.Guid,System.Guid,System.Byte[],System.DateTimeOffset,System.DateTimeOffset,System.Threading.CancellationToken)
+M:Bazaar.Server.Components.Remote.IDeviceSignOut.SignOutDeviceAsync(System.Guid,Bazaar.Server.Wire.Connection.PrincipalRef,System.Threading.CancellationToken)
 M:Bazaar.Server.Components.Remote.IIdentityDirectoryStore.ListDevicesAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Components.Remote.IIdentityDirectoryStore.ListHumansAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Components.Remote.IPersonSuspension.SuspendAsync(System.Guid,Bazaar.Server.Wire.Connection.PrincipalRef,System.Threading.CancellationToken)
@@ -125,9 +131,12 @@ P:Bazaar.Server.Wire.Connection.PrincipalRef.Kind
 T:Bazaar.Server.Components.Remote.AccessTokenIssuerUnavailableException
 T:Bazaar.Server.Components.Remote.DeviceDirectoryEntry
 T:Bazaar.Server.Components.Remote.DeviceRecord
+T:Bazaar.Server.Components.Remote.DeviceResumeOutcome
 T:Bazaar.Server.Components.Remote.HumanRecord
 T:Bazaar.Server.Components.Remote.IAccessTokenIssuer
 T:Bazaar.Server.Components.Remote.IDeviceRevocationObserver
+T:Bazaar.Server.Components.Remote.IDeviceSessionStore
+T:Bazaar.Server.Components.Remote.IDeviceSignOut
 T:Bazaar.Server.Components.Remote.IIdentityDirectoryStore
 T:Bazaar.Server.Components.Remote.IPersonSuspension
 T:Bazaar.Server.Components.Remote.IRefreshCredentialStore

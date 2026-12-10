@@ -8,7 +8,7 @@ namespace Bazaar.Server.Remote.Postgres;
 /// Tables come from <c>remote/0001_pairing_auth.sql</c>. Hash lookups use the unique index on
 /// <c>refresh_credential.hash</c>. Rotation is one transaction, and the partial unique index allows only one live row per device.
 /// </summary>
-public sealed class PostgresRefreshCredentialStore(NpgsqlDataSource dataSource) : IRefreshCredentialStore, IIdentityDirectoryStore
+public sealed class PostgresRefreshCredentialStore(NpgsqlDataSource dataSource) : IRefreshCredentialStore, IDeviceSessionStore, IIdentityDirectoryStore
 {
     private const string _listHumansSql = "SELECT id, display_name, role, status FROM human ORDER BY display_name, id";
 
@@ -22,7 +22,9 @@ public sealed class PostgresRefreshCredentialStore(NpgsqlDataSource dataSource) 
 
     private const string _findCredentialSql = """
         SELECT rc.id, rc.device_id, rc.issued_at, rc.retired_at, rc.expires_at,
-               (SELECT min(oldest.issued_at) FROM refresh_credential oldest WHERE oldest.device_id = rc.device_id)
+               COALESCE(
+                   (SELECT d.chain_started_at FROM device d WHERE d.id = rc.device_id),
+                   (SELECT min(oldest.issued_at) FROM refresh_credential oldest WHERE oldest.device_id = rc.device_id))
         FROM refresh_credential rc
         WHERE rc.hash = $1
         """;
@@ -45,6 +47,18 @@ public sealed class PostgresRefreshCredentialStore(NpgsqlDataSource dataSource) 
         """;
 
     private const string _revokeSql = "UPDATE device SET revoked_at = $2, revision = revision + 1 WHERE id = $1 AND revoked_at IS NULL";
+
+    private const string _signOutSql =
+        "UPDATE device SET revoked_at = $2, revoked_reason = 'signout', revision = revision + 1 WHERE id = $1 AND revoked_at IS NULL";
+
+    // Locks the row so a concurrent revoke or resume waits; the resume decides on what it read under the lock.
+    private const string _lockDeviceSql = "SELECT human_id, revoked_at, revoked_reason FROM device WHERE id = $1 FOR UPDATE";
+
+    private const string _resumeDeviceSql = "UPDATE device SET revoked_at = NULL, revoked_reason = NULL, revision = revision + 1, chain_started_at = $2 WHERE id = $1";
+
+    private const string _restartChainSql = "UPDATE device SET chain_started_at = $2 WHERE id = $1";
+
+    private const string _retireLiveSql = "UPDATE refresh_credential SET retired_at = $2 WHERE device_id = $1 AND retired_at IS NULL";
 
     // Only an active non-owner can be suspended; only a suspended person can come back. A removed person is never touched.
     private const string _suspendSql = "UPDATE human SET status = 'suspended' WHERE id = $1 AND status = 'active' AND role <> 'owner'";
@@ -206,6 +220,58 @@ public sealed class PostgresRefreshCredentialStore(NpgsqlDataSource dataSource) 
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = deviceId });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = now });
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;
+    }
+
+    public async Task<bool> SignOutDeviceAsync(Guid deviceId, DateTimeOffset now, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand(_signOutSql);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = deviceId });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = now });
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;
+    }
+
+    public async Task<DeviceResumeOutcome> TryResumeDeviceAsync(
+        Guid deviceId,
+        Guid humanId,
+        Guid credentialId,
+        byte[] hash,
+        DateTimeOffset now,
+        DateTimeOffset expiresAt,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(hash);
+        await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+
+        bool wasRevoked;
+        await using (var locked = new NpgsqlCommand(_lockDeviceSql, conn, tx))
+        {
+            locked.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = deviceId });
+            await using var reader = await locked.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            if (!await reader.ReadAsync(ct).ConfigureAwait(false) || reader.GetGuid(0) != humanId)
+                return DeviceResumeOutcome.NotResumable;
+            wasRevoked = !reader.IsDBNull(1);
+            if (wasRevoked && (reader.IsDBNull(2) || reader.GetString(2) != "signout"))
+                return DeviceResumeOutcome.NotResumable;
+        }
+
+        await using (var retire = new NpgsqlCommand(_retireLiveSql, conn, tx))
+        {
+            retire.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = deviceId });
+            retire.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = now });
+            await retire.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        await using (var resume = new NpgsqlCommand(wasRevoked ? _resumeDeviceSql : _restartChainSql, conn, tx))
+        {
+            resume.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = deviceId });
+            resume.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = now });
+            await resume.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        await InsertCredentialAsync(conn, tx, credentialId, deviceId, hash, now, expiresAt, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return wasRevoked ? DeviceResumeOutcome.ResumedAfterSignOut : DeviceResumeOutcome.Resumed;
     }
 
     public async Task<SuspendResult> SuspendHumanAsync(Guid humanId, DateTimeOffset now, CancellationToken ct = default)
