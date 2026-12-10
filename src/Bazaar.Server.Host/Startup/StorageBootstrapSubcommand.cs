@@ -102,7 +102,8 @@ public static class StorageBootstrapSubcommand
             settings,
             new ProcessPostgresCommandRunner(),
             new SelectedManagedPasswordStore(platform.GetServices<IManagedPasswordStore>().ToList()),
-            platform.GetService<IDataDirectoryAccessRestrictor>());
+            platform.GetService<IDataDirectoryAccessRestrictor>(),
+            platform.GetService<IManagedRolePasswordStore>());
         return StorageVolumeBootstrap.Create(configuration, operators, providers, () => KekComponent.OpenOrCreate(configuration, HostKekProviders.All), output, cluster);
     }
 }

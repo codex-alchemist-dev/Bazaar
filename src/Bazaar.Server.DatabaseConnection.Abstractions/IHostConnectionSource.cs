@@ -13,4 +13,11 @@ public interface IHostConnectionSource
     /// volume, and then stops it again when the lease ends if this lease started it. Never creates a cluster.
     /// </summary>
     ValueTask<HostConnectionLease> AcquireAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// As <see cref="AcquireAsync(CancellationToken)"/> for a named login. Callers that only read and write data ask for
+    /// <see cref="HostConnectionRole.Application"/>; only <c>migrate</c> needs <see cref="HostConnectionRole.Owner"/>. A source with one login
+    /// (External mode) returns it for both.
+    /// </summary>
+    ValueTask<HostConnectionLease> AcquireAsync(HostConnectionRole role, CancellationToken cancellationToken) => AcquireAsync(cancellationToken);
 }

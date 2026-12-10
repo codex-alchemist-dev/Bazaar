@@ -20,7 +20,8 @@ public sealed class ManagedPostgresHostedService(
     IEnumerable<IManagedPasswordStore> passwordStores,
     ManagedPostgresEndpoint endpoint,
     IEnumerable<IDataVolumeGuard>? dataVolumeGuards = null,
-    IDataDirectoryAccessRestrictor? dataDirectoryAccess = null) : IHostedService, IAsyncDisposable, IManagedPostgresConnectionProvider
+    IDataDirectoryAccessRestrictor? dataDirectoryAccess = null,
+    IManagedRolePasswordStore? rolePasswordStore = null) : IHostedService, IAsyncDisposable, IManagedPostgresConnectionProvider
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private PostgresProcessController? _controller;
@@ -118,6 +119,28 @@ public sealed class ManagedPostgresHostedService(
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>
+    /// The connection string of the application role (doc 42 section 6.4 and 6.8), starting the cluster if needed. Null when this host has no
+    /// usable role store (a development host with the data volume opt-out), where the owner connection is the only one. When the store is usable
+    /// but holds no password the install predates the role, and the call fails with the command that creates it.
+    /// </summary>
+    public async Task<string?> EnsureRunningAsApplicationAsync(CancellationToken cancellationToken)
+    {
+        var owner = await EnsureRunningAsync(cancellationToken);
+        if (owner is null || rolePasswordStore is not { IsUsable: true })
+        {
+            return null;
+        }
+
+        var password = await rolePasswordStore.LoadAsync(cancellationToken)
+            ?? throw new InvalidOperationException("The managed database has no application role yet. Run `storage bootstrap` once to create it.");
+        return new NpgsqlConnectionStringBuilder(owner)
+        {
+            Username = options.Value.ApplicationRoleName,
+            Password = password,
+        }.ConnectionString;
     }
 
     private static string ConnectionString(ManagedPostgresConnectionInfo connection) => new NpgsqlConnectionStringBuilder

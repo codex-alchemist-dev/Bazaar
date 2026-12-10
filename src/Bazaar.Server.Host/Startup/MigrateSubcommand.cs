@@ -1,3 +1,4 @@
+using Bazaar.Components.ManagedPostgres;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DatabaseConnection;
 using Bazaar.Server.DataVolume;
@@ -35,7 +36,7 @@ public static class MigrateSubcommand
         HostConnectionLease lease;
         try
         {
-            lease = await OperatorDatabase.AcquireAsync(configuration, ct);
+            lease = await OperatorDatabase.AcquireAsync(configuration, ct, HostConnectionRole.Owner);
         }
         catch (SecretResolutionException ex)
         {
@@ -69,7 +70,7 @@ public static class MigrateSubcommand
             return 1;
         }
 
-        return await MigrateCommand.RunAsync(
+        var migrated = await MigrateCommand.RunAsync(
             connectionString,
             HostMigrations.Source(),
             MigrateCommand.CurrentProvider(),
@@ -77,6 +78,16 @@ public static class MigrateSubcommand
             components: HostComponents.All.Select(c => c.Manifest),
             isEnabled: manifest => CdaxModuleRegistration.IsEnabled(configuration, manifest),
             ct: ct);
+
+        // Managed mode only: the owner gives the application role's group access to what the migrations left unaddressed (doc 42 section 6.8).
+        // An External database is the operator's own, and its grants are the operator's.
+        if (migrated == 0 && BazaarHostOptionsValidator.IsManagedDatabase(configuration))
+        {
+            await ApplicationRoleProvisioner.GrantUnaddressedAsync(connectionString, ct);
+            await output.WriteLineAsync("granted data access to bazaar_app on objects no migration addressed", ct);
+        }
+
+        return migrated;
     }
 
     private sealed class FixedConnectionSource(string connectionString) : IHostConnectionSource

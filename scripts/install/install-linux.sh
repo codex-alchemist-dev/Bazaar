@@ -8,7 +8,6 @@
 #
 #   sudo scripts/install/install-linux.sh --development [--prefix DIR] [--log FILE] [--skip-prereqs] [--keep-running] [--no-recovery-check]
 #
-# The plan turns the first-run default agent seed off: it needs the Vault and its sealed mount (doc 61), which this script does not install yet.
 # --development selects the dev-plain data volume with DOTNET_ENVIRONMENT=Development (doc 63 section 8), for CI and contributors. A production
 # volume (luks2, needs cryptsetup and the privileged volume unit, doc 63 section 4) is not covered by this script yet, so without --development it stops.
 #
@@ -134,7 +133,6 @@ cat > "$PLAN" <<JSON
   "company": { "source": "template:starter@1.0.0" },
   "modules": [],
   "network": { "statusBind": "loopback", "statusPort": $STATUS_PORT },
-  "extensions": { "firstRun": { "seedDefaultAgent": false, "acceptConstitution": false } },
   "settings": {}
 }
 JSON

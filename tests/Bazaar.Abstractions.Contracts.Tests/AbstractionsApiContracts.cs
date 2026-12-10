@@ -458,7 +458,7 @@ public sealed class Bazaar_Components_ManagedPostgres_Abstractions_ApiContract :
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Components.ManagedPostgres.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 2, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Components.ManagedPostgres.Abstractions");
 }
@@ -1079,7 +1079,7 @@ public sealed class Bazaar_Server_DatabaseConnection_Abstractions_ApiContract : 
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.DatabaseConnection.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.DatabaseConnection.Abstractions");
 }
