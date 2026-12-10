@@ -17,6 +17,7 @@ public static class RepoMapServiceCollectionExtensions
         services.TryAddSingleton<ITokenCounter, CharQuarterTokenCounter>();
         services.TryAddSingleton<ISearchTool, RipgrepSearchTool>();
         services.TryAddSingleton<IRepoMapBuilder, RepoMapBuilder>();
+        services.TryAddSingleton<IRepoToolFactory, RepoToolFactory>();
         return services;
     }
 }
