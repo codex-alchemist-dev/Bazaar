@@ -36,6 +36,8 @@ public sealed class GatewayCompositionTests
         services.AddBazaarHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarSecrets();
+        // The host database connection is its own component now (doc 42 section 6.8); the module loader registers it in a real host, so a hand-built composition does the same.
+        new Bazaar.Server.DatabaseConnection.DatabaseConnectionComponent().AddServices(services, configuration);
         beforeGateway?.Invoke(services);
         services.AddBazaarGateway();
         return services.BuildServiceProvider(validateScopes: true);
