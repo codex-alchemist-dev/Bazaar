@@ -209,7 +209,10 @@ public static class PatchTool
 
         if (lines.Count == 0 || lines[0].Trim() != _begin)
         {
-            error = $"the patch must start with '{_begin}'";
+            // A model that double-escapes its JSON sends the two characters backslash and n where a line break belongs; name that, not just the missing first line.
+            error = lines.Count == 1 && lines[0].Contains("\\n", StringComparison.Ordinal)
+                ? $"the patch must start with '{_begin}' on its own line; patch_text holds literal backslash-n characters, send real line breaks instead"
+                : $"the patch must start with '{_begin}'";
             return false;
         }
 
