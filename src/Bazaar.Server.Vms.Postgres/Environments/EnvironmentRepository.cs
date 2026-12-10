@@ -7,7 +7,7 @@ namespace Bazaar.Server.Vms.Environments;
 /// and <c>exec_log</c> tables (migration components/vms/0001, doc 16). Ids and timestamps come from the caller. The methods that change a
 /// row return whether a row matched, so callers see a stale state or a missing row without a second read.
 /// </summary>
-public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnvironmentRepository
+public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnvironmentRepository, IGoldenImageWriter
 {
     private const string _imageColumns = "id, os, version, sha256, guest_agent_version, state, created_at, backend";
     private const string _vmColumns = "id, agent_id, os, parent_image_id, backend_ref, state, vcpu, memory_mb, disk_cap_gb, created_at, updated_at, backend, guest_interface";

@@ -35,6 +35,15 @@ public sealed record VmImageBuildOptions
     /// <summary>The vsock port the guest agent dials on the host (CID 2). Default 5000, the transport's default port.</summary>
     public uint VsockPort { get; init; } = 5000;
 
+    /// <summary>
+    /// Whether the host registers the sealed images in <see cref="ImageDirectory"/> as <c>golden_image</c> rows at start (doc 16, "Golden image
+    /// build"). Default false: a Ready row makes every later hire provision a KVM VM, so the operator opts in. Each image is verified first.
+    /// </summary>
+    public bool RegisterSealedImages { get; init; }
+
+    /// <summary>The directory holding sealed images and their seal records. Defaults to the KVM backend's <c>Bazaar:Vms:Kvm:ImageDirectory</c>.</summary>
+    public string? ImageDirectory { get; init; }
+
     /// <summary>Binds the section; an invalid value throws so a bad setting stops the host at start.</summary>
     public static VmImageBuildOptions Bind(IConfiguration configuration)
     {
@@ -51,6 +60,8 @@ public sealed record VmImageBuildOptions
             ToolTimeoutSeconds = section.GetValue("ToolTimeoutSeconds", defaults.ToolTimeoutSeconds),
             NonceWaitSeconds = section.GetValue("NonceWaitSeconds", defaults.NonceWaitSeconds),
             VsockPort = section.GetValue("VsockPort", defaults.VsockPort),
+            RegisterSealedImages = section.GetValue("RegisterSealedImages", defaults.RegisterSealedImages),
+            ImageDirectory = section["ImageDirectory"] ?? configuration["Bazaar:Vms:Kvm:ImageDirectory"],
         };
         options.Validate();
         return options;
