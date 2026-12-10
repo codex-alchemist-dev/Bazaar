@@ -73,7 +73,7 @@ public sealed class CodingEndToEndFixture : EndToEndFixture
             $"--Coding:Harness:Models:{agent}:Email=stub-coder@bazaar.invalid",
             $"--Coding:Harness:Models:{agent}:Whitelist:0={StubModelServer.Model}",
             "--Coding:Harness:Git:AppNoreplyEmail=bazaar-app@users.noreply.invalid",
-            $"--Coding:Harness:Git:AgentNames:{agent}=Stub Coder",
+            // No Coding:Harness:Git:AgentNames entry: the commit author name defaults to the agent's own name (doc 17).
             // Doc 17 wants exactly one Build command; the sample repo has no build, so a syntax check of its one source file stands in.
             "--Coding:Harness:Checks:Commands:0:Tool=sample-build",
             "--Coding:Harness:Checks:Commands:0:Kind=Build",
