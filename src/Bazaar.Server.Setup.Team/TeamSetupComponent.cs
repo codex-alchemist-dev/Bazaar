@@ -46,6 +46,11 @@ public sealed class TeamSetupComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, TeamSetupSettingContribution>());
+        services.AddSingleton<IToolGrantApprovalListener>(sp => new TeamHireCompleter(
+            sp.GetService<ITalentPool>(),
+            new TeamRosterState(() => configuration["Bazaar:Host:DataRoot"] ?? throw new InvalidOperationException("Bazaar:Host:DataRoot is not set.")),
+            sp.GetService<IAuditLog>(),
+            sp.GetService<TimeProvider>()));
         services.AddSingleton<ISetupStep>(sp =>
         {
             var pool = sp.GetService<ITalentPool>();

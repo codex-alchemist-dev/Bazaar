@@ -62,6 +62,20 @@ public sealed partial class LinuxKvmImageBuilder : IGuestImageBuilder
             return new GuestImageBuildResult(GuestImageBuildOutcome.GuestAgentMissing, $"The guest agent '{request.GuestAgentPath}' does not exist. Publish it first.");
         }
 
+        foreach (var archive in request.ToolArchives ?? [])
+        {
+            if (!_fileSystem.FileExists(archive.ArchivePath))
+            {
+                return new GuestImageBuildResult(GuestImageBuildOutcome.ToolArchiveMissing, $"The {archive.Name} archive '{archive.ArchivePath}' does not exist.");
+            }
+
+            var archiveHash = await _hasher.HashFileAsync(archive.ArchivePath, cancellationToken).ConfigureAwait(false);
+            if (!string.Equals(archiveHash, archive.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                return new GuestImageBuildResult(GuestImageBuildOutcome.ToolArchiveHashMismatch, $"The {archive.Name} archive has SHA-256 {archiveHash}, the request pins {archive.Sha256.ToLowerInvariant()}.");
+            }
+        }
+
         var baseHash = await _hasher.HashFileAsync(request.BaseImagePath, cancellationToken).ConfigureAwait(false);
         if (!string.Equals(baseHash, request.BaseImageSha256, StringComparison.OrdinalIgnoreCase))
         {
@@ -88,8 +102,9 @@ public sealed partial class LinuxKvmImageBuilder : IGuestImageBuilder
                 agentHash,
                 request.AgentRoots is { Count: > 0 } ? request.AgentRoots : LinuxGuestImageFiles.DefaultRoots,
                 _options.VsockPort,
-                _options.NonceWaitSeconds);
-            var staged = Stage(work, request.GuestAgentPath, spec);
+                _options.NonceWaitSeconds,
+                (request.ToolArchives ?? []).Select(a => new LinuxGuestImageTool(a.Name, a.Version, a.Sha256.ToLowerInvariant())).ToArray());
+            var staged = Stage(work, request.GuestAgentPath, spec, request.ToolArchives ?? []);
             var tempImage = Path.Combine(work, "image.qcow2");
 
             if (await RunAsync(_options.QemuImgPath, ["convert", "-f", _options.BaseImageFormat, "-O", "qcow2", request.BaseImagePath, tempImage], null, cancellationToken).ConfigureAwait(false) is { } convertFailure)
@@ -123,6 +138,7 @@ public sealed partial class LinuxKvmImageBuilder : IGuestImageBuilder
             sealedPlaced = true;
 
             var tools = new List<PinnedTool> { new("bazaar-guest-agent", request.GuestAgentVersion), new("base-image-sha256", baseHash) };
+            tools.AddRange((request.ToolArchives ?? []).Select(a => new PinnedTool(a.Name, a.Version)));
             tools.AddRange(packages.Select(p => new PinnedTool("package:" + p, "latest-at-build")));
             SealedImage sealedImage;
             try
@@ -239,12 +255,17 @@ public sealed partial class LinuxKvmImageBuilder : IGuestImageBuilder
         {
             problem = "An agent root is not a safe absolute path.";
         }
+        else if (request.ToolArchives?.Any(a => a is null || !Path.IsPathFullyQualified(a.ArchivePath ?? string.Empty)) == true)
+        {
+            problem = "A tool archive path must be absolute.";
+        }
         else
         {
             try
             {
                 LinuxGuestImageFiles.Validate(new LinuxGuestImageSpec(
-                    request.Version, request.GuestAgentVersion, new string('0', 64), LinuxGuestImageFiles.DefaultRoots, _options.VsockPort, _options.NonceWaitSeconds));
+                    request.Version, request.GuestAgentVersion, new string('0', 64), LinuxGuestImageFiles.DefaultRoots, _options.VsockPort, _options.NonceWaitSeconds,
+                    (request.ToolArchives ?? []).Select(a => new LinuxGuestImageTool(a.Name, a.Version, a.Sha256.ToLowerInvariant())).ToArray()));
             }
             catch (ArgumentException ex)
             {
@@ -255,12 +276,17 @@ public sealed partial class LinuxKvmImageBuilder : IGuestImageBuilder
         return problem is null ? null : new GuestImageBuildResult(GuestImageBuildOutcome.InvalidRequest, problem);
     }
 
-    private static string Stage(string work, string agentPath, LinuxGuestImageSpec spec)
+    private static string Stage(string work, string agentPath, LinuxGuestImageSpec spec, IReadOnlyList<GuestImageToolArchive> archives)
     {
         var stage = Path.Combine(work, _stageDirectoryName);
         Directory.CreateDirectory(stage);
         File.Copy(agentPath, Path.Combine(stage, "bazaar-guest-agent"));
         WriteText(Path.Combine(stage, "guest-agent-launch"), LinuxGuestImageFiles.RenderLauncher(spec));
+        foreach (var archive in archives)
+        {
+            File.Copy(archive.ArchivePath, Path.Combine(stage, new LinuxGuestImageTool(archive.Name, archive.Version, archive.Sha256).StageFileName));
+        }
+
         WriteText(Path.Combine(stage, LinuxGuestImageFiles.UnitName), LinuxGuestImageFiles.RenderUnit());
         WriteText(Path.Combine(stage, "bazaar.tmpfiles.conf"), LinuxGuestImageFiles.RenderTmpfiles());
         WriteText(Path.Combine(work, "provision.sh"), LinuxGuestImageFiles.RenderProvisionScript(spec));

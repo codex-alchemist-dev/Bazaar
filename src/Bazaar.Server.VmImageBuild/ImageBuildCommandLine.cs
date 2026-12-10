@@ -21,7 +21,7 @@ public static class ImageBuildCommandLine
     /// <summary>The usage text.</summary>
     public const string Usage =
         "usage:\n" +
-        "  build  --base <disk> --base-sha256 <hex> --agent <binary> --agent-version <v> --out <dir> [--image-version <n>] [--image-id <guid>] [--package <name>]... [--root <path>]...\n" +
+        "  build  --base <disk> --base-sha256 <hex> --agent <binary> --agent-version <v> --out <dir> [--image-version <n>] [--image-id <guid>] [--package <name>]... [--root <path>]... [--tool <name>:<version>:<sha256>:<archive>]...\n" +
         "  verify --seal <image-id.seal.json> --agent-version <v>\n";
 
     /// <summary>Parses the arguments. Never throws.</summary>
@@ -36,6 +36,7 @@ public static class ImageBuildCommandLine
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         var packages = new List<string>();
         var roots = new List<string>();
+        var toolArchives = new List<GuestImageToolArchive>();
         for (var i = 1; i < args.Count; i += 2)
         {
             if (!args[i].StartsWith("--", StringComparison.Ordinal) || i + 1 >= args.Count)
@@ -47,6 +48,15 @@ public static class ImageBuildCommandLine
             {
                 case "--package":
                     packages.Add(args[i + 1]);
+                    break;
+                case "--tool":
+                    var parts = args[i + 1].Split(':', 4);
+                    if (parts.Length != 4 || parts.Any(string.IsNullOrWhiteSpace))
+                    {
+                        return Fail("--tool must be <name>:<version>:<sha256>:<archive path>.");
+                    }
+
+                    toolArchives.Add(new GuestImageToolArchive(parts[0], parts[1], parts[3], parts[2]));
                     break;
                 case "--root":
                     roots.Add(args[i + 1]);
@@ -100,7 +110,8 @@ public static class ImageBuildCommandLine
             values["--out"],
             id,
             packages,
-            roots.Count == 0 ? null : roots);
+            roots.Count == 0 ? null : roots,
+            toolArchives.Count == 0 ? null : toolArchives);
         return new ImageBuildCommand(request, null, null, null);
 
         static ImageBuildCommand Fail(string error) => new(null, null, null, error);

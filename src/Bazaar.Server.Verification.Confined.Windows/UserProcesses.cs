@@ -7,9 +7,9 @@ namespace Bazaar.Server.Verification.Confined.Windows;
 /// <summary>Ends every process that runs as one user. The job's kill-on-close already ends a run's tree; this is the backstop for a stuck or orphaned process of the dedicated user.</summary>
 internal static class UserProcesses
 {
-    private const uint ProcessQueryLimitedInformation = 0x1000;
-    private const uint ProcessTerminate = 0x0001;
-    private const uint TokenQuery = 0x0008;
+    private const uint _processQueryLimitedInformation = 0x1000;
+    private const uint _processTerminate = 0x0001;
+    private const uint _tokenQuery = 0x0008;
 
     /// <summary>Terminates every process owned by <paramref name="user"/>. Returns how many it ended.</summary>
     internal static int Kill(SecurityIdentifier user)
@@ -56,7 +56,7 @@ internal static class UserProcesses
 
     private static SecurityIdentifier? OwnerOf(int pid)
     {
-        var process = NativeMethods.OpenProcess(ProcessQueryLimitedInformation | ProcessTerminate, false, (uint)pid);
+        var process = NativeMethods.OpenProcess(_processQueryLimitedInformation | _processTerminate, false, (uint)pid);
         if (process == 0)
         {
             return null;
@@ -64,7 +64,7 @@ internal static class UserProcesses
 
         try
         {
-            if (!NativeMethods.OpenProcessToken(process, TokenQuery, out var token))
+            if (!NativeMethods.OpenProcessToken(process, _tokenQuery, out var token))
             {
                 return null;
             }

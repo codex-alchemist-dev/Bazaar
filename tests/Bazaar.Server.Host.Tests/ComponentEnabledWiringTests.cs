@@ -164,6 +164,8 @@ public sealed class ComponentEnabledWiringTests
         Assert.False(HasStepFactory(off, "Bazaar.Server.Setup.Team"));
         Assert.True(HasStepFactory(on, "Bazaar.Server.Setup.Coding"));
         Assert.True(HasStepFactory(on, "Bazaar.Server.Setup.Team"));
+        Assert.Contains(on, d => d.ServiceType == typeof(Bazaar.Server.TalentPool.IToolGrantApprovalListener));
+        Assert.DoesNotContain(off, d => d.ServiceType == typeof(Bazaar.Server.TalentPool.IToolGrantApprovalListener));
     }
 
     [Fact]
