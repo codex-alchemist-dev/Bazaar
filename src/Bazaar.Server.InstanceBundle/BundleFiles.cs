@@ -6,7 +6,7 @@ namespace Bazaar.Server.InstanceBundle;
 internal static class BundleFiles
 {
     /// <summary>Top-level data root folders a bundle never copies: the database (the base set holds it), logs, local backups, and the Vault (its own bundle).</summary>
-    public static readonly string[] SkippedDataRootFolders = ["pg", "logs", "backups", "vault"];
+    public static readonly string[] SkippedDataRootFolders = ["pg", "logs", "backups", "vault", "ops", "kodo"];
 
     public static async Task<string> HashAsync(string path, CancellationToken ct)
     {

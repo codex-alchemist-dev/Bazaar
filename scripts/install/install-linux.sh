@@ -112,6 +112,8 @@ host_env=(
   "Bazaar__Database__Mode=Managed" "Bazaar__Database__BundleRoot=$BUNDLE_ROOT" "Bazaar__Database__DataRoot=$DATA_ROOT" "Bazaar__Database__Port=$DB_PORT"
   # The blob store would otherwise default to the service account's per-user folder, which a system account does not have; the data root is the encrypted volume (doc 63).
   "Bazaar__Http__BlobRoot=$DATA_ROOT/blobs"
+  # The status file and the Kodo snapshot default to the machine-wide application data folder (doc 58), which the service account cannot write; the documented DataDirectory settings put them in the data root.
+  "Bazaar__Ops__DataDirectory=$DATA_ROOT/ops" "Bazaar__Kodo__DataDirectory=$DATA_ROOT/kodo"
   "DOTNET_ENVIRONMENT=Development"
   # Setup writes the default Vault path (config/vault.json, doc 45 step 13a), and a start with a Vault and no sealed Vault is refused (doc 61).
   # The dev-plain volume has no sealed mount, so --development takes the Development-only opt-out, or the host could not restart after setup.
