@@ -47,6 +47,8 @@ $env:DOTNET_CLI_HOME = (Join-Path $Prefix 'dotnet-home'); $env:DOTNET_CLI_TELEME
 $env:Bazaar__Host__BootRoot = $BootRoot; $env:Bazaar__Host__DataRoot = $DataRoot
 $env:Bazaar__Database__Mode = 'Managed'; $env:Bazaar__Database__BundleRoot = $BundleRoot; $env:Bazaar__Database__DataRoot = $DataRoot; $env:Bazaar__Database__Port = "$DbPort"
 $env:Bazaar__Http__BlobRoot = (Join-Path $DataRoot 'blobs')
+# The status file and the Kodo snapshot default to the machine-wide application data folder (doc 58), on C:; the documented DataDirectory settings put them in the data root.
+$env:Bazaar__Ops__DataDirectory = (Join-Path $DataRoot 'ops'); $env:Bazaar__Kodo__DataDirectory = (Join-Path $DataRoot 'kodo')
 $env:DOTNET_ENVIRONMENT = 'Development'
 # Setup writes the default Vault path (config/vault.json, doc 45 step 13a), and a start with a Vault and no sealed Vault is refused (doc 61).
 # The dev-plain volume has no sealed mount, so this Development-only opt-out lets the host restart after setup.

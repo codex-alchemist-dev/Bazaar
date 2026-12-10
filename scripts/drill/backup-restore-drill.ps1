@@ -43,6 +43,7 @@ $env:DOTNET_CLI_HOME = (Join-Path $Prefix 'dotnet-home'); $env:DOTNET_CLI_TELEME
 $env:Bazaar__Host__BootRoot = $BootRoot; $env:Bazaar__Host__DataRoot = $DataRoot
 $env:Bazaar__Database__Mode = 'Managed'; $env:Bazaar__Database__BundleRoot = $BundleRoot; $env:Bazaar__Database__DataRoot = $DataRoot; $env:Bazaar__Database__Port = "$DbPort"
 $env:Bazaar__Http__BlobRoot = (Join-Path $DataRoot 'blobs'); $env:DOTNET_ENVIRONMENT = 'Development'
+$env:Bazaar__Ops__DataDirectory = (Join-Path $DataRoot 'ops'); $env:Bazaar__Kodo__DataDirectory = (Join-Path $DataRoot 'kodo')
 $env:Bazaar__Host__DataVolume__DevOptOut = 'true'
 $dotnet = (Get-Command dotnet).Source; $HostDll = Join-Path $AppDir 'Bazaar.Server.Host.dll'
 $script:Step = 0; $script:StepName = ''; $script:HostProc = $null; $script:T0 = Get-Date
@@ -117,7 +118,7 @@ function Vault-Git { & git -c "safe.directory=$((Join-Path $DataRoot 'vault') -r
 $script:AuditN = 0
 function Get-Fingerprint {
     $n = $script:AuditN
-    $sql = "select 'message_versions', count(*)::text from gc_message_version union all select 'message_body_hex', encode(body_ct,'hex') from gc_message_version union all select 'gc_head_seq', head_seq::text from gc union all select 'cards', count(*)::text from tasks union all select 'card_title', title from tasks union all select 'audit_prefix_rows', count(*)::text from audit_log where seq <= $n union all select 'audit_prefix_md5', md5(string_agg(encode(hash,'hex'), ',' order by seq)) from audit_log where seq <= $n union all select 'audit_chain_breaks', count(*)::text from (select prev_hash, lag(hash) over (order by seq) as before from audit_log) c where before is not null and prev_hash <> before union all select 'dek_wrapped_md5', md5(string_agg(encode(wrapped_dek,'hex'),',' order by dek_id)) from column_dek union all select 'tables', count(*)::text from information_schema.tables where table_schema='public'"
+    $sql = "select 'message_versions', count(*)::text from gc_message_version union all select 'message_body_hex', encode(body_ct,'hex') from gc_message_version union all select 'gc_head_seq', head_seq::text from gc union all select 'cards', count(*)::text from tasks union all select 'card_title', title from tasks union all select 'audit_prefix_rows', count(*)::text from audit_log where seq <= $n union all select 'audit_prefix_md5', md5(string_agg(encode(hash,'hex'), ',' order by seq)) from audit_log where seq <= $n union all select 'audit_chain_breaks', count(*)::text from (select prev_hash, lag(hash) over (order by seq) as before from audit_log) c where before is not null and prev_hash <> before union all select 'entry_ref_sealed_rows', count(*)::text from entry_ref where snapshot_ct is not null union all select 'entry_ref_plain_rows', count(*)::text from entry_ref where snapshot_ct is null union all select 'entry_ref_sealed_value', encode(snapshot_ct,'hex') || ' ' || encode(snapshot_nonce,'hex') || ' ' || snapshot_key_id::text from entry_ref where snapshot_ct is not null union all select 'dek_wrapped_md5', md5(string_agg(encode(wrapped_dek,'hex'),',' order by dek_id)) from column_dek union all select 'tables', count(*)::text from information_schema.tables where table_schema='public'"
     $rows = Invoke-Sql $sql | ForEach-Object { $_ -replace '\|', ' ' }
     $rows
     "vault_head $(Vault-Git rev-parse HEAD)"
@@ -149,16 +150,23 @@ Step 'write real state (chat message, board card, Vault note)'
 Stop-Host; Open-Pg
 $seed = @"
 begin;
-insert into gc_event(gc_id, seq, kind, author_kind, author_id, source_trust, message_id, version, payload)
-  select g.gc_id, 1, 'message', 'human', g.created_by, 'owner', '01a25d99-0000-7000-8000-000000000001', 1, '{"drill":"pre-backup message"}' from gc g order by g.created_at limit 1;
-insert into gc_message(gc_id, message_id, first_seq, author_id)
-  select g.gc_id, '01a25d99-0000-7000-8000-000000000001', 1, g.created_by from gc g order by g.created_at limit 1;
-insert into gc_message_version(gc_id, message_id, version, seq, body_ct, body_nonce, key_id, editor_id)
-  select g.gc_id, '01a25d99-0000-7000-8000-000000000001', 1, 1, '\x6472696c6c', '\x00', (select dek_id from column_dek limit 1), g.created_by from gc g order by g.created_at limit 1;
-update gc set head_seq = 1 where gc_id = (select gc_id from gc order by created_at limit 1);
+do `$`$
+declare g uuid; creator uuid; n bigint;
+begin
+  select gc_id, created_by into g, creator from gc order by created_at limit 1;
+  select coalesce(max(seq),0) + 1 into n from gc_event where gc_id = g;
+  insert into gc_event(gc_id, seq, kind, author_kind, author_id, source_trust, message_id, version, payload)
+    values (g, n, 'message', 'human', creator, 'owner', '01a25d99-0000-7000-8000-000000000001', 1, '{"drill":"pre-backup message"}');
+  insert into gc_message(gc_id, message_id, first_seq, author_id) values (g, '01a25d99-0000-7000-8000-000000000001', n, creator);
+  insert into gc_message_version(gc_id, message_id, version, seq, body_ct, body_nonce, key_id, editor_id)
+    values (g, '01a25d99-0000-7000-8000-000000000001', 1, n, '\x6472696c6c', '\x00', (select dek_id from column_dek limit 1), creator);
+  update gc set head_seq = n where gc_id = g;
+end `$`$;
 insert into kanban_project(project_id, name) values ('01a25d99-0000-7000-8000-0000000000a1', 'Drill project');
 insert into tasks(project_id, title, state, origin_gc_id)
   select '01a25d99-0000-7000-8000-0000000000a1', 'Drill card', 'ready', gc_id from gc order by created_at limit 1;
+insert into entry_ref(gc_id, seq, ref_kind, ref_id, snapshot)
+  select gc_id, head_seq, 'task', 'drill-card', '{"title":"Drill card","note":"drill-sealed-value"}' from gc order by created_at limit 1;
 commit;
 "@
 try { Invoke-Sql $seed | Out-Null } catch { Die "seed SQL failed: $_" }
@@ -166,12 +174,20 @@ $vault = Join-Path $DataRoot 'vault'
 Set-Content -Path (Join-Path $vault 'Drill.md') -Value '# Drill note' -Encoding ascii
 Vault-Git add Drill.md; Vault-Git -c user.name=drill -c user.email=drill@example.invalid commit -qm 'drill note'
 if ($LASTEXITCODE -ne 0) { Die 'vault note failed' }
+# A real sealed-column value: the operator seals the plain entry_ref row with the host's own command (doc 63 section 9), host stopped, so the
+# backup carries a ciphertext that only the KEK chain can open. The seal runs before the audit head is read because it appends audit rows.
+Close-Pg
+$out = (Invoke-HostCommand @('storage', 'seal-backfill', '--table', 'entry_ref', '--maintenance', '--confirm-backup')) -join "`n"
+Stop-Cluster; Start-Sleep -Seconds 2
+if ($out -notmatch 'done: 1 rows sealed in entry_ref') { Die 'the drill row was not sealed' }
+Open-Pg
+if ([int](Invoke-Sql 'select count(*) from entry_ref where snapshot_ct is not null and snapshot is null') -ne 1) { Die 'the sealed row still holds plain text' }
 $script:AuditN = [int](Invoke-Sql 'select coalesce(max(seq),0) from audit_log'); if ($script:AuditN -le 0) { Die 'no audit rows' }
 Log "audit head before the backup: $($script:AuditN)"
 Save-Fingerprint (Join-Path $Work 'fingerprint.before')
 Close-Pg
 Get-Content (Join-Path $Work 'fingerprint.before') | ForEach-Object { Log "  $_" }
-if ((Get-Content (Join-Path $Work 'fingerprint.before')).Count -lt 13) { Die 'the fingerprint is incomplete' }
+if ((Get-Content (Join-Path $Work 'fingerprint.before')).Count -lt 16) { Die 'the fingerprint is incomplete' }
 Ok
 
 Step 'instance backup while the host runs'
@@ -223,11 +239,17 @@ Ok
 Step 'start the restored host (data volume guard, KEK, sealed password) and check readiness'
 if (-not (Start-HostReady)) { Die 'the restored host did not become ready' }
 Log ((Invoke-WebRequest "$Status/health/ready" -UseBasicParsing -TimeoutSec 5).Content)
+# The admin status file (doc 58) is written under the data root, and the bundle leaves that folder out, so this one is the restored host's own.
+$statusFile = Join-Path $DataRoot 'ops\server-status.json'
+for ($i = 1; $i -le 30 -and -not ((Test-Path $statusFile) -and (Get-Item $statusFile).Length -gt 0); $i++) { Start-Sleep -Seconds 1 }
+if (-not ((Test-Path $statusFile) -and (Get-Item $statusFile).Length -gt 0)) { Die 'the host wrote no status file under the data root' }
+if ((Read-Shared $HostLog) -match '(?i)permission denied|UnauthorizedAccess') { Die 'the host log reports a permission problem' }
 Ok
 
 Step 'sealed columns and the data encryption keys open under the restored KEK'
-Invoke-HostCommand @('storage', 'seal-backfill', 'verify') | Out-Null
+$out = (Invoke-HostCommand @('storage', 'seal-backfill', 'verify')) -join "`n"
 if ($script:ExitCode -ne 0) { Die 'seal-backfill verify failed after restore' }
+if ($out -notmatch 'verify entry_ref.snapshot: plain remaining 0, both forms 0, neither 0, sampled 1, failed to open 0') { Die 'the sealed entry_ref row did not open under the restored KEK' }
 Ok
 
 Step 'verify every piece of state against the fingerprint taken before the backup'

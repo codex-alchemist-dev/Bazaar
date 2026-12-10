@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Backup and restore drill on a clean managed Linux install (doc 33, "Local instance bundle" [PROPOSED]; runbook docs/runbooks/backup-restore-drill.md).
 # This is the release gate for backup and restore: it installs a clean managed instance with scripts/install/install-linux.sh, writes real state
-# (a chat message with its event, a board card, a Vault note), takes an `instance backup` while the host runs, destroys the data root and the
+# (a chat message with its event, a board card, a Vault note, one sealed column value), takes an `instance backup` while the host runs, destroys the data root and the
 # boot root, runs `instance restore` with the escrowed KEK, starts the host, checks every piece of state, the KEK custody and the sealed
 # columns, restarts the host and checks again. Exit 0 = every check passed; non-zero = the first failed step (the log says which).
 #
@@ -43,6 +43,7 @@ host_env=(
   "Bazaar__Database__Mode=Managed" "Bazaar__Database__BundleRoot=$BUNDLE_ROOT" "Bazaar__Database__DataRoot=$DATA_ROOT" "Bazaar__Database__Port=$DB_PORT"
   "Bazaar__Http__BlobRoot=$DATA_ROOT/blobs" "DOTNET_ENVIRONMENT=Development"
   "Bazaar__Host__DataVolume__DevOptOut=true"
+  "Bazaar__Ops__DataDirectory=$DATA_ROOT/ops" "Bazaar__Kodo__DataDirectory=$DATA_ROOT/kodo"
 )
 as_svc() { runuser -u "$SVC_USER" -- env "${host_env[@]}" "$@"; }
 host() { as_svc dotnet "$APP_DIR/Bazaar.Server.Host.dll" "$@"; }
@@ -82,7 +83,7 @@ AUDIT_N=""
 audit_head() { sql -c "select coalesce(max(seq),0) from audit_log"; }
 # Everything the drill must see again after a restore, as plain text lines. Needs the cluster open through pg_open.
 fingerprint() {
-  sql -c "select 'message_versions', count(*)::text from gc_message_version union all select 'message_body_hex', encode(body_ct,'hex') from gc_message_version union all select 'gc_head_seq', head_seq::text from gc union all select 'cards', count(*)::text from tasks union all select 'card_title', title from tasks union all select 'audit_prefix_rows', count(*)::text from audit_log where seq <= $AUDIT_N union all select 'audit_prefix_md5', md5(string_agg(encode(hash,'hex'), ',' order by seq)) from audit_log where seq <= $AUDIT_N union all select 'audit_chain_breaks', count(*)::text from (select prev_hash, lag(hash) over (order by seq) as before from audit_log) c where before is not null and prev_hash <> before union all select 'dek_wrapped_md5', md5(string_agg(encode(wrapped_dek,'hex'),',' order by dek_id)) from column_dek union all select 'tables', count(*)::text from information_schema.tables where table_schema='public'" 2>&1 | tr '|' ' '
+  sql -c "select 'message_versions', count(*)::text from gc_message_version union all select 'message_body_hex', encode(body_ct,'hex') from gc_message_version union all select 'gc_head_seq', head_seq::text from gc union all select 'cards', count(*)::text from tasks union all select 'card_title', title from tasks union all select 'audit_prefix_rows', count(*)::text from audit_log where seq <= $AUDIT_N union all select 'audit_prefix_md5', md5(string_agg(encode(hash,'hex'), ',' order by seq)) from audit_log where seq <= $AUDIT_N union all select 'audit_chain_breaks', count(*)::text from (select prev_hash, lag(hash) over (order by seq) as before from audit_log) c where before is not null and prev_hash <> before union all select 'entry_ref_sealed_rows', count(*)::text from entry_ref where snapshot_ct is not null union all select 'entry_ref_plain_rows', count(*)::text from entry_ref where snapshot_ct is null union all select 'entry_ref_sealed_value', encode(snapshot_ct,'hex') || ' ' || encode(snapshot_nonce,'hex') || ' ' || snapshot_key_id::text from entry_ref where snapshot_ct is not null union all select 'dek_wrapped_md5', md5(string_agg(encode(wrapped_dek,'hex'),',' order by dek_id)) from column_dek union all select 'tables', count(*)::text from information_schema.tables where table_schema='public'" 2>&1 | tr '|' ' '
   echo "vault_head $(vault_git rev-parse HEAD)"
   echo "vault_note $(cat "$DATA_ROOT/vault/Drill.md")"
   echo "sealed_password_sha256 $(sha256sum "$DATA_ROOT/secrets/managed-postgres-superuser.sealed" | cut -d' ' -f1)"
@@ -102,25 +103,42 @@ step "write real state (chat message, board card, Vault note)"
 stop_host; pg_open || die "could not open the cluster"
 sql <<'SQL' || die "seed SQL failed"
 begin;
-insert into gc_event(gc_id, seq, kind, author_kind, author_id, source_trust, message_id, version, payload)
-  select g.gc_id, 1, 'message', 'human', g.created_by, 'owner', '01a25d99-0000-7000-8000-000000000001', 1, '{"drill":"pre-backup message"}' from gc g order by g.created_at limit 1;
-insert into gc_message(gc_id, message_id, first_seq, author_id)
-  select g.gc_id, '01a25d99-0000-7000-8000-000000000001', 1, g.created_by from gc g order by g.created_at limit 1;
-insert into gc_message_version(gc_id, message_id, version, seq, body_ct, body_nonce, key_id, editor_id)
-  select g.gc_id, '01a25d99-0000-7000-8000-000000000001', 1, 1, '\x6472696c6c', '\x00', (select dek_id from column_dek limit 1), g.created_by from gc g order by g.created_at limit 1;
-update gc set head_seq = 1 where gc_id = (select gc_id from gc order by created_at limit 1);
+do $$
+declare g uuid; creator uuid; n bigint;
+begin
+  select gc_id, created_by into g, creator from gc order by created_at limit 1;
+  select coalesce(max(seq),0) + 1 into n from gc_event where gc_id = g;
+  insert into gc_event(gc_id, seq, kind, author_kind, author_id, source_trust, message_id, version, payload)
+    values (g, n, 'message', 'human', creator, 'owner', '01a25d99-0000-7000-8000-000000000001', 1, '{"drill":"pre-backup message"}');
+  insert into gc_message(gc_id, message_id, first_seq, author_id) values (g, '01a25d99-0000-7000-8000-000000000001', n, creator);
+  insert into gc_message_version(gc_id, message_id, version, seq, body_ct, body_nonce, key_id, editor_id)
+    values (g, '01a25d99-0000-7000-8000-000000000001', 1, n, '\x6472696c6c', '\x00', (select dek_id from column_dek limit 1), creator);
+  update gc set head_seq = n where gc_id = g;
+end $$;
 insert into kanban_project(project_id, name) values ('01a25d99-0000-7000-8000-0000000000a1', 'Drill project');
 insert into tasks(project_id, title, state, origin_gc_id)
   select '01a25d99-0000-7000-8000-0000000000a1', 'Drill card', 'ready', gc_id from gc order by created_at limit 1;
+insert into entry_ref(gc_id, seq, ref_kind, ref_id, snapshot)
+  select gc_id, head_seq, 'task', 'drill-card', '{"title":"Drill card","note":"drill-sealed-value"}' from gc order by created_at limit 1;
 commit;
 SQL
 as_svc bash -c "cd '$DATA_ROOT/vault' && echo '# Drill note' > Drill.md && git add Drill.md && git -c user.name=drill -c user.email=drill@example.invalid commit -qm 'drill note'" || die "vault note failed"
+# A real sealed-column value: the operator seals the plain entry_ref row with the host's own command (doc 63 section 9), host stopped, so the
+# backup carries a ciphertext that only the KEK chain can open. The seal runs before the audit head is read because it appends audit rows.
+pg_close
+# The command starts the managed cluster itself and leaves it running, so its output goes to a file (a command substitution would wait for the
+# cluster's inherited pipe) and the cluster is stopped before the drill reopens it with its own trust file.
+host storage seal-backfill --table entry_ref --maintenance --confirm-backup > "$WORK/seal.out" 2>&1; out="$(cat "$WORK/seal.out")"; echo "$out" | tee -a "$LOG"
+pg_close 2>/dev/null; sleep 2
+grep -q "done: 1 rows sealed in entry_ref" <<<"$out" || die "the drill row was not sealed"
+pg_open || die "could not reopen the cluster"
+[ "$(sql -c "select count(*) from entry_ref where snapshot_ct is not null and snapshot is null")" = "1" ] || die "the sealed row still holds plain text"
 AUDIT_N="$(audit_head)"; [ "${AUDIT_N:-0}" -gt 0 ] || die "no audit rows"
 log "audit head before the backup: $AUDIT_N"
 fingerprint | sort > "$WORK/fingerprint.before" || die "fingerprint failed"
 pg_close
 cat "$WORK/fingerprint.before" | tee -a "$LOG"
-[ "$(grep -c . "$WORK/fingerprint.before")" -ge 13 ] || die "the fingerprint is incomplete"
+[ "$(grep -c . "$WORK/fingerprint.before")" -ge 16 ] || die "the fingerprint is incomplete"
 ok
 
 step "instance backup while the host runs"
@@ -166,10 +184,15 @@ ok
 step "start the restored host (data volume guard, KEK, sealed password) and check readiness"
 start_host || die "the restored host did not become ready"
 curl -sS -m 5 "$STATUS/health/ready" | tee -a "$LOG"; echo | tee -a "$LOG"
+# The admin status file (doc 58) is written under the data root, and the bundle leaves that folder out, so this one is the restored host's own.
+for _ in $(seq 1 30); do [ -s "$DATA_ROOT/ops/server-status.json" ] && break; sleep 1; done
+[ -s "$DATA_ROOT/ops/server-status.json" ] || die "the host wrote no status file under the data root"
+grep -qi "permission denied" "$HOST_LOG" && die "the host log reports a permission denied"
 ok
 
 step "sealed columns and the data encryption keys open under the restored KEK"
-host storage seal-backfill verify 2>&1 | tee -a "$LOG"; [ "${PIPESTATUS[0]}" -eq 0 ] || die "seal-backfill verify failed after restore"
+host storage seal-backfill verify > "$WORK/verify.out" 2>&1; rc=$?; out="$(cat "$WORK/verify.out")"; echo "$out" | tee -a "$LOG"; [ "$rc" -eq 0 ] || die "seal-backfill verify failed after restore"
+grep -q "verify entry_ref.snapshot: plain remaining 0, both forms 0, neither 0, sampled 1, failed to open 0" <<<"$out" || die "the sealed entry_ref row did not open under the restored KEK"
 ok
 
 step "verify every piece of state against the fingerprint taken before the backup"
