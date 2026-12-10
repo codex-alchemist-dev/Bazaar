@@ -3,6 +3,7 @@ using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.Git;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.RepoMap;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmTransport;
 using Cdax.Core;
@@ -72,6 +73,13 @@ public sealed class CodingGuestHostComponent : ICdaxModule
                 checks),
             part => new UnavailableCheckSubjectSource(part));
 
+        services.TryAddSingletonOrUnavailable<IRepoWorkspaceSource>(
+            _module,
+            "repo-workspace",
+            [typeof(IGuestWorktreeSource)],
+            sp => new GuestRepoWorkspaceSource(sp.GetRequiredService<IGuestWorktreeSource>()),
+            part => new UnavailableRepoWorkspaceSource(part));
+
         if (bool.TryParse(configuration["Coding:Harness:Enabled"], out var enabled) && enabled)
         {
             services.AddBazaarCodingGuestToolHandlers();
@@ -100,4 +108,15 @@ internal sealed class UnavailableCheckSubjectSource(DegradedPart part) : ICheckS
     /// <inheritdoc />
     public ValueTask<Bazaar.Server.CodingRunner.CheckSubject?> ResolveAsync(string agentId, string worktreeKey, CancellationToken cancellationToken) =>
         ValueTask.FromResult<Bazaar.Server.CodingRunner.CheckSubject?>(null);
+}
+
+/// <summary>The repo workspace source when the guest worktree source is not installed: no worktree is reachable, so search and repo map are refused.</summary>
+internal sealed class UnavailableRepoWorkspaceSource(DegradedPart part) : IRepoWorkspaceSource
+{
+    /// <summary>What is missing.</summary>
+    public DegradedPart Part { get; } = part;
+
+    /// <inheritdoc />
+    public ValueTask<IRepoWorkspace?> ForWorktreeAsync(string agentId, string worktreeKey, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IRepoWorkspace?>(null);
 }

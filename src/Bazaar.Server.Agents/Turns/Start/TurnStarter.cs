@@ -68,9 +68,37 @@ public sealed class TurnStarter(
         return new TurnStartResult(true, outcome, ids, wakeReason, depth);
     }
 
-    /// <summary>A card assignment whose source ref is a card id. The kind is <see cref="InboxKind.Assignment"/> (doc 12).</summary>
+    /// <summary>A card assignment whose source ref names a card. The kind is <see cref="InboxKind.Assignment"/> (doc 12).</summary>
     private static bool IsTaskItem(InboxRow item) =>
-        item.Kind == InboxKind.Assignment && Guid.TryParse(item.SourceRef, out _);
+        item.Kind == InboxKind.Assignment && TryParseTaskId(item.SourceRef, out _);
+
+    /// <summary>
+    /// The card id in an assignment item's source ref: the bare id, or the key the assignment wake writes, <c>kanban:assign:&lt;task id&gt;:&lt;version&gt;</c>
+    /// (doc 12, "Assignment wake"). Anything else is not a card assignment.
+    /// </summary>
+    internal static bool TryParseTaskId(string? sourceRef, out Guid taskId)
+    {
+        taskId = Guid.Empty;
+        if (string.IsNullOrEmpty(sourceRef))
+        {
+            return false;
+        }
+
+        if (Guid.TryParse(sourceRef, out taskId))
+        {
+            return true;
+        }
+
+        const string prefix = "kanban:assign:";
+        if (!sourceRef.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var rest = sourceRef.AsSpan(prefix.Length);
+        var colon = rest.IndexOf(':');
+        return colon > 0 && Guid.TryParse(rest[..colon], out taskId);
+    }
 
     /// <summary>Calls every task hook's StartAsync. A hook that reports an already held worktree (InvalidOperationException) is skipped.</summary>
     private async Task StartTaskSessionAsync(TurnStartRequest request, InboxRow? trigger, InboxRow task, CancellationToken ct)
@@ -81,7 +109,7 @@ public sealed class TurnStarter(
             RepoRef: null,
             TaskSlug: null,
             GcId: trigger?.GcId,
-            TaskId: Guid.Parse(task.SourceRef!));
+            TaskId: TryParseTaskId(task.SourceRef, out var taskId) ? taskId : null);
 
         foreach (var hook in _taskHooks)
         {

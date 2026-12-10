@@ -1,4 +1,5 @@
 using Bazaar.Secrets;
+using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Identity;
@@ -21,12 +22,8 @@ public static class GitHubAppSubcommand
 
     public static async Task<int> RunAsync(string[] args, TextWriter output, IConfiguration? configuration = null, CancellationToken ct = default)
     {
-        configuration ??= new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddEnvironmentVariables("BAZAAR__")
-            .AddKekHostConfig()
-            .Build();
+        // The same sources as the service and migrate, so a managed install's volume file and database mode are seen.
+        configuration ??= HostConfigurationSetup.Build(args);
 
         if (args.Length == 0 || !args[0].Equals("import", StringComparison.OrdinalIgnoreCase))
         {
@@ -48,7 +45,8 @@ public static class GitHubAppSubcommand
             var pem = await File.ReadAllTextAsync(keyFile, ct);
             var host = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
             var credentials = new GitHubAppCredentials(GitHubAppKeyValidation.ParseAppId(appId), GitHubAppKeyValidation.ValidatePrivateKeyPem(pem));
-            var connectionString = await new BootstrapSecretResolver().ResolveAsync(host.DatabaseConnectionReference, ct);
+            await using var lease = await OperatorDatabase.AcquireAsync(configuration, ct);
+            var connectionString = lease.ConnectionString;
 
             var kek = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot, KekOpenMode.OpenExisting, HostKekProviders.All);
             try
@@ -67,6 +65,11 @@ public static class GitHubAppSubcommand
         {
             await output.WriteLineAsync($"GitHub App import refused: {ex.Message}", ct);
             return 1;
+        }
+        catch (DataVolumeRefusedException ex)
+        {
+            await output.WriteLineAsync($"GitHub App import refused: {ex.Message}", ct);
+            return DataVolumeRefusedException.ExitCode;
         }
     }
 

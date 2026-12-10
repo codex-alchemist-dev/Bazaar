@@ -137,6 +137,8 @@
     <ProjectReference Include="..\Bazaar.Server.Providers.OpenAi\Bazaar.Server.Providers.OpenAi.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Postgres\Bazaar.Server.Identity.Kek.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.DatabaseConnection\Bazaar.Server.DatabaseConnection.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.DatabaseConnection.Setup.Postgres\Bazaar.Server.DatabaseConnection.Setup.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume\Bazaar.Server.DataVolume.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume.Linux\Bazaar.Server.DataVolume.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume.Windows\Bazaar.Server.DataVolume.Windows.csproj" />
@@ -285,6 +287,7 @@
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget\Bazaar.Server.Reimport.KanbanTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Intake\Bazaar.RyuseiFuda.Intake.csproj" />
+    <ProjectReference Include="..\Bazaar.RyuseiFuda.PrDone\Bazaar.RyuseiFuda.PrDone.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.SettingsTarget\Bazaar.Server.Reimport.SettingsTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.VaultTarget\Bazaar.Server.Reimport.VaultTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.Http\Bazaar.Server.Reimport.Http.csproj" />
@@ -351,6 +354,7 @@
     <ProjectReference Include="..\Bazaar.Server.VmGuestNonce.Postgres\Bazaar.Server.VmGuestNonce.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmTransport\Bazaar.Server.VmTransport.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmTransport.Vms\Bazaar.Server.VmTransport.Vms.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.VmTransport.ProcessGuest\Bazaar.Server.VmTransport.ProcessGuest.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Terminal\Bazaar.Server.Terminal.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Terminal.Vms\Bazaar.Server.Terminal.Vms.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Terminal.Wire\Bazaar.Server.Terminal.Wire.csproj" />

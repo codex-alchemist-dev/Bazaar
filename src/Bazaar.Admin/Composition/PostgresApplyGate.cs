@@ -14,6 +14,7 @@ using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
+using Bazaar.Server.Setup.Vault;
 using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Vault.Postgres;
 using Bazaar.Setup.Naming;
@@ -165,7 +166,10 @@ public sealed class PostgresApplyGate : ICliApplyGate, IAsyncDisposable
         services.AddBazaarVaultPostgres();
         services.AddVaultIndexCatchUp();
         services.AddCompanyPostgres();
-        services.AddConstitutionSeed(ConstitutionVaultOptions.FromSettings(ReadVaultSetting));
+        // The default Vault (doc 45 step 13a, PROPOSED) needs the data root; without it the step fails with a message. The seed reads its keys when it runs.
+        var dataRoot = ReadVaultSetting("Bazaar:Host:DataRoot") ?? string.Empty;
+        services.AddBazaarSetupDefaultVault(_ => dataRoot, _ => ReadVaultSetting);
+        services.AddConstitutionSeed(() => ConstitutionVaultOptions.FromSettings(key => ReadVaultSetting(key) ?? DefaultVaultHostConfig.ReadValue(dataRoot, key)));
         services.AddFirstRunPostgres();
         services.AddFirstRunSeed();
 

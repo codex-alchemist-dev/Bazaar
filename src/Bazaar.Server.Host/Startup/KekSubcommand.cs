@@ -1,3 +1,4 @@
+using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Identity.Kek;
@@ -18,12 +19,8 @@ public static class KekSubcommand
 
     public static async Task<int> RunAsync(string[] args, TextWriter output, IConfiguration? configuration = null, CancellationToken ct = default)
     {
-        configuration ??= new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddEnvironmentVariables("BAZAAR__")
-            .AddKekHostConfig()
-            .Build();
+        // The same sources as the service and migrate, so a managed install's volume file and database mode are seen.
+        configuration ??= HostConfigurationSetup.Build(args);
 
         if (args.Length == 0 || !args[0].Equals("rewrap", StringComparison.OrdinalIgnoreCase))
         {
@@ -41,8 +38,8 @@ public static class KekSubcommand
         try
         {
             var host = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
-            var connectionString = await new BootstrapSecretResolver().ResolveAsync(host.DatabaseConnectionReference, ct);
-            await using var dataSource = HostDatabaseProviders.Resolve().CreateDataSource(connectionString);
+            await using var lease = await OperatorDatabase.AcquireAsync(configuration, ct);
+            await using var dataSource = HostDatabaseProviders.Resolve().CreateDataSource(lease.ConnectionString);
 
             var source = KekProviderFactory.OpenExisting(from, host.DataRoot, HostKekProviders.All);
             var target = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot, KekOpenMode.CreateIfMissing, HostKekProviders.All);
@@ -74,6 +71,11 @@ public static class KekSubcommand
         {
             await output.WriteLineAsync($"KEK re-wrap refused: {ex.Message}", ct);
             return 1;
+        }
+        catch (DataVolumeRefusedException ex)
+        {
+            await output.WriteLineAsync($"KEK re-wrap refused: {ex.Message}", ct);
+            return DataVolumeRefusedException.ExitCode;
         }
     }
 

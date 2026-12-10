@@ -81,7 +81,8 @@ public static class CodingGitHubServiceCollectionExtensions
                 workspaceRootOf(sp),
                 sp.GetRequiredService<IForgeRegistry>(),
                 sp.GetRequiredService<ICodingRepoDirectory>(),
-                GitHubEndpointSettings.ParseWebBaseAddress(configuration[GitHubEndpointSettings.WebBaseAddressKey]).AbsoluteUri),
+                GitHubEndpointSettings.ParseWebBaseAddress(configuration[GitHubEndpointSettings.WebBaseAddressKey]).AbsoluteUri,
+                sp.GetService<IWorkShareLayout>()),
             part => new UnavailableHostPushPort(part));
 
         return services;
@@ -101,7 +102,7 @@ public static class CodingGitHubServiceCollectionExtensions
             .Where(c => !string.IsNullOrWhiteSpace(c.Value))
             .ToDictionary(c => c.Key, c => c.Value!, StringComparer.OrdinalIgnoreCase);
         services.TryAddSingleton(options);
-        services.TryAddSingleton<IAgentDisplayNames>(_ => new ConfiguredAgentDisplayNames(names));
+        services.TryAddSingleton<IAgentDisplayNames>(sp => new StoreBackedAgentDisplayNames(new ConfiguredAgentDisplayNames(names), sp.GetService<Bazaar.Server.Agents.Data.IAgentStore>()));
         services.TryAddSingleton<IAgentGitIdentity>(sp => new ConfiguredAgentGitIdentity(
             sp.GetRequiredService<IAgentDisplayNames>(),
             sp.GetRequiredService<AgentGitIdentityOptions>()));

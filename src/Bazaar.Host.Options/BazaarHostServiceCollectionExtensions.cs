@@ -17,7 +17,7 @@ public static class BazaarHostServiceCollectionExtensions
         services.AddOptions<BazaarHostOptions>()
             .Bind(configuration.GetSection(BazaarHostOptions.SectionName))
             .ValidateOnStart();
-        services.AddSingleton<IValidateOptions<BazaarHostOptions>, BazaarHostOptionsValidator>();
+        services.AddSingleton<IValidateOptions<BazaarHostOptions>>(BazaarHostOptionsValidator.For(configuration));
 
         services.AddHostedService<BazaarHostOptionsLogger>();
         return services;

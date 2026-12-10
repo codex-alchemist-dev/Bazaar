@@ -44,5 +44,8 @@ public sealed class VmImageBuildComponent : ICdaxModule
         services.TryAddSingleton<IImageFileSystem, PhysicalImageFileSystem>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IGuestImageBuilder, LinuxKvmImageBuilder>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IGuestImageBuilder, WindowsGuestImageBuilder>());
+
+        // The registration service builds its registrar from the VM database's two ports when they exist, and logs and does nothing otherwise.
+        services.AddHostedService<GoldenImageRegistrationService>();
     }
 }

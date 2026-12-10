@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Clean-machine install of Bazaar.Server.Host on Linux, non-interactive, fully logged (doc 03, doc 37, doc 45 section 1.1/1.5/1.9).
-# Starts from a bare Ubuntu or Debian machine: installs PostgreSQL 18 with pgvector and the .NET SDK from global.json,
-# publishes the host, creates the database, migrates, starts the host, submits a setup plan through the provisioning API,
-# then runs the smoke checks. Every step is timed and logged; secrets are generated, kept in 0600 files, and masked in the log.
+# Clean-machine install of Bazaar.Server.Host on Linux, non-interactive, fully logged (doc 03, doc 37, doc 42 section 6.8, doc 45, doc 63).
+# Starts from a bare Ubuntu or Debian machine: installs the PostgreSQL 18 and pgvector binaries and the .NET SDK from global.json,
+# creates the `bazaar` service account (PostgreSQL refuses to run as root), publishes the host, runs `storage bootstrap` (volume, KEK and the
+# managed cluster with its sealed password), `migrate`, starts the host, submits a setup plan through the provisioning API, runs the smoke
+# checks and a kill-postgres recovery check. The host runs its own private PostgreSQL (Bazaar:Database:Mode=Managed): the script creates no
+# database, role or system cluster. Every step is timed and logged; secrets are never put in files by this script, and are masked in the log.
 #
-#   sudo scripts/install/install-linux.sh [--prefix DIR] [--log FILE] [--skip-prereqs] [--keep-running]
+#   sudo scripts/install/install-linux.sh --development [--prefix DIR] [--log FILE] [--skip-prereqs] [--keep-running] [--no-recovery-check]
+#
+# The plan turns the first-run default agent seed off: it needs the Vault and its sealed mount (doc 61), which this script does not install yet.
+# --development selects the dev-plain data volume with DOTNET_ENVIRONMENT=Development (doc 63 section 8), for CI and contributors. A production
+# volume (luks2, needs cryptsetup and the privileged volume unit, doc 63 section 4) is not covered by this script yet, so without --development it stops.
 #
 # Exit 0 = every required check passed. Non-zero = the first failed step (the log says which).
 set -uo pipefail
@@ -12,9 +18,11 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PREFIX="${BAZAAR_INSTALL_PREFIX:-/opt/bazaar}"
 LOG="${BAZAAR_INSTALL_LOG:-$ROOT/install-$(date -u +%Y%m%dT%H%M%SZ).log}"
-SKIP_PREREQS=0; KEEP_RUNNING=0
+SKIP_PREREQS=0; KEEP_RUNNING=0; DEVELOPMENT=0; RECOVERY_CHECK=1
 while [ $# -gt 0 ]; do
   case "$1" in
+    --development) DEVELOPMENT=1; shift ;;
+    --no-recovery-check) RECOVERY_CHECK=0; shift ;;
     --prefix) PREFIX="$2"; shift 2 ;;
     --log) LOG="$2"; shift 2 ;;
     --skip-prereqs) SKIP_PREREQS=1; shift ;;
@@ -23,9 +31,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-DATA_ROOT="$PREFIX/data"; APP_DIR="$PREFIX/app"; SECRETS_DIR="$PREFIX/secrets"
+DATA_ROOT="$PREFIX/data"; APP_DIR="$PREFIX/app"; BOOT_ROOT="$PREFIX/boot"; BUNDLE_ROOT="$PREFIX/pg"
 STATUS_PORT="${BAZAAR_STATUS_PORT:-7390}"; STATUS="http://127.0.0.1:$STATUS_PORT"
-DB_NAME=bazaar; DB_ROLE=bazaar; PG_MAJOR=18
+DB_PORT="${BAZAAR_DB_PORT:-54320}"; SVC_USER=bazaar; PG_MAJOR=18
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"; export PATH="$DOTNET_ROOT:$PATH"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
@@ -41,19 +49,24 @@ ok() { log "--- ok: $STEP_NAME ($((SECONDS-STEP_T0))s)"; }
 die() { log "!!! FAILED at step $STEP ($STEP_NAME): $*"; log "log: $LOG"; exit 1; }
 
 step "preflight"
-[ "$(id -u)" -eq 0 ] || die "run as root (sudo): the script installs packages and creates $PREFIX."
+[ "$(id -u)" -eq 0 ] || die "run as root (sudo): the script installs packages, creates the $SVC_USER account and $PREFIX."
 . /etc/os-release 2>/dev/null || true
 log "os=${PRETTY_NAME:-unknown} kernel=$(uname -r) arch=$(uname -m) cpus=$(nproc) mem_mb=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)"
 log "disk_free_mb=$(df -Pm / | awk 'NR==2{print $4}') repo=$ROOT commit=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 case "${ID:-}" in ubuntu|debian) ;; *) die "only Debian and Ubuntu are covered by this script (found '${ID:-unknown}')." ;; esac
 [ "$(df -Pm / | awk 'NR==2{print $4}')" -gt 4000 ] || die "need at least 4 GB free."
+[ "$DEVELOPMENT" -eq 1 ] || die "a production install needs the luks2 data volume and the privileged volume unit (doc 63 section 4), which this script does not set up yet. Pass --development for a dev-plain volume (CI, contributors)."
 ok
 
-step "prerequisites (PostgreSQL $PG_MAJOR + pgvector, .NET SDK)"
+step "prerequisites (PostgreSQL $PG_MAJOR + pgvector binaries, .NET SDK)"
 if [ "$SKIP_PREREQS" -eq 0 ]; then
   export DEBIAN_FRONTEND=noninteractive
   run apt-get update -qq || die "apt-get update"
-  run apt-get install -y -qq curl ca-certificates gnupg openssl lsb-release python3 || die "base packages"
+  run apt-get install -y -qq curl ca-certificates gnupg openssl lsb-release python3 postgresql-common || die "base packages"
+  # The host runs its own private cluster, so the package must not create a system one (doc 42 section 6.8).
+  if [ -f /etc/postgresql-common/createcluster.conf ]; then
+    sed -i 's/^#\?create_main_cluster.*/create_main_cluster = false/' /etc/postgresql-common/createcluster.conf
+  fi
   if ! apt-cache policy "postgresql-$PG_MAJOR" 2>/dev/null | grep -q Candidate:.*[0-9]; then
     run install -d /usr/share/postgresql-common/pgdg || die "pgdg dir"
     run curl -fsS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc || die "pgdg key"
@@ -70,30 +83,18 @@ else
   log "skipped (--skip-prereqs)"
 fi
 run dotnet --version || die "dotnet not on PATH"
-PG_BIN="/usr/lib/postgresql/$PG_MAJOR/bin"; [ -x "$PG_BIN/postgres" ] || die "PostgreSQL $PG_MAJOR binaries not found in $PG_BIN"
+PG_HOME="/usr/lib/postgresql/$PG_MAJOR"; [ -x "$PG_HOME/bin/postgres" ] || die "PostgreSQL $PG_MAJOR binaries not found in $PG_HOME"
 ok
 
-step "PostgreSQL cluster, role, database, pgvector"
-if ! pg_lsclusters --no-header 2>/dev/null | awk -v v="$PG_MAJOR" '$1==v{f=1} END{exit !f}'; then
-  run pg_createcluster "$PG_MAJOR" main || die "pg_createcluster"
-fi
-PG_PORT="$(pg_lsclusters --no-header | awk -v v="$PG_MAJOR" '$1==v{print $3; exit}')"
-run pg_ctlcluster "$PG_MAJOR" main start || true
-for _ in $(seq 1 30); do pg_isready -h 127.0.0.1 -p "$PG_PORT" -q && break; sleep 1; done
-pg_isready -h 127.0.0.1 -p "$PG_PORT" -q || die "PostgreSQL $PG_MAJOR is not answering on $PG_PORT"
-install -d -m 700 "$SECRETS_DIR" "$DATA_ROOT"
-if [ ! -s "$SECRETS_DIR/pg-password" ]; then ( umask 077; openssl rand -hex 24 > "$SECRETS_DIR/pg-password" ); fi
-PG_PW="$(cat "$SECRETS_DIR/pg-password")"; SECRET_VALUES+=("$PG_PW")
-# CREATEROLE: the core migrations create the NOLOGIN roles bazaar_app and bazaar_erasure (src/Bazaar.Server.Sql/Data/Sql/common).
-pgsu() { runuser -u postgres -- "$@"; }
-pgsu psql -X -q -p "$PG_PORT" -v ON_ERROR_STOP=1 -v pw="$PG_PW" >>"$LOG" 2>&1 <<SQL || die "role/database setup"
-SELECT format('CREATE ROLE $DB_ROLE LOGIN CREATEROLE PASSWORD %L', :'pw') WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='$DB_ROLE') \gexec
-SELECT format('ALTER ROLE $DB_ROLE LOGIN CREATEROLE PASSWORD %L', :'pw') \gexec
-SELECT 'CREATE DATABASE $DB_NAME OWNER $DB_ROLE' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='$DB_NAME') \gexec
-SQL
-run pgsu psql -X -q -p "$PG_PORT" -d "$DB_NAME" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector" || die "pgvector extension"
-run pgsu psql -X -At -p "$PG_PORT" -d "$DB_NAME" -c "select version(), (select extversion from pg_extension where extname='vector'), uuidv7() is not null" || die "PostgreSQL 18 features missing (uuidv7)"
-export BAZAAR_DB="Host=127.0.0.1;Port=$PG_PORT;Database=$DB_NAME;Username=$DB_ROLE;Password=$PG_PW"
+step "service account and layout"
+id "$SVC_USER" >/dev/null 2>&1 || run useradd --system --home-dir "$PREFIX" --shell /usr/sbin/nologin "$SVC_USER" || die "useradd"
+install -d -m 755 "$PREFIX"
+install -d -o "$SVC_USER" -g "$SVC_USER" -m 700 "$BOOT_ROOT" "$DATA_ROOT" "$PREFIX/dotnet-home"
+# The bundle layout is {root}/{major}/bin: link the distribution's PostgreSQL folder in as the major. A shipped package carries its own bundle (doc 42 section 6).
+install -d -m 755 "$BUNDLE_ROOT"; ln -sfn "$PG_HOME" "$BUNDLE_ROOT/$PG_MAJOR"
+[ -f "$BUNDLE_ROOT/$PG_MAJOR/bin/initdb" ] || die "bundle link $BUNDLE_ROOT/$PG_MAJOR does not hold bin/initdb"
+# The service account must be able to read the SDK it runs with when the SDK sits in a private home folder.
+case "$DOTNET_ROOT" in /root/*) chmod o+x /root; chmod -R o+rX "$DOTNET_ROOT" ;; esac
 ok
 
 step "publish Bazaar.Server.Host"
@@ -101,18 +102,60 @@ step "publish Bazaar.Server.Host"
 run dotnet publish "$ROOT/src/Bazaar.Server.Host/Bazaar.Server.Host.csproj" -c Release --self-contained false -o "$APP_DIR" -v:m -nologo "-clp:ErrorsOnly;Summary" \
   || run dotnet publish "$ROOT/src/Bazaar.Server.Host/Bazaar.Server.Host.csproj" -c Release --self-contained false -o "$APP_DIR" -v:m -nologo "-clp:ErrorsOnly;Summary" || die "dotnet publish"
 [ -f "$APP_DIR/Bazaar.Server.Host.dll" ] || die "publish produced no Bazaar.Server.Host.dll"
+chmod -R a+rX "$APP_DIR"
 ok
 
-HOST_ARGS=("--Bazaar:Host:DataRoot=$DATA_ROOT" "--Bazaar:Host:DatabaseConnectionReference=env:BAZAAR_DB")
+# The host and every command run as the service account with this environment. No secret is in it: the database password is generated by
+# `storage bootstrap` and kept sealed under the KEK (doc 42 section 6.8).
+host_env=(
+  "HOME=$PREFIX" "DOTNET_ROOT=$DOTNET_ROOT" "PATH=$DOTNET_ROOT:$PATH" "DOTNET_CLI_HOME=$PREFIX/dotnet-home" "DOTNET_CLI_TELEMETRY_OPTOUT=1" "DOTNET_NOLOGO=1"
+  "Bazaar__Host__BootRoot=$BOOT_ROOT" "Bazaar__Host__DataRoot=$DATA_ROOT"
+  "Bazaar__Database__Mode=Managed" "Bazaar__Database__BundleRoot=$BUNDLE_ROOT" "Bazaar__Database__DataRoot=$DATA_ROOT" "Bazaar__Database__Port=$DB_PORT"
+  # The blob store would otherwise default to the service account's per-user folder, which a system account does not have; the data root is the encrypted volume (doc 63).
+  "Bazaar__Http__BlobRoot=$DATA_ROOT/blobs"
+  "DOTNET_ENVIRONMENT=Development"
+)
+as_svc() { runuser -u "$SVC_USER" -- env "${host_env[@]}" "$@"; }
+
+PLAN="$PREFIX/bazaar-setup.json"
+cat > "$PLAN" <<JSON
+{
+  "schemaVersion": 1,
+  "install": { "companyName": "Clean Install Co", "companySlug": "clean-install-co", "locale": "en", "timezone": "UTC", "releaseChannel": "beta", "updatePolicy": { "security": "automatic", "other": "manual" } },
+  "database": { "postgresMajor": $PG_MAJOR, "dataRoot": "$DATA_ROOT" },
+  "storage": { "instanceClass": "development", "volume": { "provider": "dev-plain" } },
+  "custody": { "kekProvider": "file", "kekRef": "file:$BOOT_ROOT/keys/kek.bin", "identityKek": "file" },
+  "owner": { "displayName": "Owner", "requireSecondFactor": false, "recovery": { "printedCodes": false, "backupOwners": [] } },
+  "privacy": { "profile": "private" },
+  "backups": { "acknowledgeNoTarget": true },
+  "models": { "sources": [], "defaultPreset": "free-lane" },
+  "email": { "enabled": false },
+  "scamMailProtocol": { "enabled": false },
+  "company": { "source": "template:starter@1.0.0" },
+  "modules": [],
+  "network": { "statusBind": "loopback", "statusPort": $STATUS_PORT },
+  "extensions": { "firstRun": { "seedDefaultAgent": false, "acceptConstitution": false } },
+  "settings": {}
+}
+JSON
+chown "$SVC_USER:$SVC_USER" "$PLAN"
+log "plan written to $PLAN (references only, no secret values)"
+
+step "storage bootstrap: volume, KEK, managed cluster and sealed password (doc 63 section 10)"
+run as_svc dotnet "$APP_DIR/Bazaar.Server.Host.dll" storage bootstrap --setup-plan "$PLAN" || die "storage bootstrap"
+[ -s "$DATA_ROOT/secrets/managed-postgres-superuser.sealed" ] || die "storage bootstrap left no sealed database password"
+ok
+
 step "migrate the schema"
-run dotnet "$APP_DIR/Bazaar.Server.Host.dll" migrate "${HOST_ARGS[@]}" || die "migrate"
+run as_svc dotnet "$APP_DIR/Bazaar.Server.Host.dll" migrate || die "migrate"
 ok
 
+HOST_ARGS=("--Bazaar:Status:Port=$STATUS_PORT")
 HOST_LOG="$PREFIX/host.log"; HOST_PID=""
 stop_host() {
   [ -n "$HOST_PID" ] || return 0
   kill "$HOST_PID" 2>/dev/null
-  for _ in $(seq 1 30); do kill -0 "$HOST_PID" 2>/dev/null || break; sleep 1; done   # the host is not our child; poll until it is gone
+  for _ in $(seq 1 60); do kill -0 "$HOST_PID" 2>/dev/null || break; sleep 1; done   # the host is not our child; poll until it is gone
   HOST_PID=""
 }
 trap '[ "$KEEP_RUNNING" -eq 1 ] || stop_host' EXIT
@@ -120,16 +163,18 @@ trap '[ "$KEEP_RUNNING" -eq 1 ] || stop_host' EXIT
 start_host() {
   local attempt ready
   for attempt in 1 2 3 4 5 6; do
-    : > "$HOST_LOG"
-    ( cd "$APP_DIR"; nohup dotnet Bazaar.Server.Host.dll "${HOST_ARGS[@]}" "--Bazaar:Status:Port=$STATUS_PORT" >"$HOST_LOG" 2>&1 & echo $! > "$PREFIX/host.pid" )
-    HOST_PID="$(cat "$PREFIX/host.pid")"; log "host pid=$HOST_PID (attempt $attempt), output in $HOST_LOG"
+    : > "$HOST_LOG"; chown "$SVC_USER:$SVC_USER" "$HOST_LOG"
+    ( cd "$APP_DIR"; nohup runuser -u "$SVC_USER" -- env "${host_env[@]}" dotnet Bazaar.Server.Host.dll "${HOST_ARGS[@]}" >"$HOST_LOG" 2>&1 & echo $! > "$PREFIX/host.pid" )
+    sleep 1
+    HOST_PID="$(pgrep -u "$SVC_USER" -f 'Bazaar.Server.Host.dll' | head -1)"; [ -n "$HOST_PID" ] || HOST_PID="$(cat "$PREFIX/host.pid")"
+    log "host pid=$HOST_PID (attempt $attempt), output in $HOST_LOG"
     # Ready = still running, answers /health/live, and (while no owner exists) has printed its one-time bootstrap code. The listener comes
     # up before the startup sequence finishes, so a host that then exits on the instance lock must not count as ready.
     ready=0; CODE=""
-    for i in $(seq 1 90); do
+    for i in $(seq 1 120); do
       kill -0 "$HOST_PID" 2>/dev/null || break
       CODE="$(grep -o 'X-Bazaar-Bootstrap-Code header): [A-Za-z0-9_-]*' "$HOST_LOG" | awk '{print $NF}' | head -1)"
-      if curl -fsS -m 2 "$STATUS/health/live" >/dev/null 2>&1 && { [ -n "$CODE" ] || [ "$i" -ge 20 ]; }; then ready=1; break; fi
+      if curl -fsS -m 2 "$STATUS/health/live" >/dev/null 2>&1 && { [ -n "$CODE" ] || [ "$i" -ge 25 ]; }; then ready=1; break; fi
       sleep 1
     done
     kill -0 "$HOST_PID" 2>/dev/null || ready=0
@@ -153,20 +198,6 @@ if [ -z "$CODE" ]; then
   log "no bootstrap code printed (an owner may already exist); setup API calls skipped"
   SETUP_RESULT="skipped"
 else
-  PLAN="$PREFIX/bazaar-setup.json"
-  cat > "$PLAN" <<JSON
-{
-  "schemaVersion": 1,
-  "install": { "companyName": "Clean Install Co", "companySlug": "clean-install-co", "locale": "en", "timezone": "UTC", "releaseChannel": "beta" },
-  "database": { "postgresMajor": $PG_MAJOR },
-  "custody": { "kekProvider": "file", "kekRef": "file:$SECRETS_DIR/kek.bin" },
-  "owner": { "displayName": "Owner", "requireSecondFactor": false },
-  "privacy": { "profile": "private" },
-  "backups": { "acknowledgeNoTarget": true },
-  "company": { "source": "template:starter@1.0.0" }
-}
-JSON
-  log "plan written to $PLAN (references only, no secret values)"
   api() { curl -sS -m 120 -o "$PREFIX/api.out" -w '%{http_code}' -X "$1" -H "X-Bazaar-Bootstrap-Code: $CODE" -H 'Content-Type: application/json' "${@:3}" "$STATUS$2"; }
   VAL_CODE="$(api POST /setup/plans --data-binary @"$PLAN")"
   log "POST /setup/plans -> HTTP $VAL_CODE: $(head -c 700 "$PREFIX/api.out")"
@@ -178,7 +209,7 @@ JSON
     APPLY_CODE="$(api POST "/setup/plans/$HASH/apply" --data-binary @"$PLAN")"
     log "POST /setup/plans/$HASH/apply -> HTTP $APPLY_CODE: $(head -c 700 "$PREFIX/api.out")"
     SETUP_RESULT="valid, apply HTTP $APPLY_CODE"
-    [ "$APPLY_CODE" = "200" ] || log "NOTE: apply did not complete; doc 45 section 1.9 says no apply step is registered on main yet, so exit 3 is expected until the setup wizard apply steps land"
+    [ "$APPLY_CODE" = "200" ] || log "NOTE: apply did not complete (HTTP $APPLY_CODE); the response above says which step stopped it"
   else
     SETUP_RESULT="validate HTTP $VAL_CODE"
     die "the setup plan was not accepted: $SETUP_RESULT"
@@ -195,6 +226,26 @@ check "status" "$STATUS/status"
 log "host log lines: $(grep -c . "$HOST_LOG")"
 [ "$FAIL" -eq 0 ] || die "one or more smoke checks failed"
 ok
+
+if [ "$RECOVERY_CHECK" -eq 1 ]; then
+  step "kill-postgres recovery check (doc 42 section 6.2: crash restart with backoff)"
+  PG_PID_FILE="$DATA_ROOT/pg/$PG_MAJOR/data/postmaster.pid"
+  PG_PID="$(head -1 "$PG_PID_FILE" 2>/dev/null)"
+  [ -n "$PG_PID" ] && kill -0 "$PG_PID" 2>/dev/null || die "no running postmaster found through $PG_PID_FILE"
+  log "killing postmaster pid=$PG_PID with SIGKILL"
+  kill -9 "$PG_PID"
+  NEW_PID=""; RECOVERED=0
+  for i in $(seq 1 90); do
+    sleep 1
+    NEW_PID="$(head -1 "$PG_PID_FILE" 2>/dev/null)"
+    if [ -n "$NEW_PID" ] && [ "$NEW_PID" != "$PG_PID" ] && kill -0 "$NEW_PID" 2>/dev/null && [ "$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "$STATUS/health/ready" 2>/dev/null)" = "200" ]; then RECOVERED=1; break; fi
+  done
+  log "recovery: old pid $PG_PID, new pid ${NEW_PID:-none}, ready again after ~${i}s: $RECOVERED"
+  [ "$RECOVERED" -eq 1 ] || { tail -n 30 "$HOST_LOG" | while IFS= read -r l; do log "  $(mask "$l")"; done; die "the host did not bring PostgreSQL back after a kill"; }
+  check "health/ready after recovery" "$STATUS/health/ready"
+  [ "$FAIL" -eq 0 ] || die "the host is not ready after the recovery"
+  ok
+fi
 
 log "=== SUMMARY: install ok in ${SECONDS}s; setup: ${SETUP_RESULT:-n/a}; host log $HOST_LOG; install log $LOG"
 exit 0

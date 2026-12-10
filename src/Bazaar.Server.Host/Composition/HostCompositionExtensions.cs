@@ -57,10 +57,10 @@ public static class HostCompositionExtensions
         // External mode is the default and leaves the configured secret reference in charge.
         // The database provider component registers itself too; this fallback keeps a partial composition (a test, a tool) working by finding it in the distribution list.
         services.TryAddSingleton(_ => HostDatabaseProviders.Resolve());
-        services.TryAddSingleton<DatabaseConnection>();
-        services.TryAddSingleton<IHostDataSource>(sp => sp.GetRequiredService<DatabaseConnection>());
+        services.TryAddSingleton<HostDatabaseConnection>();
+        services.TryAddSingleton<IHostDataSource>(sp => sp.GetRequiredService<HostDatabaseConnection>());
         // Module repositories take the shared data source; resolving it blocks once on the bootstrap secret read.
-        services.TryAddSingleton(sp => sp.GetRequiredService<DatabaseConnection>().GetAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult());
+        services.TryAddSingleton(sp => sp.GetRequiredService<HostDatabaseConnection>().GetAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult());
         HostDatabaseProviders.Resolve().RegisterDataSourceServices(services);
         services.TryAddSingleton<IInstanceLock>(sp => sp.GetRequiredService<IHostDatabaseProvider>().CreateInstanceLock(sp.GetRequiredService<IHostDataSource>()));
         services.TryAddSingleton<ISchemaGate, MigrationSchemaGate>();

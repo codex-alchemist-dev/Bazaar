@@ -80,6 +80,8 @@ public sealed class AesGcmManagedPasswordStore(
 
         // Write beside the target and move into place, so a crash never leaves a half-written store. The temp name is
         // unique so concurrent saves never share a file, and the file is created owner-only and flushed to disk before the move.
+        // The secrets folder does not exist on a fresh install (storage bootstrap runs before anything else has written there), so create it owner-only.
+        EnsureFolder(Path.GetDirectoryName(Path.GetFullPath(path)));
         var temp = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
@@ -90,6 +92,23 @@ public sealed class AesGcmManagedPasswordStore(
         {
             TryDelete(temp);
             throw;
+        }
+    }
+
+    private static void EnsureFolder(string? folder)
+    {
+        if (string.IsNullOrEmpty(folder))
+        {
+            return;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(folder);
+        }
+        else
+        {
+            Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
     }
 

@@ -44,6 +44,7 @@
     <ProjectReference Include="..\Bazaar.Server.Setup.Postgres\Bazaar.Server.Setup.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Modules.Postgres\Bazaar.Server.Modules.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Constitution\Bazaar.Server.Setup.Constitution.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Setup.Vault\Bazaar.Server.Setup.Vault.csproj" />
     <ProjectReference Include="..\Bazaar.Roles.Abstractions\Bazaar.Roles.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.IdentityKek\Bazaar.Server.Setup.IdentityKek.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault\Bazaar.Server.Vault.csproj" />

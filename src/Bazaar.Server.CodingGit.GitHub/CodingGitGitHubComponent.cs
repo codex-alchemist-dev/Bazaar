@@ -18,7 +18,7 @@ public sealed class CodingGitGitHubComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        SoftDependsOn: ["coding-workspace", "git", "github"],
+        SoftDependsOn: ["coding-workspace", "git", "github", "agent-turns"],
         Provides: ["coding-git:provider:github"],
         Description: "Git engine, push port and repo sources for the coding harness over the git and GitHub modules.",
         Tags: ["coding", "git", "github", "provider"]);

@@ -16,6 +16,7 @@ using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Setup.IdentityKek;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Server.Setup.Probes.Postgres;
+using Bazaar.Server.Setup.Vault;
 using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Vault.Postgres;
 using Bazaar.Setup.Naming;
@@ -146,7 +147,11 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         // repository and writer identity come from the same Memory:Vault keys as the memory module. Unset, the step fails with a message.
         services.AddBazaarVaultPostgres();
         services.AddVaultIndexCatchUp();
-        services.AddConstitutionSeed(ConstitutionVaultOptions.FromSettings(key => configuration[key]));
+        // The default Vault (doc 45 step 13a, PROPOSED) runs first and writes config/vault.json under the data root; the seed reads the keys when it
+        // runs, from the host configuration and then from that file, so a fresh install seeds in one apply.
+        var dataRoot = configuration[$"{BazaarHostOptions.SectionName}:DataRoot"] ?? string.Empty;
+        services.AddBazaarSetupDefaultVault(_ => dataRoot, _ => key => configuration[key]);
+        services.AddConstitutionSeed(() => ConstitutionVaultOptions.FromSettings(key => configuration[key] ?? DefaultVaultHostConfig.ReadValue(dataRoot, key)));
 
         // The first-run seed (doc 45 section 1.15) with its Postgres stores. It needs the owner step's row, so it runs after it.
         services.AddFirstRunPostgres();

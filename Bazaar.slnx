@@ -373,6 +373,7 @@
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget/Bazaar.Server.Reimport.KanbanTarget.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Intake/Bazaar.RyuseiFuda.Intake.csproj" />
+    <Project Path="src/Bazaar.RyuseiFuda.PrDone/Bazaar.RyuseiFuda.PrDone.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.SettingsTarget/Bazaar.Server.Reimport.SettingsTarget.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.VaultTarget/Bazaar.Server.Reimport.VaultTarget.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.Http/Bazaar.Server.Reimport.Http.csproj" />
@@ -424,6 +425,9 @@
     <Project Path="src/Bazaar.Server.Tls.Abstractions/Bazaar.Server.Tls.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.Http/Bazaar.Server.Components.Backup.Http.csproj" />
     <Project Path="src/Bazaar.Server.Tls/Bazaar.Server.Tls.csproj" />
+    <Project Path="src/Bazaar.Server.DatabaseConnection.Abstractions/Bazaar.Server.DatabaseConnection.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.DatabaseConnection/Bazaar.Server.DatabaseConnection.csproj" />
+    <Project Path="src/Bazaar.Server.DatabaseConnection.Setup.Postgres/Bazaar.Server.DatabaseConnection.Setup.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Abstractions/Bazaar.Server.DataVolume.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume/Bazaar.Server.DataVolume.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Linux/Bazaar.Server.DataVolume.Linux.csproj" />
@@ -898,6 +902,7 @@
     <Project Path="src/Bazaar.Server.Vms.WindowsSandbox/Bazaar.Server.Vms.WindowsSandbox.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport/Bazaar.Server.VmTransport.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.Vms/Bazaar.Server.VmTransport.Vms.csproj" />
+    <Project Path="src/Bazaar.Server.VmTransport.ProcessGuest/Bazaar.Server.VmTransport.ProcessGuest.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.Abstractions/Bazaar.Server.VmTransport.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.HyperVSocket/Bazaar.Server.VmTransport.HyperVSocket.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.Vsock/Bazaar.Server.VmTransport.Vsock.csproj" />
@@ -1068,6 +1073,7 @@
     <Project Path="src/Bazaar.Client.FirstTask.Avalonia/Bazaar.Client.FirstTask.Avalonia.csproj" />
     <Project Path="src/Bazaar.Setup.Naming/Bazaar.Setup.Naming.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Constitution/Bazaar.Server.Setup.Constitution.csproj" />
+    <Project Path="src/Bazaar.Server.Setup.Vault/Bazaar.Server.Setup.Vault.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Constitution.Abstractions/Bazaar.Server.Setup.Constitution.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Company/Bazaar.Server.Company.csproj" />
     <Project Path="src/Bazaar.Server.Company.Abstractions/Bazaar.Server.Company.Abstractions.csproj" />
@@ -1151,6 +1157,7 @@
     <Project Path="tests/Bazaar.Client.FirstTask.Tests/Bazaar.Client.FirstTask.Tests.csproj" />
     <Project Path="tests/Bazaar.Setup.Naming.Tests/Bazaar.Setup.Naming.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Constitution.Tests/Bazaar.Server.Setup.Constitution.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Setup.Vault.Tests/Bazaar.Server.Setup.Vault.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Company.Tests/Bazaar.Server.Company.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Storage.Tests/Bazaar.Server.Setup.Storage.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.FirstRun.Postgres.Tests/Bazaar.Server.Setup.FirstRun.Postgres.Tests.csproj" />
@@ -1233,6 +1240,7 @@
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.Tests/Bazaar.Server.Reimport.KanbanTarget.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Intake.Tests/Bazaar.RyuseiFuda.Intake.Tests.csproj" />
+    <Project Path="tests/Bazaar.RyuseiFuda.PrDone.Tests/Bazaar.RyuseiFuda.PrDone.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.SettingsTarget.Tests/Bazaar.Server.Reimport.SettingsTarget.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.VaultTarget.Tests/Bazaar.Server.Reimport.VaultTarget.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.Http.Tests/Bazaar.Server.Reimport.Http.Tests.csproj" />
@@ -1251,6 +1259,8 @@
     <Project Path="tests/Bazaar.Server.Kodo.Incidents.Compliance.Tests/Bazaar.Server.Kodo.Incidents.Compliance.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.Compliance.Tests/Bazaar.Server.Gateway.Compliance.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Modules.Tests/Bazaar.Server.Modules.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.DatabaseConnection.Tests/Bazaar.Server.DatabaseConnection.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.DatabaseConnection.Setup.Postgres.Tests/Bazaar.Server.DatabaseConnection.Setup.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Tests/Bazaar.Server.DataVolume.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Linux.Tests/Bazaar.Server.DataVolume.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Windows.Tests/Bazaar.Server.DataVolume.Windows.Tests.csproj" />
@@ -1715,6 +1725,7 @@
     <Project Path="tests/Bazaar.Server.VmGuestLink.Tests/Bazaar.Server.VmGuestLink.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Tests/Bazaar.Server.VmTransport.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Vms.Tests/Bazaar.Server.VmTransport.Vms.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmTransport.ProcessGuest.Tests/Bazaar.Server.VmTransport.ProcessGuest.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Coding.GuestHost.Tests/Bazaar.Server.Coding.GuestHost.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.HyperVSocket.Tests/Bazaar.Server.VmTransport.HyperVSocket.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Vsock.Tests/Bazaar.Server.VmTransport.Vsock.Tests.csproj" />
