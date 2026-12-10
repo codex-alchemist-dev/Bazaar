@@ -48,9 +48,6 @@ access_grants.other_min_chars
 access_grants.standard.default_minutes
 access_grants.standard.max_minutes
 access_grants.subject_may_revoke
-agent.budget.amount_intake_max_digits
-agent.budget.in_memory_max_digits
-agent.budget.large_amount_staging_hours
 android.cleanup_model
 android.folded_full_diff
 android.gesture_edge_dp
