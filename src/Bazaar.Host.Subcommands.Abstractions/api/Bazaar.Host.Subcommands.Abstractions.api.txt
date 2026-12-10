@@ -1,9 +1,10 @@
-api-version: 1.0.0
+api-version: 1.1.0
 M:Bazaar.Host.Subcommands.HostSubcommandContext.#ctor(System.IO.TextWriter,Microsoft.Extensions.Configuration.IConfiguration,Bazaar.Host.Subcommands.IHostSubcommandDatabase)
 M:Bazaar.Host.Subcommands.HostSubcommandRefusedException.#ctor(System.String)
 M:Bazaar.Host.Subcommands.HostSubcommandRefusedException.#ctor(System.String,System.Exception)
 M:Bazaar.Host.Subcommands.IHostSubcommand.RunAsync(Bazaar.Host.Subcommands.HostSubcommandContext,System.String[],System.Threading.CancellationToken)
 M:Bazaar.Host.Subcommands.IHostSubcommandDatabase.OpenCurrentAsync(System.Threading.CancellationToken)
+M:Bazaar.Host.Subcommands.IHostSubcommandDatabase.ResolveConnectionStringAsync(System.Threading.CancellationToken)
 P:Bazaar.Host.Subcommands.HostSubcommandContext.Configuration
 P:Bazaar.Host.Subcommands.HostSubcommandContext.Database
 P:Bazaar.Host.Subcommands.HostSubcommandContext.Output

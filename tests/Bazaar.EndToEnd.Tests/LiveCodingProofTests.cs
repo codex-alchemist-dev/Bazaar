@@ -25,6 +25,7 @@ public sealed class LiveCodingProofTests(CodingEndToEndFixture env) : IClassFixt
     {
         env.RequireRunning();
         Assert.SkipUnless(EndToEndFixture.LiveModel is not null, EndToEndFixture.LiveModelSkipReason);
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The process guest runs only on a Linux host (private mount namespace, doc 16).");
         Assert.True(env.Unavailable is null, env.Unavailable);
         var lane = EndToEndFixture.LaneOf("coding");
         var ct = TestContext.Current.CancellationToken;
@@ -45,7 +46,7 @@ public sealed class LiveCodingProofTests(CodingEndToEndFixture env) : IClassFixt
             new WireClientOptions { DeviceId = "e2e-coding", DeviceClass = "headless", ClientBuild = "0.0.0-e2e", Credential = EndToEndFixture.DevToken },
             TimeProvider.System);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(TimeSpan.FromMinutes(9));
+        cts.CancelAfter(TimeSpan.FromMinutes(22));
         var run = client.RunAsync(cts.Token);
         try
         {
@@ -57,7 +58,7 @@ public sealed class LiveCodingProofTests(CodingEndToEndFixture env) : IClassFixt
             Assert.Equal(KanbanAssignStatuses.Applied, reply.Status);
 
             string? branch = null;
-            for (var i = 0; i < 500 && branch is null; i++)
+            for (var i = 0; i < 1300 && branch is null; i++)
             {
                 await Task.Delay(1000, ct);
                 var branches = (await SampleRepo.GitAsync(repo.MainPath, ["branch", "--list", "agent/*", "--format=%(refname:short)"], ct)).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

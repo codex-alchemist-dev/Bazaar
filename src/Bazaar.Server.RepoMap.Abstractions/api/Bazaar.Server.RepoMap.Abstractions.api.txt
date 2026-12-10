@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.RepoMap.IRepoMapBuilder.CapabilityClass
 F:Bazaar.Server.RepoMap.ISearchTool.CapabilityClass
 F:Bazaar.Server.RepoMap.SearchOutputMode.Count
@@ -20,8 +20,11 @@ M:Bazaar.Server.RepoMap.CodeSymbol.Equals(System.Object)
 M:Bazaar.Server.RepoMap.CodeSymbol.GetHashCode()
 M:Bazaar.Server.RepoMap.CodeSymbol.ToString()
 M:Bazaar.Server.RepoMap.IRepoMapBuilder.BuildAsync(Bazaar.Server.RepoMap.RepoMapRequest,System.Threading.CancellationToken)
+M:Bazaar.Server.RepoMap.IRepoToolFactory.CreateRepoMap(Bazaar.Server.RepoMap.IRepoWorkspace)
+M:Bazaar.Server.RepoMap.IRepoToolFactory.CreateSearch(Bazaar.Server.RepoMap.IRepoWorkspace)
 M:Bazaar.Server.RepoMap.IRepoWorkspace.ReadFileAsync(System.String,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Server.RepoMap.IRepoWorkspace.RunAsync(System.Collections.Generic.IReadOnlyList`1[System.String],System.TimeSpan,System.Int32,System.Threading.CancellationToken)
+M:Bazaar.Server.RepoMap.IRepoWorkspaceSource.ForWorktreeAsync(System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.RepoMap.ISearchTool.SearchAsync(Bazaar.Server.RepoMap.SearchRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.RepoMap.ISymbolExtractor.ExtractAsync(System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.RepoMap.ISymbolExtractor.Supports(System.String)
@@ -107,7 +110,9 @@ P:Bazaar.Server.RepoMap.WorkspaceOutput.Stdout
 P:Bazaar.Server.RepoMap.WorkspaceOutput.TimedOut
 T:Bazaar.Server.RepoMap.CodeSymbol
 T:Bazaar.Server.RepoMap.IRepoMapBuilder
+T:Bazaar.Server.RepoMap.IRepoToolFactory
 T:Bazaar.Server.RepoMap.IRepoWorkspace
+T:Bazaar.Server.RepoMap.IRepoWorkspaceSource
 T:Bazaar.Server.RepoMap.ISearchTool
 T:Bazaar.Server.RepoMap.ISymbolExtractor
 T:Bazaar.Server.RepoMap.ITokenCounter
