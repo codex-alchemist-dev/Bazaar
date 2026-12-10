@@ -231,6 +231,24 @@ public sealed class AuthHandoffEndpointTests
         Assert.Contains("malformed_request", await res.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("headless")]
+    [InlineData("Windows")]
+    [InlineData("windows; drop table device")]
+    public async Task An_unknown_device_class_answers_400_and_keeps_the_code(string deviceClass)
+    {
+        await using var host = await StartAsync(new FakeTokenService());
+        var code = await host.CodeAsync();
+
+        var res = await host.PostAsync(JsonSerializer.Serialize(new { code, device_class = deviceClass, client_build = "0.1.0+abc" }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        var body = await res.Content.ReadAsStringAsync(Ct);
+        Assert.Contains("malformed_request", body, StringComparison.Ordinal);
+        Assert.DoesNotContain(" at ", body, StringComparison.Ordinal);
+        Assert.NotNull(await host.Codes.RedeemAsync(code, SignInAudiences.Native, host.Time.GetUtcNow(), Ct));
+    }
+
     [Fact]
     public async Task No_token_service_answers_503_and_keeps_the_code()
     {

@@ -13,12 +13,14 @@ public sealed class SignedInPersonLookup(IRefreshCredentialStore store)
 
     /// <summary>
     /// The person, or null when the device is unknown or revoked, belongs to a different human than the token names, or the human is
-    /// unknown, suspended or removed. The caller must not tell the client which of these applied.
+    /// unknown, suspended or removed, or the token was issued at an older device revision than the device has now (a sign-out or a
+    /// revoke happened since). <paramref name="tokenRevision"/> is the revision the token names, 1 when it names none. The caller must
+    /// not tell the client which of these applied.
     /// </summary>
-    public async Task<SignedInPerson?> FindAsync(Guid deviceId, Guid humanId, CancellationToken ct = default)
+    public async Task<SignedInPerson?> FindAsync(Guid deviceId, Guid humanId, int tokenRevision, CancellationToken ct = default)
     {
         var device = await store.FindDeviceAsync(deviceId, ct).ConfigureAwait(false);
-        if (device is not { RevokedAt: null } || device.HumanId != humanId) return null;
+        if (device is not { RevokedAt: null } || device.HumanId != humanId || tokenRevision < device.Revision) return null;
 
         var human = await store.FindHumanAsync(humanId, ct).ConfigureAwait(false);
         if (human is null || !string.Equals(human.Status, _activeStatus, StringComparison.Ordinal)) return null;

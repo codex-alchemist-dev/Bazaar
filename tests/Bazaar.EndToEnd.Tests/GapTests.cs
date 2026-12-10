@@ -17,13 +17,10 @@ public sealed class GapTests
     public void Gap1_a_clean_install_starts_with_bundled_postgres() => AssertTracked(1, "first-run install");
 
     [Fact]
-    public void Gap2_the_owner_creates_a_company_with_an_agent() => AssertTracked(2, "creates a company");
+    public void Gap2_the_owner_creates_a_company_with_an_agent() => AssertTracked(2, "nothing creates a second agent");
 
     [Fact]
-    public void Gap3_the_owner_pairs_a_device_and_signs_in_with_a_signed_token() => AssertTracked(3, "Sign-in is the dev bearer token");
-
-    [Fact]
-    public void Gap4_the_headless_client_shell_signs_in_and_shows_the_chat() => AssertTracked(4, "The \"client\" is");
+    public void Gap4_the_gui_shell_screens_run_headless_against_a_real_server() => AssertTracked(4, "Avalonia sign-in screen");
 
     [Fact]
     public void Gap5_an_agent_picks_up_a_board_card_and_finishes_it() => AssertTracked(5, "BoardTaskTests");

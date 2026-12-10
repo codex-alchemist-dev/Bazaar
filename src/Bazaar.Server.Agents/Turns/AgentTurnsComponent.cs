@@ -252,7 +252,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // Optional and absent in production: only the conformance kit composes a fault injector (doc 06, "Stateless-resume conformance").
             sp.GetService<ITurnFaultInjector>(),
             // A turn that cannot be resumed is noticed in its GC when there is a GC log; a host may compose its own sink.
-            sp.GetService<ITurnNoticeSink>() ?? (sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>() is { } gcWriter ? new Posting.GcTurnNoticeSink(gcWriter) : null)));
+            sp.GetService<ITurnNoticeSink>() ?? (sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>() is { } gcWriter ? new Posting.GcTurnNoticeSink(gcWriter) : null),
+            // The agent's token quota (doc 48 section 11): the agent safety module answers it. Absent without that module, and then no quota applies.
+            sp.GetService<ITurnTokenBudget>()));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         // The turn runner needs the gateway and the session registrar. It is built only when the wake loop resolves it, so a host without
@@ -289,6 +291,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
         services.TryAddSingleton<ILoopGuard>(sp => new LoopGuardFacade(
             sp.GetService<TimeProvider>() ?? TimeProvider.System,
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<LoopGuardOptions>>().Value));
+        // A person's message in a GC resets that thread's counts. Without this the "agent messages since a human" count only goes up.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Bazaar.Server.Gc.Mentions.IGcHumanMessageObserver, LoopGuardHumanMessageObserver>());
     }
 
     /// <summary>Reports turn activity to the presence port when a presence module registered one; null otherwise.</summary>

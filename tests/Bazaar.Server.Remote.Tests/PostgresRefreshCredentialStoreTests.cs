@@ -16,7 +16,7 @@ namespace Bazaar.Server.Remote.Tests;
 /// </summary>
 public sealed class RemoteAuthDb : PgFixture, IAsyncLifetime
 {
-    private const string _schemaResourceSuffix = "0001_pairing_auth.sql";
+    private static readonly string[] _schemaResourceSuffixes = ["0001_pairing_auth.sql", "0005_device_revoked_reason.sql"];
 
     /// <summary>True when a test PostgreSQL was provided through <c>BAZAAR_TEST_PG</c>.</summary>
     public static bool Enabled => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PgSource.EnvConnectionString));
@@ -26,14 +26,17 @@ public sealed class RemoteAuthDb : PgFixture, IAsyncLifetime
         if (!Enabled)
             return;
         await base.InitializeAsync();
-        await using var cmd = DataSource.CreateCommand(ReadSchema());
-        await cmd.ExecuteNonQueryAsync();
+        foreach (var suffix in _schemaResourceSuffixes)
+        {
+            await using var cmd = DataSource.CreateCommand(ReadSchema(suffix));
+            await cmd.ExecuteNonQueryAsync();
+        }
     }
 
-    private static string ReadSchema()
+    private static string ReadSchema(string suffix)
     {
         var assembly = typeof(RemoteAuthDb).Assembly;
-        var resource = assembly.GetManifestResourceNames().Single(n => n.EndsWith(_schemaResourceSuffix, StringComparison.Ordinal));
+        var resource = assembly.GetManifestResourceNames().Single(n => n.EndsWith(suffix, StringComparison.Ordinal));
         using var stream = assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException("The remote auth schema resource is missing.");
         using var reader = new StreamReader(stream);
@@ -84,6 +87,43 @@ public sealed class PostgresRefreshCredentialStoreTests(RemoteAuthDb db) : IClas
         var duplicate = await Assert.ThrowsAsync<InvalidOperationException>(() => store.CreateDeviceAsync(
             device, Guid.CreateVersion7(_start), RefreshCredentialSecret.Hash(RefreshCredentialSecret.Generate()), _start, _start.AddDays(30), Ct));
         Assert.IsType<PostgresException>(duplicate.InnerException);
+    }
+
+    [Fact]
+    public async Task A_signed_out_device_resumes_with_a_fresh_chain_and_any_other_revocation_stays_final_on_postgres()
+    {
+        Assert.SkipUnless(RemoteAuthDb.Enabled, "BAZAAR_TEST_PG is not set: no test PostgreSQL available.");
+        var humanId = await InsertCoworkerAsync();
+        var store = new PostgresRefreshCredentialStore(db.DataSource);
+        var signedOut = Guid.CreateVersion7(_start);
+        var revoked = Guid.CreateVersion7(_start.AddSeconds(1));
+        foreach (var id in new[] { signedOut, revoked })
+            await store.CreateDeviceAsync(new DeviceRecord(id, humanId, "d", "android", Revision: 1, RevokedAt: null), Guid.CreateVersion7(_start), RefreshCredentialSecret.Hash(RefreshCredentialSecret.Generate()), _start, _start.AddDays(30), Ct);
+        Assert.True(await store.SignOutDeviceAsync(signedOut, _start.AddDays(1), Ct));
+        Assert.False(await store.SignOutDeviceAsync(signedOut, _start.AddDays(1), Ct));
+        Assert.True(await store.RevokeDeviceAsync(revoked, _start.AddDays(1), Ct));
+        var later = _start.AddDays(100);
+        var secret = RefreshCredentialSecret.Generate();
+
+        // Another human cannot resume it, and a device revoked for another reason than sign-out is final.
+        Assert.Equal(DeviceResumeOutcome.NotResumable, await store.TryResumeDeviceAsync(signedOut, Guid.NewGuid(), Guid.CreateVersion7(later), RefreshCredentialSecret.Hash(RefreshCredentialSecret.Generate()), later, later.AddDays(30), Ct));
+        Assert.Equal(DeviceResumeOutcome.NotResumable, await store.TryResumeDeviceAsync(revoked, humanId, Guid.CreateVersion7(later), RefreshCredentialSecret.Hash(RefreshCredentialSecret.Generate()), later, later.AddDays(30), Ct));
+        Assert.NotNull((await store.FindDeviceAsync(revoked, Ct))!.RevokedAt);
+
+        Assert.Equal(DeviceResumeOutcome.ResumedAfterSignOut, await store.TryResumeDeviceAsync(signedOut, humanId, Guid.CreateVersion7(later), RefreshCredentialSecret.Hash(secret), later, later.AddDays(30), Ct));
+
+        var device = await store.FindDeviceAsync(signedOut, Ct);
+        Assert.Null(device!.RevokedAt);
+        Assert.Equal(3, device.Revision);
+        var credential = await store.FindByHashAsync(RefreshCredentialSecret.Hash(secret), Ct);
+        Assert.Null(credential!.RetiredAt);
+        Assert.Equal(later, credential.ChainStartedAt);
+
+        // Resuming a live device replaces its live credential: exactly one stays live.
+        var again = RefreshCredentialSecret.Generate();
+        Assert.Equal(DeviceResumeOutcome.Resumed, await store.TryResumeDeviceAsync(signedOut, humanId, Guid.CreateVersion7(later), RefreshCredentialSecret.Hash(again), later.AddMinutes(1), later.AddDays(30), Ct));
+        Assert.NotNull((await store.FindByHashAsync(RefreshCredentialSecret.Hash(secret), Ct))!.RetiredAt);
+        Assert.Null((await store.FindByHashAsync(RefreshCredentialSecret.Hash(again), Ct))!.RetiredAt);
     }
 
     [Fact]

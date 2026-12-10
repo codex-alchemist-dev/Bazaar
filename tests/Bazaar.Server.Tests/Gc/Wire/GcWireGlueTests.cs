@@ -63,6 +63,37 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
             Context(connection, WireTypes.GcSend, requestId, new GcSend(gc, text, mentions, null)), ct);
     }
 
+    private sealed class RecordingHumanObserver(bool throws = false) : Bazaar.Server.Gc.Mentions.IGcHumanMessageObserver
+    {
+        public List<Guid> Seen { get; } = [];
+
+        public void OnHumanMessage(Guid gcId)
+        {
+            Seen.Add(gcId);
+            if (throws)
+                throw new InvalidOperationException("observer failed");
+        }
+    }
+
+    [Fact]
+    public async Task A_message_from_a_person_tells_the_human_message_observers_and_a_failing_observer_never_fails_the_send()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var member = Human(Guid.CreateVersion7());
+        var gc = await GcWithMemberAsync(member);
+        var connection = new FakeWireConnection(db.DataSource, member);
+        var good = new RecordingHumanObserver();
+        var handler = new GcSendHandler(
+            new GcLogWriter(connection.Data, new RecordingNotifier()), new PlaintextGcBodyCodec(), new GcReadAccess(connection.Data),
+            new Bazaar.Server.Gc.Postgres.InboxRowWriter(connection.Data), humanObservers: [new RecordingHumanObserver(throws: true), good]);
+
+        var reply = await handler.HandleAsync(Context(connection, WireTypes.GcSend, "human-1", new GcSend(gc, "hello", null, null)), ct);
+
+        Assert.True(reply.IsOk);
+        Assert.Equal([gc], good.Seen);
+    }
+
     [Fact]
     public async Task A_human_mention_of_an_agent_writes_an_inbox_row_that_wakes_it()
     {

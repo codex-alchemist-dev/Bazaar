@@ -13,10 +13,19 @@ internal sealed class FakeAccessTokenIssuer : IAccessTokenIssuer
 {
     public List<(Guid DeviceId, Guid HumanId, DateTimeOffset ExpiresAt)> Issued { get; } = [];
 
+    /// <summary>The device revision each token named, in issue order.</summary>
+    public List<int> Revisions { get; } = [];
+
     public string Issue(Guid deviceId, Guid humanId, DateTimeOffset expiresAt)
     {
         Issued.Add((deviceId, humanId, expiresAt));
         return "access-" + Issued.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public string Issue(Guid deviceId, Guid humanId, DateTimeOffset expiresAt, int deviceRevision)
+    {
+        Revisions.Add(deviceRevision);
+        return Issue(deviceId, humanId, expiresAt);
     }
 }
 
@@ -360,12 +369,92 @@ public sealed class TokenServiceTests
     }
 
     [Fact]
-    public async Task IssueAsync_refuses_a_device_that_already_exists()
+    public async Task IssueAsync_refuses_a_device_that_belongs_to_another_human()
     {
         var h = await CreateAsync();
         var ex = await Assert.ThrowsAsync<TokenIssueException>(
-            () => h.Service.IssueAsync(h.DeviceId, h.HumanId, DeviceOf(h.DeviceId), Ct));
+            () => h.Service.IssueAsync(h.DeviceId, Guid.CreateVersion7(_start), DeviceOf(h.DeviceId), Ct));
         Assert.Equal(TokenIssueFailure.DeviceAlreadyExists, ex.Failure);
+    }
+
+    [Fact]
+    public async Task IssueAsync_for_a_live_device_replaces_its_session_and_the_old_secret_stops_working()
+    {
+        var h = await CreateAsync();
+        h.Time.Advance(TimeSpan.FromMinutes(1));
+
+        var pair = await h.Service.IssueAsync(h.DeviceId, h.HumanId, DeviceOf(h.DeviceId), Ct);
+
+        Assert.NotEqual(h.Secret, pair.RefreshToken);
+        Assert.Contains(h.Log.Entries, e => e.Kind == "device.resumed");
+        // The new secret rotates normally. The retired one is a replay and revokes the device.
+        await h.Service.RefreshAsync(pair.RefreshToken, DeviceOf(h.DeviceId), Ct);
+        await Assert.ThrowsAsync<TokenRefreshException>(() => h.Service.RefreshAsync(h.Secret, DeviceOf(h.DeviceId), Ct));
+    }
+
+    [Fact]
+    public async Task A_signed_out_device_is_resumed_by_the_same_human_with_a_fresh_chain_and_keeps_its_identity()
+    {
+        var h = await CreateAsync();
+        await h.Service.SignOutDeviceAsync(h.DeviceId, new PrincipalRef(h.HumanId, "human"), Ct);
+        var signedOut = await h.Store.FindDeviceAsync(h.DeviceId, Ct);
+        Assert.NotNull(signedOut?.RevokedAt);
+        h.Time.Advance(TimeSpan.FromDays(3));
+
+        var pair = await h.Service.IssueAsync(h.DeviceId, h.HumanId, DeviceOf(h.DeviceId), Ct);
+
+        var resumed = await h.Store.FindDeviceAsync(h.DeviceId, Ct);
+        Assert.Null(resumed!.RevokedAt);
+        Assert.Equal(signedOut!.Revision + 1, resumed.Revision);
+        Assert.Equal(("test device", "linux"), (resumed.Label, resumed.Class));
+        Assert.Contains(h.Log.Entries, e => e.Kind == "device.revoked" && PayloadOf(e)["reason"]!.GetValue<string>() == "signout");
+        Assert.Contains(h.Log.Entries, e => e.Kind == "device.resumed" && PayloadOf(e)["from"]!.GetValue<string>() == "signout");
+        // The absolute lifetime counts from the resume, not from the first sign-in.
+        var credential = await h.Store.FindByHashAsync(RefreshCredentialSecret.Hash(pair.RefreshToken), Ct);
+        Assert.Equal(h.Time.GetUtcNow(), credential!.ChainStartedAt);
+        await h.Service.RefreshAsync(pair.RefreshToken, DeviceOf(h.DeviceId), Ct);
+
+        // The resume's token names the new revision and so does the refresh after it: a token from before the sign-out is older than both.
+        Assert.Equal([resumed.Revision, resumed.Revision], h.Issuer.Revisions);
+    }
+
+    [Fact]
+    public async Task A_device_revoked_any_other_way_is_not_resumed_by_the_passkey()
+    {
+        var h = await CreateAsync();
+        await h.Service.RevokeDeviceAsync(h.DeviceId, _owner, Ct);
+
+        var ex = await Assert.ThrowsAsync<TokenIssueException>(
+            () => h.Service.IssueAsync(h.DeviceId, h.HumanId, DeviceOf(h.DeviceId), Ct));
+
+        Assert.Equal(TokenIssueFailure.DeviceAlreadyExists, ex.Failure);
+        Assert.NotNull((await h.Store.FindDeviceAsync(h.DeviceId, Ct))!.RevokedAt);
+    }
+
+    [Fact]
+    public async Task A_signed_out_device_of_a_suspended_person_is_not_resumed()
+    {
+        var h = await CreateAsync();
+        h.Store.SetHuman(new HumanRecord(h.HumanId, "Test", "coworker", "active"));
+        await h.Service.SignOutDeviceAsync(h.DeviceId, new PrincipalRef(h.HumanId, "human"), Ct);
+        h.Store.SetHuman(new HumanRecord(h.HumanId, "Test", "coworker", "suspended"));
+
+        var ex = await Assert.ThrowsAsync<TokenIssueException>(
+            () => h.Service.IssueAsync(h.DeviceId, h.HumanId, DeviceOf(h.DeviceId), Ct));
+
+        Assert.Equal(TokenIssueFailure.PersonNotActive, ex.Failure);
+    }
+
+    [Fact]
+    public async Task Signing_out_twice_is_not_an_error_and_audits_once()
+    {
+        var h = await CreateAsync();
+        var by = new PrincipalRef(h.HumanId, "human");
+
+        await h.Service.SignOutDeviceAsync(h.DeviceId, by, Ct);
+        await h.Service.SignOutDeviceAsync(h.DeviceId, by, Ct);
+
+        Assert.Single(h.Log.Entries, e => e.Kind == "device.revoked");
     }
 
     [Fact]

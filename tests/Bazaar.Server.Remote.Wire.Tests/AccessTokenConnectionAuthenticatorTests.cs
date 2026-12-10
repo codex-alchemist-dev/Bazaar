@@ -73,6 +73,18 @@ public sealed class AccessTokenConnectionAuthenticatorTests
     }
 
     [Fact]
+    public async Task A_token_issued_before_a_sign_out_and_resume_is_refused()
+    {
+        var s = await SeedAsync();
+        await s.Store.SignOutDeviceAsync(s.DeviceId, _start, Ct);
+        await s.Store.TryResumeDeviceAsync(s.DeviceId, s.HumanId, Guid.CreateVersion7(_start), [1, 2, 3], _start, _start.AddDays(30), Ct);
+
+        var result = await Authenticator(s).AuthenticateAsync(new HelloCredential("token-alpha"), Device(s.DeviceId), Ct);
+
+        Assert.False(result.Ok);
+    }
+
+    [Fact]
     public async Task Owner_role_is_accepted_with_kind_owner()
     {
         var s = await SeedAsync(role: "owner");

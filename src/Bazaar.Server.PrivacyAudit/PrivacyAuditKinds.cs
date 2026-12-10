@@ -10,6 +10,9 @@ public static class PrivacyAuditKinds
     // Doc 32 section 8 "revocation" and section 5 (revocation is immediate).
     public const string DeviceRevoked = "device.revoked";
 
+    // Doc 32 section 5 "Resuming a device" (PROPOSED, 2026-12-10): the same passkey signs a device back in after a sign-out.
+    public const string DeviceResumed = "device.resumed";
+
     // Doc 32 section 8 "refresh reuse" and section 5 (reuse of a retired refresh credential revokes the device and audits it).
     public const string TokenReuseDetected = "token.reuse_detected";
 

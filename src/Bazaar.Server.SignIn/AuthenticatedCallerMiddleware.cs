@@ -22,7 +22,7 @@ public sealed class AuthenticatedCallerMiddleware(RequestDelegate next)
         if (token is not null && verifier.TryVerify(token, out var caller))
         {
             var device = await store.FindDeviceAsync(caller.DeviceId, http.RequestAborted).ConfigureAwait(false);
-            if (device is { RevokedAt: null } && device.HumanId == caller.HumanId)
+            if (device is { RevokedAt: null } && device.HumanId == caller.HumanId && caller.DeviceRevision >= device.Revision)
                 http.SetAuthenticatedCaller(caller);
         }
 

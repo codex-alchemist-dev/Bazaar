@@ -34,7 +34,7 @@ public sealed class HostEnrolmentCaller(IServiceProvider services) : IRegistrati
             return null;
         }
 
-        var person = await lookup.FindAsync(caller.DeviceId, caller.HumanId, ct).ConfigureAwait(false);
+        var person = await lookup.FindAsync(caller.DeviceId, caller.HumanId, caller.DeviceRevision, ct).ConfigureAwait(false);
         return person?.HumanId;
     }
 }

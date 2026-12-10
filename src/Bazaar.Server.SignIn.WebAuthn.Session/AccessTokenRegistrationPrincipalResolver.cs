@@ -28,7 +28,7 @@ public sealed class AccessTokenRegistrationPrincipalResolver(IAccessTokenSigner 
         {
             var claims = await signer.VerifyAsync(token, ct).ConfigureAwait(false);
             if (claims is null) return null;
-            var person = await people.FindAsync(claims.DeviceId, claims.HumanId, ct).ConfigureAwait(false);
+            var person = await people.FindAsync(claims.DeviceId, claims.HumanId, claims.DeviceRevision, ct).ConfigureAwait(false);
             return person?.HumanId;
         }
         catch (OperationCanceledException)

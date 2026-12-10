@@ -46,7 +46,17 @@ public static class AuthSignOutEndpoint
         if (token is null) return Refused(logger, SignOutRefusal.NoBearerToken);
         if (!verifier.TryVerify(token, out var caller)) return Refused(logger, SignOutRefusal.TokenNotValid);
 
-        await tokens.RevokeDeviceAsync(caller.DeviceId, new PrincipalRef(caller.HumanId, "human"), http.RequestAborted).ConfigureAwait(false);
+        // A token issued before a sign-out or revoke names an older device revision; it cannot sign the device out again (doc 32, "Token revision").
+        if (services.GetService<IRefreshCredentialStore>() is { } devices
+            && await devices.FindDeviceAsync(caller.DeviceId, http.RequestAborted).ConfigureAwait(false) is { } current
+            && caller.DeviceRevision < current.Revision)
+            return Refused(logger, SignOutRefusal.TokenNotValid);
+
+        // A sign-out is recorded as one, so the same passkey can resume the device later (doc 32 section 5, PROPOSED). A token service that does
+        // not support that falls back to a plain revocation.
+        var by = new PrincipalRef(caller.HumanId, "human");
+        if (tokens is IDeviceSignOut signOut) await signOut.SignOutDeviceAsync(caller.DeviceId, by, http.RequestAborted).ConfigureAwait(false);
+        else await tokens.RevokeDeviceAsync(caller.DeviceId, by, http.RequestAborted).ConfigureAwait(false);
         return Results.NoContent();
     }
 
