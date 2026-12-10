@@ -16,6 +16,7 @@ namespace Bazaar.Server.VmImageBuild.Abstractions;
 /// <param name="ImageId">The image version id that names the file (<c>&lt;32 hex digits&gt;.qcow2</c>); a new id is made when this is null.</param>
 /// <param name="Packages">Extra distribution packages to install in the image. Empty by default; the base image must already carry the QEMU guest agent.</param>
 /// <param name="AgentRoots">The directories the guest agent may read and write; null means the defaults for the guest OS.</param>
+/// <param name="ToolArchives">Pinned tool archives to install (<c>ripgrep</c>, <c>dotnet</c>); each is hash-checked on the host before the build and again in the image. Null or empty installs none.</param>
 public sealed record GuestImageBuildRequest(
     VmGuestOs Os,
     int Version,
@@ -26,7 +27,18 @@ public sealed record GuestImageBuildRequest(
     string OutputDirectory,
     Guid? ImageId = null,
     IReadOnlyList<string>? Packages = null,
-    IReadOnlyList<string>? AgentRoots = null);
+    IReadOnlyList<string>? AgentRoots = null,
+    IReadOnlyList<GuestImageToolArchive>? ToolArchives = null);
+
+/// <summary>
+/// A tool archive baked into the image: <c>ripgrep</c> (the <c>rg</c> search the coding harness uses) or <c>dotnet</c> (the .NET SDK the default
+/// run_checks needs). The archive is a <c>.tar.gz</c> the operator already holds; nothing is fetched inside the image.
+/// </summary>
+/// <param name="Name">Which tool: <c>ripgrep</c> or <c>dotnet</c>.</param>
+/// <param name="Version">The exact version the archive holds; the image build checks the installed program reports it.</param>
+/// <param name="ArchivePath">Absolute path of the <c>.tar.gz</c>.</param>
+/// <param name="Sha256">The SHA-256 the operator pins for the archive (64 hex digits).</param>
+public sealed record GuestImageToolArchive(string Name, string Version, string ArchivePath, string Sha256);
 
 /// <summary>How a build or a verification ended. Only <see cref="Built"/> and <see cref="Verified"/> mean the image is usable.</summary>
 public enum GuestImageBuildOutcome
@@ -45,6 +57,12 @@ public enum GuestImageBuildOutcome
     BaseImageHashMismatch,
     /// <summary>The guest agent binary does not exist.</summary>
     GuestAgentMissing,
+
+    /// <summary>A tool archive does not exist.</summary>
+    ToolArchiveMissing,
+
+    /// <summary>A tool archive does not match its pinned hash.</summary>
+    ToolArchiveHashMismatch,
     /// <summary>A required program is not installed.</summary>
     ToolMissing,
     /// <summary>A required program failed or timed out.</summary>

@@ -22,6 +22,17 @@ public sealed class CommandLineAndComponentTests
         Assert.Equal(1, ImageBuildCommandLine.Parse(_build).Build!.Version);
     }
 
+    [Fact]
+    public void Tool_options_parse_and_a_malformed_one_is_a_usage_error()
+    {
+        var command = ImageBuildCommandLine.Parse([.. _build, "--tool", "ripgrep:14.1.1:abc:/tmp/rg.tar.gz", "--tool", "dotnet:11.0.100:def:/tmp/d.tgz"]);
+        Assert.Equal(["ripgrep", "dotnet"], command.Build!.ToolArchives!.Select(t => t.Name));
+        Assert.Equal("/tmp/rg.tar.gz", command.Build.ToolArchives![0].ArchivePath);
+        Assert.Equal("abc", command.Build.ToolArchives[0].Sha256);
+        Assert.True(ImageBuildCommandLine.Parse([.. _build, "--tool", "ripgrep:1"]).IsError);
+        Assert.Null(ImageBuildCommandLine.Parse(_build).Build!.ToolArchives);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("bogus")]
