@@ -63,6 +63,16 @@ public sealed class GitConstitutionVault(ConstitutionVaultOptions options, IGitP
     }
 }
 
+/// <summary>Reads the Vault options at each call, so keys written earlier in the same apply count. Unset, it answers as <see cref="UnconfiguredConstitutionVault"/>.</summary>
+public sealed class DeferredConstitutionVault(Func<ConstitutionVaultOptions?> options, IGitProvider git, IVaultCatchUp catchUp) : IConstitutionVault
+{
+    /// <inheritdoc />
+    public Task<ConstitutionSeedResult> EnsureAsync(string markdown, CancellationToken cancellationToken = default) =>
+        options() is { } resolved
+            ? new GitConstitutionVault(resolved, git, catchUp).EnsureAsync(markdown, cancellationToken)
+            : new UnconfiguredConstitutionVault().EnsureAsync(markdown, cancellationToken);
+}
+
 /// <summary>Stands in when the Vault is not configured, so the step fails with a plain message instead of writing somewhere unplanned.</summary>
 public sealed class UnconfiguredConstitutionVault : IConstitutionVault
 {

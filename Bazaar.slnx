@@ -1069,6 +1069,7 @@
     <Project Path="src/Bazaar.Client.FirstTask.Avalonia/Bazaar.Client.FirstTask.Avalonia.csproj" />
     <Project Path="src/Bazaar.Setup.Naming/Bazaar.Setup.Naming.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Constitution/Bazaar.Server.Setup.Constitution.csproj" />
+    <Project Path="src/Bazaar.Server.Setup.Vault/Bazaar.Server.Setup.Vault.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Constitution.Abstractions/Bazaar.Server.Setup.Constitution.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Company/Bazaar.Server.Company.csproj" />
     <Project Path="src/Bazaar.Server.Company.Abstractions/Bazaar.Server.Company.Abstractions.csproj" />
@@ -1152,6 +1153,7 @@
     <Project Path="tests/Bazaar.Client.FirstTask.Tests/Bazaar.Client.FirstTask.Tests.csproj" />
     <Project Path="tests/Bazaar.Setup.Naming.Tests/Bazaar.Setup.Naming.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Constitution.Tests/Bazaar.Server.Setup.Constitution.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Setup.Vault.Tests/Bazaar.Server.Setup.Vault.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Company.Tests/Bazaar.Server.Company.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Storage.Tests/Bazaar.Server.Setup.Storage.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.FirstRun.Postgres.Tests/Bazaar.Server.Setup.FirstRun.Postgres.Tests.csproj" />
