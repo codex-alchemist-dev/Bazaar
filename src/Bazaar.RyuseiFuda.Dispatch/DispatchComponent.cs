@@ -1,6 +1,7 @@
 using Bazaar.Degradation;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Modules.Health;
@@ -44,11 +45,18 @@ public sealed class DispatchComponent : ICdaxModule
         var options = new DispatchOptions();
         configuration.GetSection(DispatchOptions.SectionName).Bind(options);
         options.Validate();
-        services.TryAddSingleton(options);
         if (!options.Enabled)
         {
+            services.TryAddSingleton(options);
             return;
         }
+
+        // Doc 12 / doc 13: dispatch offers are assignment wakes and sit inside the guard's total beside the Skimmer's scored wakes.
+        var guard = new LoopGuardOptions();
+        configuration.GetSection(LoopGuardOptions.SectionName).Bind(guard);
+        var clamped = options.ClampToGuard(guard.WakesPerHour, guard.ScoredWakesPerHour);
+        services.TryAddSingleton(options);
+        services.AddSingleton(new DispatchGuardNotice(clamped, options.MaxOffersPerAgentPerHour));
 
         services.TryAddSingleton<IDispatchWorld>(sp => new DispatchWorld(
             sp.GetRequiredService<TaskService>(),
@@ -61,13 +69,19 @@ public sealed class DispatchComponent : ICdaxModule
         services.AddHostedServiceOrIdle(
             "ryusei-dispatch", "pass",
             [typeof(TaskService), typeof(IBoardDirectoryReader), typeof(IAgentStore), typeof(IGcMembershipSource), typeof(IInboxStore)],
-            sp => new DispatchService(sp.GetRequiredService<DispatchPass>(), sp.GetRequiredService<DispatchOptions>(), sp.GetRequiredService<ILogger<DispatchService>>()));
+            sp => new DispatchService(sp.GetRequiredService<DispatchPass>(), sp.GetRequiredService<DispatchOptions>(), sp.GetRequiredService<ILogger<DispatchService>>(), sp.GetRequiredService<DispatchGuardNotice>()));
     }
 }
 
+/// <summary>Whether the per-agent offer cap was lowered to fit the loop guard's wake total, and to what.</summary>
+public sealed record DispatchGuardNotice(bool Clamped, int MaxOffersPerAgentPerHour);
+
 /// <summary>The loop that runs the pass on its interval. A failed pass is logged and the loop carries on.</summary>
-public sealed partial class DispatchService(DispatchPass pass, DispatchOptions options, ILogger<DispatchService> logger) : BackgroundService
+public sealed partial class DispatchService(DispatchPass pass, DispatchOptions options, ILogger<DispatchService> logger, DispatchGuardNotice notice) : BackgroundService
 {
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Dispatch offers per agent per hour lowered to {Cap} to leave the Skimmer's scored wakes their cap inside the guard's wake total.")]
+    private partial void LogClamped(int cap);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Dispatch of unassigned Ready cards is on (every {Interval}).")]
     private partial void LogOn(TimeSpan interval);
 
@@ -80,6 +94,11 @@ public sealed partial class DispatchService(DispatchPass pass, DispatchOptions o
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (notice.Clamped)
+        {
+            LogClamped(notice.MaxOffersPerAgentPerHour);
+        }
+
         LogOn(options.PassInterval);
         using var timer = new PeriodicTimer(options.PassInterval);
         do

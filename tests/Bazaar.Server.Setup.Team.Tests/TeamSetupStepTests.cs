@@ -107,6 +107,9 @@ public sealed class TeamSetupStepTests : IDisposable
         var intake = json.RootElement.GetProperty("Bazaar").GetProperty("Intake");
         Assert.Equal(_projects.ProjectId.ToString("D"), intake.GetProperty("ProjectId").GetString());
         Assert.Equal(_vault, intake.GetProperty("VaultId").GetString());
+        var dispatch = json.RootElement.GetProperty("Bazaar").GetProperty("Dispatch");
+        Assert.True(dispatch.GetProperty("Enabled").GetBoolean());
+        Assert.Equal(_projects.ProjectId.ToString("D"), Assert.Single(dispatch.GetProperty("ProjectIds").EnumerateArray()).GetString());
         Assert.Contains("\"waitingForSignature\":1", Assert.Single(_audit.Entries).Payload, StringComparison.Ordinal);
     }
 

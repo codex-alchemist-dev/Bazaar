@@ -277,4 +277,20 @@ public sealed class DispatchPassTests
         Assert.Throws<InvalidOperationException>(() => new DispatchOptions { PassInterval = TimeSpan.Zero }.Validate());
         new DispatchOptions().Validate();
     }
+
+    [Fact]
+    public void The_offer_cap_is_lowered_to_the_room_the_guard_leaves_after_the_skimmer_and_never_raised()
+    {
+        var o = new DispatchOptions { MaxOffersPerAgentPerHour = 4 };
+        Assert.False(o.ClampToGuard(30, 20));
+        Assert.Equal(4, o.MaxOffersPerAgentPerHour);
+
+        Assert.True(o.ClampToGuard(30, 28));
+        Assert.Equal(2, o.MaxOffersPerAgentPerHour);
+
+        Assert.True(o.ClampToGuard(10, 10));
+        Assert.Equal(1, o.MaxOffersPerAgentPerHour);
+
+        Assert.False(new DispatchOptions { MaxOffersPerAgentPerHour = 1 }.ClampToGuard(10, 10));
+    }
 }
