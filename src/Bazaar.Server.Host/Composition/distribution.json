@@ -444,6 +444,7 @@
     { "type": "Bazaar.Server.Vms.HyperV.VmsHyperVComponent", "assembly": "Bazaar.Server.Vms.HyperV" },
     { "type": "Bazaar.Server.Vms.Kvm.VmsKvmComponent", "assembly": "Bazaar.Server.Vms.Kvm" },
     { "type": "Bazaar.Server.VmImageBuild.VmImageBuildComponent", "assembly": "Bazaar.Server.VmImageBuild" },
+    { "type": "Bazaar.Server.VmEnvironment.VmEnvironmentComponent", "assembly": "Bazaar.Server.VmEnvironment" },
     { "type": "Bazaar.Server.Vms.WindowsSandbox.VmsWindowsSandboxComponent", "assembly": "Bazaar.Server.Vms.WindowsSandbox" },
     // Server terminals (doc 55, section 4; doc 16, C31): the broker, then the adapter that gives it the guest PTY channel. Without a VM
     // backend that provides the channel the broker keeps failing closed.

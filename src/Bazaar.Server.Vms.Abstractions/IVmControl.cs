@@ -24,6 +24,12 @@ public enum VmControlOutcome
 
     /// <summary>The recorded state changed while the request ran, so the result was not recorded.</summary>
     StateChanged,
+
+    /// <summary>A start was refused because the agent is contained (kill switch or hard taint). The backend was not called.</summary>
+    AgentContained,
+
+    /// <summary>A start was refused by a start guard (for example the egress policy is not in force). The backend was not called.</summary>
+    StartGuardRefused,
 }
 
 /// <summary>The result of a control request.</summary>

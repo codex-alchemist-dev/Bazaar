@@ -38,6 +38,29 @@ public sealed class LifecycleVmControlTests
     }
 
     [Fact]
+    public async Task Start_moves_a_stopped_vm_to_running_through_the_backend()
+    {
+        var vm = _harness.AddVm(VmState.Stopped);
+
+        var result = await Control.StartAsync(vm.Id, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new VmControlResult(VmControlOutcome.Applied, VmRunState.Running), result);
+        Assert.Equal(VmState.Running, _harness.Store.StateOf(vm.Id));
+    }
+
+    [Fact]
+    public async Task Starting_a_running_vm_is_refused_and_an_unknown_vm_has_no_state()
+    {
+        var vm = _harness.AddVm(VmState.Running);
+
+        var running = await Control.StartAsync(vm.Id, TestContext.Current.CancellationToken);
+        var unknown = await Control.StartAsync(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(new VmControlResult(VmControlOutcome.NotAllowedInState, VmRunState.Running), running);
+        Assert.Equal(new VmControlResult(VmControlOutcome.UnknownVm, null), unknown);
+    }
+
+    [Fact]
     public async Task Saving_a_vm_that_is_not_running_is_refused_and_the_backend_is_not_called()
     {
         var vm = _harness.AddVm(VmState.Stopped);

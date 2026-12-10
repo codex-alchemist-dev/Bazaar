@@ -8,8 +8,12 @@ namespace Bazaar.Server.Vms.Ports;
 /// The production <see cref="IVmControl"/>: save and stop go through <see cref="VmLifecycleService"/>, so the transition table, the
 /// per-VM lock and the recorded state apply. A backend exception propagates.
 /// </summary>
-public sealed class LifecycleVmControl(VmLifecycleService lifecycle) : IVmControl
+public sealed class LifecycleVmControl(VmLifecycleService lifecycle) : IVmControl, IVmStarter
 {
+    /// <inheritdoc />
+    public async Task<VmControlResult> StartAsync(Guid vmId, CancellationToken ct) =>
+        Map(await lifecycle.StartAsync(vmId, ct).ConfigureAwait(false));
+
     /// <inheritdoc />
     public async Task<VmControlResult> SaveAsync(Guid vmId, CancellationToken ct) =>
         Map(await lifecycle.SaveAsync(vmId, ct).ConfigureAwait(false));
@@ -35,6 +39,8 @@ public sealed class LifecycleVmControl(VmLifecycleService lifecycle) : IVmContro
                 VmRefusalReason.UnknownVm => VmControlOutcome.UnknownVm,
                 VmRefusalReason.ForbiddenTransition => VmControlOutcome.NotAllowedInState,
                 VmRefusalReason.StateChanged => VmControlOutcome.StateChanged,
+                VmRefusalReason.AgentContained => VmControlOutcome.AgentContained,
+                VmRefusalReason.StartGuardRefused => VmControlOutcome.StartGuardRefused,
                 _ => throw new ArgumentOutOfRangeException(nameof(result), refused.Refusal.Reason, "Unknown refusal reason."),
             },
             refused.Refusal.CurrentState is { } current ? AgentVmMapping.ToRunState(current) : null),

@@ -259,6 +259,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.VmEgress.Abstractions\Bazaar.Server.VmEgress.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.VmEgress.Approvals.Abstractions\Bazaar.Server.VmEgress.Approvals.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.VmGuestNonce.Abstractions\Bazaar.Server.VmGuestNonce.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.VmEnvironment.Abstractions\Bazaar.Server.VmEnvironment.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.VmImageBuild.Abstractions\Bazaar.Server.VmImageBuild.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.VmMounts.Abstractions\Bazaar.Server.VmMounts.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.VmTransport.Abstractions\Bazaar.Server.VmTransport.Abstractions.csproj" />

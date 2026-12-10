@@ -26,7 +26,7 @@ public class EndToEndFixture : IAsyncLifetime
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -45,6 +45,27 @@ public class EndToEndFixture : IAsyncLifetime
     private string _database = "";
     private string _admin = "";
     private string _dataRoot = "";
+
+    /// <summary>The host's HTTP and wire port, known before <see cref="ExtraKeys"/> runs.</summary>
+    protected int Port { get; private set; }
+
+    /// <summary>
+    /// True (the default) when the host takes the dev bearer token (<c>Bazaar:DevAuth</c>, local development only). A subclass that
+    /// proves real sign-in turns it off, so the only way in is a signed access token (doc 32 section 5).
+    /// </summary>
+    protected virtual bool UseDevAuth => true;
+
+    /// <summary>
+    /// True (the default) when the harness writes its lanes (group chats, members, agents) straight into the schema and lists the agents
+    /// under <c>Bazaar:DevAgents</c>. A subclass that proves the setup routes creates the company through them instead (GAPS.md gap 2).
+    /// </summary>
+    protected virtual bool SeedsLanes => true;
+
+    /// <summary>Runs after the schema is migrated and before the company is seeded, with the host's keys and environment: a subclass runs the setup plan here.</summary>
+    protected virtual Task AfterMigrateAsync(NpgsqlDataSource db, IReadOnlyList<string> keys, IReadOnlyDictionary<string, string> env, CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>Keys that can only be known once <see cref="AfterMigrateAsync"/> has run, such as the id of an owner that setup created. Added to the start, not to <c>migrate</c>.</summary>
+    protected virtual IEnumerable<string> LateKeys() => [];
 
     /// <summary>The host's data root, once the fixture has started.</summary>
     protected string DataRoot => _dataRoot;
@@ -108,6 +129,7 @@ public class EndToEndFixture : IAsyncLifetime
         using var prepareCts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         await PrepareAsync(prepareCts.Token);
         var port = HostProcess.FreePort();
+        Port = port;
         var env = new Dictionary<string, string>
         {
             ["BAZAAR_E2E_DB"] = connectionString,
@@ -122,11 +144,11 @@ public class EndToEndFixture : IAsyncLifetime
             "--Bazaar:Host:DataVolume:DevOptOut=true",
             "--Bazaar:Host:DatabaseConnectionReference=env:BAZAAR_E2E_DB",
             $"--Bazaar:Host:Status:Port={port}",
-            "--Bazaar:DevAuth:Enabled=true",
+            .. (UseDevAuth
+                ? (string[])["--Bazaar:DevAuth:Enabled=true", "--Bazaar:DevAuth:TokenSecret=env:BAZAAR_E2E_DEV_TOKEN", $"--Bazaar:DevAuth:PrincipalId={OwnerId}"]
+                : ["--Bazaar:DevAuth:Enabled=false"]),
             // Stand-in (GAPS.md): the harness agent has no Soul, so posts are allowed unbound.
             "--Bazaar:Gc:AgentPost:RequireSoulBinding=false",
-            "--Bazaar:DevAuth:TokenSecret=env:BAZAAR_E2E_DEV_TOKEN",
-            $"--Bazaar:DevAuth:PrincipalId={OwnerId}",
             .. GatewayKeys(),
             // The agent lease is 2 minutes by default and is renewed once per step, so a local model that takes longer than that for one call loses its lease and the
             // recovery sweep abandons the turn (seen with a 7B model on 4 CPU cores). A live-model run lengthens it; a real install with a local runtime must do the same.
@@ -136,7 +158,7 @@ public class EndToEndFixture : IAsyncLifetime
             "--Bazaar:Dispatch:Enabled=true",
             $"--Bazaar:Dispatch:ProjectIds:0={DispatchProjectId}",
             "--Bazaar:Dispatch:PassInterval=00:00:01",
-            .. _laneNames.Select((n, i) => $"--Bazaar:DevAgents:Agents:{i}:AgentId={LaneOf(n).AgentId}"),
+            .. (SeedsLanes ? _laneNames.Select((n, i) => $"--Bazaar:DevAgents:Agents:{i}:AgentId={LaneOf(n).AgentId}") : []),
             .. ExtraKeys(),
         ];
         foreach (var (key, value) in ExtraEnvironment())
@@ -148,10 +170,11 @@ public class EndToEndFixture : IAsyncLifetime
         await HostProcess.MigrateAsync(keys, env, cts.Token);
 
         Db = NpgsqlDataSource.Create(connectionString);
-        await SeedCompanyAsync(cts.Token);
+        await AfterMigrateAsync(Db, keys, env, cts.Token);
+        if (SeedsLanes) await SeedCompanyAsync(cts.Token);
         await SeedExtraAsync(Db, cts.Token);
 
-        Host = await HostProcess.StartAsync(port, keys, env, TimeSpan.FromSeconds(90), cts.Token);
+        Host = await HostProcess.StartAsync(port, [.. keys, .. LateKeys()], env, TimeSpan.FromSeconds(90), cts.Token);
     }
 
     /// <summary>

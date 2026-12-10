@@ -1,6 +1,8 @@
-api-version: 1.1.0
+api-version: 1.2.0
+F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.AgentContained
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.Applied
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.NotAllowedInState
+F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.StartGuardRefused
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.StateChanged
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.UnknownVm
 F:Bazaar.Server.Vms.Abstractions.VmGuestOs.Linux
@@ -40,6 +42,7 @@ M:Bazaar.Server.Vms.Abstractions.IVmControl.StopAsync(System.Guid,Bazaar.Server.
 M:Bazaar.Server.Vms.Abstractions.IVmNetworkIsolation.IsIsolatedByConstructionAsync(Bazaar.Server.Vms.Abstractions.VmStartContext,System.Threading.CancellationToken)
 M:Bazaar.Server.Vms.Abstractions.IVmStartGuard.CheckAsync(Bazaar.Server.Vms.Abstractions.VmStartContext,System.Threading.CancellationToken)
 M:Bazaar.Server.Vms.Abstractions.IVmStartedObserver.OnStartedAsync(Bazaar.Server.Vms.Abstractions.VmStartContext,System.Threading.CancellationToken)
+M:Bazaar.Server.Vms.Abstractions.IVmStarter.StartAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Vms.Abstractions.SandboxVmInfo.#ctor(System.Guid,System.Guid,Bazaar.Server.Vms.Abstractions.VmGuestOs)
 M:Bazaar.Server.Vms.Abstractions.SandboxVmInfo.Deconstruct(System.Guid&,System.Guid&,Bazaar.Server.Vms.Abstractions.VmGuestOs&)
 M:Bazaar.Server.Vms.Abstractions.SandboxVmInfo.Equals(Bazaar.Server.Vms.Abstractions.SandboxVmInfo)
@@ -118,6 +121,7 @@ T:Bazaar.Server.Vms.Abstractions.IVmControl
 T:Bazaar.Server.Vms.Abstractions.IVmNetworkIsolation
 T:Bazaar.Server.Vms.Abstractions.IVmStartGuard
 T:Bazaar.Server.Vms.Abstractions.IVmStartedObserver
+T:Bazaar.Server.Vms.Abstractions.IVmStarter
 T:Bazaar.Server.Vms.Abstractions.SandboxVmInfo
 T:Bazaar.Server.Vms.Abstractions.SandboxVmRequest
 T:Bazaar.Server.Vms.Abstractions.SandboxVmResult
