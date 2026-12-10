@@ -42,6 +42,22 @@ public sealed class DispatchOptions
     /// <summary>Misses in a row after which the agent itself is held for any card.</summary>
     public int MaxMissesInARow { get; set; } = 3;
 
+    /// <summary>
+    /// Lowers <see cref="MaxOffersPerAgentPerHour"/> to the room the loop guard leaves after the Skimmer's scored wakes (doc 13): the guard's
+    /// total minus the scored cap, at least 1. It never raises the value. Returns true when it changed it.
+    /// </summary>
+    public bool ClampToGuard(int wakesPerHour, int scoredWakesPerHour)
+    {
+        var room = Math.Max(1, wakesPerHour - scoredWakesPerHour);
+        if (MaxOffersPerAgentPerHour <= room)
+        {
+            return false;
+        }
+
+        MaxOffersPerAgentPerHour = room;
+        return true;
+    }
+
     /// <summary>Throws when a value would disable a limit or make the pass spin.</summary>
     public void Validate()
     {
