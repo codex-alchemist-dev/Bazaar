@@ -104,7 +104,9 @@ public static class CodingToolDispatchExtensions
             new ToolCapability(PatchToolHandler.ToolName, ToolTier.Autonomous, CapabilityClass.Read, SessionRoles.Actor),
             "Changes several files in one all-or-nothing call. patch_text starts with '*** Begin Patch' and ends with '*** End Patch'. Inside: " +
             "'*** Add File: path' followed by '+line' lines; '*** Update File: path' followed by hunks (a hunk starts with '@@'; its lines start with ' ' for unchanged context, " +
-            "'-' for a line to remove and '+' for a line to add; give enough context to match one place); '*** Delete File: path'. If any hunk does not match, no file is changed and the reply names the file and hunk.",
+            "'-' for a line to remove and '+' for a line to add; give enough context to match one place); '*** Delete File: path'. If any hunk does not match, no file is changed and the reply names the file and hunk. " +
+            "Put real line breaks in patch_text, never the two characters backslash and n, and give each file one Update block. Example that changes line 3 of src/a.sh: " +
+            "'*** Begin Patch' newline '*** Update File: src/a.sh' newline '@@' newline ' # keep this line' newline '-echo old' newline '+echo new' newline '*** End Patch'.",
             """
             {
               "type": "object",

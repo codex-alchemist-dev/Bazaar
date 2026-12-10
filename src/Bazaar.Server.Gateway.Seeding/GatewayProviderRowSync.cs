@@ -1,6 +1,7 @@
 using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.FreeLlmApi;
+using Bazaar.Server.Gateway.LocalRuntime;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Postgres;
 using Microsoft.Extensions.Hosting;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Bazaar.Server.Gateway.Seeding;
 
 /// <summary>
-/// Writes the config-defined gateway providers (FreeLLMAPI, the owner's Anthropic key) into <c>gw_provider</c> at start. They
+/// Writes the config-defined gateway providers (FreeLLMAPI, the owner's Anthropic key, a local runtime) into <c>gw_provider</c> at start. They
 /// exist only as an overlay on the stored directory, but <c>gw_usage.provider_id</c> is a foreign key to that table, so without
 /// the row every usage insert failed and the call went unmetered. The row carries the same values the overlay serves, so it
 /// grants nothing the configuration did not already enable.
@@ -19,7 +20,7 @@ public sealed class GatewayProviderRowSync(
     GatewayDirectoryRepository repository,
     ILogger<GatewayProviderRowSync> logger) : IHostedService
 {
-    private static readonly string[] _overlayProviderIds = [FreeLlmApiProvider.ProviderId, AnthropicDirectProvider.ProviderId];
+    private static readonly string[] _overlayProviderIds = [FreeLlmApiProvider.ProviderId, AnthropicDirectProvider.ProviderId, LocalRuntimeProvider.ProviderId];
 
     /// <inheritdoc />
     public async Task StartAsync(CancellationToken cancellationToken)

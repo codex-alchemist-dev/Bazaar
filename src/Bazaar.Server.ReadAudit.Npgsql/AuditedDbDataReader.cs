@@ -18,6 +18,7 @@ internal sealed class AuditedDbDataReader : DbDataReader
     private long _rows;
     private int _idOrdinal = -1;
     private bool _recorded;
+    private bool _innerDisposed;
 
     internal AuditedDbDataReader(DbDataReader inner, AuditedDbCommand.ReadAuditPlan plan)
     {
@@ -52,27 +53,48 @@ internal sealed class AuditedDbDataReader : DbDataReader
 
     public override void Close()
     {
+        // DbDataReader.Dispose(true) ends in Close(). Once the inner reader is disposed it may already serve another command on the same
+        // connection (Npgsql recycles it), so closing it again would consume that command's results.
+        if (_innerDisposed)
+        {
+            return;
+        }
+
         _inner.Close();
         RecordOnceAsync().GetAwaiter().GetResult();
     }
 
     public override async Task CloseAsync()
     {
+        if (_innerDisposed)
+        {
+            return;
+        }
+
         await _inner.CloseAsync().ConfigureAwait(false);
         await RecordOnceAsync().ConfigureAwait(false);
     }
 
     public override async ValueTask DisposeAsync()
     {
-        await _inner.DisposeAsync().ConfigureAwait(false);
-        await RecordOnceAsync().ConfigureAwait(false);
+        // The inner reader is disposed once. DbDataReader.DisposeAsync ends in Dispose(true) below, and Npgsql recycles its reader object per
+        // connection, so a second Dispose on a stale reference can land on a reader that already serves another command ("A command is
+        // already in progress"; seen as a failed host start).
+        if (!_innerDisposed)
+        {
+            _innerDisposed = true;
+            await _inner.DisposeAsync().ConfigureAwait(false);
+            await RecordOnceAsync().ConfigureAwait(false);
+        }
+
         await base.DisposeAsync().ConfigureAwait(false);
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_innerDisposed)
         {
+            _innerDisposed = true;
             _inner.Dispose();
             RecordOnceAsync().GetAwaiter().GetResult();
         }

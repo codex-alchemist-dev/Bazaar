@@ -5,7 +5,7 @@ namespace Bazaar.Server.Setup.Team;
 
 /// <summary>
 /// The host configuration file <c>config/intake.json</c> that carries <c>Bazaar:Intake:ProjectId</c> and <c>VaultId</c> (doc 12, agent task
-/// creation). Intake offers its tool and proposer only when these are set, so the team step projects them here. Ids only; no secret.
+/// creation) and <c>Bazaar:Dispatch</c> for the same project (doc 12, dispatch). Intake offers its tool and proposer only when these are set, so the team step projects them here. Ids only; no secret.
 /// </summary>
 public static class IntakeHostConfig
 {
@@ -30,6 +30,14 @@ public static class IntakeHostConfig
             writer.WriteStartObject("Intake");
             writer.WriteString("ProjectId", projectId.ToString("D"));
             writer.WriteString("VaultId", vaultId.ToString("D"));
+            writer.WriteEndObject();
+
+            // Dispatch of unassigned Ready cards (doc 12) for the company project only; an environment value above this file turns it off.
+            writer.WriteStartObject("Dispatch");
+            writer.WriteBoolean("Enabled", true);
+            writer.WriteStartArray("ProjectIds");
+            writer.WriteStringValue(projectId.ToString("D"));
+            writer.WriteEndArray();
             writer.WriteEndObject();
             writer.WriteEndObject();
             writer.WriteEndObject();

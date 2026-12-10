@@ -45,9 +45,11 @@ public sealed class DirectoryGuestWorktreeSourceTests
     [Fact]
     public void A_path_must_be_strictly_under_the_share_with_plain_segments()
     {
-        Assert.Equal("repo1/task-1", DirectoryGuestWorktreeSource.RelativeUnder("/s", "/s/repo1/task-1"));
-        Assert.Null(DirectoryGuestWorktreeSource.RelativeUnder("/s", "/s"));
-        Assert.Null(DirectoryGuestWorktreeSource.RelativeUnder("/s", "/s2/repo1"));
-        Assert.Null(DirectoryGuestWorktreeSource.RelativeUnder("/s", "/s/repo1/a:b"));
+        // The port is handed canonical host paths, so build them in the host's own separator style and root.
+        var share = Path.Combine(Path.GetTempPath(), "s");
+        Assert.Equal("repo1/task-1", DirectoryGuestWorktreeSource.RelativeUnder(share, Path.Combine(share, "repo1", "task-1")));
+        Assert.Null(DirectoryGuestWorktreeSource.RelativeUnder(share, share));
+        Assert.Null(DirectoryGuestWorktreeSource.RelativeUnder(share, Path.Combine(share + "2", "repo1")));
+        Assert.Null(DirectoryGuestWorktreeSource.RelativeUnder(share, Path.Combine(share, "repo1", "a:b")));
     }
 }

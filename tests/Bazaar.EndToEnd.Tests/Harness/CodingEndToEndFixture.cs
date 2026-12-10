@@ -16,7 +16,9 @@ public sealed class CodingEndToEndFixture : EndToEndFixture
     private static readonly Guid _imageId = new("0e2e0000-0000-4000-8000-0000000004a2");
 
     /// <summary>The coding tools the agent is granted.</summary>
-    public static readonly string[] Tools = ["read", "patch", "shell", "run_checks", "git_commit", "git_diff"];
+    public static readonly string[] Tools = LiveModel is null
+        ? ["read", "patch", "shell", "run_checks", "git_commit", "git_diff"]
+        : ["read", "edit", "patch", "shell", "run_checks", "git_commit", "git_diff"];
 
     /// <summary>The repository the agent works in. Null when git or sh is not available.</summary>
     public SampleRepo? Repo { get; private set; }
@@ -68,10 +70,10 @@ public sealed class CodingEndToEndFixture : EndToEndFixture
             "--Coding:Workspace:Repos:0:Name=Sample",
             "--Coding:Workspace:Repos:0:InstallationId=11",
             "--Coding:Workspace:Repos:0:RepositoryId=99",
-            $"--Coding:Harness:Models:{agent}:ModelId={StubModelServer.Model}",
+            $"--Coding:Harness:Models:{agent}:ModelId={LiveModel?.ModelId ?? StubModelServer.Model}",
             $"--Coding:Harness:Models:{agent}:Name=Stub Coder",
             $"--Coding:Harness:Models:{agent}:Email=stub-coder@bazaar.invalid",
-            $"--Coding:Harness:Models:{agent}:Whitelist:0={StubModelServer.Model}",
+            $"--Coding:Harness:Models:{agent}:Whitelist:0={LiveModel?.ModelId ?? StubModelServer.Model}",
             "--Coding:Harness:Git:AppNoreplyEmail=bazaar-app@users.noreply.invalid",
             // No Coding:Harness:Git:AgentNames entry: the commit author name defaults to the agent's own name (doc 17).
             // Doc 17 wants exactly one Build command; the sample repo has no build, so a syntax check of its one source file stands in.

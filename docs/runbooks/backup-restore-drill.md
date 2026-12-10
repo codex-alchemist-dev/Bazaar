@@ -38,3 +38,19 @@ This runbook covers the PostgreSQL base-plus-WAL path. The offsite copy, the Vau
 
 - Windows (the owner's PC, `pg_basebackup` and the archiver under the service account). Doc 33 flags this as the largest unverified risk.
 - A restore on the owner's PC from offsite credentials alone, with the repository password on a clean machine (checklist item 7).
+
+## Instance bundle drill (managed single-host install, 2026-12-10)
+
+Source: `docs/design/33-backup-dr-and-export.md`, "Local instance bundle and the `instance` host commands" (PROPOSED). The release gate is the script `scripts/drill/backup-restore-drill.sh` (Linux, root, about 2 minutes on a warm cache; `--skip-prereqs` when PostgreSQL 18 and the SDK are installed). It runs against a clean managed install made by `scripts/install/install-linux.sh --development`:
+
+1. Writes real state: a chat message with its event and version, a board card, a Vault note, and takes a fingerprint (row counts, message body, card title, the audit log prefix and hash chain, the wrapped data encryption keys, the Vault head, the sealed superuser password file, the configuration).
+2. `instance backup --to <folder>` while the host runs. The bundle must hold a manifest and no KEK file. The KEK is escrowed offline by copying `boot/keys` elsewhere.
+3. Negative checks: a restore over a populated install and a backup over an existing folder are refused.
+4. Destroys the data root and the boot root.
+5. Negative controls: a tampered bundle is refused and writes nothing; a wrong KEK restores files but the host refuses to start.
+6. `instance restore --from <folder> --kek <escrowed keys folder>` into the empty roots, then starts the host and waits for `/health/ready` (the data volume guard, the KEK, the sealed superuser password).
+7. `storage seal-backfill verify` must be clean, the fingerprint must be identical (the audit log may only have grown past its old head, with an unbroken hash chain), and the host must restart twice.
+
+By hand, the same steps are: `Bazaar.Server.Host instance backup --to <new folder>`, then on the new or emptied machine `Bazaar.Server.Host instance restore --from <folder> --kek <keys folder>`, then start the host. Run both as the service account with the host's environment.
+
+Known limits (doc 33, Local instance bundle, point 5): the recovery point is the time of the last bundle (no WAL archive on the managed cluster, so no point-in-time recovery); nothing schedules a bundle yet; a fresh install has no sealed column rows, so the sealed-column check proves the key table and the KEK, not a sample of sealed values; the Windows path is not drilled.

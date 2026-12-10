@@ -21,11 +21,8 @@ public static class DbSubcommand
 
     public static async Task<int> RunAsync(string[] args, TextWriter output, IConfiguration? configuration = null, CancellationToken ct = default)
     {
-        configuration ??= new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddEnvironmentVariables("BAZAAR__")
-            .Build();
+        // The same sources as the service (HostConfigurationSetup), so the command sees the Managed mode the service runs with.
+        configuration ??= HostConfigurationSetup.Build([]);
 
         var settings = configuration.GetSection(ManagedPostgresOptions.SectionName).Get<ManagedPostgresOptions>() ?? new ManagedPostgresOptions();
         if (args.Length == 0)

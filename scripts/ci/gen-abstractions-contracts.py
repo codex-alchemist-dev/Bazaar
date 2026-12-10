@@ -57,6 +57,15 @@ VERSIONS = {
     "Bazaar.Server.Security.Abstractions": "1, 1, 0",
     "Bazaar.Server.DevSandbox.Abstractions": "1, 1, 0",
     "Bazaar.Server.Portability.Sandbox.Abstractions": "1, 1, 0",
+    "Bazaar.RyuseiFuda.Abstractions": "1, 2, 0",
+    "Bazaar.Server.OriginSets.Abstractions": "1, 2, 0",
+    "Bazaar.Server.ToolHooks.Abstractions": "1, 1, 0",
+    "Bazaar.Server.ValueLabels.Abstractions": "1, 1, 0",
+    "Bazaar.Server.VmEgress.Abstractions": "1, 2, 0",
+    "Bazaar.Server.VmImageBuild.Abstractions": "1, 1, 0",
+    "Bazaar.Server.TalentPool.Abstractions": "1, 1, 0",
+    "Bazaar.Server.RepoMap.Abstractions": "1, 1, 0",
+    "Bazaar.Host.Subcommands.Abstractions": "1, 1, 0",
 }
 
 

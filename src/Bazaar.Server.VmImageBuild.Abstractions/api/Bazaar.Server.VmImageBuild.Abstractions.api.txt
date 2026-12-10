@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.BaseImageHashMismatch
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.BaseImageMissing
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.Built
@@ -6,12 +6,14 @@ F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.GuestAgentMissi
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.InvalidRequest
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.NotSupported
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.SealFailed
+F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.ToolArchiveHashMismatch
+F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.ToolArchiveMissing
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.ToolFailed
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.ToolMissing
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.VerificationFailed
 F:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome.Verified
-M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.#ctor(Bazaar.Server.Vms.Abstractions.VmGuestOs,System.Int32,System.String,System.String,System.String,System.String,System.String,System.Nullable`1[System.Guid],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String])
-M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.Deconstruct(Bazaar.Server.Vms.Abstractions.VmGuestOs&,System.Int32&,System.String&,System.String&,System.String&,System.String&,System.String&,System.Nullable`1[System.Guid]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
+M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.#ctor(Bazaar.Server.Vms.Abstractions.VmGuestOs,System.Int32,System.String,System.String,System.String,System.String,System.String,System.Nullable`1[System.Guid],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive])
+M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.Deconstruct(Bazaar.Server.Vms.Abstractions.VmGuestOs&,System.Int32&,System.String&,System.String&,System.String&,System.String&,System.String&,System.Nullable`1[System.Guid]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive]&)
 M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.Equals(Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest)
 M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.Equals(System.Object)
 M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.GetHashCode()
@@ -22,6 +24,12 @@ M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.Equals(Bazaar.Se
 M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.Equals(System.Object)
 M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.GetHashCode()
 M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.ToString()
+M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.#ctor(System.String,System.String,System.String,System.String)
+M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.Deconstruct(System.String&,System.String&,System.String&,System.String&)
+M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.Equals(Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive)
+M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.Equals(System.Object)
+M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.GetHashCode()
+M:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.ToString()
 M:Bazaar.Server.VmImageBuild.Abstractions.IGuestImageBuilder.BuildAsync(Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.VmImageBuild.Abstractions.IGuestImageBuilder.VerifyAsync(System.String,System.String,System.Threading.CancellationToken)
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.AgentRoots
@@ -33,6 +41,7 @@ P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.ImageId
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.Os
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.OutputDirectory
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.Packages
+P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.ToolArchives
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest.Version
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.ImageId
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.ImagePath
@@ -41,8 +50,13 @@ P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.Message
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.Outcome
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.SealRecordPath
 P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult.Sha256
+P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.ArchivePath
+P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.Name
+P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.Sha256
+P:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive.Version
 P:Bazaar.Server.VmImageBuild.Abstractions.IGuestImageBuilder.Os
 T:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildOutcome
 T:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildRequest
 T:Bazaar.Server.VmImageBuild.Abstractions.GuestImageBuildResult
+T:Bazaar.Server.VmImageBuild.Abstractions.GuestImageToolArchive
 T:Bazaar.Server.VmImageBuild.Abstractions.IGuestImageBuilder

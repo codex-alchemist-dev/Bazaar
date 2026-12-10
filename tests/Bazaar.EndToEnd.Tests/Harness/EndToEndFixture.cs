@@ -20,10 +20,13 @@ public class EndToEndFixture : IAsyncLifetime
     /// <inheritdoc cref="IntakeProjectId"/>
     public static readonly Guid IntakeVaultId = new("0e2e0000-0000-4000-8000-0000000003a2");
 
+    /// <summary>The board the dispatch module serves (docs/design/12, "Dispatch of unassigned Ready cards").</summary>
+    public static readonly Guid DispatchProjectId = new("0e2e0000-0000-4000-8000-0000000003b1");
+
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -59,6 +62,15 @@ public class EndToEndFixture : IAsyncLifetime
     protected virtual Task SeedExtraAsync(NpgsqlDataSource db, CancellationToken ct) => Task.CompletedTask;
 
     public StubModelServer Model { get; private set; } = null!;
+
+    /// <summary>
+    /// A real OpenAI-compatible model the host is pointed at instead of the stub, when <c>BAZAAR_E2E_LIVE_MODEL</c> is set to
+    /// <c>&lt;base url&gt;|&lt;model id&gt;</c> (a llama.cpp or Ollama server on loopback, docs/design/05 "local"). Null for the normal, scripted run.
+    /// </summary>
+    public static LiveModelTarget? LiveModel { get; } = LiveModelTarget.FromEnvironment();
+
+    /// <summary>The reason shown when a live-model test does not run.</summary>
+    public const string LiveModelSkipReason = "Set " + LiveModelTarget.Variable + "=<loopback base url>|<model id> to run against a real local model.";
 
     public HostProcess Host { get; private set; } = null!;
 
@@ -115,12 +127,12 @@ public class EndToEndFixture : IAsyncLifetime
             "--Bazaar:Gc:AgentPost:RequireSoulBinding=false",
             "--Bazaar:DevAuth:TokenSecret=env:BAZAAR_E2E_DEV_TOKEN",
             $"--Bazaar:DevAuth:PrincipalId={OwnerId}",
-            "--Bazaar:Gateway:FreeLlmApi:Enabled=true",
-            $"--Bazaar:Gateway:FreeLlmApi:BaseUrl={Model.BaseUrl}",
-            "--Bazaar:Gateway:FreeLlmApi:ApiKey=env:BAZAAR_E2E_FREELLM_KEY",
-            $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={StubModelServer.Model}",
+            .. GatewayKeys(),
             $"--Bazaar:Intake:ProjectId={IntakeProjectId}",
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
+            "--Bazaar:Dispatch:Enabled=true",
+            $"--Bazaar:Dispatch:ProjectIds:0={DispatchProjectId}",
+            "--Bazaar:Dispatch:PassInterval=00:00:01",
             .. _laneNames.Select((n, i) => $"--Bazaar:DevAgents:Agents:{i}:AgentId={LaneOf(n).AgentId}"),
             .. ExtraKeys(),
         ];
@@ -185,6 +197,23 @@ public class EndToEndFixture : IAsyncLifetime
 
         await batch.ExecuteNonQueryAsync(ct);
     }
+
+    /// <summary>The gateway source keys: FreeLLMAPI pointed at the stub (or at a live model), or, for a live model through <c>local-runtime</c>, that source alone.</summary>
+    private string[] GatewayKeys() => LiveModel is { ThroughLocalRuntime: true } live
+        ?
+        [
+            "--Bazaar:Gateway:LocalRuntime:Enabled=true",
+            $"--Bazaar:Gateway:LocalRuntime:BaseUrl={live.BaseUrl}",
+            $"--Bazaar:Gateway:LocalRuntime:Models:0={live.ModelId}",
+            "--Bazaar:Gateway:LocalRuntime:TimeoutSeconds=600",
+        ]
+        :
+        [
+            "--Bazaar:Gateway:FreeLlmApi:Enabled=true",
+            $"--Bazaar:Gateway:FreeLlmApi:BaseUrl={LiveModel?.BaseUrl ?? Model.BaseUrl}",
+            "--Bazaar:Gateway:FreeLlmApi:ApiKey=env:BAZAAR_E2E_FREELLM_KEY",
+            $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={LiveModel?.ModelId ?? StubModelServer.Model}",
+        ];
 
     public virtual async ValueTask DisposeAsync()
     {

@@ -146,6 +146,43 @@ public sealed class EditorWorkspace : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Replaces the content of an open document with text that did not come from the editor surface (a restored draft) and
+    /// shows it in the host. The tab's own copy is updated under the same gate that serialises opens and crash reopens, so a
+    /// reopen that runs later puts back this text and not the stale server text. False when the document is not open.
+    /// </summary>
+    public async Task<bool> ReplaceContentAsync(EditorDocumentId id, string content, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ThrowIfDisposed();
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            EditorDocument document;
+            lock (_sync)
+            {
+                int index = IndexOf(id);
+                if (index < 0)
+                {
+                    return false;
+                }
+
+                OpenDocument tab = _tabs[index];
+                document = tab.Document with { Content = content };
+                tab.Document = document;
+                tab.Dirty = true;
+            }
+
+            await _host.OpenAsync(document, cancellationToken).ConfigureAwait(false);
+            RaiseTabsChanged();
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     /// <summary>Makes an open tab active. Returns false when the document is not open.</summary>
     public bool Activate(EditorDocumentId id)
     {

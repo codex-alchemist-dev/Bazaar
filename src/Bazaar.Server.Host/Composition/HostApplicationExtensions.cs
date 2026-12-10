@@ -25,6 +25,7 @@ using Bazaar.Server.Community.Postgres;
 using Bazaar.Server.Company.Http;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
+using Bazaar.Server.Components.Backup.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
@@ -52,6 +53,7 @@ using Bazaar.Server.Gateway.Adapters.OpenAi;
 using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
+using Bazaar.Server.Gateway.LocalRuntime;
 using Bazaar.Server.Gateway.Seeding;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Postgres;
@@ -107,7 +109,6 @@ using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Setup.Probes.Postgres;
-using Bazaar.Server.Components.Backup.Postgres;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
@@ -412,6 +413,7 @@ public static class HostApplicationExtensions
         services.AddBazaarCouncilSettings();
         FreeLlmApiComponent.RequireComponentWhenGatewayIsOn(configuration);
         AnthropicDirectComponent.RequireComponentWhenGatewayIsOn(configuration);
+        LocalRuntimeComponent.RequireComponentWhenGatewayIsOn(configuration);
         // The dev policy seed's agent list (dev only). Bound here because the gateway composition has no configuration.
         services.AddOptions<DevAgentSeedOptions>()
             .Bind(configuration.GetSection(DevAgentSeedOptions.SectionName))
