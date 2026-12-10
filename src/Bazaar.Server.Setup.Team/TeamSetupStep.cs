@@ -11,8 +11,9 @@ namespace Bazaar.Server.Setup.Team;
 /// <summary>
 /// Setup step <c>team.roster</c> (doc 45 section 1.15a, PROPOSED). The owner adds the starting roster directly, with no Council vote
 /// (owner, 2026-12-10): each role is submitted to the Talent Pool and hired through <see cref="ITalentPool.HireByOwnerAsync"/>. A hire never
-/// grants a tool by itself; with <c>team.intake</c> on, the plan is the owner's approval of exactly <c>kanban.create_task</c> for the Architect,
-/// and the step wires <c>Bazaar:Intake:ProjectId</c> and <c>VaultId</c> (doc 12). A second apply is a reconcile: roles already hired are skipped
+/// grants a tool by itself, and applying a plan is not the owner's approval of one (owner, 2026-12-10): with <c>team.intake</c> on, the Architect
+/// asks for <c>kanban.create_task</c>, the step releases it (so it shows in the pending list) and the hire waits for the owner's device-signed
+/// approval (doc 32 5a); applying again hires it. The step also wires <c>Bazaar:Intake:ProjectId</c> and <c>VaultId</c> (doc 12). A second apply is a reconcile: roles already hired are skipped
 /// (recorded in <see cref="TeamRosterState"/>).
 /// </summary>
 public sealed class TeamSetupStep(
@@ -20,7 +21,7 @@ public sealed class TeamSetupStep(
     IFirstRunOwner owner,
     IDefaultAgentRoutes routes,
     TeamRosterState state,
-    IToolGrantRecorder? grants,
+    ITalentToolGrantApproval? approvals,
     IProjectStore? projects,
     Func<string> dataRoot,
     Func<string, string?> config,
@@ -90,9 +91,9 @@ public sealed class TeamSetupStep(
 
         if (intake)
         {
-            if (grants is null || projects is null)
+            if (approvals is null || projects is null)
             {
-                return new SetupStepResult(false, "team.intake needs the Talent Pool grant store and the Projects module, and one is not installed. Nothing was hired.");
+                return new SetupStepResult(false, "team.intake needs the Talent Pool grant approval store and the Projects module, and one is not installed. Nothing was hired.");
             }
 
             if (!Guid.TryParse(config(TeamSetupContract.VaultIdConfigKey), out var vaultId))
@@ -117,7 +118,7 @@ public sealed class TeamSetupStep(
 
         var owned = ownerId.ToString("D");
         var hired = state.Load();
-        int submitted = 0, newlyHired = 0, total = 0, refused = 0;
+        int submitted = 0, newlyHired = 0, total = 0, refused = 0, waiting = 0;
         foreach (var entry in entries)
         {
             var manifest = new SoulManifest(entry.Name, entry.Prompt, entry.Tools(intake), models, []);
@@ -144,13 +145,12 @@ public sealed class TeamSetupStep(
                 continue;
             }
 
+            // A tool needs the owner's device-signed approval; setup never records one. The hire call still releases the template
+            // (so it shows in the pending list) and then refuses to create the agent until the approval exists.
+            var needsSignature = manifest.ToolAllowlist.Count > 0
+                && (approvals is null || !await approvals.IsApprovedAsync(hireKey, manifest.ToolAllowlist, cancellationToken).ConfigureAwait(false));
             try
             {
-                if (manifest.ToolAllowlist.Count > 0 && grants is not null)
-                {
-                    await grants.RecordAsync(hireKey, manifest.ToolAllowlist, owned, cancellationToken).ConfigureAwait(false);
-                }
-
                 await pool.HireByOwnerAsync(submit.TemplateId, submit.Version, owned, cancellationToken).ConfigureAwait(false);
                 state.Add(hireKey);
                 newlyHired++;
@@ -158,7 +158,14 @@ public sealed class TeamSetupStep(
             }
             catch (InstantiationRefusedException)
             {
-                refused++;
+                if (needsSignature)
+                {
+                    waiting++;
+                }
+                else
+                {
+                    refused++;
+                }
             }
         }
 
@@ -166,7 +173,7 @@ public sealed class TeamSetupStep(
         {
             try
             {
-                await audit.AppendAsync(new AuditEntry(_clock.GetUtcNow(), _actor, AuditKind, AuditPayload(slug, intake, submitted, newlyHired, total, refused, context.PlanHash), context.OperatorIdentity), cancellationToken).ConfigureAwait(false);
+                await audit.AppendAsync(new AuditEntry(_clock.GetUtcNow(), _actor, AuditKind, AuditPayload(slug, intake, submitted, newlyHired, total, refused, waiting, context.PlanHash), context.OperatorIdentity), cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -175,7 +182,7 @@ public sealed class TeamSetupStep(
             }
         }
 
-        return new SetupStepResult(true, $"Team roster {slug}: {entries.Count} roles, {submitted} newly submitted, {newlyHired} hired now, {total} hired in total, {refused} refused{(intake ? ", intake wired" : string.Empty)}.");
+        return new SetupStepResult(true, $"Team roster {slug}: {entries.Count} roles, {submitted} newly submitted, {newlyHired} hired now, {total} hired in total, {refused} refused{(intake ? ", intake wired" : string.Empty)}{(waiting > 0 ? $". {waiting} waiting for your device signature on the tool grant; apply again after approving" : string.Empty)}.");
     }
 
     /// <inheritdoc />
@@ -207,7 +214,7 @@ public sealed class TeamSetupStep(
         return existing?.State == ProjectState.Active ? existing.Id : null;
     }
 
-    private static string AuditPayload(string slug, bool intake, int submitted, int hiredNow, int total, int refused, string planHash)
+    private static string AuditPayload(string slug, bool intake, int submitted, int hiredNow, int total, int refused, int waiting, string planHash)
     {
         using var stream = new MemoryStream();
         using (var w = new Utf8JsonWriter(stream))
@@ -220,6 +227,7 @@ public sealed class TeamSetupStep(
             w.WriteNumber("hiredNow", hiredNow);
             w.WriteNumber("hiredTotal", total);
             w.WriteNumber("refused", refused);
+            w.WriteNumber("waitingForSignature", waiting);
             w.WriteString("planHash", planHash);
             w.WriteEndObject();
         }
