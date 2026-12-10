@@ -8,8 +8,22 @@ namespace Bazaar.Server.CodingRunner.Handlers;
 /// characters), <c>glob</c>, <c>max_results</c> (1 to 1000, default 100), <c>case_insensitive</c>. Matched text is repository
 /// content and is returned as data only.
 /// </summary>
-public sealed class SearchToolHandler(ISearchTool search) : ICodingToolHandler
+public sealed class SearchToolHandler : ICodingToolHandler
 {
+    private readonly ISearchTool? _search;
+    private readonly IRepoWorkspaceSource? _source;
+    private readonly IRepoToolFactory? _factory;
+
+    /// <summary>Creates the handler over one fixed search tool (a host with a single worktree).</summary>
+    public SearchToolHandler(ISearchTool search) => _search = search ?? throw new ArgumentNullException(nameof(search));
+
+    /// <summary>Creates the handler so each call searches the worktree of the calling agent (doc 17, worktree-keyed repo workspace).</summary>
+    public SearchToolHandler(IRepoWorkspaceSource source, IRepoToolFactory factory)
+    {
+        _source = source ?? throw new ArgumentNullException(nameof(source));
+        _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+    }
+
     /// <summary>The tool name.</summary>
     public const string ToolName = "search";
 
@@ -47,6 +61,20 @@ public sealed class SearchToolHandler(ISearchTool search) : ICodingToolHandler
         catch (CodingToolArgumentException ex)
         {
             return ex.ToOutput();
+        }
+
+        var search = _search;
+        if (search is null)
+        {
+            var workspace = string.IsNullOrWhiteSpace(toolCall.WorktreeKey)
+                ? null
+                : await _source!.ForWorktreeAsync(toolCall.AgentId, toolCall.WorktreeKey, cancellationToken).ConfigureAwait(false);
+            if (workspace is null)
+            {
+                return CodingToolResults.Failure("worktree_files_unavailable", "This session has no worktree to search.");
+            }
+
+            search = _factory!.CreateSearch(workspace);
         }
 
         SearchResult result;

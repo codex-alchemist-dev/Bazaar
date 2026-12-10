@@ -37,10 +37,14 @@ public static class CodingToolHandlerRegistration
         services.AddSingleton<ICodingToolHandler>(sp => new GlobToolHandler(
             sp.GetRequiredService<IWorktreeFilesSource>(),
             sp.GetRequiredService<ICodingToolHostContext>()));
-        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(_module, "search", [typeof(ISearchTool)]) is { } searchGap
+        services.AddSingleton<ICodingToolHandler>(sp => KeyedRepoTools(sp)
+            ? new SearchToolHandler(sp.GetRequiredService<IRepoWorkspaceSource>(), sp.GetRequiredService<IRepoToolFactory>())
+            : sp.Missing(_module, "search", [typeof(ISearchTool)]) is { } searchGap
             ? new UnavailableToolHandler(SearchToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, searchGap)
             : new SearchToolHandler(sp.GetRequiredService<ISearchTool>()));
-        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(_module, "repo-map", [typeof(IRepoMapBuilder)]) is { } repoMapGap
+        services.AddSingleton<ICodingToolHandler>(sp => KeyedRepoTools(sp)
+            ? new RepoMapToolHandler(sp.GetRequiredService<IRepoWorkspaceSource>(), sp.GetRequiredService<IRepoToolFactory>())
+            : sp.Missing(_module, "repo-map", [typeof(IRepoMapBuilder)]) is { } repoMapGap
             ? new UnavailableToolHandler(RepoMapToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, repoMapGap)
             : new RepoMapToolHandler(sp.GetRequiredService<IRepoMapBuilder>()));
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(_module, "git", [typeof(CodingGitService)]) is { } gitGap
@@ -92,6 +96,10 @@ public static class CodingToolHandlerRegistration
 
         return services;
     }
+
+    /// <summary>True when a host bound the worktree-keyed repo workspace (doc 17), which then wins over the single-worktree tools.</summary>
+    private static bool KeyedRepoTools(IServiceProvider sp) =>
+        sp.GetService(typeof(IRepoWorkspaceSource)) is not null && sp.GetService(typeof(IRepoToolFactory)) is not null;
 
     /// <summary>
     /// The stand-in for a tool whose service is owned by a module that is not installed. It answers "unavailable" as a failed
