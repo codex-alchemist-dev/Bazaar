@@ -2,6 +2,7 @@ using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup.FirstRun;
+using Bazaar.Server.Setup.Vault;
 using Bazaar.Server.TalentPool;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -53,7 +54,7 @@ public sealed class TeamSetupComponent : ICdaxModule
             Func<string> dataRoot = () => configuration["Bazaar:Host:DataRoot"] ?? throw new InvalidOperationException("Bazaar:Host:DataRoot is not set.");
             return pool is null || owner is null || routes is null
                 ? new UnavailableTeamSetupStep()
-                : new TeamSetupStep(pool, owner, routes, new TeamRosterState(dataRoot), sp.GetService<IToolGrantRecorder>(), sp.GetService<IProjectStore>(), dataRoot, key => configuration[key], sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>());
+                : new TeamSetupStep(pool, owner, routes, new TeamRosterState(dataRoot), sp.GetService<IToolGrantRecorder>(), sp.GetService<IProjectStore>(), dataRoot, key => configuration[key] ?? DefaultVaultHostConfig.ReadValue(configuration["Bazaar:Host:DataRoot"] ?? string.Empty, key), sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>());
         });
     }
 }

@@ -97,7 +97,7 @@ public sealed class TeamSetupStep(
 
             if (!Guid.TryParse(config(TeamSetupContract.VaultIdConfigKey), out var vaultId))
             {
-                return new SetupStepResult(false, $"team.intake needs {TeamSetupContract.VaultIdConfigKey} (the Vault the Constitution step uses). Nothing was hired.");
+                return new SetupStepResult(false, $"team.intake needs {TeamSetupContract.VaultIdConfigKey} (the Vault the Constitution step uses; setup's default Vault from config/vault.json counts). Nothing was hired.");
             }
 
             if (await EnsureProjectAsync(projects, cancellationToken).ConfigureAwait(false) is not { } projectId)

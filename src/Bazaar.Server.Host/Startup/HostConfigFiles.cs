@@ -10,7 +10,7 @@ namespace Bazaar.Server.Host.Startup;
 
 /// <summary>
 /// Adds the optional host config files that live under the data root, which is only known after the first configuration
-/// sources are read. Two files: <c>config/kek.json</c> (<c>Bazaar:Identity:KekProvider</c>) and <c>config/custody.json</c>
+/// sources are read. Files: <c>config/vault.json</c> (the default Vault), <c>config/kek.json</c> (<c>Bazaar:Identity:KekProvider</c>) and <c>config/custody.json</c>
 /// (<c>Bazaar:Host:KekReference</c>), written by the setup apply steps (doc 45 step 5). The file sits below environment variables, so an operator override still wins.
 /// </summary>
 public static class HostConfigFiles
@@ -38,6 +38,7 @@ public static class HostConfigFiles
         InsertBelowEnvironment(builder, WagFilePath(dataRoot));
         InsertBelowEnvironment(builder, CodingFilePath(dataRoot));
         InsertBelowEnvironment(builder, IntakeFilePath(dataRoot));
+        InsertBelowEnvironment(builder, VaultFilePath(dataRoot));
         return InsertBelowEnvironment(builder, CustodyFilePath(dataRoot));
     }
 
@@ -49,6 +50,8 @@ public static class HostConfigFiles
 
     /// <summary>The optional intake settings file (<c>Bazaar:Intake:ProjectId</c> and <c>VaultId</c>), written only by the optional team setup step with <c>team.intake</c> on (doc 45 section 1.15a). Absent unless that step ran.</summary>
     public static string IntakeFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "intake.json");
+    /// <summary>The default Vault file (<c>Memory:Vault:*</c>, <c>Constellation:VaultId</c>), written by the default Vault setup step (doc 45 step 13a, PROPOSED). Absent when the operator brings their own Vault.</summary>
+    public static string VaultFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "vault.json");
 
     /// <summary>The bootstrap key reference file for <paramref name="dataRoot"/>, written by the setup custody step (<c>Bazaar:Host:KekReference</c>).</summary>
     public static string CustodyFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "custody.json");
