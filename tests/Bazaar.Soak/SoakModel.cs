@@ -89,11 +89,17 @@ public sealed class SoakModel : IAsyncDisposable
             var lastUser = "";
             var lastRole = "";
             var lastTool = "";
+            var toolResults = 0;
             if (doc.RootElement.TryGetProperty("messages", out var messages))
             {
                 foreach (var m in messages.EnumerateArray())
                 {
                     lastRole = m.TryGetProperty("role", out var role) ? role.GetString() ?? "" : "";
+                    if (lastRole == "tool")
+                    {
+                        toolResults++;
+                    }
+
                     if (lastRole == "tool" && m.TryGetProperty("content", out var toolContent))
                     {
                         lastTool = toolContent.ValueKind == JsonValueKind.String ? toolContent.GetString() ?? "" : toolContent.ToString();
@@ -141,13 +147,14 @@ public sealed class SoakModel : IAsyncDisposable
             // An assignment turn's text starts with the assigned card and ends with the chat's latest message, which can be another probe's marker. The card (the earliest
             // match, scripted ahead of time or resolved when asked) is what the turn is for.
             KeyValuePair<string, (string Tool, string ArgumentsJson)> call = default;
-            if (offeredTools && lastRole != "tool")
+            if (offeredTools)
             {
                 var ranked = _calls.Select(kv => (kv.Key, At: lastUser.IndexOf(kv.Key, StringComparison.Ordinal), Fixed: (string?)kv.Value.ArgumentsJson, Tool: kv.Value.Tool, Later: (Func<Task<string?>>?)null))
                     .Concat(_dynamicCalls.Select(kv => (kv.Key, At: lastUser.IndexOf(kv.Key, StringComparison.Ordinal), Fixed: (string?)null, Tool: kv.Value.Tool, Later: (Func<Task<string?>>?)kv.Value.ArgumentsJson)))
                     .Where(c => c.At >= 0)
                     .OrderBy(c => c.At);
-                foreach (var candidate in ranked)
+                // A turn can carry several assignments (two wakes claimed together); each tool result moves on to the next marker, as a model would.
+                foreach (var candidate in ranked.Skip(toolResults))
                 {
                     var arguments = candidate.Later is null ? candidate.Fixed : await candidate.Later();
                     if (arguments is null)
