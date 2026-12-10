@@ -9,6 +9,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Agents.Abstractions\Bazaar.Server.Agents.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingGit.Abstractions\Bazaar.Server.CodingGit.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingGit\Bazaar.Server.CodingGit.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingWorkspace.Abstractions\Bazaar.Server.CodingWorkspace.Abstractions.csproj" />

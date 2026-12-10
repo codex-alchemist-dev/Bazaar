@@ -21,6 +21,7 @@ public static class VmsPostgresRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IEnvironmentRepository>(sp => new EnvironmentRepository(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IGoldenImageWriter>(sp => (IGoldenImageWriter)sp.GetRequiredService<IEnvironmentRepository>());
         // The audit log belongs to the audit module. Without it a reconcile cannot record what it did, so it fails closed.
         services.TryAddSingletonOrUnavailable<IAuditWriter>(
             "vms-postgres",

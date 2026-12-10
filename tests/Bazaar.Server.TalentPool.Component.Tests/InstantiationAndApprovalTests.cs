@@ -1,5 +1,6 @@
 using Bazaar.Approvals;
 using Bazaar.Contracts.Soul;
+using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Souls.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +36,65 @@ public class InstantiationTests
         Assert.Contains("\"toolAllowlist\":[\"shell\"]", append.PreferencesJson);
         Assert.Equal((agentId, append.SoulId), Assert.Single(bindings.Bound));
         Assert.Equal(["anthropic:claude-haiku-5-5"], policy.Saved.Single().Models);
+    }
+
+    private sealed class RecordingGrants(List<string> log) : IAgentToolGrantWriter
+    {
+        public bool Fail { get; init; }
+
+        public List<(Guid Agent, string Tool, string By)> Granted { get; } = [];
+
+        public Task GrantAsync(Guid agentId, string tool, string grantedBy, CancellationToken cancellationToken)
+        {
+            log.Add("grant");
+            if (Fail)
+            {
+                throw new InvalidOperationException("database down");
+            }
+
+            Granted.Add((agentId, tool, grantedBy));
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task Hire_writes_exactly_the_approved_tool_list_as_grants_after_the_policy()
+    {
+        var log = new List<string>();
+        var agentId = Guid.NewGuid();
+        var grants = new RecordingGrants(log);
+        var sut = new SoulTalentInstantiator(new FakeAgents(log, agentId), new FakeSouls(log), new FakeBindings(log), new FakePolicy(log), toolGrants: grants);
+
+        await sut.CreateAgentAsync(Template(["shell", "patch"]), "owner-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(["agent", "soul", "bind", "policy", "grant", "grant"], log);
+        Assert.Equal([(agentId, "shell", "owner-1"), (agentId, "patch", "owner-1")], grants.Granted);
+    }
+
+    [Fact]
+    public async Task A_template_without_tools_or_a_host_without_a_writer_grants_nothing()
+    {
+        var log = new List<string>();
+        var grants = new RecordingGrants(log);
+        var none = new SoulTalentInstantiator(new FakeAgents(log, Guid.NewGuid()), new FakeSouls(log), new FakeBindings(log), new FakePolicy(log), toolGrants: grants);
+        var noWriter = new SoulTalentInstantiator(new FakeAgents(log, Guid.NewGuid()), new FakeSouls(log), new FakeBindings(log), new FakePolicy(log));
+
+        await none.CreateAgentAsync(Template([]), "owner", TestContext.Current.CancellationToken);
+        await noWriter.CreateAgentAsync(Template(["shell"]), "owner", TestContext.Current.CancellationToken);
+
+        Assert.Empty(grants.Granted);
+    }
+
+    [Fact]
+    public async Task A_failed_grant_write_does_not_undo_the_hire()
+    {
+        var log = new List<string>();
+        var agentId = Guid.NewGuid();
+        var sut = new SoulTalentInstantiator(new FakeAgents(log, agentId), new FakeSouls(log), new FakeBindings(log), new FakePolicy(log), toolGrants: new RecordingGrants(log) { Fail = true });
+
+        var id = await sut.CreateAgentAsync(Template(["shell"]), "owner", TestContext.Current.CancellationToken);
+
+        Assert.Equal(agentId.ToString(), id);
     }
 
     [Fact]

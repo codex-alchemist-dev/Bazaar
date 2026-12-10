@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingGit.GitHub\Bazaar.Server.CodingGit.GitHub.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Agents.Abstractions\Bazaar.Server.Agents.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingWorkspace\Bazaar.Server.CodingWorkspace.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingWorkspace.Abstractions\Bazaar.Server.CodingWorkspace.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingGit\Bazaar.Server.CodingGit.csproj" />
