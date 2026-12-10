@@ -51,6 +51,14 @@ public static class RestoreRunner
             throw new RestoreTargetNotEmptyException(target);
         Directory.CreateDirectory(target);
 
+        // A base set has empty folders PostgreSQL insists on (pg_notify, pg_replslot, pg_twophase, pg_tblspc...); copying files alone loses them
+        // and the restored cluster refuses to start.
+        foreach (var directory in Directory.EnumerateDirectories(request.BaseSetPath, "*", SearchOption.AllDirectories))
+        {
+            ct.ThrowIfCancellationRequested();
+            Directory.CreateDirectory(Path.Combine(target, Path.GetRelativePath(request.BaseSetPath, directory)));
+        }
+
         var files = 0;
         long bytes = 0;
         foreach (var source in Directory.EnumerateFiles(request.BaseSetPath, "*", SearchOption.AllDirectories))
