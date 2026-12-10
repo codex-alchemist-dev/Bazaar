@@ -68,10 +68,10 @@ public sealed class CodingEndToEndFixture : EndToEndFixture
             "--Coding:Workspace:Repos:0:Name=Sample",
             "--Coding:Workspace:Repos:0:InstallationId=11",
             "--Coding:Workspace:Repos:0:RepositoryId=99",
-            $"--Coding:Harness:Models:{agent}:ModelId={StubModelServer.Model}",
+            $"--Coding:Harness:Models:{agent}:ModelId={LiveModel?.ModelId ?? StubModelServer.Model}",
             $"--Coding:Harness:Models:{agent}:Name=Stub Coder",
             $"--Coding:Harness:Models:{agent}:Email=stub-coder@bazaar.invalid",
-            $"--Coding:Harness:Models:{agent}:Whitelist:0={StubModelServer.Model}",
+            $"--Coding:Harness:Models:{agent}:Whitelist:0={LiveModel?.ModelId ?? StubModelServer.Model}",
             "--Coding:Harness:Git:AppNoreplyEmail=bazaar-app@users.noreply.invalid",
             $"--Coding:Harness:Git:AgentNames:{agent}=Stub Coder",
             // Doc 17 wants exactly one Build command; the sample repo has no build, so a syntax check of its one source file stands in.

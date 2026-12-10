@@ -60,6 +60,15 @@ public class EndToEndFixture : IAsyncLifetime
 
     public StubModelServer Model { get; private set; } = null!;
 
+    /// <summary>
+    /// A real OpenAI-compatible model the host is pointed at instead of the stub, when <c>BAZAAR_E2E_LIVE_MODEL</c> is set to
+    /// <c>&lt;base url&gt;|&lt;model id&gt;</c> (a llama.cpp or Ollama server on loopback, docs/design/05 "local"). Null for the normal, scripted run.
+    /// </summary>
+    public static LiveModelTarget? LiveModel { get; } = LiveModelTarget.FromEnvironment();
+
+    /// <summary>The reason shown when a live-model test does not run.</summary>
+    public const string LiveModelSkipReason = "Set " + LiveModelTarget.Variable + "=<loopback base url>|<model id> to run against a real local model.";
+
     public HostProcess Host { get; private set; } = null!;
 
     public NpgsqlDataSource Db { get; private set; } = null!;
@@ -116,9 +125,9 @@ public class EndToEndFixture : IAsyncLifetime
             "--Bazaar:DevAuth:TokenSecret=env:BAZAAR_E2E_DEV_TOKEN",
             $"--Bazaar:DevAuth:PrincipalId={OwnerId}",
             "--Bazaar:Gateway:FreeLlmApi:Enabled=true",
-            $"--Bazaar:Gateway:FreeLlmApi:BaseUrl={Model.BaseUrl}",
+            $"--Bazaar:Gateway:FreeLlmApi:BaseUrl={LiveModel?.BaseUrl ?? Model.BaseUrl}",
             "--Bazaar:Gateway:FreeLlmApi:ApiKey=env:BAZAAR_E2E_FREELLM_KEY",
-            $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={StubModelServer.Model}",
+            $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={LiveModel?.ModelId ?? StubModelServer.Model}",
             $"--Bazaar:Intake:ProjectId={IntakeProjectId}",
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
             .. _laneNames.Select((n, i) => $"--Bazaar:DevAgents:Agents:{i}:AgentId={LaneOf(n).AgentId}"),
