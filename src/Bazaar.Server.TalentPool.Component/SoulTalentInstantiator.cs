@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Contracts.Soul;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Souls;
 using Bazaar.Server.Vms.Abstractions;
@@ -62,7 +63,8 @@ public sealed partial class SoulTalentInstantiator(
     IAgentModelPolicyWriter modelPolicy,
     IAgentEnvironmentProvisioner? vmProvisioner = null,
     ILogger<SoulTalentInstantiator>? logger = null,
-    ISoulCharterWriter? charters = null) : ITalentInstantiator
+    ISoulCharterWriter? charters = null,
+    IAgentToolGrantWriter? toolGrants = null) : ITalentInstantiator
 {
     /// <inheritdoc />
     public async Task<string> CreateAgentAsync(TalentTemplate candidate, string actorId, CancellationToken ct)
@@ -83,9 +85,35 @@ public sealed partial class SoulTalentInstantiator(
             ct).ConfigureAwait(false);
         await bindings.BindAsync(agentId, soulId, $"Talent Pool hire {candidate.HireKey}", ct).ConfigureAwait(false);
         await modelPolicy.SaveAsync(agentId, candidate.Manifest.ModelWhitelist, actorId, ct).ConfigureAwait(false);
+        await GrantApprovedToolsAsync(agentId, candidate, actorId, ct).ConfigureAwait(false);
         await ProvisionVmsAsync(agentId, ct).ConfigureAwait(false);
         return agentId.ToString();
     }
+
+    // Reached only through TalentPoolService, which refuses a template whose tool list has no owner (Tier 2) approval, so these rows are
+    // the approved list and nothing more. Without a writer the agent has no grants (fail closed); a failed write is logged and the hire stands.
+    private async Task GrantApprovedToolsAsync(Guid agentId, TalentTemplate candidate, string actorId, CancellationToken ct)
+    {
+        if (toolGrants is null || candidate.Manifest.ToolAllowlist.Count == 0)
+            return;
+        try
+        {
+            foreach (var tool in candidate.Manifest.ToolAllowlist)
+                await toolGrants.GrantAsync(agentId, tool, actorId, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            if (logger is not null)
+                LogToolGrantsThrew(logger, ex, agentId);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Agent {AgentId} was hired but its approved tool grants were not written; the agent has none until they are granted.")]
+    private static partial void LogToolGrantsThrew(ILogger logger, Exception exception, Guid agentId);
 
     private async Task ProvisionVmsAsync(Guid agentId, CancellationToken ct)
     {

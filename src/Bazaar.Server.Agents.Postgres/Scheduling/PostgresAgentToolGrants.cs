@@ -7,7 +7,7 @@ namespace Bazaar.Server.Agents.Postgres;
 /// Reads and writes <c>agent_tool_grant</c> (migration <c>agent_turns/0002</c>). Writes are for the grant path that a Tier 2
 /// approval drives (doc 07, "Promotion"); this class does not decide whether a change is approved.
 /// </summary>
-public sealed class PostgresAgentToolGrants(NpgsqlDataSource dataSource) : IAgentToolGrants
+public sealed class PostgresAgentToolGrants(NpgsqlDataSource dataSource) : IAgentToolGrants, IAgentToolGrantWriter
 {
     private readonly NpgsqlDataSource _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
 
