@@ -18,6 +18,12 @@ public sealed class CoverOptions
     /// <summary>How long a mention waits with nobody to cover before a notice is posted in its GC (<c>schedule.cover_notice_hours</c>).</summary>
     public TimeSpan NoticeAfter { get; set; } = TimeSpan.FromHours(4);
 
+    /// <summary>The documented spelling (doc 09): whole hours, <c>Bazaar:WorkLife:CoverMentions:NoticeHours</c>. When set it wins over <see cref="NoticeAfter"/>.</summary>
+    public int? NoticeHours { get; set; }
+
+    /// <summary>The wait that applies: <see cref="NoticeHours"/> when set, else <see cref="NoticeAfter"/>.</summary>
+    public TimeSpan EffectiveNotice => NoticeHours is { } hours ? TimeSpan.FromHours(hours) : NoticeAfter;
+
     /// <summary>Most mentions one pass hands on.</summary>
     public int MaxItemsPerPass { get; set; } = 5;
 
@@ -35,7 +41,7 @@ public sealed class CoverOptions
             throw new ArgumentException("PassInterval must be positive.", nameof(PassInterval));
         }
 
-        if (NoticeAfter < TimeSpan.Zero || MaxItemsPerPass < 1 || MaxItemsPerCoverPerHour < 1 || string.IsNullOrWhiteSpace(Holder))
+        if (EffectiveNotice < TimeSpan.Zero || MaxItemsPerPass < 1 || MaxItemsPerCoverPerHour < 1 || string.IsNullOrWhiteSpace(Holder))
         {
             throw new ArgumentException("NoticeAfter must not be negative, the caps must be at least 1 and Holder must be set.");
         }
