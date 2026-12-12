@@ -15,6 +15,7 @@
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\..\external\Module.Settings\src\Cdax.Settings\Cdax.Settings.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Company.Abstractions\Bazaar.Server.Company.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Agents.Abstractions\Bazaar.Server.Agents.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife\Bazaar.Server.WorkLife.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Abstractions\Bazaar.Server.WorkLife.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Scheduler\Bazaar.Server.WorkLife.Scheduler.csproj" />

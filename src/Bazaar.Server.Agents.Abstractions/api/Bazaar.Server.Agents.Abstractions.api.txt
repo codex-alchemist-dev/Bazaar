@@ -1,9 +1,10 @@
-api-version: 1.3.0
+api-version: 1.4.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
 F:Bazaar.Server.Agents.AgentState.Resting
 F:Bazaar.Server.Agents.AgentState.Retired
+F:Bazaar.Server.Agents.Inbox.InboxKind.AlertCallIn
 F:Bazaar.Server.Agents.Inbox.InboxKind.Assignment
 F:Bazaar.Server.Agents.Inbox.InboxKind.Brainstorm
 F:Bazaar.Server.Agents.Inbox.InboxKind.Constitution
@@ -285,6 +286,12 @@ M:Bazaar.Server.Agents.Scheduling.WakeGateDecision.Equals(Bazaar.Server.Agents.S
 M:Bazaar.Server.Agents.Scheduling.WakeGateDecision.Equals(System.Object)
 M:Bazaar.Server.Agents.Scheduling.WakeGateDecision.GetHashCode()
 M:Bazaar.Server.Agents.Scheduling.WakeGateDecision.ToString()
+M:Bazaar.Server.Agents.Turns.AgentPostOrigin.#ctor(System.Nullable`1[System.Guid],System.Nullable`1[System.Int64])
+M:Bazaar.Server.Agents.Turns.AgentPostOrigin.Deconstruct(System.Nullable`1[System.Guid]&,System.Nullable`1[System.Int64]&)
+M:Bazaar.Server.Agents.Turns.AgentPostOrigin.Equals(Bazaar.Server.Agents.Turns.AgentPostOrigin)
+M:Bazaar.Server.Agents.Turns.AgentPostOrigin.Equals(System.Object)
+M:Bazaar.Server.Agents.Turns.AgentPostOrigin.GetHashCode()
+M:Bazaar.Server.Agents.Turns.AgentPostOrigin.ToString()
 M:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.#ctor(System.String,System.String,System.String,Bazaar.Server.Agents.Turns.Context.ContextSection)
 M:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.Deconstruct(System.String&,System.String&,System.String&,Bazaar.Server.Agents.Turns.Context.ContextSection&)
 M:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.Equals(Bazaar.Server.Agents.Turns.Context.ContextSourceItem)
@@ -298,6 +305,7 @@ M:Bazaar.Server.Agents.Turns.ContextPlan.Equals(Bazaar.Server.Agents.Turns.Conte
 M:Bazaar.Server.Agents.Turns.ContextPlan.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.ContextPlan.GetHashCode()
 M:Bazaar.Server.Agents.Turns.ContextPlan.ToString()
+M:Bazaar.Server.Agents.Turns.IAgentPostSink.PostAsync(System.Guid,System.Guid,System.String,System.String,Bazaar.Server.Agents.Turns.AgentPostOrigin,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IAgentPostSink.PostAsync(System.Guid,System.Guid,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IPermissionSnapshotSource.ReadAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IRunningTurnIndex.ForAgent(System.Guid)
@@ -620,6 +628,8 @@ P:Bazaar.Server.Agents.Scheduling.AgentSchedulerOptions.PollInterval
 P:Bazaar.Server.Agents.Scheduling.WakeGateDecision.Allow
 P:Bazaar.Server.Agents.Scheduling.WakeGateDecision.Allowed
 P:Bazaar.Server.Agents.Scheduling.WakeGateDecision.Reason
+P:Bazaar.Server.Agents.Turns.AgentPostOrigin.TriggerGcId
+P:Bazaar.Server.Agents.Turns.AgentPostOrigin.TriggerGcSeq
 P:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.ItemId
 P:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.Section
 P:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.Text
@@ -835,6 +845,7 @@ T:Bazaar.Server.Agents.TurnRole
 T:Bazaar.Server.Agents.TurnStatus
 T:Bazaar.Server.Agents.TurnStepKind
 T:Bazaar.Server.Agents.TurnStepStatus
+T:Bazaar.Server.Agents.Turns.AgentPostOrigin
 T:Bazaar.Server.Agents.Turns.Context.ContextSection
 T:Bazaar.Server.Agents.Turns.Context.ContextSourceItem
 T:Bazaar.Server.Agents.Turns.Context.ContextSourceOrder

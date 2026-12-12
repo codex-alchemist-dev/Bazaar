@@ -1,4 +1,5 @@
 using Bazaar.Degradation;
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WorkLife.Scheduler;
 using Bazaar.Server.WorkLife.Scheduler.Abstractions;
@@ -37,6 +38,8 @@ public sealed class WorkLifePostgresComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        var cover = new CoverOptions { Assignment = configuration[CoverOptions.SectionName + ":Assignment"] ?? "auto" };
+        services.TryAddSingleton(cover);
         services.AddBazaarWorkLifePostgres();
     }
 }
@@ -61,8 +64,15 @@ public static class WorkLifePostgresServiceCollectionExtensions
                 : new UnavailableAvailabilityStateStore(DatabaseDegradation.Report(sp, "work-life-scheduler", "availability-store", "Work-Life Postgres"))));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IAgentScheduleProvisioner, PgAgentScheduleProvisioner>();
-        services.TryAddSingleton<IAgentAvailabilityReader, PgAgentAvailabilityReader>();
+        services.TryAddSingleton<PgAgentAvailabilityReader>();
+        // A module that provides IAvailabilityOverrides (the red-alert call-in) lifts a plain rest for the agents it names; without one the reader is the plain one.
+        services.TryAddSingleton<IAgentAvailabilityReader>(sp => sp.GetService<IAvailabilityOverrides>() is { } overrides
+            ? new OverrideAwareAvailabilityReader(sp.GetRequiredService<PgAgentAvailabilityReader>(), overrides)
+            : sp.GetRequiredService<PgAgentAvailabilityReader>());
         services.TryAddSingleton<IAgentCapacityStore, PgAgentCapacityStore>();
+        services.TryAddSingleton<ICoverResolver>(sp => new PgCoverResolver(
+            sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IAgentStore>(), sp.GetRequiredService<IAgentAvailabilityReader>(),
+            sp.GetService<IAgentDirectoryReader>(), sp.GetService<CoverOptions>()));
         return services;
     }
 }

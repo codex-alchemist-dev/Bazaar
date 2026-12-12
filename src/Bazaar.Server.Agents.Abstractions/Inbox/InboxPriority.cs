@@ -8,7 +8,8 @@ public static class InboxPriority
     public static int Rank(string kind) => kind switch
     {
         InboxKind.Interrupt => 0,
-        InboxKind.Mention => 1,
+        // A red-alert call-in outranks ordinary work; it ranks with a mention (PROPOSED order, doc 09).
+        InboxKind.Mention or InboxKind.AlertCallIn => 1,
         InboxKind.Assignment => 2,
         InboxKind.VoteRequest => 3,
         // RyuseiFuda wakes are scheduled wakes (doc 38 says the normal wake priority applies); the doc 06 order is PROPOSED.
