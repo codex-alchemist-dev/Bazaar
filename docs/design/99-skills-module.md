@@ -1,6 +1,6 @@
 # 99. Skills: digest-bound Agent Skills in their own module
 
-Status: PROPOSED (2026-12-10, owner name pending). Nothing is built. Owner direction, 2026-12-09 (relayed by the coordinator): skills are their own module, `Bazaar.Skills` plus `Bazaar.Skills.Abstractions`, not folded into the Soul bundle code. Source of the idea: vendor survey brief 12c (`reports/vendor-releases-2026-12-10.md`).
+Status: PROPOSED (2026-12-10, owner name pending; section 3.7 and the Open Questions answers added 2026-12-12, still PROPOSED). Nothing is built. Owner direction, 2026-12-09 (relayed by the coordinator): skills are their own module, `Bazaar.Skills` plus `Bazaar.Skills.Abstractions`, not folded into the Soul bundle code. Source of the idea: vendor survey brief 12c (`reports/vendor-releases-2026-12-10.md`).
 Depends on: 07-soul-system.md (bundle format, `skills/<name>/SKILL.md`), 54-soul-marketplace.md (bundle verification and quarantine), 15-security-taint-and-approvals.md (taint, approvals), 18-vault.md (source of truth), 80-mcp-access-and-tool-registry.md (tool dispatch).
 Used by: 06 (agent context), 07.
 
@@ -40,7 +40,17 @@ Import reuses doc 54 verification (per-file digests, signature, secret-pattern s
 
 ### 3.6 Settings
 
-`skills.enabled` (default true when installed), `skills.max_skill_bytes`, `skills.max_file_bytes`, `skills.allow_agent_authored` (default false: agent-authored skills stay quarantined until reviewed). Settings may tighten, never loosen below doc 15 floors.
+`skills.enabled` (default true when installed), `skills.max_skill_bytes` (default 262144), `skills.max_file_bytes` (default 65536), `skills.max_files` (default 64), `skills.index_max_entries` (default 50), `skills.allow_agent_authored` (default false: agent-authored skills stay quarantined until reviewed). Ceilings are placeholders to be measured later (Open Question 2), settings and operator-tunable. Settings may tighten, never loosen below doc 15 floors. Only keys the module builds are registered; the keys above are the whole set.
+
+### 3.7 Owner approval, grants and GC visibility (PROPOSED)
+
+- **Approval flow.** Only the owner moves a version to `approved`. The owner's device signs an owner payload (doc 32 section 5a) for action `skills.approve` whose args hash is SHA-256 of `skill:<name>` , a newline and the version digest. `IOwnerSignatureVerifier` is the only check, as for the Talent tool grants (doc 25, `talent.tool_grant`); a bearer token alone approves nothing, and there is no second approval path. The `reviewed` step is a plain owner action (the owner has seen the diff against the previous digest) and needs no signature. `revoke` is owner-only and needs no signature (it only removes effect).
+- **Audit.** An approval or revocation writes one audit entry (skill name, digest, approver) in the same transaction as the state change. Hash chains live only in Tabula (doc 40); if no Tabula port is wired the module records the digest and the audit entry only and reports the missing chain entry as a gap, never fabricating one.
+- **Grants are off by default.** `skill_grant` rows are the only way a skill becomes visible to an agent. No grant row means the skill is not in the agent's index and `skills.load` answers "not found" for it. A grant for a skill that is not `approved` shows nothing. Granting is an owner action; the Soul's skill refs (doc 07) stay owned by the Soul module and are only read as grant suggestions (Open Question 1).
+- **Taint.** A version's `source_trust` is `owner` (owner-authored), `external` (imported or fetched; hard taint, C06) or `agent` (soft taint). `skills.load` labels every result with the taint and the digest, so the session taint rules of doc 15 apply to the loaded text. An agent-authored version stays `quarantined` unless `skills.allow_agent_authored` is true, and even then needs the owner's review and signature.
+- **Fail closed.** At load the module recomputes the digest of the Vault files and compares it with the approved digest. A mismatch refuses the load, marks the module health as warning, and logs the mismatch. It never serves the changed text.
+- **GC visibility rule (owner, 2026-12-12).** GCs are visual and agents chat like real developers. The module adds no hidden agent-to-agent channel and no background push of skills. An agent shares a skill with a teammate by posting a GC message that names it (`skills/<name>`, digest) or attaches it; the teammate still needs their own grant to load it. The module never copies, shares or grants a skill on an agent's behalf. A grant made by the owner is an owner action, visible in the audit trail and the owner's UI.
+- **Routes (owner only).** `GET /skills` (list with state and digest), `GET /skills/{name}/versions/{digest}` (review view: text and diff against the previous digest), `POST /skills/{name}/versions/{digest}/review`, `POST /skills/{name}/versions/{digest}/approve` (signed payload), `POST /skills/{name}/versions/{digest}/revoke`, `PUT`/`DELETE /skills/{name}/grants/{agentId}`. Names are validated as Vault path segments.
 
 ## 4. Testing
 
@@ -52,6 +62,10 @@ Digest change revokes approval; a tampered file fails load; quarantined skill ca
 
 ## 6. Open questions
 
-1. Should `Bazaar.Skills` also own the Soul's skill refs, or only read them? Default: only read.
-2. Size ceilings (default values to be measured).
-3. Do plugins (tool bundles) belong here later? Default: no, separate doc.
+Answered with the stated defaults (PROPOSED, owner name pending):
+
+1. **Soul skill refs.** `Bazaar.Skills` only reads them (as grant suggestions); the Soul module owns them. Grants are separate rows and off by default.
+2. **Size ceilings.** The defaults in 3.6 are placeholders; they are settings, and measuring real skills sets the shipped numbers. This stays OPEN until measured.
+3. **Plugins and tool bundles.** Not here; a separate doc later.
+
+Still OPEN, not built in the first slices: the import bridge to doc 54 (built only if its verification code is reusable without a second copy; otherwise imported bundle skills stay inert quarantine files as 2 says), Tabula audit chain entry (gap until a Tabula port exists), a client UI for review and approval.
