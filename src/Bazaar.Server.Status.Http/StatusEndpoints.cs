@@ -90,10 +90,16 @@ public static class StatusEndpoints
         || path.StartsWithSegments("/company")
         || path.StartsWithSegments("/compliance")
         || IsApprovalDecisionRoute(path)
+        || IsHealthReportRoute(path)
         || IsContainmentUndoRoute(path)
         || path.Equals("/enrol/challenge", StringComparison.OrdinalIgnoreCase)
         || path.Equals("/enrol/complete", StringComparison.OrdinalIgnoreCase)
         || path.Equals("/offline-sync/batch", StringComparison.Ordinal);
+
+    /// <summary>The CI report push (<c>POST /projects/{id}/health/reports</c>, doc 25, PROPOSED): without it the host's method gate answers 405 and no CI job can feed project health.</summary>
+    private static bool IsHealthReportRoute(PathString path) =>
+        path.StartsWithSegments("/projects", StringComparison.OrdinalIgnoreCase, out var rest)
+        && rest.Value is { } tail && tail.EndsWith("/health/reports", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The owner's containment undo route (<c>POST /anomaly/containments/{id}/undo</c>, doc 29 Containment undo, PROPOSED). It is only mapped when the anomaly HTTP module is on.</summary>
     private static bool IsContainmentUndoRoute(PathString path) =>
