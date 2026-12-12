@@ -389,6 +389,7 @@
     { "type": "Bazaar.Server.WorkLife.Handover.HandoverComponent", "assembly": "Bazaar.Server.WorkLife.Handover" },
     { "type": "Bazaar.Server.WorkLife.Postgres.WorkLifePostgresComponent", "assembly": "Bazaar.Server.WorkLife.Postgres" },
     { "type": "Bazaar.Server.WorkLife.AlertCallIn.CallInComponent", "assembly": "Bazaar.Server.WorkLife.AlertCallIn" },
+    { "type": "Bazaar.Server.WorkLife.Emergency.EmergencyComponent", "assembly": "Bazaar.Server.WorkLife.Emergency" },
     { "type": "Bazaar.Server.WorkLife.Reports.WorkLifeReportsComponent", "assembly": "Bazaar.Server.WorkLife.Reports" },
     // Screenshot and input for agent VMs, the density governor and the shared browser pool (docs/design/59). Every port the host
     // does not supply yet keeps the module's own fail-closed default, so none of this does anything until the operator and the

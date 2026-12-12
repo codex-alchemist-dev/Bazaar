@@ -27,17 +27,22 @@ public sealed class ShiftScheduler(
     ShiftSchedulerOptions options,
     TimeProvider time,
     IAvailabilityTransitionSink? sink = null,
-    ILogger<ShiftScheduler>? logger = null)
+    ILogger<ShiftScheduler>? logger = null) : IEmergencyBypass, IDisposable
 {
     private const int _maxStepsPerAgent = 8;
 
     private readonly ILogger _log = (ILogger?)logger ?? NullLogger.Instance;
 
     private readonly Dictionary<Guid, AgentRuntime> _agents = [];
+    // The tick and an emergency call-in both move the same machines; one at a time.
+    private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly EvaluationOptions _evaluation = new()
     {
         ExtraAvailabilityKinds = options.CalendarAvailabilityKinds.ToImmutableHashSet(StringComparer.Ordinal),
     };
+
+    /// <inheritdoc />
+    public void Dispose() => _gate.Dispose();
 
     /// <summary>The machine snapshot the scheduler holds for the agent, or null when it has not seen the agent.</summary>
     public AvailabilitySnapshot? SnapshotOf(Guid agentId) => _agents.TryGetValue(agentId, out var rt) ? rt.Wrapper.Machine.Snapshot : null;
@@ -47,6 +52,68 @@ public sealed class ShiftScheduler(
     /// to the caller (the hosted loop catches it and ticks again).
     /// </summary>
     public async Task TickAsync(CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await TickCoreAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// The owner <c>emergency</c> bypass (doc 09 WP10): moves the agent to ON_SHIFT now, from VACATION always and from OFF or BREAK when the
+    /// operator's settings allow it. The next tick sees the "owner emergency" state and holds the agent on shift until its schedule's next
+    /// change, then it winds down as usual. A provider block is a separate overlay and is never cleared here.
+    /// </summary>
+    public async ValueTask<EmergencyOutcome> BypassAsync(Guid agentId, bool bypassCurfew, bool bypassBreak, CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var entries = await source.ListAsync(ct).ConfigureAwait(false);
+            if (!entries.Any(e => e.AgentId == agentId))
+            {
+                return EmergencyOutcome.UnknownAgent;
+            }
+
+            var now = time.GetUtcNow();
+            var rt = await GetRuntimeAsync(agentId, now, ct).ConfigureAwait(false);
+            var state = rt.Wrapper.Machine.Snapshot.State;
+            var outcome = state switch
+            {
+                AvailabilityMachineState.OnShift => EmergencyOutcome.AlreadyOnShift,
+                AvailabilityMachineState.Vacation => EmergencyOutcome.BypassedVacation,
+                AvailabilityMachineState.Break => bypassBreak ? EmergencyOutcome.BypassedBreak : EmergencyOutcome.NotBypassed,
+                _ => bypassCurfew ? EmergencyOutcome.BypassedOffShift : EmergencyOutcome.NotBypassed,
+            };
+            if (outcome is EmergencyOutcome.AlreadyOnShift or EmergencyOutcome.NotBypassed)
+            {
+                return outcome;
+            }
+
+            var transition = await rt.Wrapper.SubmitAsync(new AvailabilityEvent.OwnerEmergency(now), ct).ConfigureAwait(false);
+            if (!transition.Applied)
+            {
+                SchedulerLog.NotApplied(_log, nameof(AvailabilityEvent.OwnerEmergency), agentId, transition.Reason);
+                return EmergencyOutcome.NotBypassed;
+            }
+
+            var saved = rt.Wrapper.Machine.Snapshot.State;
+            await store.SaveAsync(agentId, saved, ct).ConfigureAwait(false);
+            rt.Saved = saved;
+            return outcome;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task TickCoreAsync(CancellationToken ct)
     {
         var entries = await source.ListAsync(ct).ConfigureAwait(false);
         var seen = entries.Select(e => e.AgentId).ToHashSet();

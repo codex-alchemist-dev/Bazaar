@@ -300,6 +300,7 @@
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Cover\Bazaar.Server.WorkLife.Cover.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Agents.Onboarding\Bazaar.Server.Agents.Onboarding.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.AlertCallIn\Bazaar.Server.WorkLife.AlertCallIn.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WorkLife.Emergency\Bazaar.Server.WorkLife.Emergency.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Intake\Bazaar.RyuseiFuda.Intake.csproj" />
     <ProjectReference Include="..\Bazaar.Skills\Bazaar.Skills.csproj" />
     <ProjectReference Include="..\Bazaar.Skills.Http\Bazaar.Skills.Http.csproj" />

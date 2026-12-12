@@ -57,8 +57,7 @@ public sealed class GcPingFixture : EndToEndFixture
         Sql(
             "INSERT INTO agent_schedule (agent_id, tz, shifts, breaks, curfew, cover_agent_id) VALUES ($1, 'UTC', '[{\"days\":\"Mon-Sun\",\"start\":\"00:00\",\"end\":\"23:59\"}]'::jsonb, '{}'::jsonb, NULL, $2) ON CONFLICT (agent_id) DO UPDATE SET cover_agent_id = EXCLUDED.cover_agent_id",
             primary.AgentId, cover.AgentId);
-        // Eli is retired, not on vacation: the scheduler writes the availability row itself and nothing yet turns a calendar vacation into the vacation state
-        // (doc 09 WP8), so a seeded vacation row is overwritten within a tick. Vacation is proven in the pass's unit tests.
+        // Eli is retired, not on vacation: vacation has its own proof (VacationTests, doc 09 WP8), so this fixture stays on the retired reason.
         Sql("UPDATE agent SET state = 'retired' WHERE agent_id = $1", primary.AgentId);
         await batch.ExecuteNonQueryAsync(ct);
     }
