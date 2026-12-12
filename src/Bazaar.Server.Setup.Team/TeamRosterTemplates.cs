@@ -26,6 +26,9 @@ public static class TeamRosterTemplates
     /// <summary>The slug that hires nobody. The shipped default.</summary>
     public const string None = TeamSetupContract.NoneTemplate;
 
+    /// <summary>The role that plans (doc 38 "Planning round"): the roster entry that holds the intake tool. Matches <c>Bazaar:Planning:PlannerRole</c>'s default.</summary>
+    public const string PlannerRole = "Architect";
+
     /// <summary>The shipped engineering roster.</summary>
     public const string CoreEngineering = TeamSetupContract.CoreEngineeringTemplate;
 

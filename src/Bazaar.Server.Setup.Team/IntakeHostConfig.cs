@@ -20,7 +20,7 @@ public static class IntakeHostConfig
     }
 
     /// <summary>The file body.</summary>
-    public static byte[] Render(Guid projectId, Guid? vaultId, bool ryusei = false)
+    public static byte[] Render(Guid projectId, Guid? vaultId, bool ryusei = false, IReadOnlyList<string>? planningParticipants = null)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
@@ -40,6 +40,18 @@ public static class IntakeHostConfig
                 writer.WriteStartArray("ProjectIds");
                 writer.WriteStringValue(projectId.ToString("D"));
                 writer.WriteEndArray();
+
+                // With a planning round the planner plans and the others build (doc 38 "Planning round"): only the participant roles are offered cards.
+                if (planningParticipants is not null && ryusei)
+                {
+                    writer.WriteStartArray("EligibleRoles");
+                    foreach (var role in planningParticipants)
+                    {
+                        writer.WriteStringValue(role);
+                    }
+
+                    writer.WriteEndArray();
+                }
                 writer.WriteEndObject();
             }
 
@@ -50,6 +62,22 @@ public static class IntakeHostConfig
                 writer.WriteString("ProjectId", projectId.ToString("D"));
                 writer.WriteEndObject();
             }
+
+            if (planningParticipants is not null && ryusei && vaultId is not null)
+            {
+                // The standing planning round (doc 38 "Planning round"): needs the intake tool and the scheduling tools, so both switches.
+                writer.WriteStartObject("Planning");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteStartArray("ParticipantRoles");
+                foreach (var role in planningParticipants)
+                {
+                    writer.WriteStringValue(role);
+                }
+
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+            }
+
             writer.WriteEndObject();
             writer.WriteEndObject();
         }

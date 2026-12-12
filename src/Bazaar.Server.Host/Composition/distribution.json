@@ -101,6 +101,7 @@
     { "type": "Bazaar.RyuseiFuda.Roadmap.RoadmapComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Dispatch.DispatchComponent", "assembly": "Bazaar.RyuseiFuda.Dispatch" },
     { "type": "Bazaar.RyuseiFuda.Intake.IntakeComponent", "assembly": "Bazaar.RyuseiFuda.Intake" },
+    { "type": "Bazaar.RyuseiFuda.PlanningRound.PlanningRoundComponent", "assembly": "Bazaar.RyuseiFuda.PlanningRound" },
     { "type": "Bazaar.RyuseiFuda.PrDone.PrDoneComponent", "assembly": "Bazaar.RyuseiFuda.PrDone" },
     { "type": "Bazaar.Server.Community.CommunityComponent", "assembly": "Bazaar.Server.Community" },
     { "type": "Bazaar.Roles.RolesComponent", "assembly": "Bazaar.Roles" },
