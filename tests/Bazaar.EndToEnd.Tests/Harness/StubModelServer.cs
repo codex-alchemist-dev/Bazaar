@@ -46,6 +46,19 @@ public sealed class StubModelServer : IAsyncDisposable
     public void QueueToolCall(string name, string argumentsJson, string? whenPromptContains = null) => _toolCalls.Enqueue((name, argumentsJson, whenPromptContains));
 
     private const char _bodyMarkerPrefix = '\u0001';
+    private const char _factoryPrefix = '\u0002';
+    private readonly ConcurrentDictionary<string, Func<string, string>> _argumentFactories = new();
+
+    /// <summary>
+    /// Queues one tool call whose arguments are built when the model is asked, from the whole request body: for a call that needs a value an earlier tool
+    /// result holds (a commit id the agent just made). Otherwise like <see cref="QueueToolCall"/>.
+    /// </summary>
+    public void QueueToolCallWithArguments(string name, Func<string, string> argumentsFromRequestBody, string? whenPromptContains = null)
+    {
+        var key = Guid.NewGuid().ToString("N");
+        _argumentFactories[key] = argumentsFromRequestBody;
+        _toolCalls.Enqueue((name, _factoryPrefix + key, whenPromptContains));
+    }
 
     /// <summary>Queues one tool call for the request whose whole body (every message, not only the last user one) holds <paramref name="whenRequestContains"/>; for a context section that is not in the last message.</summary>
     public void QueueToolCallWhenRequestContains(string name, string argumentsJson, string whenRequestContains) =>
@@ -120,7 +133,7 @@ public sealed class StubModelServer : IAsyncDisposable
             if (offeredTools && holder[0].TryTakeToolCall(lastUser, body, out var call))
             {
                 http.Response.ContentType = "text/event-stream";
-                await WriteAsync(http, new { model = Model, choices = new[] { new { delta = new { tool_calls = new[] { new { index = 0, id = "call_stub_1", type = "function", function = new { name = call.Name, arguments = call.ArgumentsJson } } } }, finish_reason = (string?)null } } });
+                await WriteAsync(http, new { model = Model, choices = new[] { new { delta = new { tool_calls = new[] { new { index = 0, id = "call_stub_1", type = "function", function = new { name = call.Name, arguments = holder[0].ResolveArguments(call.ArgumentsJson, body) } } } }, finish_reason = (string?)null } } });
                 await WriteAsync(http, new { model = Model, choices = new[] { new { delta = new { content = (string?)null }, finish_reason = "tool_calls" } } });
                 await WriteAsync(http, new { model = Model, choices = Array.Empty<object>(), usage = new { prompt_tokens = 12, completion_tokens = 7, total_tokens = 19 } });
                 await http.Response.WriteAsync("data: [DONE]\n\n");
@@ -142,6 +155,9 @@ public sealed class StubModelServer : IAsyncDisposable
         holder[0] = stub;
         return stub;
     }
+
+    private string ResolveArguments(string argumentsJson, string body) =>
+        argumentsJson.Length > 0 && argumentsJson[0] == _factoryPrefix && _argumentFactories.TryRemove(argumentsJson[1..], out var factory) ? factory(body) : argumentsJson;
 
     // When several markers occur in the text (a backread holds older lines), the one that occurs last decides: it belongs to the newest line.
     private string? ScriptedReply(string lastUser) =>

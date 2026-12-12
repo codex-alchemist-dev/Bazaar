@@ -77,7 +77,7 @@ Skimmer-promoted wakes count toward the total per-agent wake cap (`runtime.guard
 5. Post outputs through the GC API (`AppendMessage`), so mention parsing and loop guards apply to agents and humans alike.
 6. Commit: mark inbox items done, submit memory proposals, release the lease.
 
-There is no second reply path: mention and DM replies are posted by the turn runner only (the former direct AgentResponder was removed).
+There is no second reply path: mention and DM replies are posted by the turn runner only (the former direct AgentResponder was removed). **Posting with attachments and agent-started chats [PROPOSED, 2026-12-12].** An agent may also post through the tools `gc.start`, `gc.ping` and `kanban.hand_off` of `Bazaar.Server.TeamChat` (doc 93 section 10). They post through the same sink (loop guard, mention parsing, inbox rows), via the additive `IAgentRefPostSink.PostWithRefsAsync` that also writes the message's `entry_ref` attachments; so a hand-off is a visible ping with the card attached, never a hidden queue.
 
 A **reader turn** (`turn.role = reader`) holds external content, has no write tools, and emits a schema-validated hand-over (15). Actor turns receive only the validated fields, tagged with the 15 provenance enum (C20).
 
