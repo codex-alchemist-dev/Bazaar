@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.CodingRunner.CheckToolKind.Build
 F:Bazaar.Server.CodingRunner.CheckToolKind.Other
 F:Bazaar.Server.CodingRunner.CheckToolKind.Test
@@ -50,6 +50,7 @@ M:Bazaar.Server.CodingRunner.GuestWorktreeTarget.ToString()
 M:Bazaar.Server.CodingRunner.ICheckSubjectSource.ResolveAsync(System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingRunner.ICodingToolHandler.ExecuteAsync(Bazaar.Server.CodingRunner.CodingToolCall,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingRunner.ICodingToolRunner.RunAsync(Bazaar.Server.CodingRunner.CodingToolCall,System.Threading.CancellationToken)
+M:Bazaar.Server.CodingRunner.ICommitObserver.OnCommitAsync(System.String,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingRunner.IGuestWorktreeSource.ResolveAsync(System.String,System.String,System.Threading.CancellationToken)
 P:Bazaar.Server.CodingRunner.CheckCommand.Argv
 P:Bazaar.Server.CodingRunner.CheckCommand.Cwd
@@ -101,4 +102,5 @@ T:Bazaar.Server.CodingRunner.GuestWorktreeTarget
 T:Bazaar.Server.CodingRunner.ICheckSubjectSource
 T:Bazaar.Server.CodingRunner.ICodingToolHandler
 T:Bazaar.Server.CodingRunner.ICodingToolRunner
+T:Bazaar.Server.CodingRunner.ICommitObserver
 T:Bazaar.Server.CodingRunner.IGuestWorktreeSource
