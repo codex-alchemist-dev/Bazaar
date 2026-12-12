@@ -112,6 +112,7 @@
     { "type": "Bazaar.Roles.RolesComponent", "assembly": "Bazaar.Roles" },
     { "type": "Bazaar.Server.Http.Auth.HttpAuthComponent", "assembly": "Bazaar.Server.Http.Auth" },
     { "type": "Bazaar.Server.Company.Http.CompanyHttpComponent", "assembly": "Bazaar.Server.Company.Http" },
+    { "type": "Bazaar.Server.CompanyGrowth.CompanyGrowthComponent", "assembly": "Bazaar.Server.CompanyGrowth" },
     { "type": "Bazaar.Server.SignIn.SignInComponent", "assembly": "Bazaar.Server.SignIn" },
     { "type": "Bazaar.Server.SignIn.WebAuthn.SignInWebAuthnComponent", "assembly": "Bazaar.Server.SignIn.WebAuthn" },
     { "type": "Bazaar.Server.WebAdmin.WebAdminComponent", "assembly": "Bazaar.Server.WebAdmin" },
@@ -216,6 +217,10 @@
     { "type": "Bazaar.Server.Analytics.Git.AnalyticsGitComponent", "assembly": "Bazaar.Server.Analytics.Git" },
     { "type": "Bazaar.Server.Dashboard.DashboardComponent", "assembly": "Bazaar.Server.Dashboard" },
     { "type": "Bazaar.Server.Dashboard.Gc.DashboardGcComponent", "assembly": "Bazaar.Server.Dashboard.Gc" },
+    { "type": "Bazaar.Server.Dashboard.AwaitingYou.AwaitingYouComponent", "assembly": "Bazaar.Server.Dashboard.AwaitingYou" },
+    { "type": "Bazaar.Server.Dashboard.AgentsKanban.AgentsKanbanComponent", "assembly": "Bazaar.Server.Dashboard.AgentsKanban" },
+    { "type": "Bazaar.Server.Dashboard.BuildUsage.BuildUsageComponent", "assembly": "Bazaar.Server.Dashboard.BuildUsage" },
+    { "type": "Bazaar.Server.Dashboard.Postgres.DashboardPostgresComponent", "assembly": "Bazaar.Server.Dashboard.Postgres" },
     { "type": "Bazaar.Server.AccountApproval.AccountApprovalComponent", "assembly": "Bazaar.Server.AccountApproval" },
     { "type": "Bazaar.Server.AccountApproval.OwnerQueue.OwnerQueueComponent", "assembly": "Bazaar.Server.AccountApproval.OwnerQueue" },
     // Provider manifests for the Postgres stores (kind Provider). The host still composes each store where it is needed.
