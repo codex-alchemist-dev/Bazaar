@@ -76,7 +76,7 @@ A **reader turn** (`turn.role = reader`) holds external content, has no write to
 |---|---|---|
 | System | role, Constitution excerpt, Soul personality, tool schemas | fixed, cache-friendly prefix |
 | Memory | Vault notes via 08, ranked by 08's index | top-k with provenance ids (built, 2026-11-30: `Bazaar.Server.Constellation.AgentContext` queries `IMemoryContextService` in process with the trigger message text, one item per hit with title, scope, origin and id; a `Labelled` hit is framed as untrusted quoted data; no trigger, a refusal or a failure gives an empty section) |
-| Task state | Kanban card, blockers, PR status | current only |
+| Task state | Kanban card, blockers, PR status; the agent's own open cards (`own-cards`, **PROPOSED 2026-12-12**: up to 10, In progress first, from `Bazaar.RyuseiFuda.OwnCards`, doc 12 "Own open cards") | current only |
 | Vault | wiki-linked docs for the task | by link and search, capped |
 | GC backread | trigger thread in full at its current `gc_message_version`; other GCs summarised | never skip the trigger |
 | Inbox | what woke the agent; reader hand-overs | verbatim; hand-overs carry validated fields only |
