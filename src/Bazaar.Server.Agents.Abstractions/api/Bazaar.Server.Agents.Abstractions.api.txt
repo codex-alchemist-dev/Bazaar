@@ -610,6 +610,7 @@ P:Bazaar.Server.Agents.LoopGuard.ThreadStats.Empty
 P:Bazaar.Server.Agents.LoopGuard.ThreadStats.PingPong
 P:Bazaar.Server.Agents.LoopGuard.ToolCall.AgentId
 P:Bazaar.Server.Agents.LoopGuard.ToolCall.Fingerprint
+P:Bazaar.Server.Agents.LoopGuard.ToolCall.TurnId
 P:Bazaar.Server.Agents.LoopGuard.ToolResult.GcId
 P:Bazaar.Server.Agents.Recovery.LeaseRecoveryReport.ExpiredLeases
 P:Bazaar.Server.Agents.Recovery.LeaseRecoveryReport.ItemsReleased
