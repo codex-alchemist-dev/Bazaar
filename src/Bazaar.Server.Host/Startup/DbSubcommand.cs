@@ -2,6 +2,7 @@ using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Maintenance;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Server.DatabaseConnection;
+using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Providers.Windows;
@@ -40,7 +41,8 @@ public static class DbSubcommand
                 new ProcessPostgresCommandRunner(),
                 new SelectedManagedPasswordStore(platform.GetServices<IManagedPasswordStore>().ToList()),
                 TimeProvider.System,
-                platform.GetService<IDataDirectoryAccessRestrictor>());
+                platform.GetService<IDataDirectoryAccessRestrictor>(),
+                UpgradeMarkerRecorder(configuration, platform, output));
 
             switch (args[0].ToLowerInvariant())
             {
@@ -74,6 +76,30 @@ public static class DbSubcommand
             await output.WriteLineAsync($"db {args[0]} refused: {ex.Message}", ct);
             return 1;
         }
+    }
+
+    /// <summary>
+    /// With a data volume (a boot root is configured) the marker records the cluster's system identifier, and <c>pg_upgrade</c> gives the new cluster another one,
+    /// so the upgrade moves it (doc 63, "A major upgrade moves the recorded system identifier" [PROPOSED]). Without a volume there is no marker to move.
+    /// </summary>
+    private static Func<ClusterIdentityChange, CancellationToken, ValueTask>? UpgradeMarkerRecorder(IConfiguration configuration, IServiceProvider platform, TextWriter output)
+    {
+        if (!DataVolumePreflight.HasBootRoot(configuration))
+        {
+            return null;
+        }
+
+        var options = DataVolumeComponent.ReadOptions(configuration);
+        return async (change, ct) =>
+        {
+            var moved = await DataVolumeInitializer.ReplacePostgresSystemIdentifierAsync(
+                options, change.OldIdentifier, change.NewIdentifier, platform.GetRequiredService<IKekProvider>(), ct);
+            await output.WriteLineAsync(
+                moved
+                    ? $"Data volume marker now records cluster {change.NewIdentifier} (was {change.OldIdentifier})."
+                    : $"Data volume marker already records cluster {change.NewIdentifier}.",
+                ct);
+        };
     }
 
     /// <summary>
