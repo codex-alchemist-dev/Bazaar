@@ -34,6 +34,16 @@ This runbook covers the PostgreSQL base-plus-WAL path. The offsite copy, the Vau
 - Restored and promoted: 150 rows, 150 distinct values, maximum 150, last commit before the target. Pass.
 - Gaps: this ran on PostgreSQL 16, not the repo's PostgreSQL 18 target; `archive_command` used `cp`, not the Bazaar archiver; the restic and Windows steps were not run.
 
+## Live WAL archive, instance export and offsite (2026-12-12, Linux, managed PostgreSQL 18)
+
+`sudo scripts/drill/backup-restore-drill.sh` runs these after the base drill (`--no-extras` skips them; restic must be installed):
+
+1. The host starts the cluster with `Bazaar:Database:ServerSettings` (`archive_mode`, `archive_timeout`, `archive_command` = the host's `wal-archive` command). `instance export --to <folder> --wal <archive>` takes the base set, forces a segment switch, waits for the archiver and copies the archive into `<folder>/wal`. The export is restored on empty roots with `instance restore` (it replays the bundled WAL to the end) and the fingerprint must equal the one taken before the first backup.
+2. Point in time: a base bundle, a row written, a recorded UTC time, a second row, a segment switch. `instance restore --wal <archive> --target-time <UTC>` must keep the first row and drop the second.
+3. Offsite: with no target configured `offsite push` refuses; with a local restic repository (`Bazaar__Backup__Offsite__Target=restic_s3`, `Repository=<folder>`, `CredentialsRef=file:<file with RESTIC_PASSWORD=...>`) the export and the WAL archive are pushed, two bundle pushes leave one bundle snapshot (daily retention) and one WAL snapshot, both are pulled back byte for byte, and the pulled bundle restores to the same fingerprint. The restic password must appear in no log.
+
+To archive from the first start of a real install, pass `--wal-archive <folder on another disk>` to `install-linux.sh`. Nothing archives by default.
+
 ## Not yet drilled
 
 - Windows (the owner's PC, `pg_basebackup` and the archiver under the service account). Doc 33 flags this as the largest unverified risk.
