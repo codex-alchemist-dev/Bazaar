@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.WorkLife.Cover.Tests;
@@ -103,6 +104,24 @@ public sealed class CoverPassTests
         var notice = Assert.Single(_world.Notices);
         Assert.Equal(CoverPass.NoticeKey(item), notice.Key);
         Assert.Empty(_world.Completed);
+    }
+
+    [Fact]
+    public async Task The_documented_NoticeHours_key_binds_and_wins_over_NoticeAfter()
+    {
+        var configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:WorkLife:CoverMentions:NoticeHours"] = "1" })
+            .Build();
+        var bound = new CoverOptions();
+        configuration.GetSection(CoverOptions.SectionName).Bind(bound);
+        Assert.Equal(TimeSpan.FromHours(1), bound.EffectiveNotice);
+
+        _options.NoticeHours = 1;
+        Item(reason: CoverWorld.Retired);
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromMinutes(61));
+        Assert.Equal(1, (await pass.RunAsync(TestContext.Current.CancellationToken)).Notices);
     }
 
     [Fact]

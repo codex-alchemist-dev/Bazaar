@@ -1,4 +1,5 @@
 using Bazaar.Degradation;
+using Bazaar.Server.Constellation.Memory.Consolidation;
 using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.Constellation.Memory.Tools;
 using Bazaar.Server.Constellation.Memory.Write;
@@ -34,6 +35,9 @@ public static class MemoryGraphProjectionRegistration
 
         // The durable spool of accepted memory writes, used by the agent memory tools (docs/design/08 section 3).
         services.TryAddSingleton<IMemorySpool>(sp => new PgMemorySpool(sp.GetRequiredService<NpgsqlDataSource>(), (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
+        // The consolidation lock and the consumed marker (docs/design/08 section 7.1); the module that runs the pass reads them through the ports.
+        services.TryAddSingleton<IConsolidationLock>(sp => new PgConsolidationLock(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IConsolidationCursor>(sp => new PgConsolidationCursor(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IMemoryGraphStore>(sp => new PgMemoryGraphStore(sp.GetRequiredService<NpgsqlDataSource>(), vaultId));
 
         // The converged graph (docs/design/constellation-memory-graph.md, "Convergence design"): nodes are Vault docs.

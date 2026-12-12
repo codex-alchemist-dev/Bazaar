@@ -64,7 +64,7 @@ VERSIONS = {
     "Bazaar.Server.Observatory.Abstractions": "1, 1, 0",
     "Bazaar.Server.Vms.Abstractions": "1, 3, 0",
     "Bazaar.Server.Agents.Abstractions": "1, 7, 0",
-    "Bazaar.Server.WorkLife.Abstractions": "1, 2, 0",
+    "Bazaar.Server.WorkLife.Abstractions": "1, 3, 0",
     "Bazaar.Server.Security.Abstractions": "1, 1, 0",
     "Bazaar.Server.DevSandbox.Abstractions": "1, 1, 0",
     "Bazaar.Server.Portability.Sandbox.Abstractions": "1, 1, 0",
@@ -73,7 +73,8 @@ VERSIONS = {
     "Bazaar.Server.ValueLabels.Abstractions": "1, 1, 0",
     "Bazaar.Server.VmEgress.Abstractions": "1, 2, 0",
     "Bazaar.Server.VmImageBuild.Abstractions": "1, 1, 0",
-    "Bazaar.Server.TalentPool.Abstractions": "1, 2, 0",
+    "Bazaar.Server.TalentPool.Abstractions": "1, 4, 0",
+    "Bazaar.Server.GcPing.Abstractions": "1, 1, 0",
     "Bazaar.Server.RepoMap.Abstractions": "1, 1, 0",
     "Bazaar.Host.Subcommands.Abstractions": "1, 1, 0",
 }

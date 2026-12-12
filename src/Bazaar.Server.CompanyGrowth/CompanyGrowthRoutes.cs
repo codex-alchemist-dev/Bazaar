@@ -101,7 +101,7 @@ public static class CompanyGrowthRoutes
         {
             agentId = await pool.HireByOwnerAsync(submit.TemplateId, submit.Version, owner!.Id.ToString("D"), ct).ConfigureAwait(false);
         }
-        catch (InstantiationRefusedException) when (manifest.ToolAllowlist.Count > 0)
+        catch (InstantiationRefusedException refused) when (refused.Cause == InstantiationRefusal.ToolsNotApproved && manifest.ToolAllowlist.Count > 0)
         {
             // The template is released and listed as pending; the owner signs the grant, then repeats this request.
             return Results.Json(new AddAgentResponse("awaiting_tool_grant", submit.TemplateId, submit.Version, null), CompanyGrowthJson.Default.AddAgentResponse, statusCode: StatusCodes.Status202Accepted);

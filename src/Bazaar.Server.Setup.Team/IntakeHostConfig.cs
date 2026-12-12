@@ -98,6 +98,15 @@ public static class IntakeHostConfig
                 writer.WriteEndObject();
             }
 
+            if (ryusei)
+            {
+                // Agents start chats, ping teammates and hand cards over as visible GC messages (doc 93 section 10): the work-loop bundle grants the three tools,
+                // so the module is switched on with it. Mode stays the shipped default (a started chat names a roadmap objective).
+                writer.WriteStartObject("TeamChat");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteEndObject();
+            }
+
             if (planningParticipants is not null && ryusei && vaultId is not null)
             {
                 // The standing planning round (doc 38 "Planning round"): needs the intake tool and the scheduling tools, so both switches.

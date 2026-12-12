@@ -51,7 +51,7 @@ public sealed class InstanceOffsiteTests : IDisposable
     private static async Task<(int Exit, string Output)> Run(IConfiguration configuration, IProcessRunner runner, params string[] args)
     {
         var output = new StringWriter();
-        var exit = await InstanceOffsiteModule.RunAsync(args, output, configuration, runner, TestContext.Current.CancellationToken);
+        var exit = await InstanceOffsiteModule.RunAsync(args, output, configuration, runner, ct: TestContext.Current.CancellationToken);
         return (exit, output.ToString());
     }
 
@@ -65,6 +65,40 @@ public sealed class InstanceOffsiteTests : IDisposable
         Assert.Equal(1, exit);
         Assert.Contains("no offsite target is configured", output, StringComparison.Ordinal);
         Assert.Empty(runner.Calls);
+    }
+
+    [Fact]
+    public async Task The_settings_store_keys_fill_what_configuration_leaves_empty()
+    {
+        var runner = new FakeRestic();
+        var empty = new ConfigurationBuilder().Build();
+        var stored = new Dictionary<string, string>
+        {
+            ["backup.offsite_target"] = "restic-s3",
+            ["backup.offsite_repository"] = Path.Combine(_root, "repo"),
+            ["backup.offsite_credentials_ref"] = "file:" + Credentials(),
+        };
+        var output = new StringWriter();
+
+        var exit = await InstanceOffsiteModule.RunAsync(
+            ["push", "--from", Bundle(), "--kind", "bundle"], output, empty, runner, _ => Task.FromResult<IReadOnlyDictionary<string, string>>(stored), TestContext.Current.CancellationToken);
+
+        Assert.True(exit == 0, output.ToString());
+        Assert.Contains(runner.Calls, c => c.Arguments.Contains("backup"));
+    }
+
+    [Fact]
+    public async Task Configuration_wins_over_the_settings_store()
+    {
+        var runner = new FakeRestic();
+        var stored = new Dictionary<string, string> { ["backup.offsite_target"] = "restic_s3" };
+        var output = new StringWriter();
+
+        var exit = await InstanceOffsiteModule.RunAsync(
+            ["list"], output, Configuration("none"), runner, _ => Task.FromResult<IReadOnlyDictionary<string, string>>(stored), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, exit);
+        Assert.Contains("no offsite target is configured", output.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
