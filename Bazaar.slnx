@@ -392,6 +392,7 @@
     <Project Path="src/Bazaar.RyuseiFuda.CardLinks/Bazaar.RyuseiFuda.CardLinks.csproj" />
     <Project Path="src/Bazaar.Server.CodingReview.Sources/Bazaar.Server.CodingReview.Sources.csproj" />
     <Project Path="src/Bazaar.Server.CodingReview.Sources.Postgres/Bazaar.Server.CodingReview.Sources.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.CodingReview.Reviewer/Bazaar.Server.CodingReview.Reviewer.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PrDone/Bazaar.RyuseiFuda.PrDone.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.SettingsTarget/Bazaar.Server.Reimport.SettingsTarget.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.VaultTarget/Bazaar.Server.Reimport.VaultTarget.csproj" />
