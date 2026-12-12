@@ -1,13 +1,18 @@
 using Bazaar.Server.Constellation.MemoryInbox;
+using System.Text;
+using System.Text.Json;
+using Bazaar.Server.ColumnSeal;
 using Npgsql;
 
 namespace Bazaar.Server.Constellation.Memory;
 
 /// <summary>The durable <see cref="IMemoryInboxStore"/> over <c>constellation_memory_inbox_item</c> (docs/design/08-memory-system.md section 7.4).</summary>
-public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource) : IMemoryInboxStore
+public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource, IColumnSealer sealer) : IMemoryInboxStore
 {
+    private static ColumnSealContext ContextFor(Guid id) => new("constellation_memory_inbox_item", "payload", id.ToString("D"), "memory-inbox");
+
     private const int _maxPage = 200;
-    private const string _columns = "id, agent_id, op, kind, target_path, base_version, note_text, title, derived_from, tainted, reason, run_id, status, decided_by, decided_at, decision_note, created_at";
+    private const string _columns = "id, agent_id, op, kind, target_path, base_version, payload_ct, payload_nonce, payload_key_id, derived_from, tainted, run_id, status, decided_by, decided_at, decision, created_at";
 
     /// <inheritdoc />
     public async Task AddAsync(IReadOnlyList<InboxItem> items, CancellationToken ct)
@@ -15,10 +20,12 @@ public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource) : IMemoryInb
         ArgumentNullException.ThrowIfNull(items);
         foreach (var item in items)
         {
+            var json = JsonSerializer.SerializeToUtf8Bytes(new InboxPayload(item.NoteText, item.Title, item.Reason), InboxPayloadJson.Default.InboxPayload);
+            var sealedValue = await sealer.SealAsync(json, ContextFor(item.Id), ct).ConfigureAwait(false);
             await using var cmd = dataSource.CreateCommand("""
                 INSERT INTO constellation_memory_inbox_item
-                    (id, agent_id, op, kind, target_path, base_version, note_text, title, derived_from, tainted, reason, run_id, status, created_at)
-                VALUES (@id, @agent, @op, @kind, @path, @base, @text, @title, @derived, @tainted, @reason, @run, 'pending', @at)
+                    (id, agent_id, op, kind, target_path, base_version, payload_ct, payload_nonce, payload_key_id, derived_from, tainted, run_id, status, created_at)
+                VALUES (@id, @agent, @op, @kind, @path, @base, @ct, @nonce, @key, @derived, @tainted, @run, 'pending', @at)
                 ON CONFLICT (id) DO NOTHING
                 """);
             cmd.Parameters.AddWithValue("id", item.Id);
@@ -27,11 +34,11 @@ public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource) : IMemoryInb
             cmd.Parameters.AddWithValue("kind", item.Kind == InboxKind.Patch ? "patch" : "failure_lesson");
             cmd.Parameters.AddWithValue("path", item.TargetPath);
             cmd.Parameters.AddWithValue("base", (object?)item.BaseVersion ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("text", item.NoteText);
-            cmd.Parameters.AddWithValue("title", item.Title);
+            cmd.Parameters.AddWithValue("ct", sealedValue.Ciphertext.ToArray());
+            cmd.Parameters.AddWithValue("nonce", sealedValue.Nonce.ToArray());
+            cmd.Parameters.AddWithValue("key", sealedValue.KeyId);
             cmd.Parameters.AddWithValue("derived", item.DerivedFrom.ToArray());
             cmd.Parameters.AddWithValue("tainted", item.Tainted);
-            cmd.Parameters.AddWithValue("reason", item.Reason);
             cmd.Parameters.AddWithValue("run", item.RunId);
             cmd.Parameters.AddWithValue("at", item.CreatedAt);
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
@@ -44,7 +51,7 @@ public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource) : IMemoryInb
         await using var cmd = dataSource.CreateCommand($"SELECT {_columns} FROM constellation_memory_inbox_item WHERE id = @id");
         cmd.Parameters.AddWithValue("id", id);
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false) ? Read(reader) : null;
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? await ReadAsync(reader, ct).ConfigureAwait(false) : null;
     }
 
     /// <inheritdoc />
@@ -62,7 +69,7 @@ public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource) : IMemoryInb
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            list.Add(Read(reader));
+            list.Add(await ReadAsync(reader, ct).ConfigureAwait(false));
         }
 
         return list;
@@ -90,7 +97,7 @@ public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource) : IMemoryInb
     {
         await using var cmd = dataSource.CreateCommand("""
             UPDATE constellation_memory_inbox_item
-               SET status = @status, decided_by = @by, decided_at = @at, decision_note = @note
+               SET status = @status, decided_by = @by, decided_at = @at, decision = @note
              WHERE id = @id AND status = 'pending'
             """);
         cmd.Parameters.AddWithValue("id", id);
@@ -106,7 +113,7 @@ public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource) : IMemoryInb
     {
         await using var cmd = dataSource.CreateCommand("""
             UPDATE constellation_memory_inbox_item
-               SET status = 'stale', decided_by = 'system', decided_at = @at, decision_note = 'expired'
+               SET status = 'stale', decided_by = 'system', decided_at = @at, decision = 'expired'
              WHERE status = 'pending' AND created_at < @older
             """);
         cmd.Parameters.AddWithValue("older", olderThan);
@@ -130,22 +137,33 @@ public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource) : IMemoryInb
 
     private static string StatusText(InboxStatus s) => s switch { InboxStatus.Pending => "pending", InboxStatus.Promoted => "promoted", InboxStatus.Rejected => "rejected", _ => "stale" };
 
-    private static InboxItem Read(NpgsqlDataReader r) => new(
-        r.GetGuid(0),
-        r.GetString(1),
-        r.GetString(2) switch { "create" => InboxOp.Create, "rewrite" => InboxOp.Rewrite, _ => InboxOp.Deprecate },
-        r.GetString(3) == "patch" ? InboxKind.Patch : InboxKind.FailureLesson,
-        r.GetString(4),
-        r.IsDBNull(5) ? null : r.GetInt64(5),
-        r.GetString(6),
-        r.GetString(7),
-        r.GetFieldValue<string[]>(8),
-        r.GetBoolean(9),
-        r.GetString(10),
-        r.GetString(11),
-        r.GetString(12) switch { "promoted" => InboxStatus.Promoted, "rejected" => InboxStatus.Rejected, "stale" => InboxStatus.Stale, _ => InboxStatus.Pending },
-        r.IsDBNull(13) ? null : r.GetString(13),
-        r.IsDBNull(14) ? null : r.GetFieldValue<DateTimeOffset>(14),
-        r.IsDBNull(15) ? null : r.GetString(15),
-        r.GetFieldValue<DateTimeOffset>(16));
+    private async Task<InboxItem> ReadAsync(NpgsqlDataReader r, CancellationToken ct)
+    {
+        var id = r.GetGuid(0);
+        var opened = await sealer.OpenAsync(new SealedColumnValue(r.GetFieldValue<byte[]>(6), r.GetFieldValue<byte[]>(7), r.GetGuid(8)), ContextFor(id), ct).ConfigureAwait(false);
+        var payload = JsonSerializer.Deserialize(Encoding.UTF8.GetString(opened), InboxPayloadJson.Default.InboxPayload)!;
+        return new InboxItem(
+            id,
+            r.GetString(1),
+            r.GetString(2) switch { "create" => InboxOp.Create, "rewrite" => InboxOp.Rewrite, _ => InboxOp.Deprecate },
+            r.GetString(3) == "patch" ? InboxKind.Patch : InboxKind.FailureLesson,
+            r.GetString(4),
+            r.IsDBNull(5) ? null : r.GetInt64(5),
+            payload.Text,
+            payload.Title,
+            r.GetFieldValue<string[]>(9),
+            r.GetBoolean(10),
+            payload.Reason,
+            r.GetString(11),
+            r.GetString(12) switch { "promoted" => InboxStatus.Promoted, "rejected" => InboxStatus.Rejected, "stale" => InboxStatus.Stale, _ => InboxStatus.Pending },
+            r.IsDBNull(13) ? null : r.GetString(13),
+            r.IsDBNull(14) ? null : r.GetFieldValue<DateTimeOffset>(14),
+            r.IsDBNull(15) ? null : r.GetString(15),
+            r.GetFieldValue<DateTimeOffset>(16));
+    }
 }
+
+internal sealed record InboxPayload(string Text, string Title, string Reason);
+
+[System.Text.Json.Serialization.JsonSerializable(typeof(InboxPayload))]
+internal sealed partial class InboxPayloadJson : System.Text.Json.Serialization.JsonSerializerContext;
