@@ -38,6 +38,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Distribution\Bazaar.Distribution.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Fonts.Avalonia\Bazaar.Client.Fonts.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Annotation\Bazaar.Client.Annotation.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn\Bazaar.Client.SignIn.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Avalonia\Bazaar.Client.SignIn.Avalonia.csproj" />
