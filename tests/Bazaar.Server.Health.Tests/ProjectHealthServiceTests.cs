@@ -135,7 +135,7 @@ public class ProjectHealthServiceTests
         await store.UpsertAsync([S(HealthMetricNames.ReopenedTasks, 0, 2), S(HealthMetricNames.VoteReversals, 0, 1)], TestContext.Current.CancellationToken);
         var r = await svc.GetAsync(_p, TestContext.Current.CancellationToken);
 
-        Assert.Equal(["blocked_share", "reopened_tasks", "vote_reversals"], r.Morale.Select(m => m.Signal));
+        Assert.Equal(["blocked_share", "reopened_tasks", "vote_reversals", "loop_guard_trips"], r.Morale.Select(m => m.Signal));
         Assert.Equal(ProjectHealthStatus.Healthy, r.Status);
     }
 

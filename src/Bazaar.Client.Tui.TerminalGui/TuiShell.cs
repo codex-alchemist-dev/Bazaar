@@ -30,6 +30,7 @@ public sealed class TuiShell : Runnable
     private readonly ListOverlayView _overlay;
     private readonly Dictionary<string, string> _titles = new(StringComparer.Ordinal);
 
+    private BodyTextView? _body;
     private string _status = _defaultStatus;
     private bool _searchActive;
     private string _query = "";
@@ -37,19 +38,25 @@ public sealed class TuiShell : Runnable
     private int _resultIndex;
 
     public TuiShell(IApplication application, IReadOnlyList<MenuModel> menus, ShellOptions? options = null)
+        : this(application, new MenuBarState(menus ?? throw new ArgumentNullException(nameof(menus))), options)
+    {
+    }
+
+    /// <summary>A shell over a menu state the caller also holds, so a head that keeps its own rules (the dashboard) and this shell never disagree about which menu is open.</summary>
+    public TuiShell(IApplication application, MenuBarState menu, ShellOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(application);
-        ArgumentNullException.ThrowIfNull(menus);
+        ArgumentNullException.ThrowIfNull(menu);
         _application = application;
         _options = options ?? new ShellOptions();
-        _menu = new MenuBarState(menus);
+        _menu = menu;
 
-        foreach (var menu in menus)
+        foreach (var model in menu.Menus)
         {
-            _titles[menu.Id] = menu.Title;
-            foreach (var item in menu.Items)
+            _titles[model.Id] = model.Title;
+            foreach (var item in model.Items)
             {
-                _titles[item.Id] = $"{menu.Title} > {item.Title}";
+                _titles[item.Id] = $"{model.Title} > {item.Title}";
             }
         }
 
@@ -89,14 +96,81 @@ public sealed class TuiShell : Runnable
     /// <summary>The line drawn at the bottom: the status text, or the search box while it is open.</summary>
     public string StatusText => _statusLine.Text;
 
+    /// <summary>
+    /// Offered every key the shell would otherwise give to the menu bar (not Ctrl+C, and not while the search box is open or on "/"),
+    /// on the loop thread. Return true when the key was taken, so the menu does not see it. A head uses it for its own keys.
+    /// </summary>
+    public Func<TerminalKey, bool>? KeyHandler { get; set; }
+
+    /// <summary>The width and the rows the body can draw in: the whole screen less the menu bar, the banner row and the status line. Readable from any thread.</summary>
+    public (int Width, int Rows) BodySize
+    {
+        get
+        {
+            var driver = _application.Driver;
+            return driver is null ? (80, 21) : (Math.Max(1, driver.Cols), Math.Max(1, driver.Rows - 3));
+        }
+    }
+
     /// <summary>Raised with the id of the menu or item chosen (from the bar, a shortcut or the search box).</summary>
     public event Action<string>? Chosen;
 
-    /// <summary>Runs the shell until <see cref="Stop"/> or Ctrl+C.</summary>
-    public void RunShell() => _application.Run(this);
+    /// <summary>
+    /// Runs the shell until <see cref="Stop"/> or Ctrl+C. <paramref name="started"/> runs once, on the loop thread, at the first turn of
+    /// the loop, so a head can start a worker that talks to the shell only once calls to it are served.
+    /// </summary>
+    public void RunShell(Action? started = null)
+    {
+        void OnFirstIteration(object? sender, EventArgs<IApplication?> e)
+        {
+            _application.Iteration -= OnFirstIteration;
+            started!();
+        }
 
-    /// <summary>Ends <see cref="RunShell"/>.</summary>
+        if (started is not null)
+        {
+            _application.Iteration += OnFirstIteration;
+        }
+
+        try
+        {
+            _application.Run(this);
+        }
+        finally
+        {
+            if (started is not null)
+            {
+                _application.Iteration -= OnFirstIteration;
+            }
+        }
+    }
+
+    /// <summary>Ends <see cref="RunShell"/>. Call it on the loop thread; from another thread use <see cref="StopFromAnyThread"/>.</summary>
     public void Stop() => _application.RequestStop(this);
+
+    /// <summary>Ends <see cref="RunShell"/> from any thread.</summary>
+    public void StopFromAnyThread() => _application.Invoke(Stop);
+
+    /// <summary>
+    /// Replaces the body with plain monospace lines in the fixed look (the screens of a head that renders text, such as the dashboard).
+    /// Lines wider than the screen are cut. Safe from any thread.
+    /// </summary>
+    public void SetBody(IReadOnlyList<string> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        var copy = lines.ToArray();
+        _application.Invoke(() =>
+        {
+            if (_body is null)
+            {
+                _body = new BodyTextView();
+                _content.Add(_body);
+            }
+
+            _body.SetLines(copy);
+            SetNeedsDraw();
+        });
+    }
 
     /// <summary>Replaces the status text. Safe from any thread.</summary>
     public void SetStatus(string text)
@@ -111,16 +185,17 @@ public sealed class TuiShell : Runnable
 
     /// <summary>
     /// Shows a banner. A serious one rings the bell once (when enabled) and stays until <see cref="AcknowledgeAlert"/>; a health win
-    /// stays until dismissed the same way. Safe from any thread.
+    /// stays until dismissed the same way. Safe from any thread. <paramref name="ring"/> overrides when the bell rings: null rings for a
+    /// banner that differs from the one showing; a head that decides it itself (the alert center rings once per new failure) passes it.
     /// </summary>
-    public void ShowAlert(ShellAlert alert)
+    public void ShowAlert(ShellAlert alert, bool? ring = null)
     {
         ArgumentNullException.ThrowIfNull(alert);
         _application.Invoke(() =>
         {
             var isNew = Alert != alert;
             Alert = alert;
-            if (isNew && alert.Kind == ShellAlertKind.Serious && _options.BellEnabled)
+            if ((ring ?? isNew) && alert.Kind == ShellAlertKind.Serious && _options.BellEnabled)
             {
                 RingBell();
             }
@@ -169,6 +244,10 @@ public sealed class TuiShell : Runnable
         else if (terminalKey is { Kind: TerminalKeyKind.Character, Value: '/' })
         {
             OpenSearch();
+        }
+        else if (KeyHandler?.Invoke(terminalKey) == true)
+        {
+            // The head took the key.
         }
         else if (terminalKey.Kind == TerminalKeyKind.Escape && !_menu.IsOpen && Alert is not null)
         {

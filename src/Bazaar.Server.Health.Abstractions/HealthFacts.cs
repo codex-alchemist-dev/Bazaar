@@ -11,6 +11,9 @@ public sealed record ReopenFact(string CardId, DateTimeOffset At);
 /// <summary>A Council vote that was decided the other way on a re-vote (doc 10), from a <c>gc_event</c> record.</summary>
 public sealed record VoteReversalFact(string VoteId, DateTimeOffset At);
 
+/// <summary>A loop-guard trip (doc 06 "Loop guards"), one <c>guard_event</c> row, attributed to the project of its GC (doc 25 signal <c>loop_guard_trips</c>, PROPOSED).</summary>
+public sealed record GuardTripFact(string EventId, DateTimeOffset At);
+
 /// <summary>A Cobertura coverage report for one toolchain.</summary>
 public sealed record CoverageReportFact(string Toolchain, string CoberturaXml, string SourceRef);
 
@@ -38,6 +41,7 @@ public sealed record HealthFacts
     public IReadOnlyList<RevertFact> Reverts { get; init; } = [];
     public IReadOnlyList<ReopenFact> Reopens { get; init; } = [];
     public IReadOnlyList<VoteReversalFact> VoteReversals { get; init; } = [];
+    public IReadOnlyList<GuardTripFact> GuardTrips { get; init; } = [];
     public BoardCountsFact? Board { get; init; }
 
     /// <summary>Joins what several sources reported. Lists concatenate; for a single value the first source that has one wins.</summary>
@@ -54,6 +58,7 @@ public sealed record HealthFacts
             Reverts = [.. all.SelectMany(p => p.Reverts)],
             Reopens = [.. all.SelectMany(p => p.Reopens)],
             VoteReversals = [.. all.SelectMany(p => p.VoteReversals)],
+            GuardTrips = [.. all.SelectMany(p => p.GuardTrips)],
             Board = all.Select(p => p.Board).FirstOrDefault(b => b is not null),
         };
     }

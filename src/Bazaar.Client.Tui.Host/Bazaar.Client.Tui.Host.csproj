@@ -24,6 +24,8 @@
     <ProjectReference Include="..\Bazaar.Client.Tui\Bazaar.Client.Tui.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Tui.Dashboard\Bazaar.Client.Tui.Dashboard.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Tui.Dashboard.Abstractions\Bazaar.Client.Tui.Dashboard.Abstractions.csproj" />
+    <!-- The full-screen head (Terminal.Gui), passed to the command line as a factory; the plain flag and a non-TTY never reach it. -->
+    <ProjectReference Include="..\Bazaar.Client.Tui.Dashboard.TerminalGui\Bazaar.Client.Tui.Dashboard.TerminalGui.csproj" />
     <!--
       The server's pieces (the Postgres stores, the admin ports, the roles and audit implementations) reach this program only through
       the composition root, Bazaar.Client.Tui.Host.Postgres. The installer's setup pieces are in bazaar-tui-installer (doc 58 section 2a).
