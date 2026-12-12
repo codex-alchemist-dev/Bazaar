@@ -81,6 +81,7 @@
     { "type": "Bazaar.Server.Constellation.AgentContext.MemoryContextComponent", "assembly": "Bazaar.Server.Constellation.AgentContext" },
     { "type": "Bazaar.Server.Constellation.MemoryTools.MemoryToolsComponent", "assembly": "Bazaar.Server.Constellation.MemoryTools" },
     { "type": "Bazaar.Server.Constellation.MemoryLoop.MemoryLoopComponent", "assembly": "Bazaar.Server.Constellation.MemoryLoop" },
+    { "type": "Bazaar.Server.Constellation.MemoryInbox.MemoryInboxComponent", "assembly": "Bazaar.Server.Constellation.MemoryInbox" },
     { "type": "Bazaar.Server.HandoverInbox.HandoverInboxComponent", "assembly": "Bazaar.Server.HandoverInbox" },
     { "type": "Bazaar.Server.Org.OrgComponent", "assembly": "Bazaar.Server.Org" },
     { "type": "Bazaar.Server.Company.CompanyComponent", "assembly": "Bazaar.Server.Company" },

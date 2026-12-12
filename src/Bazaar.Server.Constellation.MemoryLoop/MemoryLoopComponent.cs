@@ -28,7 +28,7 @@ public sealed class MemoryLoopComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["constellation", "constellation-postgres", "memory-tools", "agent-turns", "presence-sources", "work-life-handover", "gc", "gateway"],
+        SoftDependsOn: ["constellation", "constellation-postgres", "memory-tools", "agent-turns", "presence-sources", "work-life-handover", "gc", "gateway", "memory-inbox"],
         Provides: ["feature:memory-loop"],
         Description: "Writes an episode note at every turn end, consolidates an agent's memory in its rest window, posts the report in its home GC, and recalls recent memory at shift start.",
         Tags: ["agents", "memory", "work-life"]);
@@ -79,7 +79,7 @@ public static class MemoryLoopRegistration
             sp.GetRequiredService<ShiftRecallGate>(),
             sp.GetRequiredService<MemoryLoopOptions>(),
             sp.GetService<ILogger<ShiftRecallSource>>())));
-        if (options.ConsolidationEnabled)
+        if (options.ConsolidationEnabled || options.DreamingEnabled)
         {
             services.AddHostedService(sp => new MemoryLoopWorker(
                 sp,
@@ -115,7 +115,7 @@ public static class MemoryLoopRegistration
                 sp.GetService<ILogger<MemoryLoopEpisodeSink>>()));
         }
 
-        if ((options.ConsolidationEnabled || options.RecallEnabled) && hasVault)
+        if ((options.ConsolidationEnabled || options.DreamingEnabled || options.RecallEnabled) && hasVault)
         {
             Wrap<IAvailabilityTransitionSink>(services, (sp, inner) => new MemoryLoopTransitionSink(
                 inner,
