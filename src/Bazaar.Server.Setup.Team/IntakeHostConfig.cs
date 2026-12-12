@@ -20,7 +20,7 @@ public static class IntakeHostConfig
     }
 
     /// <summary>The file body.</summary>
-    public static byte[] Render(Guid projectId, Guid? vaultId, bool ryusei = false)
+    public static byte[] Render(Guid projectId, Guid? vaultId, bool ryusei = false, IReadOnlyList<string>? planningParticipants = null)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
@@ -33,13 +33,29 @@ public static class IntakeHostConfig
                 writer.WriteString("ProjectId", projectId.ToString("D"));
                 writer.WriteString("VaultId", vault.ToString("D"));
                 writer.WriteEndObject();
+            }
 
+            if (vaultId is not null || ryusei)
+            {
                 // Dispatch of unassigned Ready cards (doc 12) for the company project only; an environment value above this file turns it off.
+                // The work loop needs it too: a card the revive module hands back to Ready is offered to another agent by Dispatch.
                 writer.WriteStartObject("Dispatch");
                 writer.WriteBoolean("Enabled", true);
                 writer.WriteStartArray("ProjectIds");
                 writer.WriteStringValue(projectId.ToString("D"));
                 writer.WriteEndArray();
+
+                // With a planning round the planner plans and the others build (doc 38 "Planning round"): only the participant roles are offered cards.
+                if (planningParticipants is not null && ryusei)
+                {
+                    writer.WriteStartArray("EligibleRoles");
+                    foreach (var role in planningParticipants)
+                    {
+                        writer.WriteStringValue(role);
+                    }
+
+                    writer.WriteEndArray();
+                }
                 writer.WriteEndObject();
             }
 
@@ -49,7 +65,31 @@ public static class IntakeHostConfig
                 writer.WriteStartObject("Ryusei");
                 writer.WriteString("ProjectId", projectId.ToString("D"));
                 writer.WriteEndObject();
+
+                // Re-wake stalled In progress cards, then hand them back to Ready (doc 12, "Resume of stalled In progress cards"; doc 45 section 1.15a).
+                writer.WriteStartObject("Revive");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteStartArray("ProjectIds");
+                writer.WriteStringValue(projectId.ToString("D"));
+                writer.WriteEndArray();
+                writer.WriteEndObject();
             }
+
+            if (planningParticipants is not null && ryusei && vaultId is not null)
+            {
+                // The standing planning round (doc 38 "Planning round"): needs the intake tool and the scheduling tools, so both switches.
+                writer.WriteStartObject("Planning");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteStartArray("ParticipantRoles");
+                foreach (var role in planningParticipants)
+                {
+                    writer.WriteStringValue(role);
+                }
+
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+            }
+
             writer.WriteEndObject();
             writer.WriteEndObject();
         }

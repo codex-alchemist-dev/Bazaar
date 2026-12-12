@@ -43,8 +43,12 @@ internal sealed class SoulVersionAppender(ISoulVersioning souls) : ISoulVersionA
 
 internal sealed class GatewayModelPolicyWriter(AgentModelPolicyRepository policy) : IAgentModelPolicyWriter
 {
+    // A turn names no route and falls back to the policy's default (doc 05, per-agent policy), so a hired agent needs one or its first
+    // model call is denied with NoRoute. The manifest lists its preferred model first; that entry is the default.
     public async Task SaveAsync(Guid agentId, IReadOnlyList<string> models, string changedBy, CancellationToken ct) =>
-        await policy.SaveAsync(agentId.ToString(), models, defaultRoute: null, changedBy, ct).ConfigureAwait(false);
+        await policy.SaveAsync(agentId.ToString(), models, DefaultRouteFor(models), changedBy, ct).ConfigureAwait(false);
+
+    internal static string? DefaultRouteFor(IReadOnlyList<string> models) => models.Count > 0 ? models[0] : null;
 }
 
 /// <summary>

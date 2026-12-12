@@ -41,7 +41,30 @@ public sealed class InboxAgentSchedulerTests
         NullLogger<InboxAgentScheduler>.Instance,
         availability: availability,
         asyncGates: gates,
-        trips: _trips);
+        trips: _trips,
+        lastGc: _lastGc);
+
+    private Bazaar.Server.Agents.Scheduling.IAgentLastGcSource? _lastGc;
+
+    private sealed class FixedLastGc(Guid gc) : Bazaar.Server.Agents.Scheduling.IAgentLastGcSource
+    {
+        public Task<Guid?> LastGcAsync(Guid agentId, CancellationToken cancellationToken) => Task.FromResult<Guid?>(gc);
+    }
+
+    [Fact]
+    public async Task A_wake_trip_carries_the_agents_last_gc_so_the_notice_lands_there()
+    {
+        var agent = Guid.CreateVersion7();
+        var gc = Guid.CreateVersion7();
+        _guard.Tripped.Add(agent);
+        var trips = new RecordingTrips();
+        _trips = trips;
+        _lastGc = new FixedLastGc(gc);
+
+        await Scheduler(new FakeDueAgentReader(agent)).RunOnceAsync(Ct);
+
+        Assert.Equal(gc, Assert.Single(trips.Trips).GcId);
+    }
 
     private Bazaar.LoopGuard.Abstractions.ILoopTripHandler? _trips;
 

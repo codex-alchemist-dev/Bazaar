@@ -107,6 +107,7 @@ public sealed class TeamSetupStepTests : IDisposable
         var intake = json.RootElement.GetProperty("Bazaar").GetProperty("Intake");
         Assert.Equal(_projects.ProjectId.ToString("D"), intake.GetProperty("ProjectId").GetString());
         Assert.Equal(_vault, intake.GetProperty("VaultId").GetString());
+        Assert.False(json.RootElement.GetProperty("Bazaar").TryGetProperty("Planning", out _));
         var dispatch = json.RootElement.GetProperty("Bazaar").GetProperty("Dispatch");
         Assert.True(dispatch.GetProperty("Enabled").GetBoolean());
         Assert.Equal(_projects.ProjectId.ToString("D"), Assert.Single(dispatch.GetProperty("ProjectIds").EnumerateArray()).GetString());
@@ -152,6 +153,14 @@ public sealed class TeamSetupStepTests : IDisposable
         var bazaar = json.RootElement.GetProperty("Bazaar");
         Assert.Equal(_projects.ProjectId.ToString("D"), bazaar.GetProperty("Ryusei").GetProperty("ProjectId").GetString());
         Assert.False(bazaar.TryGetProperty("Intake", out _));
+        Assert.False(bazaar.TryGetProperty("Planning", out _));
+
+        // The work loop also turns on Revive and Dispatch for the company project (doc 45 section 1.15a, doc 12).
+        foreach (var section in new[] { "Revive", "Dispatch" })
+        {
+            Assert.True(bazaar.GetProperty(section).GetProperty("Enabled").GetBoolean());
+            Assert.Equal(_projects.ProjectId.ToString("D"), bazaar.GetProperty(section).GetProperty("ProjectIds")[0].GetString());
+        }
     }
 
     [Fact]
@@ -179,6 +188,11 @@ public sealed class TeamSetupStepTests : IDisposable
         Assert.Contains("ryusei.list", architect.Manifest.ToolAllowlist);
         using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(IntakeHostConfig.PathFor(_root)));
         Assert.True(json.RootElement.GetProperty("Bazaar").TryGetProperty("Intake", out _));
+        Assert.True(json.RootElement.GetProperty("Bazaar").GetProperty("Planning").GetProperty("Enabled").GetBoolean());
+        var roles = json.RootElement.GetProperty("Bazaar").GetProperty("Planning").GetProperty("ParticipantRoles").EnumerateArray().Select(e => e.GetString()).ToArray();
+        Assert.Equal(["Backend Engineer", "Test Engineer", "Reviewer"], roles);
+        var eligible = json.RootElement.GetProperty("Bazaar").GetProperty("Dispatch").GetProperty("EligibleRoles").EnumerateArray().Select(e => e.GetString()).ToArray();
+        Assert.Equal(roles, eligible);
     }
 
     [Fact]

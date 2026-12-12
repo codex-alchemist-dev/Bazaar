@@ -7,6 +7,11 @@
 # database, role or system cluster. Every step is timed and logged; secrets are never put in files by this script, and are masked in the log.
 #
 #   sudo scripts/install/install-linux.sh --development [--prefix DIR] [--log FILE] [--skip-prereqs] [--keep-running] [--no-recovery-check]
+#                                         [--host-arg --Key:Path=value]... [--host-env NAME=value]... [--plan-settings JSON]
+#
+# --host-env adds one environment variable (a secret reference such as env:NAME needs the variable). --host-arg adds one command-line configuration key to every host start of the install (enable an optional module with --Cdax:Modules:<id>:Enabled=true, or point
+# the gateway at a stub); repeat it per key. --plan-settings is a JSON object that becomes the plan's `settings` (for example the coding.* and team.* keys of
+# doc 45 section 1.15a, which exist only while their modules are enabled). Both are for CI, contributors and the proof scripts under scripts/proof.
 #
 # --development selects the dev-plain data volume with DOTNET_ENVIRONMENT=Development (doc 63 section 8), for CI and contributors. A production
 # volume (luks2, needs cryptsetup and the privileged volume unit, doc 63 section 4) is not covered by this script yet, so without --development it stops.
@@ -17,7 +22,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PREFIX="${BAZAAR_INSTALL_PREFIX:-/opt/bazaar}"
 LOG="${BAZAAR_INSTALL_LOG:-$ROOT/install-$(date -u +%Y%m%dT%H%M%SZ).log}"
-SKIP_PREREQS=0; KEEP_RUNNING=0; DEVELOPMENT=0; RECOVERY_CHECK=1
+SKIP_PREREQS=0; KEEP_RUNNING=0; DEVELOPMENT=0; RECOVERY_CHECK=1; EXTRA_HOST_ARGS=(); EXTRA_HOST_ENV=(); PLAN_SETTINGS='{}'
 while [ $# -gt 0 ]; do
   case "$1" in
     --development) DEVELOPMENT=1; shift ;;
@@ -25,6 +30,9 @@ while [ $# -gt 0 ]; do
     --prefix) PREFIX="$2"; shift 2 ;;
     --log) LOG="$2"; shift 2 ;;
     --skip-prereqs) SKIP_PREREQS=1; shift ;;
+    --host-arg) EXTRA_HOST_ARGS+=("$2"); shift 2 ;;
+    --host-env) EXTRA_HOST_ENV+=("$2"); shift 2 ;;
+    --plan-settings) PLAN_SETTINGS="$2"; shift 2 ;;
     --keep-running) KEEP_RUNNING=1; shift ;;
     *) echo "unknown option: $1" >&2; exit 64 ;;
   esac
@@ -122,6 +130,10 @@ host_env=(
   # so the install names the same loopback pair itself. The bootstrap principal is not named: the host takes the owner row setup creates.
   "signin__enabled=true" "signin__rpId=localhost" "signin__webauthn__origins=http://localhost:$STATUS_PORT"
 )
+# The one-shot commands (storage bootstrap, migrate) read only the environment, and a setup plan that names a key of an optional module is invalid to them
+# unless that module is enabled there too (the bootstrap then silently creates nothing), so every --host-arg is also an environment value.
+host_env+=("${EXTRA_HOST_ENV[@]}")
+for kv in "${EXTRA_HOST_ARGS[@]}"; do kv="${kv#--}"; k="${kv%%=*}"; host_env+=("${k//:/__}=${kv#*=}"); done
 as_svc() { runuser -u "$SVC_USER" -- env "${host_env[@]}" "$@"; }
 
 PLAN="$PREFIX/bazaar-setup.json"
@@ -152,11 +164,18 @@ run as_svc dotnet "$APP_DIR/Bazaar.Server.Host.dll" storage bootstrap --setup-pl
 [ -s "$DATA_ROOT/secrets/managed-postgres-superuser.sealed" ] || die "storage bootstrap left no sealed database password"
 ok
 
+# `storage bootstrap` validates the plan against the settings catalogue of its own process, which knows no optional module's keys, and then silently creates
+# nothing for a plan that names one. So the plan above carries no settings for it; the settings (validated by the host, where the modules are enabled) go in now.
+if [ "$PLAN_SETTINGS" != "{}" ]; then
+  python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); p["settings"]=json.loads(sys.argv[2]); json.dump(p,open(sys.argv[1],"w"),indent=2)' "$PLAN" "$PLAN_SETTINGS" || die "could not add the plan settings"
+  log "plan settings added: $PLAN_SETTINGS"
+fi
+
 step "migrate the schema"
 run as_svc dotnet "$APP_DIR/Bazaar.Server.Host.dll" migrate || die "migrate"
 ok
 
-HOST_ARGS=("--Bazaar:Host:Status:Port=$STATUS_PORT")
+HOST_ARGS=("--Bazaar:Host:Status:Port=$STATUS_PORT" "${EXTRA_HOST_ARGS[@]}")
 HOST_LOG="$PREFIX/host.log"; HOST_PID=""
 stop_host() {
   [ -n "$HOST_PID" ] || return 0
@@ -169,6 +188,7 @@ trap '[ "$KEEP_RUNNING" -eq 1 ] || stop_host' EXIT
 start_host() {
   local attempt ready
   for attempt in 1 2 3 4 5 6; do
+    [ -s "$HOST_LOG" ] && { echo "=== previous host process"; cat "$HOST_LOG"; } >> "$PREFIX/host.history.log"   # a restart must not erase what the earlier process logged (setup apply runs in one)
     : > "$HOST_LOG"; chown "$SVC_USER:$SVC_USER" "$HOST_LOG"
     ( cd "$APP_DIR"; nohup runuser -u "$SVC_USER" -- env "${host_env[@]}" dotnet Bazaar.Server.Host.dll "${HOST_ARGS[@]}" >"$HOST_LOG" 2>&1 & echo $! > "$PREFIX/host.pid" )
     sleep 1
