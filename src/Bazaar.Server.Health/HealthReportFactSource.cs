@@ -1,3 +1,5 @@
+using Bazaar.Server.Health.Metrics;
+
 namespace Bazaar.Server.Health;
 
 /// <summary>
