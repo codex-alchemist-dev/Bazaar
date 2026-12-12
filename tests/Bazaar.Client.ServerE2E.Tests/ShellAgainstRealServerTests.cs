@@ -109,6 +109,21 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
                 }
             }
 
+            // The pane opened from a command keeps the tab strip (doc 41 section 4.9): the person can still move between panes.
+            Assert.Contains(head.Window.GetVisualDescendants().OfType<Button>(), b => b.Name == Bazaar.Client.LayoutHost.LayoutRenderer.TabName);
+
+            // Every theme draws the same screens from its own tokens (doc 93): the light Paper theme, live, without rebuilding the panes.
+            await head.ShowAsync(PaneKinds.Dashboard, _ct);
+            Assert.Equal("paper", head.SwitchTheme("paper"));
+            await Task.Delay(1000);
+            Dispatcher.UIThread.RunJobs();
+            Screenshots.Save(head.Window, "14-shell-paper-dashboard");
+            await head.ShowAsync(PaneKinds.Kanban, _ct);
+            await Task.Delay(1000);
+            Dispatcher.UIThread.RunJobs();
+            Screenshots.Save(head.Window, "15-shell-paper-board");
+            head.SwitchTheme("void");
+
             Assert.DoesNotContain(log, line => line.Contains("failed", StringComparison.OrdinalIgnoreCase));
         }
         finally
