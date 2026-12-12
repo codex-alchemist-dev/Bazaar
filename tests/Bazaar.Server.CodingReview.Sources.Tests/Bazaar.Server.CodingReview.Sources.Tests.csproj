@@ -15,5 +15,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingReview.Sources\Bazaar.Server.CodingReview.Sources.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingReview.Sources.Postgres\Bazaar.Server.CodingReview.Sources.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingReview.Reviewer\Bazaar.Server.CodingReview.Reviewer.csproj" />
   </ItemGroup>
 </Project>

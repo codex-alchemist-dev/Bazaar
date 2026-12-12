@@ -68,6 +68,9 @@ public sealed class Proof(Options o)
             // keyed by the commit it ran at and the first one ran before the commit existed. The review's head commit is the one the card now links (written by ryusei-card-links), read when the model is asked.
             var baseCommit = (await GitAsync(["rev-parse", "main"], ct)).Trim();
             model.QueueToolCall("run_checks", "{}", marker);
+            model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{marker}}","to":"review","expectedVersion":4,"reason":"The fix is committed and the checks pass."}""", marker);
+            // The reviewer is the hired Reviewer agent; its scripted reply is picked by the "Pull request:" line of the review prompt, and ends in the verdict line (doc 17, "Reviewer session and result sink").
+            model.AddScript("Pull request: acme/sample#1", "The fix changes subtraction to addition, the card asks for exactly that and the server check run passed.\nVERDICT: APPROVE");
             model.QueueToolCallWithArguments("review", _ =>
             {
                 using var cmd = _db.CreateCommand("SELECT ref FROM task_links WHERE task_id = $1 AND kind = 'commit' LIMIT 1");
@@ -82,7 +85,6 @@ public sealed class Proof(Options o)
                 ["targets"] = new[] { _engineer.ToString("D") },
                 ["spec"] = new Dictionary<string, object> { ["predicate"] = new Dictionary<string, string> { ["kind"] = "pr.merged" } },
             }), marker);
-            model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{marker}}","to":"review","expectedVersion":4,"reason":"The fix is committed and the checks pass."}""", marker);
 
             var moved = await client.RequestAsync<KanbanMoveRequest, KanbanMoveReply>(WireTypes.BoardMove, new KanbanMoveRequest(projectId, card, "ready", 1), cts.Token);
             Console.WriteLine($"card to Ready: {moved.Status} revision {moved.Revision} {moved.Reason}");
@@ -119,7 +121,7 @@ public sealed class Proof(Options o)
                 last = state;
             }
 
-            if (state.StartsWith("card review", StringComparison.Ordinal) && stopAfter == "review")
+            if (state.StartsWith("card review", StringComparison.Ordinal) && stopAfter == "review" && (state.Contains("review:succeeded", StringComparison.Ordinal) || state.Contains("review:failed", StringComparison.Ordinal)))
             {
                 return await ReportAsync(card, ct);
             }
@@ -140,7 +142,7 @@ public sealed class Proof(Options o)
     private async Task<string> StateAsync(Guid card, CancellationToken ct)
     {
         var parts = new List<string>();
-        await using (var cmd = _db.CreateCommand("SELECT state || ' v' || version || ' assignee=' || coalesce(owner_agent_id::text, '-') FROM tasks WHERE id = $1"))
+        await using (var cmd = _db.CreateCommand("SELECT state || ' v' || version || ' assignee=' || coalesce(owner_agent_id::text, '-') || ' approved=' || (review_approved_by IS NOT NULL) FROM tasks WHERE id = $1"))
         {
             cmd.Parameters.AddWithValue(card);
             parts.Add("card " + (await cmd.ExecuteScalarAsync(ct) as string ?? "missing"));
@@ -159,6 +161,19 @@ public sealed class Proof(Options o)
         var branches = (await GitAsync(["branch", "--list", "agent/*", "--format=%(refname:short) %(objectname:short) %(subject)"], ct)).Trim();
         Console.WriteLine("branches: " + branches);
         Console.WriteLine("review result: " + ReviewResult());
+        await using (var approved = _db.CreateCommand("SELECT 'review approved_by_reviewer=' || (review_approved_by IN (SELECT agent_id FROM agent WHERE role = 'Reviewer')) FROM tasks WHERE id = $1"))
+        {
+            approved.Parameters.AddWithValue(card);
+            Console.WriteLine(await approved.ExecuteScalarAsync(ct));
+        }
+
+        // Message text is encrypted, so the chat evidence is the count of the reviewer's own posts in the proof chat.
+        await using (var posts = _db.CreateCommand("SELECT 'review posts by reviewer=' || count(*) FROM gc_message m JOIN agent a ON a.agent_id = m.author_id WHERE a.role = 'Reviewer' AND m.gc_id = $1"))
+        {
+            posts.Parameters.AddWithValue(Seed.ProofGc);
+            Console.WriteLine(await posts.ExecuteScalarAsync(ct));
+        }
+
         foreach (var sql in new[] { "SELECT 'check_run build=' || coalesce(build_exit_code::text, '-') || ' flags=' || cardinality(flags) FROM check_runs", "SELECT 'trigger ' || kind || ' ' || state FROM ryusei_trigger", "SELECT 'card link ' || kind || ' ' || ref FROM task_links" })
         {
             try
@@ -179,7 +194,7 @@ public sealed class Proof(Options o)
         return (await StateAsync(card, ct)).StartsWith("card review", StringComparison.Ordinal) || (await StateAsync(card, ct)).StartsWith("card done", StringComparison.Ordinal) ? 0 : 1;
     }
 
-    // What the model was told after the review call: the tool messages of the last model request, the one two after the git_commit result (the second run_checks comes first).
+    // What the model was told after the review call: the tool messages of the last model request, the one three after the git_commit result (the second run_checks and the move to Review come first).
     private string ReviewResult()
     {
         var last = _model?.Requests.LastOrDefault();
@@ -199,7 +214,7 @@ public sealed class Proof(Options o)
         }
 
         var at = tools.FindIndex(t => t.Contains("\"sha\"", StringComparison.Ordinal));
-        return at >= 0 && at + 2 < tools.Count ? tools[at + 2] : "(no review message)";
+        return at >= 0 && at + 3 < tools.Count ? tools[at + 3] : "(no review message)";
     }
 
     private async Task<string> GitAsync(string[] args, CancellationToken ct)

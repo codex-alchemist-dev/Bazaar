@@ -19,6 +19,7 @@
     { "type": "Bazaar.Client.GitSolarSystem.Panes.GitSolarSystemPanes", "assembly": "Bazaar.Client.GitSolarSystem.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.GitGui.GitGuiPanes", "assembly": "Bazaar.Client.GitGui.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.TalentPool.Avalonia.TalentPoolPaneModule", "assembly": "Bazaar.Client.TalentPool.Avalonia" },
+    { "type": "Bazaar.Client.CompanyGrowth.Avalonia.CompanyGrowthPaneModule", "assembly": "Bazaar.Client.CompanyGrowth.Avalonia" },
     { "type": "Bazaar.Client.Souls.SoulsPaneModule", "assembly": "Bazaar.Client.Souls.Avalonia" },
     { "type": "Bazaar.Client.PullRequests.PullRequestsPaneModule", "assembly": "Bazaar.Client.PullRequests.Avalonia" },
     { "type": "Bazaar.Client.Analytics.AgentAnalyticsPaneModule", "assembly": "Bazaar.Client.Analytics.Avalonia" },
