@@ -13,6 +13,7 @@ public sealed class RevivePassTests
         public readonly HashSet<string> Keys = [];
         public readonly List<(Guid Agent, Guid Task, int N)> Written = [];
         public readonly List<(Guid Task, long Version, string Reason)> Reassigned = [];
+        public bool RefuseReassign;
 
         public Task<IReadOnlyList<ReviveCard>> ReadInProgressAsync(IReadOnlyCollection<Guid> projectIds, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<ReviveCard>>([.. Cards.Values]);
@@ -25,6 +26,11 @@ public sealed class RevivePassTests
 
         public Task<bool> ReassignAsync(Guid taskId, long expectedVersion, string reason, CancellationToken ct)
         {
+            if (RefuseReassign)
+            {
+                return Task.FromResult(false);
+            }
+
             Reassigned.Add((taskId, expectedVersion, reason));
             Cards.Remove(taskId);
             return Task.FromResult(true);
@@ -47,6 +53,20 @@ public sealed class RevivePassTests
     private readonly ReviveOptions _options = new() { Enabled = true, IdleGap = TimeSpan.FromMinutes(10) };
 
     private readonly InMemoryReviveLedger _ledger = new();
+
+    private sealed class FakeExclusions : ICardOfferExclusions
+    {
+        public readonly List<(Guid Task, Guid Agent, DateTimeOffset Until)> Entries = [];
+
+        public Task ExcludeAsync(Guid taskId, Guid agentId, DateTimeOffset until, CancellationToken ct)
+        {
+            Entries.Add((taskId, agentId, until));
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlySet<(Guid TaskId, Guid AgentId)>> ListActiveAsync(DateTimeOffset now, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<(Guid TaskId, Guid AgentId)>>(new HashSet<(Guid TaskId, Guid AgentId)>());
+    }
 
     private RevivePass Pass() => new(_world, _options, _time, _ledger);
 
@@ -298,5 +318,75 @@ public sealed class RevivePassTests
         Assert.Equal(TimeSpan.FromMinutes(60), new ReviveOptions().GapFor(2));
         Assert.Equal(TimeSpan.FromHours(8), new ReviveOptions().GapFor(20));
         Assert.Throws<InvalidOperationException>(() => new ReviveOptions { IdleGap = TimeSpan.Zero }.Validate());
+    }
+
+    [Fact]
+    public async Task A_handed_back_card_excludes_its_old_owner_once_the_window_ends()
+    {
+        _options.ReassignAfter = TimeSpan.FromHours(2);
+        _options.MinResumesBeforeReassign = 1;
+        var (task, agent) = AddCard();
+        var exclusions = new FakeExclusions();
+        using var pass = new RevivePass(_world, _options, _time, _ledger, exclusions);
+
+        await RunMinutesAsync(pass, 180);
+
+        var reassigned = Assert.Single(_world.Reassigned);
+        Assert.Equal(task, reassigned.Task);
+        var excluded = Assert.Single(exclusions.Entries);
+        Assert.Equal((task, agent), (excluded.Task, excluded.Agent));
+        Assert.True(excluded.Until > _time.GetUtcNow(), "the exclusion runs past the moment of the hand-back");
+    }
+
+    [Fact]
+    public async Task A_refused_hand_back_writes_no_exclusion_and_is_tried_again_on_a_later_pass()
+    {
+        _options.ReassignAfter = TimeSpan.FromHours(2);
+        _options.MinResumesBeforeReassign = 1;
+        _world.RefuseReassign = true;
+        var (task, _) = AddCard();
+        var exclusions = new FakeExclusions();
+        using var pass = new RevivePass(_world, _options, _time, _ledger, exclusions);
+
+        await RunMinutesAsync(pass, 180);
+
+        Assert.Empty(_world.Reassigned);
+        Assert.Empty(exclusions.Entries);
+        Assert.Contains(task, _world.Cards.Keys);
+
+        _world.RefuseReassign = false;
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Single(_world.Reassigned);
+        Assert.Single(exclusions.Entries);
+    }
+
+    [Fact]
+    public async Task A_card_that_changes_before_the_window_ends_never_hands_back()
+    {
+        _options.ReassignAfter = TimeSpan.FromHours(2);
+        _options.MinResumesBeforeReassign = 1;
+        var (task, _) = AddCard(version: 1);
+        using var pass = Pass();
+
+        await RunMinutesAsync(pass, 60);
+        _world.Cards[task] = _world.Cards[task] with { Version = 2, UpdatedAt = _time.GetUtcNow() };
+        await RunMinutesAsync(pass, 90);
+
+        Assert.Empty(_world.Reassigned);
+        Assert.Contains(task, _world.Cards.Keys);
+    }
+
+    [Fact]
+    public async Task A_zero_reassign_window_never_hands_back_however_long_the_card_stalls()
+    {
+        _options.ReassignAfter = TimeSpan.Zero;
+        var (task, _) = AddCard();
+        using var pass = Pass();
+
+        await RunMinutesAsync(pass, 60 * 24 * 3);
+
+        Assert.Empty(_world.Reassigned);
+        Assert.Contains(task, _world.Cards.Keys);
     }
 }
