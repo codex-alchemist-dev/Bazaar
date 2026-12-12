@@ -1306,6 +1306,7 @@
     <Project Path="tests/Bazaar.RyuseiFuda.Anchor.Tests/Bazaar.RyuseiFuda.Anchor.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TeamChat.Tests/Bazaar.Server.TeamChat.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Revive.Tests/Bazaar.RyuseiFuda.Revive.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CodingReview.Reviewer.Tests/Bazaar.Server.CodingReview.Reviewer.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.PeerReview.Tests/Bazaar.RyuseiFuda.PeerReview.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GcPing.Tests/Bazaar.Server.GcPing.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Cover.Tests/Bazaar.Server.WorkLife.Cover.Tests.csproj" />
