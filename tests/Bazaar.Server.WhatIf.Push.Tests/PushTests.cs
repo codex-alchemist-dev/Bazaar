@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using Microsoft.Extensions.Configuration;
 using Bazaar.Server.Git;
+using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.WhatIf.Push.Tests;
 

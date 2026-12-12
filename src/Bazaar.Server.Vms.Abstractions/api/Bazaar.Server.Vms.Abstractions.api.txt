@@ -1,4 +1,4 @@
-api-version: 1.3.0
+api-version: 1.4.0
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.AgentContained
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.Applied
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.NotAllowedInState

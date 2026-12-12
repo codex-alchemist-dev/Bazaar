@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Server.WhatIf.MetricKeys.CiResult
 F:Bazaar.Server.WhatIf.MetricKeys.DiffSize
 F:Bazaar.Server.WhatIf.MetricKeys.ReviewBand
