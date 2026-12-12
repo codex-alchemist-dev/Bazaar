@@ -56,10 +56,13 @@ public static class InboxKind
     /// <summary>A shift is ending and the agent has open cards: push work in progress and move its own cards before it rests (doc 09, "Home GC and wrap-up turn"). The source ref is <c>wrapup:&lt;episode&gt;</c>.</summary>
     public const string WrapUp = "wrap_up";
 
+    /// <summary>A hired agent's first wake: introduce itself in its home GC before it takes work (doc 06, "Onboarding of hired agents"). The source ref is <c>onboarding:&lt;agent&gt;</c>. It is the only item an Onboarding agent wakes for, and the wake offers no tools.</summary>
+    public const string Onboarding = "onboarding";
+
     /// <summary>Every known kind.</summary>
     public static IReadOnlySet<string> All { get; } = new[]
     {
         Interrupt, Mention, Assignment, VoteRequest, Scheduled, Brainstorm, SkimmerPromoted, GcDigest, Constitution, Handover,
-        RyuseiTimer, RyuseiInterval, RyuseiWatcher, RyuseiEvent, RyuseiPing, AlertCallIn, WrapUp,
+        RyuseiTimer, RyuseiInterval, RyuseiWatcher, RyuseiEvent, RyuseiPing, AlertCallIn, WrapUp, Onboarding,
     }.ToFrozenSet(StringComparer.Ordinal);
 }

@@ -68,7 +68,8 @@ public sealed partial class SoulTalentInstantiator(
     IAgentEnvironmentProvisioner? vmProvisioner = null,
     ILogger<SoulTalentInstantiator>? logger = null,
     ISoulCharterWriter? charters = null,
-    IAgentToolGrantWriter? toolGrants = null) : ITalentInstantiator
+    IAgentToolGrantWriter? toolGrants = null,
+    IHireOnboarding? onboarding = null) : ITalentInstantiator
 {
     /// <inheritdoc />
     public async Task<string> CreateAgentAsync(TalentTemplate candidate, string actorId, CancellationToken ct)
@@ -91,6 +92,7 @@ public sealed partial class SoulTalentInstantiator(
         await modelPolicy.SaveAsync(agentId, candidate.Manifest.ModelWhitelist, actorId, ct).ConfigureAwait(false);
         await GrantApprovedToolsAsync(agentId, candidate, actorId, ct).ConfigureAwait(false);
         await ProvisionVmsAsync(agentId, ct).ConfigureAwait(false);
+        await BeginOnboardingAsync(agentId, ct).ConfigureAwait(false);
         return agentId.ToString();
     }
 
@@ -118,6 +120,30 @@ public sealed partial class SoulTalentInstantiator(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Agent {AgentId} was hired but its approved tool grants were not written; the agent has none until they are granted.")]
     private static partial void LogToolGrantsThrew(ILogger logger, Exception exception, Guid agentId);
+
+    // Doc 06, "Onboarding of hired agents": the agent introduces itself before it takes cards. A failure is logged and the hire stands; the agent stays
+    // Created, and a later start of the onboarding pass does not pick it up, so the owner sees it in the log. The call is idempotent.
+    private async Task BeginOnboardingAsync(Guid agentId, CancellationToken ct)
+    {
+        if (onboarding is null)
+            return;
+        try
+        {
+            await onboarding.BeginAsync(agentId, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            if (logger is not null)
+                LogOnboardingNotStarted(logger, ex, agentId);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Agent {AgentId} was hired but its onboarding did not start; it stays Created until onboarding is started for it.")]
+    private static partial void LogOnboardingNotStarted(ILogger logger, Exception exception, Guid agentId);
 
     private async Task ProvisionVmsAsync(Guid agentId, CancellationToken ct)
     {

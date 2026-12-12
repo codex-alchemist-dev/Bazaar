@@ -332,6 +332,7 @@
     <Project Path="src/Bazaar.Server.Rollout.Postgres/Bazaar.Server.Rollout.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Rollout.Kodo/Bazaar.Server.Rollout.Kodo.csproj" />
     <Project Path="src/Bazaar.Server.Agents.IncidentFreeze/Bazaar.Server.Agents.IncidentFreeze.csproj" />
+    <Project Path="src/Bazaar.Server.Agents.Onboarding/Bazaar.Server.Agents.Onboarding.csproj" />
     <Project Path="src/Bazaar.Server.Jobs.IncidentFreeze/Bazaar.Server.Jobs.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Mail.IncidentFreeze/Bazaar.Server.Mail.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Settings.IncidentFreeze/Bazaar.Server.Settings.IncidentFreeze.csproj" />
@@ -1237,6 +1238,7 @@
     <Project Path="tests/Bazaar.Release.Sbom.Osv.Tests/Bazaar.Release.Sbom.Osv.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Rollout.Tests/Bazaar.Server.Rollout.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Agents.IncidentFreeze.Tests/Bazaar.Server.Agents.IncidentFreeze.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Agents.Onboarding.Tests/Bazaar.Server.Agents.Onboarding.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Jobs.IncidentFreeze.Tests/Bazaar.Server.Jobs.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.IncidentFreeze.Tests/Bazaar.Server.Mail.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Settings.IncidentFreeze.Tests/Bazaar.Server.Settings.IncidentFreeze.Tests.csproj" />
