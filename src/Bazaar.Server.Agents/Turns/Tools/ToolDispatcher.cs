@@ -3,6 +3,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gateway;
+using Bazaar.LoopGuard.Abstractions;
+using Bazaar.Server.Agents.LoopGuard;
+using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
@@ -56,7 +59,9 @@ public sealed partial class ToolDispatcher(
     ToolDispatcherOptions? options = null,
     IEnumerable<ITaintRaisedListener>? taintListeners = null,
     ILogger<ToolDispatcher>? logger = null,
-    IToolHookChain? hooks = null) : IToolDispatcher
+    IToolHookChain? hooks = null,
+    ILoopGuard? loopGuard = null,
+    ILoopTripHandler? loopTrips = null) : IToolDispatcher
 {
     private const string _readerTurnReason = "reader turn";
     private const string _unknownToolReason = "unknown tool";
@@ -79,6 +84,9 @@ public sealed partial class ToolDispatcher(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A taint-raised listener failed for session {SessionId}.")]
     private static partial void LogTaintListenerFailed(ILogger logger, Exception exception, Guid sessionId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Recording the {Kind} trip of agent {AgentId} failed.")]
+    private static partial void LogTripRecordFailed(ILogger logger, Exception exception, string kind, Guid agentId);
 
     /// <inheritdoc />
     public async Task<ToolDispatchResult> InvokeAsync(ToolDispatchRequest request, CancellationToken cancellationToken)
@@ -185,6 +193,20 @@ public sealed partial class ToolDispatcher(
                 return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, _unknownPolicyOutcomeReason, cancellationToken, ToolDenialMapper.ForDispatcher(_unknownPolicyOutcomeReason));
         }
 
+        // Loop guard (doc 06 "Loop guards"): the same call repeated past runtime.guard.repeat_tool_call is refused before it runs. The call is
+        // fingerprinted by tool name and the final arguments, after any hook narrowing.
+        if (loopGuard is not null)
+        {
+            var verdict = loopGuard.Check(new ToolCall(request.AgentId.ToString("D"), ToolCallFingerprint.Of(call.Name, argsHash)));
+            if (verdict.Tripped)
+            {
+                var kind = verdict.Kind ?? throw new InvalidOperationException("A tripped verdict has no kind.");
+                await RecordLoopTripAsync(request, GcAgentPostSink.GuardKindName(kind), verdict.Reason, cancellationToken);
+                var tripReason = "loop_guard:" + GcAgentPostSink.GuardKindName(kind);
+                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, tripReason, cancellationToken, ToolDenialMapper.ForDispatcher(tripReason));
+            }
+        }
+
         await _inFlight.BeginAsync(callKey, cancellationToken);
         string resultJson;
         string? failure = null;
@@ -264,7 +286,27 @@ public sealed partial class ToolDispatcher(
         }
 
         await WriteAuditAsync(request, argsHash, start, ToolDispatchOutcome.Executed, reason, cancellationToken);
+
+        // A tool result in a GC clears that thread's ping-pong run (the agents are working, not just trading messages).
+        if (loopGuard is not null && Guid.TryParse(request.GcId, out var resultGc))
+            loopGuard.Check(new ToolResult(resultGc));
         return new ToolDispatchResult(ToolDispatchOutcome.Executed, resultJson);
+    }
+
+    // A tool trip belongs to the turn's trigger GC when there is one; otherwise it has no GC. The handler's failures never change the refusal.
+    private async Task RecordLoopTripAsync(ToolDispatchRequest request, string kind, string reason, CancellationToken cancellationToken)
+    {
+        if (loopTrips is null)
+            return;
+        var gc = Guid.TryParse(request.GcId, out var parsed) ? parsed : LoopTrip.NoGc;
+        try
+        {
+            await loopTrips.HandleAsync(new LoopTrip(gc, kind, reason, [request.AgentId]), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogTripRecordFailed(_log, ex, kind, request.AgentId);
+        }
     }
 
     private static string HookReason(HookCallOutcome outcome) => $"hook:{outcome.HookId}:{outcome.Reason}";

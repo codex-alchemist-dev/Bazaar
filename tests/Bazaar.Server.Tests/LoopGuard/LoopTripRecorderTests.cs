@@ -49,6 +49,22 @@ public sealed class LoopTripRecorderTests(GcDb db) : IClassFixture<GcDb>
     private static LoopTrip Trip(Guid gc, params Guid[] agents) => new(gc, "ping_pong", "two agents alternate", [.. agents.Order()]);
 
     [Fact]
+    public async Task A_trip_with_no_gc_writes_a_guard_event_with_a_null_gc_posts_no_notice_and_admits_the_agent()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var gate = new RecordingGate();
+        var agent = Guid.CreateVersion7();
+        var before = await CountAsync("SELECT count(*) FROM guard_event WHERE gc_id IS NULL AND kind = 'wakes_per_hour'");
+
+        await Recorder(gate, new FakeTimeProvider(DateTimeOffset.UnixEpoch.AddDays(1)))
+            .HandleAsync(new LoopTrip(LoopTrip.NoGc, "wakes_per_hour", "31 wakes in the last hour (limit 30).", [agent]), ct);
+
+        Assert.Equal(before + 1, await CountAsync("SELECT count(*) FROM guard_event WHERE gc_id IS NULL AND kind = 'wakes_per_hour'"));
+        Assert.Equal(agent, Assert.Single(gate.Admitted, t => t.AgentIds.Contains(agent)).AgentIds[0]);
+    }
+
+    [Fact]
     public async Task A_trip_writes_the_guard_event_the_system_notice_and_admits_the_agents()
     {
         GcTestSkip.WithoutDatabase();

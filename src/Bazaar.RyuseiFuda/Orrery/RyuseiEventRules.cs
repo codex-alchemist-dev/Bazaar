@@ -7,9 +7,10 @@ public sealed record RyuseiWatcherMatch(RyuseiTriggerState NextState, DateTimeOf
 
 /// <summary>
 /// What one event match does to an <c>event</c> trigger: its next state and, when the trigger wakes or skips its targets, the
-/// fire row to write. <see cref="Fire"/> is null when the trigger expired by time without firing.
+/// fire row to write. <see cref="Fire"/> is null when the trigger expired by time without firing, or when the match is held for the
+/// next shift (then <see cref="NextFireAt"/> is the time of the first held match and the tick fires the trigger once).
 /// </summary>
-public sealed record RyuseiEventDecision(RyuseiTriggerState NextState, RyuseiFireDecision? Fire);
+public sealed record RyuseiEventDecision(RyuseiTriggerState NextState, RyuseiFireDecision? Fire, DateTimeOffset? NextFireAt = null);
 
 /// <summary>Debounce arithmetic for watchers (doc 38, <c>debounceSeconds</c>). Pure.</summary>
 public static class RyuseiDebounce
@@ -93,6 +94,13 @@ public static class RyuseiEventRules
         var targets = context.Targets;
         var wakeable = targets.Where(t => t.Status == RyuseiFireTargetStatus.Wakeable).Select(t => t.AgentId).ToArray();
         var skipped = targets.Count(t => t.Status != RyuseiFireTargetStatus.Wakeable);
+
+        // Off shift waits (doc 38, owner 2026-12-12): a match whose targets are all Resting is held, not skipped. The first held match
+        // stamps next_fire_at; later matches keep it, so any number of matches coalesce into one fire after the shift starts.
+        if (wakeable.Length == 0 && targets.Any(t => t.Status == RyuseiFireTargetStatus.Resting))
+        {
+            return new RyuseiEventDecision(RyuseiTriggerState.Active, null, trigger.NextFireAt ?? now);
+        }
 
         if (wakeable.Length == 0)
         {

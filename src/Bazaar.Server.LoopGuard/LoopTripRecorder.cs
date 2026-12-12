@@ -40,7 +40,9 @@ public sealed partial class LoopTripRecorder(
         ArgumentException.ThrowIfNullOrWhiteSpace(trip.Kind);
 
         await StepAsync("guard_event", () => WriteGuardEventAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
-        await StepAsync("notice", () => WriteNoticeAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
+        // A trip with no GC (a wake trip) has nowhere to post a notice; the guard_event row and the ward admission still happen.
+        if (trip.HasGc)
+            await StepAsync("notice", () => WriteNoticeAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
         await StepAsync("psych_ward", () => psychWard.AdmitAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
         foreach (var observer in observers ?? [])
         {

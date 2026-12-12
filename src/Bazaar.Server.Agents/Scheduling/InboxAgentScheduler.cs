@@ -40,8 +40,10 @@ public sealed partial class InboxAgentScheduler(
     ILogger<InboxAgentScheduler> logger,
     IAgentWakeGate? wakeGate = null,
     IAgentAvailabilityReader? availability = null,
-    IEnumerable<IAsyncAgentWakeGate>? asyncGates = null) : IAgentScheduler
+    IEnumerable<IAsyncAgentWakeGate>? asyncGates = null,
+    Bazaar.LoopGuard.Abstractions.ILoopTripHandler? trips = null) : IAgentScheduler
 {
+    private readonly Bazaar.LoopGuard.Abstractions.ILoopTripHandler? _trips = trips;
     private readonly IAsyncAgentWakeGate[] _asyncGates = asyncGates?.ToArray() ?? [];
     private readonly IAgentWakeGate? _wakeGate = wakeGate;
     private readonly IAgentAvailabilityReader? _availability = availability;
@@ -83,6 +85,31 @@ public sealed partial class InboxAgentScheduler(
     }
 
     /// <summary>Checks the guard for one agent and starts its turn. Never throws except for cancellation of the pass.</summary>
+    // A wake trip has no GC (PROPOSED, doc 06 "Loop guards"): the handler writes guard_event with a null GC and admits the agent to the
+    // Psych Ward, and posts no notice. A handler that fails never changes the outcome; the agent is held either way.
+    private async Task RecordTripAsync(Guid agentId, GuardVerdict verdict, CancellationToken ct)
+    {
+        if (_trips is null || verdict.Kind is not { } kind)
+            return;
+        try
+        {
+            await _trips.HandleAsync(
+                new Bazaar.LoopGuard.Abstractions.LoopTrip(Bazaar.LoopGuard.Abstractions.LoopTrip.NoGc, Turns.Posting.GcAgentPostSink.GuardKindName(kind), verdict.Reason, [agentId]),
+                ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            LogTripRecordFailed(_logger, ex, agentId);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Recording the wake trip of agent {AgentId} failed")]
+    private static partial void LogTripRecordFailed(ILogger logger, Exception exception, Guid agentId);
+
     private async ValueTask WakeAsync(Guid agentId, Tally tally, CancellationToken ct)
     {
         // An earlier pass is still running this agent's turn: it is busy, not due. Its items stay as they are.
@@ -155,6 +182,7 @@ public sealed partial class InboxAgentScheduler(
                 if (_options.GuardTripBackoff > TimeSpan.Zero)
                     _guardHoldUntil[agentId] = now + _options.GuardTripBackoff;
                 LogGuardSkipped(_logger, agentId, verdict.Kind);
+                await RecordTripAsync(agentId, verdict, ct).ConfigureAwait(false);
                 Interlocked.Increment(ref tally.SkippedByGuard);
                 return;
             }

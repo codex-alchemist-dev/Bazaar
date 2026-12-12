@@ -80,7 +80,7 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource, IColumn
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
         await using var cmd = KanbanCommands.Create(dataSource, tx, $"""
             SELECT {_columns} FROM ryusei_trigger
-            WHERE state = 'active' AND kind IN ('timer', 'interval', 'watcher') AND next_fire_at <= @now
+            WHERE state = 'active' AND kind IN ('timer', 'interval', 'watcher', 'event') AND next_fire_at <= @now
             ORDER BY next_fire_at, trigger_id
             LIMIT @limit
             FOR UPDATE SKIP LOCKED

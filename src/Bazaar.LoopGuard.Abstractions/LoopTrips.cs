@@ -8,7 +8,17 @@ namespace Bazaar.LoopGuard.Abstractions;
 /// <param name="Kind">The guard that tripped, as a lowercase snake_case name (<c>ping_pong</c>, <c>mention_depth</c>, ...). Written to <c>guard_event.kind</c>.</param>
 /// <param name="Reason">The guard's reason. Short, no secrets.</param>
 /// <param name="AgentIds">The agents involved, distinct and sorted. They are admitted to the Psych Ward.</param>
-public sealed record LoopTrip(Guid GcId, string Kind, string Reason, IReadOnlyList<Guid> AgentIds);
+public sealed record LoopTrip(Guid GcId, string Kind, string Reason, IReadOnlyList<Guid> AgentIds)
+{
+    /// <summary>
+    /// The <see cref="GcId"/> of a trip that has no GC (PROPOSED, doc 06 "Loop guards"): a wake trip (<c>wakes_per_hour</c>) is found before any GC is
+    /// known. <c>guard_event.gc_id</c> is written null, no system notice is posted, and the Psych Ward admission still runs.
+    /// </summary>
+    public static readonly Guid NoGc = Guid.Empty;
+
+    /// <summary>Whether the trip belongs to a GC. False for a trip with <see cref="NoGc"/>.</summary>
+    public bool HasGc => GcId != NoGc;
+}
 
 /// <summary>
 /// Handles a trip: <c>guard_event</c> row, a system notice in the GC, then the Psych Ward admission. The post that tripped is

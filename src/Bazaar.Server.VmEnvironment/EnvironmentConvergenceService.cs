@@ -45,7 +45,7 @@ public sealed partial class EnvironmentConvergenceService(
     /// <summary>One sweep: queued agents, then agents with running VMs.</summary>
     internal async Task RunOnceAsync(CancellationToken ct)
     {
-        var queued = new HashSet<Guid>(queue.Pending);
+        var queued = new HashSet<Guid>(await queue.PendingAsync(ct).ConfigureAwait(false));
         var agents = new HashSet<Guid>(queued);
         if (options.MountWorkspace)
         {
@@ -62,8 +62,8 @@ public sealed partial class EnvironmentConvergenceService(
             if (!queued.Contains(agentId))
                 continue;
             if (result.Settled)
-                queue.Remove(agentId);
-            else if (!queue.CountPass(agentId, options.MaxPasses))
+                await queue.RemoveAsync(agentId, ct).ConfigureAwait(false);
+            else if (!await queue.CountPassAsync(agentId, options.MaxPasses, ct).ConfigureAwait(false))
                 LogGaveUp(logger, agentId, options.MaxPasses);
         }
     }

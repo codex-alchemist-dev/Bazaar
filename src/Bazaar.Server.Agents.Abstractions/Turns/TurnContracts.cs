@@ -96,13 +96,24 @@ public interface IToolDispatcher
 /// <summary>
 /// Where an agent's post goes (doc 06 "Turn loop" step 5). The implementation runs the loop guard, then parses and validates
 /// mentions, then appends through the GC log writer. A guard trip throws <see cref="Posting.AgentPostRefusedException"/> and appends
-/// nothing. Mention depth, broadcasts and the trip's system notice and guard_event are not applied yet; see
-/// <see cref="Posting.GcAgentPostSink"/> for the exact list.
+/// nothing. See <see cref="Posting.GcAgentPostSink"/> for the exact list of what a post goes through.
 /// </summary>
 public interface IAgentPostSink
 {
     Task PostAsync(Guid agentId, Guid turnId, string gcId, string text, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Posts with the wake that started the turn, so the sink can work out how deep a nested @mention chain is (PROPOSED, doc 06 "Loop guards").
+    /// A sink that does not track depth ignores <paramref name="origin"/>.
+    /// </summary>
+    Task PostAsync(Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, CancellationToken cancellationToken) =>
+        PostAsync(agentId, turnId, gcId, text, cancellationToken);
 }
+
+/// <summary>The GC line that woke a turn, when there was one.</summary>
+/// <param name="TriggerGcId">The trigger GC, or null for a wake with no GC line.</param>
+/// <param name="TriggerGcSeq">The trigger line's sequence in that GC, or null.</param>
+public sealed record AgentPostOrigin(Guid? TriggerGcId, long? TriggerGcSeq);
 
 /// <summary>
 /// Names the GC a turn's final message goes to when the wake itself has no trigger GC (doc 06 "Turn loop" step 5). A wake that is

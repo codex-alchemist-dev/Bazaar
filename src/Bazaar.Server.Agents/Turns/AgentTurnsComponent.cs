@@ -180,7 +180,10 @@ public sealed class AgentTurnsComponent : ICdaxModule
             taintListeners: sp.GetServices<ITaintRaisedListener>(),
             logger: sp.GetService<ILogger<ToolDispatcher>>(),
             // Optional (doc 80 section 6.4a): with the tool-hooks module loaded, its chain runs around every call.
-            hooks: sp.GetService<Bazaar.Server.ToolHooks.IToolHookChain>()),
+            hooks: sp.GetService<Bazaar.Server.ToolHooks.IToolHookChain>(),
+            // Feeds the repeat-call guard and clears ping-pong on a tool result (doc 06 "Loop guards"); a trip is recorded when the loop-guard module is loaded.
+            loopGuard: sp.GetService<ILoopGuard>(),
+            loopTrips: sp.GetService<Bazaar.LoopGuard.Abstractions.ILoopTripHandler>()),
             part => new UnavailableAgentTurns(part));
         // Modules read session taint through Security.Abstractions (doc 15, "Reads for modules"): the store is the per-session
         // reader, and the directory the runner below registers each run in feeds the per-agent reader.
@@ -367,7 +370,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // Present only when the work-life Postgres provider is composed; without it every agent counts as available (doc 09).
             sp.GetService<IAgentAvailabilityReader>(),
             // Module gates (the Constitution acknowledgement, doc 24): none registered means no extra check.
-            sp.GetServices<IAsyncAgentWakeGate>());
+            sp.GetServices<IAsyncAgentWakeGate>(),
+            // Records a wake trip (guard_event, Psych Ward) when the loop-guard module is loaded; without it the hold still happens.
+            sp.GetService<Bazaar.LoopGuard.Abstractions.ILoopTripHandler>());
     }
 
     /// <summary>The gate used when no kill switch is composed: nothing wakes.</summary>
