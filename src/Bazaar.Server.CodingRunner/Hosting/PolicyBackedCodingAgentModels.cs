@@ -27,7 +27,7 @@ public sealed class PolicyBackedCodingAgentModels : ICodingAgentModels
     /// <summary>Configuration key of the credit email used for derived records.</summary>
     public const string CreditEmailKey = "Coding:Harness:ModelCreditEmail";
 
-    private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _ttl = TimeSpan.FromSeconds(30);
 
     private readonly ICodingAgentModels _configured;
     private readonly IAgentModelPolicyLookup _lookup;
@@ -58,7 +58,7 @@ public sealed class PolicyBackedCodingAgentModels : ICodingAgentModels
         }
 
         var now = _time.GetUtcNow();
-        if (_cache.TryGetValue(agentId, out var hit) && now - hit.At < Ttl)
+        if (_cache.TryGetValue(agentId, out var hit) && now - hit.At < _ttl)
         {
             return hit.Model;
         }

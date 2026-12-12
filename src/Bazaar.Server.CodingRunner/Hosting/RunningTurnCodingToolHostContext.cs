@@ -255,6 +255,9 @@ public static class CodingToolHostContextExtensions
         services.TryAddSingleton<ICodingWorktreeDirectory>(sp => sp.GetRequiredService<CodingWorktreeRegistry>());
         // An entry in Coding:Harness:Models always wins. A hired agent has none, so when the host binds the policy lookup and the operator set
         // the credit email, the record is derived from the agent's stored model policy (written at hire from the manifest's whitelist).
+        services.TryAddSingleton<IAgentModelPolicyLookup>(sp => sp.GetService<Bazaar.Server.Gateway.Policy.IAgentPolicyStore>() is { } store
+            ? new GatewayAgentModelPolicyLookup(store)
+            : new NoAgentModelPolicyLookup());
         services.TryAddSingleton<ICodingAgentModels>(sp =>
         {
             var lookup = sp.GetService<IAgentModelPolicyLookup>();
