@@ -56,7 +56,8 @@ public static class CodingToolHandlerRegistration
             ? new UnavailableToolHandler(GitCommitToolHandler.ToolName, ToolCapabilityClass.Exec, writes: true, gitGap)
             : new GitCommitToolHandler(
                 sp.GetRequiredService<CodingGitService>(),
-                sp.GetRequiredService<ICodingToolHostContext>()));
+                sp.GetRequiredService<ICodingToolHostContext>(),
+                sp.GetServices<ICommitObserver>().ToList()));
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(_module, "git", [typeof(CodingGitService)]) is { } gitGap
             ? new UnavailableToolHandler(GitPushDraftPrToolHandler.ToolName, ToolCapabilityClass.Post, writes: false, gitGap)
             : new GitPushDraftPrToolHandler(

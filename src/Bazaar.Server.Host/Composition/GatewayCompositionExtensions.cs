@@ -145,7 +145,13 @@ public static class GatewayCompositionExtensions
         });
         services.TryAddSingleton<ICandidateRanker>(sp => sp.GetRequiredService<ProfileBoundRanker>());
         services.TryAddSingleton<IAgentSelectionSetup>(sp => sp.GetRequiredService<ProfileBoundRanker>());
-        services.TryAddSingleton<Bazaar.Server.Setup.FirstRun.IDefaultAgentRoutes, ClaudeLaneDefaultAgentRoutes>();
+        // Doc 92 "Wizard contract" and "Claude lane route": with the lane on, the first agent's whitelist is the lane route's members. AddFirstRunGatewayRoutes above
+        // registered the stored-directory routes first, so a TryAdd here never took effect and a lane-only install (sources set by configuration, no stored
+        // provider rows) hired nobody; the choice is made when the routes are asked for.
+        services.Replace(ServiceDescriptor.Singleton<Bazaar.Server.Setup.FirstRun.IDefaultAgentRoutes>(sp =>
+            sp.GetRequiredService<IOptions<ClaudeLaneOptions>>().Value.Enabled
+                ? new ClaudeLaneDefaultAgentRoutes(sp.GetRequiredService<IGatewayDirectory>(), sp.GetRequiredService<IAgentSelectionSetup>(), sp.GetRequiredService<IOptions<ClaudeLaneOptions>>())
+                : new Bazaar.Server.Setup.FirstRun.Gateway.GatewayDefaultAgentRoutes(sp.GetRequiredService<Bazaar.Server.Setup.FirstRun.Gateway.IClaudeSourceDirectory>())));
         services.Replace(ServiceDescriptor.Singleton<IModelGateway>(sp => new ModelGateway(
             sp.GetRequiredService<RouteResolver>(),
             sp.GetRequiredService<IGatewayDirectory>(),

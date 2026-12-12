@@ -1,0 +1,188 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Contracts.Kanban;
+using Bazaar.Contracts.Wire;
+using Bazaar.Contracts.Wire.Codec;
+using Bazaar.EndToEnd.Tests.Harness;
+using Npgsql;
+
+namespace Bazaar.InstallProof;
+
+/// <summary>
+/// The proof (docs/design/34, "Fresh-install proof"): on an install made by scripts/install/install-linux.sh with the coding and team setup applied, the owner pins a chat message as a
+/// card and moves it to Ready; dispatch offers it to the engineer, who claims it, codes in the process guest, runs the server-owned checks, commits on its own branch, schedules a
+/// follow-up and moves the card to Review. Every step is the real host; the model upstream is scripted (the same stub the end-to-end tests use).
+/// </summary>
+public sealed class Proof(Options o)
+{
+    private const string _fix = "*** Begin Patch\n*** Update File: src/add.sh\n@@\n # add two integers\n-echo $(($1 - $2))\n+echo $(($1 + $2))\n*** End Patch";
+
+    private readonly Guid _engineer = Guid.Parse(o.Require("engineer"));
+    private readonly string _repo = o.Require("repo");
+    private readonly TimeSpan _timeout = TimeSpan.FromSeconds(o.GetInt("timeout-seconds", 300));
+    private NpgsqlDataSource _db = null!;
+
+    public async Task<int> RunAsync()
+    {
+        var ct = CancellationToken.None;
+        _db = NpgsqlDataSource.Create(o.Require("db"));
+        await using var model = await StubModelServer.StartAsync(o.GetInt("model-port", 7391));
+        Console.WriteLine($"model {model.BaseUrl}");
+        var projectId = ReadCompanyProject(o.Require("intake"));
+        var client = new WireClient(
+            new WebSocketWireTransportFactory(new Uri(o.Require("ws"))), new JsonWireCodec(), new InMemoryCursorStore(),
+            new WireClientOptions { DeviceId = "install-proof", DeviceClass = "headless", ClientBuild = "0.0.0-proof", Credential = o.Require("token") },
+            TimeProvider.System);
+        using var cts = new CancellationTokenSource(_timeout);
+        var run = client.RunAsync(cts.Token);
+        try
+        {
+            await client.SubscribeAsync(WireStreams.GcPrefix + Seed.ProofGc.ToString("D"), cts.Token);
+            var sent = await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(Seed.ProofGc, "Please fix add in the sample repo: it subtracts.", null, null), cts.Token);
+            Guid messageId;
+            await using (var cmd = _db.CreateCommand("SELECT message_id FROM gc_message WHERE gc_id = $1 AND first_seq = $2"))
+            {
+                cmd.Parameters.AddWithValue(Seed.ProofGc);
+                cmd.Parameters.AddWithValue(sent.N);
+                messageId = (Guid)(await cmd.ExecuteScalarAsync(ct) ?? throw new InvalidOperationException("The sent message is not in the log."));
+            }
+
+            var created = await client.RequestAsync<KanbanCardCreateRequest, KanbanCardCreateReply>(WireTypes.BoardCardCreate, new KanbanCardCreateRequest(projectId, Seed.ProofGc, messageId, "Fix add in the sample repo"), cts.Token);
+            Console.WriteLine($"card create: {created.Status} {created.TaskId} {created.Reason}");
+            var card = created.TaskId ?? throw new InvalidOperationException("No card was created: " + created.Reason);
+            var marker = card.ToString("D");
+
+            // The model is scripted by card id, so whichever turn carries the card finds its calls waiting. Versions: created 1, Ready 2, the dispatch assignment 3, claimed 4.
+            model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{marker}}","to":"in_progress","expectedVersion":3,"reason":"Taking the card."}""", marker);
+            model.QueueToolCall("read", """{"path":"src/add.sh"}""", marker);
+            model.QueueToolCall("patch", JsonSerializer.Serialize(new Dictionary<string, string> { ["patch_text"] = _fix }), marker);
+            model.QueueToolCall("run_checks", "{}", marker);
+            model.QueueToolCall("git_commit", """{"subject":"Fix add so it adds"}""", marker);
+            model.QueueToolCall("ryusei.schedule", JsonSerializer.Serialize(new Dictionary<string, object>
+            {
+                ["kind"] = "event",
+                ["purpose"] = "Check that the fix for the card merged and the card is Done.",
+                ["targets"] = new[] { _engineer.ToString("D") },
+                ["spec"] = new Dictionary<string, object> { ["predicate"] = new Dictionary<string, string> { ["kind"] = "pr.merged" } },
+            }), marker);
+            model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{marker}}","to":"review","expectedVersion":4,"reason":"The fix is committed and the checks pass."}""", marker);
+
+            var moved = await client.RequestAsync<KanbanMoveRequest, KanbanMoveReply>(WireTypes.BoardMove, new KanbanMoveRequest(projectId, card, "ready", 1), cts.Token);
+            Console.WriteLine($"card to Ready: {moved.Status} revision {moved.Revision} {moved.Reason}");
+            if (moved.Status != KanbanMoveStatuses.Applied)
+            {
+                return 1;
+            }
+
+            return await WatchAsync(card, o.Get("stop-after", "review"), cts.Token);
+        }
+        finally
+        {
+            await cts.CancelAsync();
+            try
+            {
+                await run;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+    }
+
+    private async Task<int> WatchAsync(Guid card, string stopAfter, CancellationToken ct)
+    {
+        var watch = Stopwatch.StartNew();
+        string last = "";
+        while (!ct.IsCancellationRequested)
+        {
+            var state = await StateAsync(card, ct);
+            if (state != last)
+            {
+                Console.WriteLine($"[{watch.Elapsed.TotalSeconds,5:0}s] {state}");
+                last = state;
+            }
+
+            if (state.StartsWith("card review", StringComparison.Ordinal) && stopAfter == "review")
+            {
+                return await ReportAsync(card, ct);
+            }
+
+            if (state.StartsWith("card done", StringComparison.Ordinal))
+            {
+                return await ReportAsync(card, ct);
+            }
+
+            await Task.Delay(2000, ct).ConfigureAwait(false);
+        }
+
+        Console.WriteLine("TIMEOUT: " + last);
+        await ReportAsync(card, CancellationToken.None);
+        return 1;
+    }
+
+    private async Task<string> StateAsync(Guid card, CancellationToken ct)
+    {
+        var parts = new List<string>();
+        await using (var cmd = _db.CreateCommand("SELECT state || ' v' || version || ' assignee=' || coalesce(owner_agent_id::text, '-') FROM tasks WHERE id = $1"))
+        {
+            cmd.Parameters.AddWithValue(card);
+            parts.Add("card " + (await cmd.ExecuteScalarAsync(ct) as string ?? "missing"));
+        }
+
+        await using (var cmd = _db.CreateCommand("SELECT coalesce(string_agg(tool || ':' || status, ' ' ORDER BY started_at), '') FROM tool_calls"))
+        {
+            parts.Add("tools [" + (await cmd.ExecuteScalarAsync(ct) as string) + "]");
+        }
+
+        return string.Join("; ", parts);
+    }
+
+    private async Task<int> ReportAsync(Guid card, CancellationToken ct)
+    {
+        var branches = (await GitAsync(["branch", "--list", "agent/*", "--format=%(refname:short) %(objectname:short) %(subject)"], ct)).Trim();
+        Console.WriteLine("branches: " + branches);
+        foreach (var sql in new[] { "SELECT 'check_run build=' || coalesce(build_exit_code::text, '-') || ' flags=' || cardinality(flags) FROM check_runs", "SELECT 'trigger ' || kind || ' ' || state FROM ryusei_trigger", "SELECT 'card link ' || kind || ' ' || ref FROM task_links" })
+        {
+            try
+            {
+                await using var cmd = _db.CreateCommand(sql);
+                await using var reader = await cmd.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                {
+                    Console.WriteLine(reader.GetString(0));
+                }
+            }
+            catch (PostgresException e)
+            {
+                Console.WriteLine("(" + e.MessageText + ")");
+            }
+        }
+
+        return (await StateAsync(card, ct)).StartsWith("card review", StringComparison.Ordinal) || (await StateAsync(card, ct)).StartsWith("card done", StringComparison.Ordinal) ? 0 : 1;
+    }
+
+    private async Task<string> GitAsync(string[] args, CancellationToken ct)
+    {
+        var psi = new ProcessStartInfo("git") { RedirectStandardOutput = true, WorkingDirectory = _repo };
+        // The repo belongs to the host's service user; this process runs as root.
+        psi.ArgumentList.Add("-c");
+        psi.ArgumentList.Add("safe.directory=*");
+        foreach (var a in args)
+        {
+            psi.ArgumentList.Add(a);
+        }
+
+        using var p = Process.Start(psi)!;
+        var text = await p.StandardOutput.ReadToEndAsync(ct);
+        await p.WaitForExitAsync(ct);
+        return text;
+    }
+
+    private static Guid ReadCompanyProject(string intakeFile)
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(intakeFile));
+        return Guid.Parse(doc.RootElement.GetProperty("Bazaar").GetProperty("Intake").GetProperty("ProjectId").GetString()!);
+    }
+}

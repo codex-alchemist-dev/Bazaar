@@ -9,7 +9,7 @@ namespace Bazaar.Server.CodingRunner.Handlers;
 /// (required) and <c>body</c>. The model credited as co-author comes from the host, never from the arguments. Trailers, the
 /// <c>Signed-off-by</c> ban and secret checks are the service's rules and are not repeated here.
 /// </summary>
-public sealed class GitCommitToolHandler(CodingGitService git, ICodingToolHostContext host) : ICodingToolHandler
+public sealed class GitCommitToolHandler(CodingGitService git, ICodingToolHostContext host, IReadOnlyList<ICommitObserver>? observers = null) : ICodingToolHandler
 {
     /// <summary>The tool name.</summary>
     public const string ToolName = "git_commit";
@@ -63,6 +63,20 @@ public sealed class GitCommitToolHandler(CodingGitService git, ICodingToolHostCo
         catch (ArgumentException)
         {
             return CodingToolResults.Failure(CodingToolResults.MalformedCode, "The commit request is not valid.", CodingToolResults.MalformedExitCode);
+        }
+
+        foreach (var observer in observers ?? [])
+        {
+            try
+            {
+                await observer.OnCommitAsync(toolCall.AgentId, worktree.Branch.Value, commit.Sha, cancellationToken).ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // The commit is made; an observer's failure must never turn it into a tool error (doc 17, "Commit observers").
+            catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+            {
+                // Skipped: observers are best effort.
+            }
         }
 
         return new CodingToolOutput(new ExecOutcome(0), CodingToolResults.Json(w => w.WriteString("sha", commit.Sha)));
