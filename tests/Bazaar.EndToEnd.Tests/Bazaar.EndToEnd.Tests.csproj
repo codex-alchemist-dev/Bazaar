@@ -12,6 +12,13 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The resident server TUI is run against the real host (doc 58 4c). The headless Terminal.Gui session is the TerminalGui tests' own, linked. -->
+    <Compile Include="..\Bazaar.Client.Tui.TerminalGui.Tests\HeadlessSession.cs" Link="Harness\HeadlessSession.cs" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Tui.Host\Bazaar.Client.Tui.Host.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Tui.Host.Postgres\Bazaar.Client.Tui.Host.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Tui.Dashboard.TerminalGui\Bazaar.Client.Tui.Dashboard.TerminalGui.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Tui.Dashboard\Bazaar.Client.Tui.Dashboard.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Tui.TerminalGui\Bazaar.Client.Tui.TerminalGui.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Transport.WebSocket\Bazaar.Client.Transport.WebSocket.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Abstractions\Bazaar.Client.Abstractions.csproj" />

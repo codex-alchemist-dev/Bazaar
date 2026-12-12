@@ -9,7 +9,7 @@ namespace Bazaar.Client.ServerE2E.Tests;
 /// on, so this is a first install the way an operator starts it (doc 45 section 1). The host prints the one-time setup code and, once
 /// an owner exists, the one-time code that enrols the first passkey (doc 32 section 4).
 /// </summary>
-public sealed class FreshCompanyFixture : RealServerFixture
+public class FreshCompanyFixture : RealServerFixture
 {
     protected override bool FreshCompany => true;
 
@@ -71,5 +71,25 @@ public sealed class FreshCompanyFixture : RealServerFixture
         var result = await service.RedeemHandoffAsync((await ceremony.AssertAsync(ct))!, ct);
         if (!result.Succeeded) throw new InvalidOperationException("Sign-in: " + result.Message);
         return (http, service, (await service.CurrentSessionAsync(ct))!.AccessToken);
+    }
+
+    /// <summary>
+    /// Named stand-in: the shipped default shift is Mon-Fri 09:00-17:00 with a curfew (doc 09), so a suite that runs at night or at the weekend
+    /// would find the first agent resting. This writes the same two install settings the seeded host writes, so the agent is on shift.
+    /// </summary>
+    public async Task PutAgentsOnShiftAsync(CancellationToken ct)
+    {
+        await using var connection = await DataSource.OpenConnectionAsync(ct);
+        foreach (var (key, json) in new[]
+        {
+            ("schedule.default_shift", "{\"days\":\"Mon-Sun\",\"start\":\"00:00\",\"end\":\"23:59\",\"tz\":\"UTC\"}"),
+            ("schedule.default_curfew", "{}"),
+        })
+        {
+            await using var command = new Npgsql.NpgsqlCommand("INSERT INTO setting (key, scope, scope_id, value, updated_by) VALUES ($1, 'install', '', $2::jsonb, 'e2e-harness') ON CONFLICT (key, scope, scope_id) DO UPDATE SET value = EXCLUDED.value", connection);
+            command.Parameters.Add(new Npgsql.NpgsqlParameter { Value = key });
+            command.Parameters.Add(new Npgsql.NpgsqlParameter { Value = System.Text.Json.JsonSerializer.Serialize(json) });
+            await command.ExecuteNonQueryAsync(ct);
+        }
     }
 }

@@ -39,6 +39,7 @@ public static class HealthSampleBuilder
         samples.AddRange(HealthCollectors.Reverts(projectId, facts.Reverts));
         samples.AddRange(HealthCollectors.ReopenedTasks(projectId, facts.Reopens));
         samples.AddRange(HealthCollectors.VoteReversals(projectId, facts.VoteReversals));
+        samples.AddRange(HealthCollectors.LoopGuardTrips(projectId, facts.GuardTrips));
 
         if (facts.Board is { } board && HealthCollectors.BlockedShare(projectId, day, board.BlockedCards, board.TotalCards) is { } share)
             samples.Add(share);

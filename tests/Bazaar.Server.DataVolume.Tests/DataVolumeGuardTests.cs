@@ -314,6 +314,71 @@ public sealed class DataVolumeGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task A_major_upgrade_moves_the_recorded_identifier_from_the_old_cluster_to_the_new_one()
+    {
+        var options = Options();
+        var descriptor = await InitializeAsync(options);
+        await DataVolumeInitializer.RecordPostgresSystemIdentifierAsync(options, descriptor, "7436920158223411203", _kek, Ct);
+
+        var moved = await DataVolumeInitializer.ReplacePostgresSystemIdentifierAsync(options, "7436920158223411203", "7436920158223411999", _kek, Ct);
+
+        Assert.True(moved);
+        Assert.Equal("7436920158223411999", (await Guard(options).VerifyAsync(Ct)).PostgresSystemIdentifier);
+    }
+
+    [Fact]
+    public async Task A_major_upgrade_never_overwrites_the_identifier_of_another_cluster()
+    {
+        var options = Options();
+        var descriptor = await InitializeAsync(options);
+        await DataVolumeInitializer.RecordPostgresSystemIdentifierAsync(options, descriptor, "7436920158223411203", _kek, Ct);
+        var before = await File.ReadAllBytesAsync(options.MarkerPath, Ct);
+
+        var error = await Assert.ThrowsAsync<DataVolumeRefusedException>(async () =>
+            await DataVolumeInitializer.ReplacePostgresSystemIdentifierAsync(options, "1111111111111111111", "7436920158223411999", _kek, Ct));
+
+        Assert.Equal(DataVolumeRefusal.IdentityMismatch, error.Reason);
+        Assert.Equal(before, await File.ReadAllBytesAsync(options.MarkerPath, Ct));
+        Assert.Equal("7436920158223411203", (await Guard(options).VerifyAsync(Ct)).PostgresSystemIdentifier);
+    }
+
+    [Fact]
+    public async Task A_major_upgrade_is_a_no_op_when_the_marker_already_records_the_new_cluster()
+    {
+        var options = Options();
+        var descriptor = await InitializeAsync(options);
+        await DataVolumeInitializer.RecordPostgresSystemIdentifierAsync(options, descriptor, "7436920158223411999", _kek, Ct);
+        var before = await File.ReadAllBytesAsync(options.MarkerPath, Ct);
+
+        var moved = await DataVolumeInitializer.ReplacePostgresSystemIdentifierAsync(options, "7436920158223411203", "7436920158223411999", _kek, Ct);
+
+        Assert.False(moved);
+        Assert.Equal(before, await File.ReadAllBytesAsync(options.MarkerPath, Ct));
+    }
+
+    [Fact]
+    public async Task A_major_upgrade_records_the_new_identifier_in_a_marker_that_had_none()
+    {
+        var options = Options();
+        await InitializeAsync(options);
+
+        Assert.True(await DataVolumeInitializer.ReplacePostgresSystemIdentifierAsync(options, "7436920158223411203", "7436920158223411999", _kek, Ct));
+
+        Assert.Equal("7436920158223411999", (await Guard(options).VerifyAsync(Ct)).PostgresSystemIdentifier);
+    }
+
+    [Fact]
+    public async Task A_major_upgrade_with_no_descriptor_is_refused()
+    {
+        var options = Options();
+
+        var error = await Assert.ThrowsAsync<DataVolumeRefusedException>(async () =>
+            await DataVolumeInitializer.ReplacePostgresSystemIdentifierAsync(options, "1", "2", _kek, Ct));
+
+        Assert.Equal(DataVolumeRefusal.NotInitialised, error.Reason);
+    }
+
+    [Fact]
     public async Task An_external_database_is_refused_unless_attested()
     {
         var options = Options();
