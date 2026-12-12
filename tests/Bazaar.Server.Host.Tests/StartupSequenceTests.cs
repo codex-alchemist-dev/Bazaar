@@ -1,9 +1,11 @@
 using Bazaar.Host.Database;
+using Bazaar.Server.Providers.Fakes;
 using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Providers;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -248,5 +250,61 @@ public sealed class StartupSequenceTests
         await sequence.StopAsync(TestContext.Current.CancellationToken);
 
         Assert.True(instanceLock.Disposed);
+    }
+
+    /// <summary>Captures what the startup sequence logs, so the provider and service-manager states can be asserted by level and text.</summary>
+    private sealed class CapturingLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        IDisposable? ILogger.BeginScope<TState>(TState state) => null;
+
+        bool ILogger.IsEnabled(LogLevel logLevel) => true;
+
+        void ILogger.Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
+    }
+
+    private static (StartupSequence Sequence, CapturingLogger<StartupSequence> Log) CreateWithProviders(IServiceHostProvider[] serviceHosts)
+    {
+        var state = new HostState(TimeProvider.System);
+        var log = new CapturingLogger<StartupSequence>();
+        var options = Options.Create(new BazaarReadinessOptions { RequiredRoles = [] });
+        var report = new ProviderCapabilityReport(serviceHosts);
+        var sequence = new StartupSequence(new FakeLock(acquire: true), new FakeGate(), report, options, state, new HostExitCode(), new FakeLifetime(), log);
+        return (sequence, log);
+    }
+
+    [Fact]
+    public async Task A_service_host_that_is_not_usable_is_one_warning_that_names_the_reason()
+    {
+        var (sequence, log) = CreateWithProviders([new FakeServiceHostProvider("systemd", usable: false, reason: "systemd is not running")]);
+
+        await sequence.StartAsync(CancellationToken.None);
+
+        Assert.Contains(log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("systemd", StringComparison.Ordinal) && e.Message.Contains("systemd is not running", StringComparison.Ordinal));
+        Assert.Contains(log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("runs unsupervised", StringComparison.Ordinal));
+        Assert.DoesNotContain(log.Entries, e => e.Level == LogLevel.Information && e.Message.Contains("service_host", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_usable_service_host_logs_no_service_manager_warning()
+    {
+        var (sequence, log) = CreateWithProviders([new FakeServiceHostProvider("systemd", usable: true)]);
+
+        await sequence.StartAsync(CancellationToken.None);
+
+        Assert.DoesNotContain(log.Entries, e => e.Level == LogLevel.Warning);
+        Assert.Contains(log.Entries, e => e.Level == LogLevel.Information && e.Message.Contains("service_host: systemd usable", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_host_with_no_service_host_provider_at_all_warns_that_it_runs_unsupervised()
+    {
+        var (sequence, log) = CreateWithProviders([]);
+
+        await sequence.StartAsync(CancellationToken.None);
+
+        Assert.Contains(log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("runs unsupervised", StringComparison.Ordinal));
     }
 }
