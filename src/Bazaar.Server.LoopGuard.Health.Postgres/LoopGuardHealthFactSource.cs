@@ -1,7 +1,7 @@
 using Bazaar.Server.Health;
 using Npgsql;
 
-namespace Bazaar.Server.LoopGuard.Health;
+namespace Bazaar.Server.LoopGuard.Health.Postgres;
 
 /// <summary>
 /// The loop guard's contribution to project health (doc 25 morale signal <c>loop_guard_trips</c>, PROPOSED). The health project id is
