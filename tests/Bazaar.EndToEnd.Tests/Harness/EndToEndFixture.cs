@@ -29,7 +29,7 @@ public class EndToEndFixture : IAsyncLifetime
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "loop-poll", "own-cards", "revive-a", "revive-b", "anchor-project", "anchor-general", "handover-cycle", "callin", "callin-two", "planning-a", "planning-b", "onboarding"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "loop-poll", "own-cards", "revive-a", "revive-b", "anchor-project", "anchor-general", "handover-cycle", "callin", "callin-two", "planning-a", "planning-b", "onboarding", "review-eng", "review-rev", "cover-primary", "cover-cover", "team-a", "team-b", "team-c", "vacation-ada", "vacation-cody", "vacation-eve"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -44,6 +44,9 @@ public class EndToEndFixture : IAsyncLifetime
             new Guid($"0e2e0000-0000-4000-8000-0000000001{index:00}"),
             new Guid($"0e2e0000-0000-4000-8000-0000000002{index:00}"));
     }
+
+    /// <summary>The connection string of the fixture's own database, for a test that opens it as another program would (the server TUI).</summary>
+    public string ConnectionString { get; private set; } = "";
 
     private string _database = "";
     private string _admin = "";
@@ -144,6 +147,7 @@ public class EndToEndFixture : IAsyncLifetime
         }
 
         var connectionString = source.ConnectionStringFor(_database);
+        ConnectionString = connectionString;
         _dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-e2e-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dataRoot);
         Model = await StubModelServer.StartAsync();
@@ -177,6 +181,18 @@ public class EndToEndFixture : IAsyncLifetime
             .. (LiveModel is null ? Array.Empty<string>() : ["--Bazaar:Turns:LeaseSeconds=1200"]),
             $"--Bazaar:Intake:ProjectId={IntakeProjectId}",
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
+            // Agents start chats and hand cards over in the GC (doc 93 section 10); the tools are off in behaviour until this is set.
+            "--Bazaar:TeamChat:Enabled=true",
+            // Health collection every minute (the floor), so a test sees seeded guard trips and cards in the health report.
+            "--Bazaar:Health:CollectIntervalMinutes=1",
+            // Ward and quota signals are opt-in twice: the attribution rule (default None) and the signal list (doc 25, PROPOSED).
+            "--Bazaar:Health:WardAttribution=OpenCards",
+            "--Bazaar:Health:MoraleSignals:0=blocked_share",
+            "--Bazaar:Health:MoraleSignals:1=reopened_tasks",
+            "--Bazaar:Health:MoraleSignals:2=vote_reversals",
+            "--Bazaar:Health:MoraleSignals:3=loop_guard_trips",
+            "--Bazaar:Health:MoraleSignals:4=ward_admissions",
+            "--Bazaar:Health:MoraleSignals:5=quota_stops",
             "--Bazaar:Dispatch:Enabled=true",
             $"--Bazaar:Dispatch:ProjectIds:0={DispatchProjectId}",
             $"--Bazaar:Dispatch:ProjectIds:1={ReviveProjectId}",

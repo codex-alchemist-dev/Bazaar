@@ -21,5 +21,7 @@
     <ProjectReference Include="..\Bazaar.Server.Dashboard.Abstractions\Bazaar.Server.Dashboard.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Dashboard.AwaitingYou\Bazaar.Server.Dashboard.AwaitingYou.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Dashboard.AgentsKanban\Bazaar.Server.Dashboard.AgentsKanban.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Dashboard.WorkLoop\Bazaar.Server.Dashboard.WorkLoop.csproj" />
+    <ProjectReference Include="..\Bazaar.GC.Abstractions\Bazaar.GC.Abstractions.csproj" />
   </ItemGroup>
 </Project>

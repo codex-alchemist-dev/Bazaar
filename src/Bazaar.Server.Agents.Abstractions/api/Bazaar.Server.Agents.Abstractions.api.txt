@@ -1,4 +1,4 @@
-api-version: 1.6.0
+api-version: 1.7.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -296,6 +296,18 @@ M:Bazaar.Server.Agents.Turns.AgentPostOrigin.Equals(Bazaar.Server.Agents.Turns.A
 M:Bazaar.Server.Agents.Turns.AgentPostOrigin.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.AgentPostOrigin.GetHashCode()
 M:Bazaar.Server.Agents.Turns.AgentPostOrigin.ToString()
+M:Bazaar.Server.Agents.Turns.AgentPostRef.#ctor(System.String,System.String,System.String)
+M:Bazaar.Server.Agents.Turns.AgentPostRef.Deconstruct(System.String&,System.String&,System.String&)
+M:Bazaar.Server.Agents.Turns.AgentPostRef.Equals(Bazaar.Server.Agents.Turns.AgentPostRef)
+M:Bazaar.Server.Agents.Turns.AgentPostRef.Equals(System.Object)
+M:Bazaar.Server.Agents.Turns.AgentPostRef.GetHashCode()
+M:Bazaar.Server.Agents.Turns.AgentPostRef.ToString()
+M:Bazaar.Server.Agents.Turns.AgentPostResult.#ctor(System.Int64,System.Boolean)
+M:Bazaar.Server.Agents.Turns.AgentPostResult.Deconstruct(System.Int64&,System.Boolean&)
+M:Bazaar.Server.Agents.Turns.AgentPostResult.Equals(Bazaar.Server.Agents.Turns.AgentPostResult)
+M:Bazaar.Server.Agents.Turns.AgentPostResult.Equals(System.Object)
+M:Bazaar.Server.Agents.Turns.AgentPostResult.GetHashCode()
+M:Bazaar.Server.Agents.Turns.AgentPostResult.ToString()
 M:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.#ctor(System.String,System.String,System.String,Bazaar.Server.Agents.Turns.Context.ContextSection)
 M:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.Deconstruct(System.String&,System.String&,System.String&,Bazaar.Server.Agents.Turns.Context.ContextSection&)
 M:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.Equals(Bazaar.Server.Agents.Turns.Context.ContextSourceItem)
@@ -309,8 +321,10 @@ M:Bazaar.Server.Agents.Turns.ContextPlan.Equals(Bazaar.Server.Agents.Turns.Conte
 M:Bazaar.Server.Agents.Turns.ContextPlan.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.ContextPlan.GetHashCode()
 M:Bazaar.Server.Agents.Turns.ContextPlan.ToString()
+M:Bazaar.Server.Agents.Turns.IAgentPostRefWriter.WriteAsync(System.Guid,System.Int64,Bazaar.Server.Agents.Turns.AgentPostRef,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IAgentPostSink.PostAsync(System.Guid,System.Guid,System.String,System.String,Bazaar.Server.Agents.Turns.AgentPostOrigin,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IAgentPostSink.PostAsync(System.Guid,System.Guid,System.String,System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Agents.Turns.IAgentRefPostSink.PostWithRefsAsync(System.Guid,System.Guid,System.String,System.String,Bazaar.Server.Agents.Turns.AgentPostOrigin,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Agents.Turns.AgentPostRef],System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IPermissionSnapshotSource.ReadAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IRunningTurnIndex.ForAgent(System.Guid)
 M:Bazaar.Server.Agents.Turns.IRunningTurnRegistrar.Register(Bazaar.Server.Agents.Turns.RunningTurnInfo)
@@ -635,6 +649,11 @@ P:Bazaar.Server.Agents.Scheduling.WakeGateDecision.Allowed
 P:Bazaar.Server.Agents.Scheduling.WakeGateDecision.Reason
 P:Bazaar.Server.Agents.Turns.AgentPostOrigin.TriggerGcId
 P:Bazaar.Server.Agents.Turns.AgentPostOrigin.TriggerGcSeq
+P:Bazaar.Server.Agents.Turns.AgentPostRef.Id
+P:Bazaar.Server.Agents.Turns.AgentPostRef.Kind
+P:Bazaar.Server.Agents.Turns.AgentPostRef.SnapshotJson
+P:Bazaar.Server.Agents.Turns.AgentPostResult.Duplicate
+P:Bazaar.Server.Agents.Turns.AgentPostResult.Seq
 P:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.ItemId
 P:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.Section
 P:Bazaar.Server.Agents.Turns.Context.ContextSourceItem.Text
@@ -853,12 +872,16 @@ T:Bazaar.Server.Agents.TurnStatus
 T:Bazaar.Server.Agents.TurnStepKind
 T:Bazaar.Server.Agents.TurnStepStatus
 T:Bazaar.Server.Agents.Turns.AgentPostOrigin
+T:Bazaar.Server.Agents.Turns.AgentPostRef
+T:Bazaar.Server.Agents.Turns.AgentPostResult
 T:Bazaar.Server.Agents.Turns.Context.ContextSection
 T:Bazaar.Server.Agents.Turns.Context.ContextSourceItem
 T:Bazaar.Server.Agents.Turns.Context.ContextSourceOrder
 T:Bazaar.Server.Agents.Turns.Context.IContextSource
 T:Bazaar.Server.Agents.Turns.ContextPlan
+T:Bazaar.Server.Agents.Turns.IAgentPostRefWriter
 T:Bazaar.Server.Agents.Turns.IAgentPostSink
+T:Bazaar.Server.Agents.Turns.IAgentRefPostSink
 T:Bazaar.Server.Agents.Turns.IPermissionSnapshotSource
 T:Bazaar.Server.Agents.Turns.IRunningTurnIndex
 T:Bazaar.Server.Agents.Turns.IRunningTurnRegistrar

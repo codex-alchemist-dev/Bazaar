@@ -19,12 +19,14 @@ using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Client.Chat.Avalonia;
 using Bazaar.Client.ColdArchive;
 using Bazaar.Client.Commands;
+using Bazaar.Client.CompanyGrowth.Avalonia;
 using Bazaar.Client.Components.Launcher;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Client.Core;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Dashboard;
+using Bazaar.Client.DeviceApproval;
 using Bazaar.Client.Engines;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitGui;
@@ -52,6 +54,7 @@ using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.Skills.Avalonia;
 using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
@@ -194,6 +197,8 @@ internal static class Program
                 .With<Bazaar.Client.Abstractions.Panes.PaneRefresh>(paneRefresh)
                 .With<Bazaar.Client.Presence.Abstractions.IAgentPresenceView>(presence)
                 .WithSoulProfiles(ClientServer.Current)
+                .WithCompanyGrowth(ClientServer.Current)
+                .WithSkills(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
                 .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}"))),
             terminals);
@@ -384,7 +389,7 @@ internal static class Program
             using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(3));
             var whoAmI = new HttpWhoAmIClient(ClientServer.Current.CreateHttpClient());
             return MergeSessionResolver
-                .ComposeAsync(features, ClientSessions.Store, whoAmI, WindowsDeviceApprovalPlatform.TryCreate(), cancellationToken: budget.Token)
+                .ComposeAsync(features, ClientSessions.Store, whoAmI, WindowsDeviceApprovalPlatform.TryCreate(), cancellationToken: budget.Token, skills: Bazaar.Client.Skills.HttpSkillsClient.Create(ClientServer.Current))
                 .GetAwaiter()
                 .GetResult();
         }

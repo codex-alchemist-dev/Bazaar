@@ -37,6 +37,8 @@ public static class PaneTitles
         ["bazaar.council"] = "Council",
         ["bazaar.presence"] = "Presence",
         ["bazaar.talent-pool"] = "Talent pool",
+        ["bazaar.company-growth"] = "Add agent or chat",
+        ["bazaar.skills"] = "Skills",
         ["bazaar.souls"] = "Souls",
         ["bazaar.pull-requests"] = "Pull requests",
         ["bazaar.mail.quarantine"] = "Mail quarantine",

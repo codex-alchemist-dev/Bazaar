@@ -53,7 +53,7 @@ The rule is in `docs/FORWARD-FACING.md`: code and tests cover the newest release
 | PostgreSQL 19 report-only CI run on the RC | Done (report-only, not a gate) | PR #497 |
 | PostgreSQL 19 in Compose | Done: default major; the separate override file was removed once the image existed | `deploy/compose/compose.yaml` |
 | PostgreSQL 19 Windows bundle and pgvector build against the 19 RC | Planned. Build pgvector 0.8.7 against the PG 19 RC, as the Windows bundle does | `docs/FORWARD-FACING.md` section on PostgreSQL |
-| `pg_upgrade` 18 to 19 path | Planned as a gated path; the runner exists (T1, P9) | `PgUpgradePlanner` |
+| `pg_upgrade` 18 to 19 path | Done on Linux: `db upgrade --to 19` (verified dump, `--check`, copy-mode `pg_upgrade`) runs on a fresh managed install and the volume marker follows the new cluster's system identifier (doc 63, PROPOSED); `scripts/drill/pg-upgrade-drill.sh` proves state, pgvector HNSW, restarts and the 18 directory. Windows waits for the 19 bundle. Known gaps in `docs/runbooks/pg-upgrade-drill.md` | `scripts/drill/pg-upgrade-drill.sh`; `PgUpgradeRunner`; `DataVolumeInitializer.ReplacePostgresSystemIdentifierAsync` |
 | PostgreSQL 19 GA | Scheduled by upstream for 2026-11-19 (vendor schedule, not a Bazaar date). The row closes when the PG 19 bundle passes the same checks as 18 | `docs/FORWARD-FACING.md` |
 
 **Exit check (T2):** the schema and integration suites pass on both 18 and 19 in CI as gates, not reports, and a 18 to 19 upgrade runs on a copy of a real cluster.
@@ -202,7 +202,7 @@ The target is one module contract for all modules, first-party and third-party a
 | Architecture tests | Done | `tests/Bazaar.Architecture.Tests` |
 | Exit-check test project | Done | `tests/Bazaar.ExitCheck.Tests` |
 | PostgreSQL fixture with a template database, `BAZAAR_TEST_PG` | Done (fixture exists; the 4 skipped integration tests need the owner's PC) | Project memory; `tests/Bazaar.Components.ManagedPostgres.Tests` |
-| Postgres 18 and 19 CI matrix; PG 19 as report-only | In progress. PG 19 gate pending | PR #497 |
+| Postgres 18 and 19 CI matrix; PG 19 as report-only | In progress. CI is off, so the PG 19 gate is a local script (`scripts/ci/pg19-gate.sh`: throwaway 19 cluster with pgvector, `BAZAAR_TEST_PG`, then `./build.sh` or a narrower command; `--with-upgrade-drill` adds the upgrade drill). The full-suite run on 19 is still to be recorded | PR #497; `scripts/ci/pg19-gate.sh` |
 | Whole-install soak: 60-minute run, mentions answered, faults found and fixed (#2691); open follow-up on a lost board probe | Partial | `scripts/soak/soak.sh`; `tests/Bazaar.Soak`; `docs/design/34` |
 | Fresh-install proofs: card to Ready to Review on a clean managed install (#2726); push, PR, merge and Done not proven | Partial | `scripts/proof/card-to-merge.sh`; `tests/Bazaar.InstallProof` |
 | Backup and restore drill, green on a fresh managed Linux install (#2675) and on Windows (#2680) | Done as a script; not recorded as a named release gate on `main` | `scripts/drill/backup-restore-drill.sh`; `scripts/drill/backup-restore-drill.ps1` |
@@ -274,9 +274,9 @@ The target is one module contract for all modules, first-party and third-party a
 | Scheduled base backups | Done | PR #394 |
 | Scheduled `pg_dump` backups of the managed cluster | Done | PR #460 |
 | Restore runner with PITR and sequence floor | Done; spike S25 passed on Linux and Windows for PG 18.6 | `docs/spikes/S25.md`; `docs/design/DECISIONS-LOG.md` |
-| Offsite backup (restic adapter) | Partial. No live restic run yet | `docs/design/33` |
-| `bazaar archive_command` used as a live archive | Planned. The drill used `cp` | `docs/design/33` |
-| Export | Planned (part of doc 33) | `docs/FEATURES.md` |
+| Offsite backup (restic adapter) | Partial. Live restic run in the drill against a local restic repository (`offsite push` and `pull`, repository created on first use); S3 and B2 backends not exercised | `docs/design/33`; `src/Bazaar.Server.InstanceBundle.Offsite` |
+| `bazaar archive_command` used as a live archive | Partial. `wal-archive` host command is the cluster's `archive_command` (opt-in, `Bazaar:Database:ServerSettings`), proven by a point-in-time restore in the drill; Linux only, off by default | `docs/design/33`; `src/Bazaar.Server.InstanceBundle.WalArchive` |
+| Export | Partial. `instance export` (bundle plus WAL tail) and its import by `instance restore`; cutover fencing, KEK move and drain are not built | `docs/design/33`; `src/Bazaar.Server.InstanceBundle` |
 | Instance backup and restore host commands (`instance backup`, `instance restore`) with a local bundle (#2675) | Partial. Doc 33 local instance bundle is PROPOSED | `src/Bazaar.Server.InstanceBundle`; `docs/design/33` |
 | Restore drill on Windows and Linux as a release gate |
 

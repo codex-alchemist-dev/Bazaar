@@ -47,7 +47,7 @@ public sealed class GcHandoverPoster(
     HandoverOptions options,
     IFirstRunOwner? owner = null,
     IInboxStore? inbox = null,
-    ILogger<GcHandoverPoster>? logger = null) : IHandoverPoster
+    ILogger<GcHandoverPoster>? logger = null) : IHandoverPoster, IAgentHomeGcPoster
 {
     private readonly ILogger _log = (ILogger?)logger ?? NullLogger.Instance;
     private readonly ConcurrentDictionary<Guid, bool> _ensured = new();
@@ -68,15 +68,30 @@ public sealed class GcHandoverPoster(
             (name, ordered, pending) => HandoverText.Plan(name, at, ordered, pending, options.MaxCards),
             ct);
 
+    /// <summary>Posts a message another module composed (the memory maintenance report, doc 08 section 7.1) into the same home GC, as the system.</summary>
+    public async Task<HomeGcPostOutcome> PostAsync(Guid agentId, string clientMessageId, string text, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(clientMessageId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        var outcome = await PostAsync(agentId, clientMessageId, (_, _, _) => text, ct, listCards: false).ConfigureAwait(false);
+        return outcome switch
+        {
+            HandoverPostOutcome.Posted => HomeGcPostOutcome.Posted,
+            HandoverPostOutcome.Failed => HomeGcPostOutcome.Failed,
+            _ => HomeGcPostOutcome.Nothing,
+        };
+    }
+
     private async Task<HandoverPostOutcome> PostAsync(
         Guid agentId,
         string clientMsgId,
         Func<string, IReadOnlyList<HandoverCard>, int, string> compose,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool listCards = true)
     {
-        var ordered = HandoverCardOrder.Sort(await cards.ListOpenAsync(agentId, ct).ConfigureAwait(false));
+        IReadOnlyList<HandoverCard> ordered = listCards ? HandoverCardOrder.Sort(await cards.ListOpenAsync(agentId, ct).ConfigureAwait(false)) : [];
         var name = (await agents.GetAsync(agentId, ct).ConfigureAwait(false))?.Name ?? agentId.ToString("D");
-        var pending = inbox is null ? 0 : await inbox.CountAsync(agentId, InboxState.Pending, ct).ConfigureAwait(false);
+        var pending = !listCards || inbox is null ? 0 : await inbox.CountAsync(agentId, InboxState.Pending, ct).ConfigureAwait(false);
         var gcId = HandoverHomeGc.IdFor(agentId);
         try
         {

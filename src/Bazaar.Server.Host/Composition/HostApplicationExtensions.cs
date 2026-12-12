@@ -30,6 +30,7 @@ using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Constellation.Memory.ReadLog;
+using Bazaar.Server.Constellation.MemoryLoop;
 using Bazaar.Server.Constellation.MemoryTools;
 using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.Council.Hosting;
@@ -259,6 +260,7 @@ public static class HostApplicationExtensions
         services.AddBazaarTimeMachinePostgres();
         services.AddBazaarHivePostgres();
         services.AddBazaarTalentPoolPostgres();
+        Bazaar.Skills.Postgres.SkillsPostgresServiceCollectionExtensions.AddBazaarSkillsPostgres(services);
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReaderPostgres();
@@ -342,6 +344,13 @@ public static class HostApplicationExtensions
         if (CdaxModuleRegistration.IsEnabled(configuration, ConstellationComponent.ManifestDefinition.Id))
         {
             services.AddMemoryGraphProjection();
+
+            // The memory loop (doc 08 section 7.1): an episode note at every turn end, consolidation queued when a drain completes, and the
+            // shift-start recall armed. Wraps the final turn and availability sinks, so it comes before the turn-end flush that commits the note.
+            if (CdaxModuleRegistration.IsEnabled(configuration, MemoryLoopComponent.ManifestDefinition.Id))
+            {
+                services.AddMemoryLoopSinks(configuration);
+            }
 
             // An agent's queued memory writes are committed when its turn ends (doc 08 section 3). Wraps the final turn activity sink.
             services.AddMemoryTurnEndFlush();

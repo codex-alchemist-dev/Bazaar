@@ -150,6 +150,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Gateway.SystemPolicy.Abstractions\Bazaar.Server.Gateway.SystemPolicy.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GcDigest.Abstractions\Bazaar.Server.GcDigest.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GcMetadata.Abstractions\Bazaar.Server.GcMetadata.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.GcPing.Abstractions\Bazaar.Server.GcPing.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GcReactions.Abstractions\Bazaar.Server.GcReactions.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GeneticMemory.Abstractions\Bazaar.Server.GeneticMemory.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Git.Abstractions\Bazaar.Server.Git.Abstractions.csproj" />
@@ -183,6 +184,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Narrative.Abstractions\Bazaar.Server.Narrative.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Notifications.Abstractions\Bazaar.Server.Notifications.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Observatory.Abstractions\Bazaar.Server.Observatory.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.OpsFeed.Abstractions\Bazaar.Server.OpsFeed.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Org.Abstractions\Bazaar.Server.Org.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.OriginSets.Abstractions\Bazaar.Server.OriginSets.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.OutcomeLedger.Abstractions\Bazaar.Server.OutcomeLedger.Abstractions.csproj" />
@@ -237,6 +239,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Support.Abstractions\Bazaar.Server.Support.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.TalentPool.Abstractions\Bazaar.Server.TalentPool.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.TalentPool.Component.Abstractions\Bazaar.Server.TalentPool.Component.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.TeamChat.Abstractions\Bazaar.Server.TeamChat.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Terminal.Abstractions\Bazaar.Server.Terminal.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.ThinkingGc.Abstractions\Bazaar.Server.ThinkingGc.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.TimeMachine.Abstractions\Bazaar.Server.TimeMachine.Abstractions.csproj" />
@@ -275,6 +278,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.WorkLife.Reports.Abstractions\Bazaar.Server.WorkLife.Reports.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.WorkLife.Scheduler.Abstractions\Bazaar.Server.WorkLife.Scheduler.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Settings.Composition.Abstractions\Bazaar.Settings.Composition.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Skills.Abstractions\Bazaar.Skills.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Souls.Abstractions\Bazaar.Souls.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.SupportBundle.Abstractions\Bazaar.SupportBundle.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.UpdateFeed.Abstractions\Bazaar.UpdateFeed.Abstractions.csproj" />

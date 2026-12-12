@@ -31,6 +31,14 @@ public class RealServerFixture : PgFixture, IAsyncLifetime
     /// </summary>
     protected virtual bool FreshCompany => false;
 
+    /// <summary>Extra environment for the host, for a test class that needs an optional component on (for example <c>Cdax__Modules__talent-pool-http__Enabled</c>).</summary>
+    protected virtual IReadOnlyDictionary<string, string> ExtraEnvironment => new Dictionary<string, string>();
+
+    /// <summary>Called once the data root exists and before the host starts, for a test class that needs a file under it (for example a setup step's host configuration).</summary>
+    protected virtual void PrepareDataRoot(string dataRoot)
+    {
+    }
+
     /// <summary>The host's data root, a throwaway folder removed with the fixture.</summary>
     public string DataRoot => _dataRoot ?? throw new InvalidOperationException("The fixture is not initialised.");
 
@@ -84,6 +92,7 @@ public class RealServerFixture : PgFixture, IAsyncLifetime
         _upstream = await FakeModelUpstream.StartAsync();
         _dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-e2e-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dataRoot);
+        PrepareDataRoot(_dataRoot);
 
         var port = Port = FreePort();
         var environment = new Dictionary<string, string>
@@ -116,8 +125,16 @@ public class RealServerFixture : PgFixture, IAsyncLifetime
                 environment.Remove(key);
             }
 
+            // The first agent takes its model from the Claude lane over the scripted OpenAI-compatible source (doc 45 section 1.15, doc 05).
+            environment["Bazaar__Gateway__ClaudeLane__Enabled"] = "true";
+            environment["Bazaar__Gateway__ClaudeLane__PooledModels__0"] = "fake/e2e-model";
             environment["signin__rpId"] = "localhost";
             environment["signin__webauthn__origins"] = Origin;
+        }
+
+        foreach (var (key, value) in ExtraEnvironment)
+        {
+            environment[key] = value;
         }
 
         _environment = environment;
