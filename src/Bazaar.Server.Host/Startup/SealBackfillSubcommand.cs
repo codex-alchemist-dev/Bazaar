@@ -1,8 +1,8 @@
 using Bazaar.Distribution;
 using Bazaar.Host.Subcommands;
-using Bazaar.Server.DatabaseConnection;
 using Bazaar.Server.ColumnSeal.Backfill;
 using Bazaar.Server.ColumnSeal.Postgres;
+using Bazaar.Server.DatabaseConnection;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
 
