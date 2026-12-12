@@ -33,6 +33,7 @@ internal static class TeamChatRefs
         PostStatus.NoHandle => TeamChatJson.Refused("no_handle", "A named agent has no mention handle, so it cannot be pinged."),
         PostStatus.InvalidMessage => TeamChatJson.Refused("invalid_arguments", "message must be text and fit the size limit."),
         PostStatus.Refused => TeamChatJson.Refused("post_refused", "The loop guard refused the post."),
+        PostStatus.Unavailable => TeamChatJson.Refused("unavailable", "Chat posting is not available on this host."),
         _ => TeamChatJson.Refused("failed", "The post failed."),
     };
 

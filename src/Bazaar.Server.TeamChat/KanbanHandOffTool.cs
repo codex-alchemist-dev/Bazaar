@@ -11,7 +11,7 @@ namespace Bazaar.Server.TeamChat;
 /// The <c>kanban.hand_off</c> agent tool (docs/design/12, "Hand-off between agents" [PROPOSED]). The calling agent gives a card to a teammate and says so,
 /// in the card's GC, in one message that pings the teammate and has the card attached. The message is the hand-off; the assignment records the owner it names.
 /// </summary>
-public sealed class KanbanHandOffTool(TaskService tasks, TeamChatPoster poster) : IContextualTool
+public sealed class KanbanHandOffTool(TaskService? tasks, TeamChatPoster poster) : IContextualTool
 {
     /// <summary>What a model is told about the tool.</summary>
     public static ModelToolDefinition Definition { get; } = new(
@@ -35,6 +35,11 @@ public sealed class KanbanHandOffTool(TaskService tasks, TeamChatPoster poster) 
     public async Task<string> ExecuteAsync(JsonElement args, ToolCallContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (tasks is null)
+        {
+            return TeamChatJson.Refused("unavailable", "The board is not available on this host.");
+        }
+
         var taskId = TeamChatJson.Guid1(args, "taskId", out var taskOk);
         var to = TeamChatJson.Guid1(args, "toAgentId", out var toOk);
         var message = TeamChatJson.Str(args, "message")?.Trim() ?? "";

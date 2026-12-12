@@ -18,10 +18,10 @@ namespace Bazaar.Server.TeamChat;
 /// then opens it with one visible message that pings each teammate and has the objective and card attached.
 /// </summary>
 public sealed class GcStartTool(
-    IGcEnsurer gcs,
-    IFirstRunOwner owner,
-    IAgentStore agents,
-    IIntakeObjectives objectives,
+    IGcEnsurer? gcs,
+    IFirstRunOwner? owner,
+    IAgentStore? agents,
+    IIntakeObjectives? objectives,
     TaskService? tasks,
     TeamChatPoster poster,
     StartLedger ledger,
@@ -59,6 +59,11 @@ public sealed class GcStartTool(
             return TeamChatJson.Refused("mode_off", "Agent-started chats are switched off.");
         }
 
+        if (objectives is null)
+        {
+            return TeamChatJson.Refused("unavailable", "Starting chats is not available on this host.");
+        }
+
         var title = TeamChatJson.Str(args, "title")?.Trim() ?? "";
         var message = TeamChatJson.Str(args, "message")?.Trim() ?? "";
         var members = TeamChatJson.Guids(args, "memberAgentIds", out var membersOk).Distinct().Where(m => m != context.AgentId).ToList();
@@ -90,6 +95,11 @@ public sealed class GcStartTool(
             {
                 return TeamChatJson.Refused("objective_closed", "That objective is done or dropped.");
             }
+        }
+
+        if (gcs is null || owner is null || agents is null)
+        {
+            return TeamChatJson.Refused("unavailable", "Starting chats is not available on this host.");
         }
 
         foreach (var member in members)

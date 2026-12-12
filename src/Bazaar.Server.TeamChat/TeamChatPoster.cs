@@ -24,6 +24,9 @@ public enum PostStatus
 
     /// <summary>The post path refused it (loop guard).</summary>
     Refused,
+
+    /// <summary>The host has no agent post sink or mention directory, so nothing can be posted.</summary>
+    Unavailable,
 }
 
 /// <summary>What <see cref="TeamChatPoster"/> did.</summary>
@@ -37,11 +40,16 @@ public sealed record PostOutcome(PostStatus Status, long Seq = 0, IReadOnlyList<
 /// (docs/design/93, section 10 [PROPOSED]). It is the only way the three tools write: a hand-off, a review request and an opening line are
 /// all a message in a GC that a person can read, never a hidden queue.
 /// </summary>
-public sealed class TeamChatPoster(IAgentRefPostSink sink, IGcMentionDirectory directory, TeamChatOptions options)
+public sealed class TeamChatPoster(IAgentRefPostSink? sink, IGcMentionDirectory? directory, TeamChatOptions options)
 {
     /// <summary>Checks that <paramref name="agentId"/> and every named agent are members of the GC and the named ones have handles; posts nothing.</summary>
     public async Task<PostOutcome> CheckAsync(Guid agentId, Guid gcId, IReadOnlyList<Guid> toAgentIds, CancellationToken ct)
     {
+        if (directory is null || sink is null)
+        {
+            return new PostOutcome(PostStatus.Unavailable);
+        }
+
         var roster = await directory.LoadAsync(gcId, ct).ConfigureAwait(false);
         if (roster.ActiveMembers.All(m => m.PrincipalId != agentId))
         {
@@ -100,7 +108,7 @@ public sealed class TeamChatPoster(IAgentRefPostSink sink, IGcMentionDirectory d
 
         try
         {
-            var result = await sink.PostWithRefsAsync(agentId, turnId, gcId.ToString("D"), body, origin, refs, ct).ConfigureAwait(false);
+            var result = await sink!.PostWithRefsAsync(agentId, turnId, gcId.ToString("D"), body, origin, refs, ct).ConfigureAwait(false);
             return new PostOutcome(PostStatus.Posted, result.Seq, handles);
         }
         catch (AgentPostRefusedException)
