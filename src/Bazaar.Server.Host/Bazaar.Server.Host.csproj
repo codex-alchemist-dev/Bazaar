@@ -70,6 +70,7 @@
     <ProjectReference Include="..\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Http.Auth\Bazaar.Server.Http.Auth.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Company.Http\Bazaar.Server.Company.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CompanyGrowth\Bazaar.Server.CompanyGrowth.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Abstractions\Bazaar.Server.Identity.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity\Bazaar.Server.Identity.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
