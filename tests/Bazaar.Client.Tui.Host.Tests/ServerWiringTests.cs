@@ -74,6 +74,9 @@ public sealed class ServerWiringTests : IDisposable
         Assert.Null(wiring.Writes.Approvals);
         Assert.Null(wiring.Writes.StepUp);
         Assert.Same(wiring.Ports.Modules, wiring.Writes.Modules);
+        // The write actions run behind the roles check and the audit writer (doc 58 section 3): both are wired, so the actions can exist.
+        Assert.NotNull(wiring.Permissions);
+        Assert.NotNull(wiring.Audit);
     }
 
     [Fact]
