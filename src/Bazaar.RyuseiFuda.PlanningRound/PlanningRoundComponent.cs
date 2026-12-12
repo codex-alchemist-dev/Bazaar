@@ -27,7 +27,7 @@ public sealed class PlanningRoundComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["ryusei"],
         Provides: ["feature:ryusei-planning"],
-        SoftDependsOn: ["ryusei-intake", "kanban"],
+        SoftDependsOn: ["agent-turns", "ryusei-intake", "kanban"],
         Description: "Keeps one work-hours interval trigger (new GC) for the planner role so the company plans its own board.",
         Tags: ["company"]);
 
