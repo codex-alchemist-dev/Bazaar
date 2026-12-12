@@ -365,4 +365,74 @@ public class DashboardShellTests
         Assert.Equal(2, await other.RunAsync(TestContext.Current.CancellationToken));
         Assert.Contains("single keys", plain.Output);
     }
+
+    [Fact]
+    public async Task The_body_render_has_no_menu_banner_status_or_footer_lines_and_fits_the_rows_given()
+    {
+        var (shell, _, kodo, _, _) = Create();
+        kodo.View = new AdminKodoView(10, [new("db", "failing", "lost")], []);
+
+        var body = await shell.RenderBodyAsync(80, 21, TestContext.Current.CancellationToken);
+
+        Assert.True(body.Lines.Count <= 21);
+        Assert.DoesNotContain(body.Lines, l => l.Contains("[Health]") || l.Contains("Arrows+Enter") || l.Contains("!! SERIOUS"));
+        Assert.Contains(body.Lines, l => l.Contains("Server: Bazaar 0.1.1"));
+        Assert.True(body.Bell);
+        Assert.Single(shell.Alerts.Banner);
+    }
+
+    [Fact]
+    public async Task The_body_render_follows_the_screen_chosen_with_Show()
+    {
+        var (shell, _, _, _, _) = Create();
+
+        shell.Show(DefaultMenus.Logs);
+        var body = await shell.RenderBodyAsync(80, 21, TestContext.Current.CancellationToken);
+
+        Assert.Equal(DefaultMenus.Logs, shell.CurrentScreen);
+        Assert.Contains(body.Lines, l => l.Contains("hello"));
+    }
+
+    [Fact]
+    public async Task SignInAsync_asks_through_the_widgets_it_is_given_and_says_when_a_code_is_refused()
+    {
+        var (shell, _, _, _, sessions) = Create(owner: null);
+        var said = new List<string>();
+        var widgets = new ScriptedWidgets(["Admin code", null], ["WRONG"]);
+
+        var session = await shell.SignInAsync(widgets, said.Add, TestContext.Current.CancellationToken);
+
+        Assert.Null(session);
+        Assert.Equal(["Sign-in refused."], said);
+        Assert.Equal(0, sessions.LiveCount);
+    }
+
+    [Fact]
+    public async Task A_shared_menu_state_is_the_one_the_dashboard_reads()
+    {
+        var menu = new MenuBarState(DefaultMenus.Create());
+        var shell = new DashboardShell(new ScriptedTerminal(supportsKeys: true), new OpsPorts(), new OpsSignIn(null, null, new FakeSessions(), new FakeAuthorizer(true), new RecordingAudit(), TimeProvider.System), TuiStyle.Plain, menu: menu);
+
+        menu.Handle(new TerminalKey(TerminalKeyKind.Right));
+        var frame = await shell.RenderAsync(TestContext.Current.CancellationToken);
+
+        Assert.Same(menu, shell.Menu);
+        Assert.Contains("[Kodo]", frame.Lines[0]);
+    }
+
+    private sealed class ScriptedWidgets(IEnumerable<string?> picks, IEnumerable<string?> secrets) : IPromptWidgets
+    {
+        private readonly Queue<string?> _picks = new(picks);
+        private readonly Queue<string?> _secrets = new(secrets);
+
+        public string? TextEntry(string prompt, string? defaultValue) => defaultValue;
+
+        public string? SecretEntry(string prompt) => _secrets.Dequeue();
+
+        public string? PickOne(string prompt, IReadOnlyList<string> options, string? defaultOption) => _picks.Dequeue();
+
+        public IReadOnlyList<string>? PickMany(string prompt, IReadOnlyList<string> options, IReadOnlyList<string> defaults) => defaults;
+
+        public bool? YesNo(string prompt, bool defaultYes) => defaultYes;
+    }
 }

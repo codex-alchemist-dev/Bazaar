@@ -1112,6 +1112,7 @@
     <Project Path="src/Bazaar.Client.Tui.Dashboard/Bazaar.Client.Tui.Dashboard.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Installer/Bazaar.Client.Tui.Installer.csproj" />
     <Project Path="src/Bazaar.Client.Tui.TerminalGui/Bazaar.Client.Tui.TerminalGui.csproj" />
+    <Project Path="src/Bazaar.Client.Tui.Dashboard.TerminalGui/Bazaar.Client.Tui.Dashboard.TerminalGui.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Host/Bazaar.Client.Tui.Host.csproj" />
     <Project Path="src/Bazaar.Client.Tui.InstallerHost/Bazaar.Client.Tui.InstallerHost.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Host.Wiring/Bazaar.Client.Tui.Host.Wiring.csproj" />
@@ -1192,6 +1193,7 @@
     <Project Path="tests/Bazaar.Client.Tui.Dashboard.Tests/Bazaar.Client.Tui.Dashboard.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.Installer.Tests/Bazaar.Client.Tui.Installer.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.TerminalGui.Tests/Bazaar.Client.Tui.TerminalGui.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Tui.Dashboard.TerminalGui.Tests/Bazaar.Client.Tui.Dashboard.TerminalGui.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.Host.Tests/Bazaar.Client.Tui.Host.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.InstallerHost.Tests/Bazaar.Client.Tui.InstallerHost.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OpsPorts.Tests/Bazaar.Server.OpsPorts.Tests.csproj" />
