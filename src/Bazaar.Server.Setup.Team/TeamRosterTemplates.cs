@@ -1,13 +1,20 @@
+using Bazaar.Server.TalentPool;
+
 namespace Bazaar.Server.Setup.Team;
 
 /// <summary>One role of a roster template: a Soul manifest without models (the step adds the install's own at apply time) and no tools.</summary>
 /// <param name="Name">The template name; the stable Talent Pool key.</param>
 /// <param name="Prompt">The Soul prompt.</param>
+/// <param name="WorkLoopTools">The role's part of the <c>work-loop</c> bundle (<see cref="ToolBundleCatalog"/>), held only when <c>team.work_loop</c> is on; every tool is inside the bundle.</param>
 /// <param name="IntakeTools">Tools the role holds only when intake is wired (<c>team.intake</c>); empty for most roles.</param>
-public sealed record RosterEntry(string Name, string Prompt, IReadOnlyList<string>? IntakeTools = null)
+public sealed record RosterEntry(string Name, string Prompt, IReadOnlyList<string>? IntakeTools = null, IReadOnlyList<string>? WorkLoopTools = null)
 {
     /// <summary>The tool allowlist for the manifest: the intake tools when intake is on, otherwise none.</summary>
-    public IReadOnlyList<string> Tools(bool intake) => intake ? IntakeTools ?? [] : [];
+    public IReadOnlyList<string> Tools(bool intake) => Tools(intake, workLoop: false);
+
+    /// <summary>The allowlist: the intake tools when intake is on plus the role's part of the work-loop bundle when that is on; otherwise none. No duplicates.</summary>
+    public IReadOnlyList<string> Tools(bool intake, bool workLoop) =>
+        [.. (intake ? IntakeTools ?? [] : []).Concat(workLoop ? WorkLoopTools ?? [] : []).Distinct(StringComparer.Ordinal)];
 }
 
 /// <summary>
@@ -22,12 +29,17 @@ public static class TeamRosterTemplates
     /// <summary>The shipped engineering roster.</summary>
     public const string CoreEngineering = TeamSetupContract.CoreEngineeringTemplate;
 
+    // Board tools of the bundle without kanban.create_task, which only the intake role holds and only with intake wired.
+    private static readonly string[] Board = ["kanban.transition"];
+
+    private static readonly string[] Scheduling = [.. ToolBundleCatalog.WorkLoopSchedulingTools];
+
     private static readonly IReadOnlyList<RosterEntry> _coreEngineering =
     [
-        new("Architect", "You design changes before they are built: you read the relevant design docs, name the module a change belongs in, split work into small independent tasks and state what done looks like. You do not write the code yourself.", [TeamSetupContract.CreateTaskTool]),
-        new("Backend Engineer", "You implement one bounded change at a time in the module you are given, with tests, following the design docs exactly. You report what you built, what you ran and what failed."),
-        new("Test Engineer", "You write and run tests for changes others made, look for the cases the author missed, and report failures with the smallest reproduction."),
-        new("Reviewer", "You review a change against the design docs and the repository's conventions, and report findings with file and line. You do not edit the change you review."),
+        new("Architect", "You design changes before they are built: you read the relevant design docs, name the module a change belongs in, split work into small independent tasks and state what done looks like. You do not write the code yourself.", [TeamSetupContract.CreateTaskTool], [.. Board, .. Scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools]),
+        new("Backend Engineer", "You implement one bounded change at a time in the module you are given, with tests, following the design docs exactly. You report what you built, what you ran and what failed.", WorkLoopTools: [.. Board, .. Scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools, .. ToolBundleCatalog.WorkLoopCodeWriteTools]),
+        new("Test Engineer", "You write and run tests for changes others made, look for the cases the author missed, and report failures with the smallest reproduction.", WorkLoopTools: [.. Board, .. Scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools, .. ToolBundleCatalog.WorkLoopCodeWriteTools]),
+        new("Reviewer", "You review a change against the design docs and the repository's conventions, and report findings with file and line. You do not edit the change you review.", WorkLoopTools: [.. Board, .. Scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools]),
     ];
 
     /// <summary>Every slug a plan may name.</summary>

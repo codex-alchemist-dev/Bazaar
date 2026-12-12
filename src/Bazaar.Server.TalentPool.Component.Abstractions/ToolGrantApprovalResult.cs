@@ -15,3 +15,8 @@ public enum ToolGrantApprovalResult
     /// <summary>The owner signature was refused. The grant is not recorded.</summary>
     SignatureRefused,
 }
+
+/// <summary>The outcome of a named-bundle approval: the result, and how many Released templates it covered.</summary>
+/// <param name="Result">What happened.</param>
+/// <param name="TemplatesCovered">Templates whose grant approval was recorded; zero unless <paramref name="Result"/> is Approved.</param>
+public sealed record BundleApprovalOutcome(ToolGrantApprovalResult Result, int TemplatesCovered);
