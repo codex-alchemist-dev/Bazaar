@@ -181,6 +181,8 @@ public class EndToEndFixture : IAsyncLifetime
             .. (LiveModel is null ? Array.Empty<string>() : ["--Bazaar:Turns:LeaseSeconds=1200"]),
             $"--Bazaar:Intake:ProjectId={IntakeProjectId}",
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
+            // Health collection every minute (the floor), so a test sees seeded guard trips and cards in the health report.
+            "--Bazaar:Health:CollectIntervalMinutes=1",
             "--Bazaar:Dispatch:Enabled=true",
             $"--Bazaar:Dispatch:ProjectIds:0={DispatchProjectId}",
             $"--Bazaar:Dispatch:ProjectIds:1={ReviveProjectId}",
