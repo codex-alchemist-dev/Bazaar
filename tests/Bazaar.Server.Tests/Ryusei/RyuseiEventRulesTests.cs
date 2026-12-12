@@ -268,20 +268,22 @@ public sealed class RyuseiEventRulesTests
     }
 
     [Fact]
-    public void An_event_with_only_resting_targets_is_skipped_and_still_fires_once()
+    public void An_event_with_only_resting_targets_is_held_for_the_next_shift_and_keeps_its_first_match_time()
     {
         var spec = new RyuseiEventTriggerSpec(new RyuseiPredicate { Kind = "task.transitioned" });
+        var resting = new[] { new RyuseiFireTarget(_agent, RyuseiFireTargetStatus.Resting) };
 
-        var decision = Decide(
-            Row(spec),
-            [new RyuseiFireTarget(_agent, RyuseiFireTargetStatus.Resting)],
-            _now);
+        var first = Decide(Row(spec), resting, _now);
 
-        Assert.Equal(RyuseiTriggerState.Fired, decision.NextState);
-        Assert.NotNull(decision.Fire);
-        Assert.Equal(RyuseiFireOutcome.SkippedResting, decision.Fire.Outcome);
-        Assert.Empty(decision.Fire.WakeAgentIds);
-        Assert.Null(decision.Fire.WakeReason);
+        Assert.Equal(RyuseiTriggerState.Active, first.NextState);
+        Assert.Null(first.Fire);
+        Assert.Equal(_now, first.NextFireAt);
+
+        // A later match while still held keeps the first match time, so any number of matches coalesce into one fire.
+        var held = Row(spec) with { NextFireAt = _now };
+        var second = Decide(held, resting, _now.AddHours(3));
+        Assert.Equal(_now, second.NextFireAt);
+        Assert.Null(second.Fire);
     }
 
     [Fact]
@@ -396,7 +398,7 @@ public sealed class RyuseiEventRulesTests
     }
 
     [Fact]
-    public void A_skipped_event_is_not_guarded_because_no_wake_is_attempted()
+    public void A_held_event_is_not_guarded_because_no_wake_is_attempted()
     {
         var spec = new RyuseiEventTriggerSpec(new RyuseiPredicate { Kind = "task.transitioned" });
         var limits = new RyuseiLimits();
@@ -404,7 +406,7 @@ public sealed class RyuseiEventRulesTests
 
         var decision = Decide(Row(spec), context.Targets, _now, context, limits);
 
-        Assert.Equal(RyuseiTriggerState.Fired, decision.NextState);
-        Assert.Equal(RyuseiFireOutcome.SkippedResting, decision.Fire!.Outcome);
+        Assert.Equal(RyuseiTriggerState.Active, decision.NextState);
+        Assert.Null(decision.Fire);
     }
 }
