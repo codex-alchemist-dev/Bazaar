@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Text.Json;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Contracts.Approvals;
 using Bazaar.Contracts.Kanban;
@@ -29,7 +29,7 @@ public sealed class Proof(Options o)
     private NpgsqlDataSource _db = null!;
     private StubModelServer? _model;
 
-    private const string PushArgs = """{"title":"Fix add so it adds","body":"Fixes add in the sample repo: it subtracted."}""";
+    private const string _pushArgs = """{"title":"Fix add so it adds","body":"Fixes add in the sample repo: it subtracted."}""";
 
     public async Task<int> RunAsync()
     {
@@ -72,7 +72,7 @@ public sealed class Proof(Options o)
             model.QueueToolCall("git_commit", """{"subject":"Fix add so it adds"}""", marker);
             if (_forge)
             {
-                model.QueueToolCall("git_push_draft_pr", PushArgs, marker);
+                model.QueueToolCall("git_push_draft_pr", _pushArgs, marker);
             }
 
             // The review reads the diff, card, chat and checks of the commit just made (doc 17, "Review context sources"). The checks run once more on the commit itself, because a check run is
