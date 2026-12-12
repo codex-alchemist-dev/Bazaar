@@ -18,6 +18,9 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 
 **2026-12-12 change list (anchor `14f21d55`).** Rows re-checked and changed: Work-Life Simulation (handover note and daily plan, #2717; red-alert call-in with its cover resolver, #2718); Loop guards (feeds, #2704; per-turn repeat guard, #2724; reset on a person's message, #2686); Agent token budgets (enforced in turns and wakes, #2686; per-agent only); Agent VMs (VM pair start and work share on hire, #2681; durable convergence, #2706; golden Linux image, #2638; Hyper-V real-host test project, #2635); PostgreSQL managed (application role, #2678; Windows install and drill, #2680); Backup (instance commands and drill, #2675). New rows: work loop, revive and planning round, project GC objective anchor (#2713), and the sign-in rows. Evidence for each is the named PR on `main` and the path cited in the row.
 
+**2026-12-12 change list, second pass (`main` at `743b466c`, after #2771).** Rows changed: What If host VM port, push gate and quota bound (#2742), so the fail-closed table is narrowed; PostgreSQL 18 to 19 upgrade path on Linux and rollback after a major upgrade (#2758, #2770); Backup (live WAL archive, restic offsite run and instance export, #2762). New rows: Company growth (#2741, #2756), Skills (#2760), Server TUI (#2754, #2764, #2769), Memory loop (#2766), Peer review and cover (#2751). Evidence is the named PR on `main` and the path cited in each row.
+
+
 ---
 
 ## 1. Platform and company
@@ -36,6 +39,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Org Chart | Relationship structure for the company, not a rigid hierarchy. | Partial (`src/Bazaar.Server.Org`, `Bazaar.Server.Org.Postgres`, composed by the Host) | `docs/design/24` §2 |
 | Interrupt System | A formal interrupt and resume stack for work. | Partial (`src/Bazaar.Server.Interrupts`, composed by the Host; stack service merged) | `docs/design/24` §3 |
 | Company Calendar | Internal planning, release and vacation calendar. | Partial (`src/Bazaar.Server.Calendar`) | `docs/design/24` §4 |
+| Company growth | The owner adds an agent or a chat while the company runs (#2741). The client pane hires an agent with a device-signed tool grant, then opens a chat (#2756). The tool-grant routes sit in the optional talent-pool-http module, which the team step turns on (#2759). | Built, and the client flow is proved on a real host (`src/Bazaar.Server.CompanyGrowth`, `src/Bazaar.Client.CompanyGrowth`) | `docs/design/45` §1.15b |
 | Company Memory | Institutional memory and decision chains, kept in the Vault (`company/memory/`). | Partly built: record a decision, read its chain (`Bazaar.Server.CompanyMemory`) | `docs/design/08` §6, `docs/design/25` |
 | Health System | Per-project tech debt, morale and coverage metrics. | Built on the server and proved on a real host (`src/Bazaar.Server.Health`, `.Abstractions`, `.Postgres`, route `GET /projects/{id}/health`, collection job every `Bazaar:Health:CollectIntervalMinutes`; Kanban, Council and git sources feed it; the loop-guard trip signal `loop_guard_trips` is PROPOSED, `src/Bazaar.Server.LoopGuard.Health.Postgres`; client pane `Bazaar.Client.Health`). Not built: ward admissions and quota stops as signals (project attribution OPEN), CI feeds on a real forge | `docs/design/25` |
 | Company Analytics | Per-agent metrics, framed as "improve the company". | Built on the server (`src/Bazaar.Server.Analytics`, `.Postgres`, `.Git`, route `GET /analytics?days=N`, visibility setting, no ranking; client pane `Bazaar.Client.Analytics`), answers on a real host. Not built: more metrics than throughput, review pass rate and revert rate | `docs/design/25` |
@@ -77,6 +81,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Revive and planning round | A stalled In progress card is re-woken and then handed back to Ready (#2714). A standing planning round keeps one 4-hour trigger for the planner (#2719). | Partial. Both off unless enabled; the planning round wakes engineers for nothing today | `src/Bazaar.RyuseiFuda.Revive`, `src/Bazaar.RyuseiFuda.PlanningRound` |
 | Team chat | Agents start a project GC with teammates and the owner (`gc.start`), ping and attach in it (`gc.ping`), and hand a card over with a visible message (`kanban.hand_off`). Every hand-off is a GC message with an @mention and the card attached, never a hidden queue. | Partial. Off until `Bazaar:TeamChat:Enabled`; caps are process-local; not yet turned on by setup | `src/Bazaar.Server.TeamChat` |
 | Project GC objective anchor | Keeps a project GC on its current objective and nudges it when talk drifts (#2713). | Partial | `src/Bazaar.RyuseiFuda.Anchor` |
+| Peer review and cover | Peer review of Review cards, and cover for mentions, shown as visible GC pings (#2751). | Partial. Built and merged; no real-host proof recorded on `main` | `src/Bazaar.RyuseiFuda.PeerReview`, `docs/design/12` |
 | Passkey sign-in and device resume | The owner registers and signs in with a passkey on the real host. The same passkey resumes a signed-out device, and a token from before sign-out is refused after the resume (#2684, #2688, #2690). | Partial. The sign-in is proven end to end; the create-company screen and the shell composition are not | `tests/Bazaar.EndToEnd.Tests/SignInTests.cs`, `docs/design/32` |
 | Agent runtime and turn loop | The wake model, turn path and agent tools. Turn adapter claims named inbox items and offers tools (#379); agent post sink over the GC log (#382). | Partial | `docs/design/06`, `src/Bazaar.Server.Agents` |
 | SoulGuard | The validator that runs on every memory write: structure, Soul core protection and a secrets scan. | Partial (`src/Bazaar.Server.Constellation/Memory`, `src/Bazaar.Server.Security`) | `docs/design/08` §6 |
@@ -86,6 +91,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Kill switch | Per-agent and global stop. A global stop denies writes and egress for every agent. Engage and resume are audited, and stops persist across restarts. Release of a contained agent is owner-only and needs a signed, single-use nonce. | Shipped (engine, audit, containment, state store, #545, #566) | `docs/design/48` §11, `src/Bazaar.Server.Security`, `src/Bazaar.Server.AgentSafety` |
 | Agent token budgets | Per-agent token quotas per hour, day and week. The check and record are atomic in Postgres. Cost never gates work. Limits are provisional (OPEN 11.1). | Shipped (#545, #566); enforced in turns and wakes (#2686); the settings key is proposed. Quotas are per agent only (owner card, 2026-12-10) | `docs/design/48` §11, `docs/design/15`, `src/Bazaar.Server.Security/Budgets` |
 | Owner emergency bypass | Owner emergency rule for vacation, recorded as DECIDED in doc 24. | Decided (rule recorded in docs, PR #336); runtime enforcement not checked | `docs/design/24` WP6 |
+| Skills | Reusable agent skills in their own module (`Bazaar.Skills`): digest-bound and owner-approved, with grants off by default (#2760). Routes sit in `Bazaar.Skills.Http`. | Partial. Merged; the approval flow, grants and GC visibility are PROPOSED (doc 99, #2750) | `src/Bazaar.Skills`, `docs/design/99` |
 
 ## 4. Knowledge and planning
 
@@ -106,6 +112,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Bazaar Archive | An auto-generated project history book. | Planned (v1 scope). No design doc found; Unclear. | `Bazaar.md` §4 |
 | Hive Mind (Cross-Project) | Controlled knowledge sharing across projects, as copy notes in the `hive/` Vault area. | Partial (`src/Bazaar.Server.Hive` with Approvals and Postgres; grant approvals composed by the Host) | `docs/design/08` §6, `docs/design/25` |
 | Memory | Agent memory: notes, access, write path, RRF retrieval. | Partial (`src/Bazaar.Server.Constellation/Memory`) | `docs/design/08` |
+| Memory loop | Episode writer after turns, consolidation in the rest window, a home-GC report and recall at shift start (#2766). Consolidation writes into Constellation (owner card, 2026-12-10). | Partial. Merged; `src/Bazaar.Server.Constellation.MemoryLoop` and `.MemoryTools` | `docs/design/08`, `docs/design/09` |
 | Retrieval and token efficiency | Retrieval design and token-budget work. | Planned (design reference) | `docs/design/retrieval-and-token-efficiency.md` |
 | Graph index (`Bazaar.Graph`) | A Graphify-style code symbol graph. Built in a closed PR (#118), not on `main`. | Planned (reference only). Pending doc 17 repo-map decision. | `docs/design/graph-index.md` |
 
@@ -113,7 +120,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 
 | Name | What it is | Status | Owning doc or code |
 |---|---|---|---|
-| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (component and Postgres run store composed; ports below fail closed) | `docs/design/26` §3 |
+| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (component, Postgres run store and quota composed; host VM port and push gate bound by `WhatIf.Host` and `WhatIf.Push`, #2742; the runner, fork source and report sink still fail closed; ports below) | `docs/design/26` §3 |
 | Time Machine (Historical Replay) | Replay or fork a project's full history. | Partial (`src/Bazaar.Server.TimeMachine` with Postgres store, composed by the Host; replay adapters in `src/Bazaar.Server.Host/Wire/ReplayWireAdapters.cs`) | `docs/design/26` §4 |
 | I'm Feeling Lucky | A chaotic all-hands brainstorm mode. | Partial (`Fun/Lucky`). Run override blocked on an owner question. | `docs/design/26` §6 |
 | Playtest Mode | AI personas play games and give UX feedback. More plausible human-assisted on the Windows client. | Partial (component and Postgres run store composed; ports below fail closed) | `docs/design/26` §7 |
@@ -124,7 +131,8 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 |---|---|---|
 | What If | `IWhatIfRunStore` | Real: Postgres store (`what-if-postgres`). |
 | What If | `ISandboxRunner` | Fail closed. The real runner is `VmSandboxRunner`, bound only by `AddBazaarWhatIfVmRunner`. No existing DevSandbox runner fits: `Bazaar.Server.DevSandbox` verifies a module under test and returns a verdict, not a branch measurement. |
-| What If | `ISandboxVmHost`, `ISandboxPushGate`, `ISandboxQuota` | Fail closed. No host VM adapter, push gate or quota ledger exists yet (docs 16, 17, 09). |
+| What If | `ISandboxVmHost`, `ISandboxPushGate` | Bound (#2742): `VmSandboxVmHost` and `GuestBundlePushGate` in `src/Bazaar.Server.WhatIf.Host`, composed by the Host. |
+| What If | `ISandboxQuota` | Bound: `PostgresSandboxQuota` in `src/Bazaar.Server.WhatIf.Postgres`. |
 | What If | `IWhatIfForkSource` | Fail closed. Time Machine has no fork operation bound to What If yet. |
 | What If | `IWhatIfReportSink` | Fail closed. A GC system-entry writer for the report is not wired yet. |
 | Playtest | `IPlaytestRunStore` | Real: Postgres store (`playtest-postgres`). |
@@ -147,6 +155,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Bazaar.Android | Native Avalonia client, the "development console". Radial menu whose centre is dictation. Ships first as a Google Play closed test. | Partial (`src/Bazaar.Client.Android`; the head is not in `Bazaar.slnx` and none of it has run on a device. Written, unverified: sign-in over the server's browser page with a Keystore-sealed session, recorder and on-device recogniser behind the dictation interfaces, UnifiedPush receive and the shared wake fetch (tested with fakes), per-signature biometric on the approval key. Not done: device enrolment (needs an Android platform-credential creator and approval-key provisioner), FCM, the Whisper decoder, a GC picker, Discord-style GC rendering, the device-token route on the server; push and Play track open) | `docs/deep-dives/Bazaar.Android.md`, `docs/design/29` |
 | Radial menu | Android navigation whose centre is dictation. | Partial (radial and `DictationController` are tested; the Android head now composes them with a microphone recorder and the platform on-device recogniser, unverified on a device) | CLAUDE.md, `docs/design/29` |
 | Terminal head | Terminal client. | Partial (`src/Bazaar.Client.Terminal`) | `docs/design/27` |
+| Server TUI | Terminal dashboard for the server (doc 58): Terminal.Gui dashboard head, ops feeds and write actions behind a roles check and audit (#2754, #2764). | Partial. Dashboard head, ops feeds and write actions are built and proved on a real host. Approve and refuse step-up is PROPOSED (#2769). | `docs/design/58`, `src/Bazaar.Client.Tui`, `src/Bazaar.StatusTui` |
 | Launcher and Chat components | Client component libraries. | Partial (`Bazaar.Client.Components.Launcher`, `.Chat`) | `src/` |
 | Local Co-Worker (NPU) | On-device inference on the client. A named client-side exception to "server does the compute". | Partial (`src/Bazaar.Client.LocalInference`; NPU probe blocked on hardware S21) | `docs/design/31` |
 | Monaco editor | Editor component hosted in the Windows head. Gated by spike S12. | Planned (gate open) | `docs/design/27`, `docs/design/28` |
@@ -199,9 +208,9 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 
 | Name | What it is | Status | Owning doc or code |
 |---|---|---|---|
-| PostgreSQL (managed) | PostgreSQL 18 plus pgvector, packaged and managed by Bazaar. The owner never touches it. | Shipped (managed connection; least-privilege application role `bazaar_host`, #2678; Windows install and backup drill run end to end, #2680; bundle at PostgreSQL 18.7, #494; pgvector 0.8.2 pinned by SHA-256, #480; PG 19 RC CI leg and upgrade test, #539, #501; scheduled logical dumps, #460; `bazaar db backup` and `upgrade` CLI, #482) | `src/Bazaar.Components.ManagedPostgres`, `docs/design/04` |
+| PostgreSQL (managed) | PostgreSQL 18 plus pgvector, packaged and managed by Bazaar. The owner never touches it. | Shipped (managed connection; least-privilege application role `bazaar_host`, #2678; Windows install and backup drill run end to end, #2680; bundle at PostgreSQL 18.7, #494; pgvector 0.8.2 pinned by SHA-256, #480; PG 19 RC CI leg and upgrade test, #539, #501; scheduled logical dumps, #460; `bazaar db backup` and `upgrade` CLI, #482; PG 18 to 19 upgrade path with rollback after a major upgrade on Linux, #2758, #2770) | `src/Bazaar.Components.ManagedPostgres`, `docs/design/04` |
 | Migration runner | Embedded, versioned SQL migrations; `migrate` command. | Shipped | `docs/design/04`, `src/Bazaar.Server.Data.Migrations`, `src/Bazaar.Server.Host/Program.cs` (`migrate`) |
-| Backup | Backup engine and restore drill. | Partial (`src/Bazaar.Server.Components.Backup`; instance backup and restore commands and a drill, #2675, `src/Bazaar.Server.InstanceBundle`; the drill ran green on a fresh managed Linux install and on Windows, #2680; the local instance bundle is PROPOSED in doc 33) | `docs/design/33` |
+| Backup | Backup engine and restore drill. | Partial (`src/Bazaar.Server.Components.Backup`; live WAL archive command, restic offsite run and instance export, #2762; instance backup and restore commands and a drill, #2675, `src/Bazaar.Server.InstanceBundle`; the drill ran green on a fresh managed Linux install and on Windows, #2680; the local instance bundle is PROPOSED in doc 33) | `docs/design/33` |
 | Export | Data export. | Partial (instance export with WAL tail and its import; cutover fencing not built) | `docs/design/33` |
 | Search providers | Postgres full-text on Windows, `pg_search` on Linux (blocked on counsel review). | Partial (FTS merged as `Bazaar.Search.PgFts`, composed; `pg_search` blocked) | `docs/design/03`, `src/Bazaar.Search.PgFts` |
 | Cache and presence | Garnet on Windows, Valkey on Linux; GC fan-out via Postgres NOTIFY. | Partial (Garnet module `src/Bazaar.Server.Garnet` built and in the host component list; not yet run on Windows against a real Garnet binary; Valkey in `src/Bazaar.Server.Valkey`) | `docs/design/03` |
