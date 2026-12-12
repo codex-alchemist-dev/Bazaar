@@ -15,7 +15,7 @@ public sealed class ShiftWindowTests(ShiftWindowFixture env) : IClassFixture<Shi
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static readonly EndToEndFixture.Lane Lane = EndToEndFixture.LaneOf("smoke-answer");
+    private static readonly EndToEndFixture.Lane _lane = EndToEndFixture.LaneOf("smoke-answer");
 
     private async Task SendAsync(string text)
     {
@@ -28,8 +28,8 @@ public sealed class ShiftWindowTests(ShiftWindowFixture env) : IClassFixture<Shi
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         cts.CancelAfter(TimeSpan.FromSeconds(60));
         var run = client.RunAsync(cts.Token);
-        await client.SubscribeAsync(WireStreams.GcPrefix + Lane.GcId.ToString("D"), cts.Token);
-        var sent = await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(Lane.GcId, text, [Lane.AgentId], null), cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + _lane.GcId.ToString("D"), cts.Token);
+        var sent = await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(_lane.GcId, text, [_lane.AgentId], null), cts.Token);
         Assert.True(sent.N >= 1);
         await cts.CancelAsync();
         try { await run; } catch (OperationCanceledException) { }
@@ -38,7 +38,7 @@ public sealed class ShiftWindowTests(ShiftWindowFixture env) : IClassFixture<Shi
     private async Task<long> ScalarAsync(string sql)
     {
         await using var cmd = env.Db.CreateCommand(sql);
-        cmd.Parameters.AddWithValue(Lane.AgentId);
+        cmd.Parameters.AddWithValue(_lane.AgentId);
         return (long)(await cmd.ExecuteScalarAsync(Ct))!;
     }
 
@@ -49,7 +49,7 @@ public sealed class ShiftWindowTests(ShiftWindowFixture env) : IClassFixture<Shi
     private async Task<string> StateAsync()
     {
         await using var cmd = env.Db.CreateCommand("SELECT state FROM agent WHERE agent_id = $1");
-        cmd.Parameters.AddWithValue(Lane.AgentId);
+        cmd.Parameters.AddWithValue(_lane.AgentId);
         return (string)(await cmd.ExecuteScalarAsync(Ct))!;
     }
 
@@ -57,7 +57,7 @@ public sealed class ShiftWindowTests(ShiftWindowFixture env) : IClassFixture<Shi
     {
         await using var cmd = env.Db.CreateCommand(
             "SELECT max(v.created_at) FROM gc_message_version v JOIN gc_message m ON m.gc_id = v.gc_id AND m.message_id = v.message_id WHERE m.author_id = $1");
-        cmd.Parameters.AddWithValue(Lane.AgentId);
+        cmd.Parameters.AddWithValue(_lane.AgentId);
         return new DateTimeOffset(DateTime.SpecifyKind((DateTime)(await cmd.ExecuteScalarAsync(Ct))!, DateTimeKind.Utc));
     }
 
