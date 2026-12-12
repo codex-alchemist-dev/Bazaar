@@ -68,12 +68,59 @@ public sealed class ManagedPostgresMaintenanceTests
         Assert.Contains("one major at a time", error.Message);
     }
 
-    private static ManagedPostgresOptions Managed(int port = 54320) => new()
+    [Fact]
+    public async Task Rollback_refuses_when_managed_mode_is_off()
+    {
+        var runner = new FakePostgresCommandRunner();
+        var maintenance = Maintenance(new ManagedPostgresOptions { Mode = DatabaseMode.External }, runner, new ConstantStore("pw"));
+
+        await Assert.ThrowsAsync<PgMaintenanceException>(() => maintenance.RollbackAsync(18, 3, TestContext.Current.CancellationToken));
+        Assert.Empty(runner.Runs);
+    }
+
+    [Fact]
+    public async Task Rollback_goes_exactly_one_major_back()
+    {
+        var maintenance = Maintenance(Managed(major: 19), new FakePostgresCommandRunner(), new ConstantStore("pw"));
+
+        var error = await Assert.ThrowsAsync<PgMaintenanceException>(() => maintenance.RollbackAsync(17, 3, TestContext.Current.CancellationToken));
+
+        Assert.Contains("one major at a time", error.Message);
+    }
+
+    [Fact]
+    public async Task Rollback_refuses_while_the_host_runs_the_cluster_and_touches_nothing()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var runner = new FakePostgresCommandRunner();
+        var maintenance = Maintenance(Managed(port, 19), runner, new ConstantStore("pw"));
+
+        var error = await Assert.ThrowsAsync<PgMaintenanceException>(() => maintenance.RollbackAsync(18, 3, TestContext.Current.CancellationToken));
+
+        Assert.Contains("Stop the Bazaar host first", error.Message);
+        Assert.Empty(runner.Runs);
+    }
+
+    [Fact]
+    public async Task Rollback_refuses_when_the_older_data_directory_is_gone_and_touches_nothing()
+    {
+        var runner = new FakePostgresCommandRunner();
+        var maintenance = Maintenance(Managed(major: 19), runner, new ConstantStore("pw"));
+
+        var error = await Assert.ThrowsAsync<PgMaintenanceException>(() => maintenance.RollbackAsync(18, 3, TestContext.Current.CancellationToken));
+
+        Assert.Contains("no PostgreSQL 18 data directory", error.Message);
+        Assert.Empty(runner.Runs);
+    }
+
+    private static ManagedPostgresOptions Managed(int port = 54320, int major = 18) => new()
     {
         Mode = DatabaseMode.Managed,
         DataRoot = Path.Combine("data", "root"),
         BundleRoot = Path.Combine("install", "pg"),
-        Major = 18,
+        Major = major,
         Port = port,
     };
 
