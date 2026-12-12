@@ -1,6 +1,8 @@
 # Technical roadmap
 
-Status: DRAFT (2026-11-12). Re-anchored 2026-12-09 to `origin/main` at `6a3ce767`: cited paths were checked, and the rows named in the 2026-12-09 change list were re-verified against `src/Bazaar.Server.Host/Composition/distribution.json`. Other rows are not re-verified. Compiled from the merged PR history on `main`, the design set (`docs/design/`, with `DECISIONS-LOG.md` authoritative), the spikes (`docs/spikes/`), `docs/FORWARD-FACING.md` and `docs/FEATURES.md`. Each row cites its source. Nothing here is a date promise. Where a date comes from a vendor or an upstream schedule, the row says so.
+Status: DRAFT (2026-11-12). Re-anchored 2026-12-09 to `origin/main` at `6a3ce767`, and again 2026-12-12 to `origin/main` at `14f21d55` (see the 2026-12-12 change list below). Cited paths were checked, and the rows named in the change lists were re-verified against `src/Bazaar.Server.Host/Composition/distribution.json`. Other rows are not re-verified. Compiled from the merged PR history on `main`, the design set (`docs/design/`, with `DECISIONS-LOG.md` authoritative), the spikes (`docs/spikes/`), `docs/FORWARD-FACING.md` and `docs/FEATURES.md`. Each row cites its source. Nothing here is a date promise. Where a date comes from a vendor or an upstream schedule, the row says so.
+
+**2026-12-12 change list (re-anchored to `14f21d55`).** Rows changed, each with its evidence on `main`: T1 (P8 Windows install and drill, #2680; least-privilege application role, #2678; managed connection, #2658; fresh managed Linux install, `tests/Bazaar.InstallProof`); T3 (default Vault on fresh install, #2656, `tests/Bazaar.Server.Setup.Vault.Tests`); T4 (passkey sign-in and device resume, #2684, #2688); T8 (token revision, #2690; sign-in end to end, `tests/Bazaar.EndToEnd.Tests/SignInTests.cs`); T9 (token quota, #2686; loop-guard feeds, #2704; local-runtime source, #2674, `src/Bazaar.Server.Providers.LocalRuntime`; coding turn with a process guest, #2655, #2657; work loop, #2707, #2714, #2719, #2717, #2718, #2732); T10 (soak, #2691, `tests/Bazaar.Soak`; live model tests, `tests/Bazaar.EndToEnd.Tests/LiveModelTests.cs`; card-to-merge proof, #2726, `scripts/proof/card-to-merge.sh`; backup drill, #2675, `scripts/drill/backup-restore-drill.sh`); T11 (headless sign-in screen, `tests/Bazaar.Client.ServerE2E.Tests/SignInScreenAgainstRealServerTests.cs`); T13 (Hyper-V real-host test project, #2635, `tests/Bazaar.Server.Vms.HyperV.RealHostTests`; VM pair start and work share mount, #2681, `src/Bazaar.Server.VmEnvironment`; durable convergence, #2706; golden Linux image, #2638, `src/Bazaar.Server.VmImageBuild.Tests`; process guest, #2655, `src/Bazaar.Server.VmTransport.ProcessGuest`); T14 (instance backup and restore commands, #2675, `src/Bazaar.Server.InstanceBundle`).
 
 The feature view and the Beta stages are in [`ROADMAP.md`](ROADMAP.md). This document lists the technical milestones those features rest on: the database, the wire, modularity, performance, packaging, security and CI.
 
@@ -30,11 +32,13 @@ The owner's headline milestone: Bazaar packages and manages its own PostgreSQL. 
 | P5 host wiring | Start managed Postgres before migrate and readiness; stop with the host | Done | PR #338 |
 | P6 Linux Compose | Compose with PG 19 default and PG 18 selectable with `PG_MAJOR`, each on its own volume | Done for PG 18 and PG 19 files; CI job for the schema tests is tracked under CI | PR #204; `deploy/compose/compose.yaml` |
 | P7 Windows bundle | PG and pgvector binaries fetched, hashes verified, pgvector built with MSVC, layout `pg/<major>/` | Done for PG 18.7 and pgvector 0.8.7 (PRs #322, #440, #480, #494, #656). Pins are per major (`PG<major>_*`); the PG 19 bundle is not on `main` yet because EDB has not published a Windows 19 zip | PR #322; `packaging/postgres/versions.txt`, `build-pgvector-windows.ps1` |
-| P8 Windows smoke run | First-run initdb and migrate, host restart, crash (kill postgres), reboot, upgrade refusal, backup and restore, on the owner's PC | In progress. Needs the owner's PC run and the 4 skipped integration tests (`BAZAAR_TEST_PG_BIN`) | Project memory; `packaging/postgres` |
+| P8 Windows smoke run | First-run initdb and migrate, host restart, crash (kill postgres), reboot, upgrade refusal, backup and restore, on the owner's PC | Partly done. The Windows install (`scripts/install/install-windows.ps1`) and the backup and restore drill (`scripts/drill/backup-restore-drill.ps1`) ran end to end (#2680). The crash, reboot and upgrade-refusal steps are not recorded on `main`. The 4 skipped integration tests still need `BAZAAR_TEST_PG_BIN` | `scripts/install`; `scripts/drill`; `packaging/postgres` |
 | P9 backup, restore and upgrade | `pg_dump` backup job, restore runner, `pg_upgrade` runner, scheduled dumps, `bazaar db backup` and `bazaar db upgrade` CLI | Done (PRs #372, #394, #460, #482). Restore drill on a real cluster is tracked under T10 | `src/Bazaar.Components.ManagedPostgres/Maintenance`; `docs/runbooks/backup-restore-drill.md` |
 | P10 licence and notices | Bundle licence file and counsel question list | Planned | `packaging/postgres` |
 | Managed password store | DPAPI on Windows; AES-GCM file with a systemd credential key on Linux; trust-then-set-password bootstrap; the owner never types a password | Done (PRs #321, #482) | `src/Bazaar.Components.ManagedPostgres/Secrets`, `src/Bazaar.Server.Providers.Windows/Postgres` |
-| Database connection | Host uses the managed connection through one shared `NpgsqlDataSource` | Done | PR #338; `IManagedPostgresConnectionProvider` |
+| Database connection | Host uses the managed connection through one shared `NpgsqlDataSource` | Done | PR #338; `IManagedPostgresConnectionProvider` (#2658, `src/Bazaar.Components.ManagedPostgres.Abstractions`) |
+| Least-privilege application role | `storage bootstrap` creates `bazaar_host` (member of `bazaar_app`) with a KEK-sealed password; the serving host connects as it; migrate keeps the owner role | Done (#2678); doc 42 section 6.4 and 6.8 | `src/Bazaar.Server.Host` storage commands; `tests/Bazaar.Install.Postgres.Tests` |
+| Fresh managed Linux install | Install, migrate, serve, kill-postgres recovery with no manual database step | Done on a clean install (#2658); the install proof runs the same path | `tests/Bazaar.InstallProof`; `scripts/install` |
 
 **Exit check (T1):** a fresh Windows PC and a fresh Linux host both start, migrate, serve, survive a crash and a reboot, back up, and refuse a major-version mismatch, with no manual database step. Windows P8 is the open part.
 
@@ -67,7 +71,7 @@ The rule is in `docs/FORWARD-FACING.md`: code and tests cover the newest release
 | Per-person encrypted GC message bodies | Done | PR #437 |
 | Append-only enforcement by triggers, roles and column grants; audit role tested | Done | `docs/design/04` and migrations 0001, 0004, 0008 |
 | Audit hash chain under an advisory lock | Done | migration `common/0004`, `Security/Audit` |
-| Vault (Markdown in git) with Postgres as index | Partial. Composed by the Host (`Bazaar.Server.Vault`, `Bazaar.Server.Vault.Git`). `VaultWriter`, reads, index and search exist. End-to-end write path not re-verified | `docs/design/18`, `src/Bazaar.Server.Vault`, `docs/FEATURES.md` |
+| Vault (Markdown in git) with Postgres as index | Partial. Composed by the Host (`Bazaar.Server.Vault`, `Bazaar.Server.Vault.Git`). `VaultWriter`, reads, index and search exist. A default Vault is created by setup on a fresh install (#2656, `Bazaar.Server.Setup.Vault`). End-to-end write path not re-verified beyond that | `docs/design/18`, `src/Bazaar.Server.Vault`, `docs/FEATURES.md`, `tests/Bazaar.Server.Setup.Vault.Tests` |
 | Full-text search provider (Postgres FTS) on Windows | Done (search document migration `0007`) | `docs/FEATURES.md` section 10 |
 | `pg_search` provider for Linux | Blocked on counsel review | `docs/FEATURES.md` section 15 |
 | Erasure mechanics (per-person key erasure) | Blocked on OPEN design; the erase function and role exist | `docs/design/14`; migration `0001` |
@@ -83,6 +87,7 @@ The rule is in `docs/FORWARD-FACING.md`: code and tests cover the newest release
 | Wire codec decision: JSON via source-generated `System.Text.Json` behind `IWireCodec`; Protobuf rejected | Done (decision) | Spike S6; `docs/design/02`; `docs/design/DECISIONS-LOG.md` |
 | WebSocket transport, reconnect, replay, idempotent requests | Done per `docs/FEATURES.md` section 11. Protocol-harness test coverage is tracked under T14 | `docs/FEATURES.md` |
 | Pairing: device authorization state machine, client device-authorization flow, `/pair/*` HTTP routes | Done | PRs #323, #325, #326; `docs/design/32` |
+| Passkey sign-in and device resume: a passkey signs the owner in on the real host, and the same passkey resumes a signed-out device (#2684, #2688) | Done | `tests/Bazaar.EndToEnd.Tests/SignInTests.cs`; `docs/design/32` (resume PROPOSED) |
 | Keystore-sealed refresh credential (Android) | Done | PR #324 |
 | Read-only status listener (GET only) and `/health/live`, `/health/ready` | Done for the listener; health endpoints are tracked under T12 | `Bazaar.Server.Status.Http`, `Bazaar.Server.Status.Abstractions` (mapped by `Bazaar.Server.Host`); `docs/design/03` |
 | Binary tile format over HTTP for Constellation | Planned. JSON is the default; binary tiles are the one exception the design allows | `docs/design/02`; `constellation-scale-and-lod.md` |
@@ -157,7 +162,8 @@ The target is one module contract for all modules, first-party and third-party a
 | Taint tracking and approvals; reader sessions for untrusted input | Partial (rules, policy, audit chain, approval service; approval card UI open) | `docs/FEATURES.md` section 3 |
 | SoulGuard secrets scan on memory writes | Partial | `docs/FEATURES.md` |
 | Remote access, TLS termination and key pinning, rate limits | Partial | `src/Bazaar.Server.Remote`, `src/Bazaar.Server.Tls`, `src/Bazaar.Server.RateLimits`; `docs/design/32` |
-| Keystore-sealed credentials on Android | Done | PR #324 |
+| Access tokens carry the device revision; a token issued before sign-out or revoke is refused after a resume (#2690, Module.Identity pin) | Done | `docs/design/32` section 5 (Token revision, PROPOSED); `tests/Bazaar.EndToEnd.Tests/SignInTests.cs` |
+| Keystore-sealed credentials on Android |
 | CodeQL advanced workflow on every PR | Done | PR #287; `.github/workflows/codeql.yml` |
 | Secret scanning path allowlist for test fixtures only | Done | Project memory |
 | Gateway: per-agent model policy, deny by default | Partial | `docs/design/05`; `src/Bazaar.Server.Gateway` |
@@ -179,7 +185,11 @@ The target is one module contract for all modules, first-party and third-party a
 | Psych Ward state machine; loop-guard trips into it | Done | PRs #406, #467, #469 |
 | RyuseiFuda agent tools through the dispatcher; per-agent wake cap; chain depth | Done | PRs #349, #353, #359, #463, #370 |
 | Crash-safe tool calls (in-flight call store) and session taint store | In progress. Open PRs #380, #381 | PRs #380, #381 |
-| Coding-agent harness and edit-format benchmark | Blocked on spike S18 (owner's API key and cap) | `docs/spikes/S18` (not in repo; spike listed in `docs/design/35`) |
+| Per-agent token quota enforced in turns and wakes; loop guard reset on a person's message (#2686) | Done | PR #2686; `docs/design/06`, `docs/design/48` |
+| Loop guard feeds: tool calls, results, mention depth and wake trips (#2704); repeat tool call guard per turn (#2724) | Done | PRs #2704, #2724; `docs/design/06` |
+| Local-runtime gateway source (usage label `local`) and a live local model run (#2674, #2677, #2668) | Done in code; the live run is opt-in (`BAZAAR_E2E_LIVE_MODEL`) and not deterministic | `src/Bazaar.Server.Providers.LocalRuntime`; `tests/Bazaar.EndToEnd.Tests/LiveModelTests.cs` |
+| Work loop: dispatch of unassigned Ready cards (#2665), Revive of stalled cards (#2714), own cards (#2710), planning round (#2719), handover and daily plan (#2717), home GC and wrap-up (#2728), red-alert call-in (#2718), hire onboarding (#2732) | Done in code; the planning round and Revive are off unless enabled in setup | `src/Bazaar.RyuseiFuda.Dispatch`, `src/Bazaar.RyuseiFuda.Revive`, `src/Bazaar.RyuseiFuda.OwnCards`, `src/Bazaar.RyuseiFuda.PlanningRound`, `src/Bazaar.Server.WorkLife.Handover`, `src/Bazaar.Server.WorkLife.AlertCallIn` |
+| Coding-agent harness and edit-format benchmark | Partial. A model-driven coding turn runs end to end in a real host with a process guest (#2655, #2657). The real provider run still waits on spike S18 (owner's API key and cap) | `docs/spikes/S18` (not in repo; spike listed in `docs/design/35`); `src/Bazaar.Server.VmTransport.ProcessGuest` |
 
 **Exit check (T9):** the scripted multi-agent day runs in replay with no human input: shifts, a vote, a blocked task, a loop-guard trip and an approval.
 
@@ -193,7 +203,10 @@ The target is one module contract for all modules, first-party and third-party a
 | Exit-check test project | Done | `tests/Bazaar.ExitCheck.Tests` |
 | PostgreSQL fixture with a template database, `BAZAAR_TEST_PG` | Done (fixture exists; the 4 skipped integration tests need the owner's PC) | Project memory; `tests/Bazaar.Components.ManagedPostgres.Tests` |
 | Postgres 18 and 19 CI matrix; PG 19 as report-only | In progress. PG 19 gate pending | PR #497 |
-| Canary job for forward-facing dependencies | Done | PR #421; `.github/workflows/canary.yml` |
+| Whole-install soak: 60-minute run, mentions answered, faults found and fixed (#2691); open follow-up on a lost board probe | Partial | `scripts/soak/soak.sh`; `tests/Bazaar.Soak`; `docs/design/34` |
+| Fresh-install proofs: card to Ready to Review on a clean managed install (#2726); push, PR, merge and Done not proven | Partial | `scripts/proof/card-to-merge.sh`; `tests/Bazaar.InstallProof` |
+| Backup and restore drill, green on a fresh managed Linux install (#2675) and on Windows (#2680) | Done as a script; not recorded as a named release gate on `main` | `scripts/drill/backup-restore-drill.sh`; `scripts/drill/backup-restore-drill.ps1` |
+| Canary job for forward-facing dependencies |
 | Dependency updates: Dependabot and the canary; Renovate config | Done for config (PR #433). Renovate app install was denied on 2026-11-11, so Dependabot and the canary are the fallback | PR #433; project memory |
 | Verification gate: clean-clone build, test-count drop, new skips, timeouts recorded as success, UI change without a headless test | Planned (`T4` in the dev plan) | `/mnt/project-files/plans/bazaar-dev-plan.md` |
 | Avalonia.Headless test coverage for UI changes | In progress, per pane | PRs #319, #417 |
@@ -219,7 +232,8 @@ The target is one module contract for all modules, first-party and third-party a
 | Monaco editor, diff and PR panes | Blocked on the Monaco gate S12 | `docs/FEATURES.md` section 15 |
 | ConPTY terminal pane | Blocked on S11 and the widget choice | `docs/FEATURES.md` section 15 |
 | Theme file driving Avalonia and Monaco | Partial (theme model merged) | `docs/design/27` |
-| Command palette, mnemonic-driven, no Ctrl chords | Planned | `docs/design/27`, `CLAUDE.md` |
+| Headless sign-in screen against the real host (pasted code, launch address, wrong code, sign-out) | Partial. Create-company screen and the shell composition are not exercised | `tests/Bazaar.Client.ServerE2E.Tests/SignInScreenAgainstRealServerTests.cs` (#2709 related) |
+| Command palette, mnemonic-driven, no Ctrl chords |
 | Start screen dashboard | Planned | `CLAUDE.md` |
 | Foldable layouts keyed by device class, posture and display (fold is the main chat; unfold is heavy work) | Planned. Design in draft PR #483 | Project memory |
 | Local Co-Worker (NPU) on the client | Partial; NPU probe blocked on owner hardware S21 | `docs/FEATURES.md` |
@@ -243,7 +257,10 @@ The target is one module contract for all modules, first-party and third-party a
 | Item | Status | Source |
 |---|---|---|
 | VM environments, images, lifecycle and reconciliation | Partial | `src/Bazaar.Server.Vms`; migration `components/vms/0001` |
-| Hyper-V provider and HvSocket transport | Blocked on owner-hardware spike S8 | `docs/FEATURES.md` section 15 |
+| Hyper-V provider and HvSocket transport | Partial. Provider and real-host test project on `main` (`tests/Bazaar.Server.Vms.HyperV.RealHostTests`, #2635); the owner-hardware spike S8 is still open | `src/Bazaar.Server.Vms.HyperV`; `docs/FEATURES.md` section 15 |
+| Agent VM pair start and one work share mounted into both VMs on hire (#2681); durable convergence wait list (#2706) | Partial. Not run on a real hypervisor from `main` | `src/Bazaar.Server.VmEnvironment` |
+| Linux golden image build, sealed and verified (#2638, #2666) | Partial. No KVM boot test on `main` | `src/Bazaar.Server.VmImageBuild` |
+| Process guest on the host with no VM isolation (#2655) | Partial. Named as a stand-in, not an isolation boundary | `src/Bazaar.Server.VmTransport.ProcessGuest` |
 | QEMU/KVM backend, Linux as a first-class tested host | Planned (after v1 candidates) | `docs/ROADMAP.md` |
 | Guest agent project | Partial (project exists) | `src/Bazaar.Guest.Agent` |
 | Browser profiles with credential leases | Planned | `docs/design/16`, `docs/design/14` |
@@ -260,7 +277,8 @@ The target is one module contract for all modules, first-party and third-party a
 | Offsite backup (restic adapter) | Partial. No live restic run yet | `docs/design/33` |
 | `bazaar archive_command` used as a live archive | Planned. The drill used `cp` | `docs/design/33` |
 | Export | Planned (part of doc 33) | `docs/FEATURES.md` |
-| Restore drill on Windows and Linux as a release gate | Planned (Stage 9) | `docs/ROADMAP.md` |
+| Instance backup and restore host commands (`instance backup`, `instance restore`) with a local bundle (#2675) | Partial. Doc 33 local instance bundle is PROPOSED | `src/Bazaar.Server.InstanceBundle`; `docs/design/33` |
+| Restore drill on Windows and Linux as a release gate |
 
 ---
 
