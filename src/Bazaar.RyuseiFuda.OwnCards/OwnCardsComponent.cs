@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Turns;
+using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Modules.Health;
@@ -49,6 +50,7 @@ public sealed class OwnCardsComponent : ICdaxModule
         services.AddSingleton(KanbanListMineTool.Definition);
         services.TryAddSingleton<KanbanListMineTool>(sp => new KanbanListMineTool(sp.GetRequiredService<IAgentCardReader>(), sp.GetRequiredService<OwnCardsOptions>()));
         services.AddSingleton(sp => new ToolRegistration(KanbanListMineTool.ToolName, sp.GetRequiredService<KanbanListMineTool>()));
+        services.TryAddSingleton<IActiveTaskSource>(sp => new OwnCardsActiveTaskSource(sp.GetRequiredService<IAgentCardReader>()));
         services.AddSingleton<IContextSource>(sp => new OwnCardsContextSource(sp.GetRequiredService<IAgentCardReader>(), sp.GetRequiredService<OwnCardsOptions>()));
     }
 }
