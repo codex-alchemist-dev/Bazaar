@@ -20,7 +20,8 @@ public sealed class PgGcStreamSource(
     NpgsqlDataSource dataSource,
     IGcBodyCodec bodies,
     IGcAuthorBadgeSource? badges = null,
-    IGcMessageCostSource? costs = null) : IGcStreamSource, IGcHistorySource, IGcAgentContextReader
+    IGcMessageCostSource? costs = null,
+    Bazaar.Server.Gc.Refs.IGcMessageRefSource? refs = null) : IGcStreamSource, IGcHistorySource, IGcAgentContextReader
 {
     // One row per message: its current version, plus the first event's reply and mentions. @SOURCE is the message source.
     private const string _select = """
@@ -223,7 +224,7 @@ public sealed class PgGcStreamSource(
     // Fills the optional wire 1.1 badge fields (doc 02). A missing source or an unknown author leaves them null.
     private async Task<List<WireGcMessage>> DecorateAsync(Guid gcId, List<WireGcMessage> items, List<GcBadgeAuthor> authors, CancellationToken ct)
     {
-        if (items.Count == 0 || (badges is null && costs is null))
+        if (items.Count == 0 || (badges is null && costs is null && refs is null))
             return items;
 
         var badgeById = badges is null
@@ -233,9 +234,16 @@ public sealed class PgGcStreamSource(
             ? null
             : await costs.GetCostsAsync(gcId, items.Select(i => i.MessageId).Distinct().ToArray(), ct).ConfigureAwait(false);
 
+        // Wire 1.6 attachments (doc 02, "Message references on the wire"): one query for the page, keyed by the message's first seq.
+        var refsByN = refs is null
+            ? null
+            : await refs.GetRefsAsync(gcId, items.Select(i => i.N).Distinct().ToArray(), ct).ConfigureAwait(false);
+
         for (var i = 0; i < items.Count; i++)
         {
             var item = items[i];
+            if (refsByN is not null && refsByN.TryGetValue(item.N, out var attached))
+                item = item with { Refs = attached };
             if (badgeById is not null && badgeById.TryGetValue(item.AuthorId, out var badge))
                 item = item with { AuthorRole = badge.Role, AuthorModel = badge.Model, AuthorName = badge.Name };
             if (costById is not null && costById.TryGetValue(item.MessageId, out var cost))

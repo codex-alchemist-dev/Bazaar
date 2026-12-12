@@ -204,7 +204,7 @@ internal static class Program
             terminals);
         features = ComposeMergeApproval(features);
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
-        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>().Append(new SupportBundleClientModule()).Append(new SharedWireModule()), ClientHostFacts.Current(), Console.Error.WriteLine);
+        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>().Append(new SupportBundleClientModule()).Append(new SharedWireModule()).Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule()), ClientHostFacts.Current(), Console.Error.WriteLine);
         var shipped = loaded.Only(modules);
         var showPanes = args.Contains("--panes", StringComparer.Ordinal);
         var showAthanor = args.Contains("--athanor", StringComparer.Ordinal);
@@ -256,7 +256,7 @@ internal static class Program
             var registry = FirstPartyPanes.CreateRegistry(
                 shipped,
                 report: message => Console.Error.WriteLine($"Bazaar: {message}"),
-                features: WithGcList(WithEditor(features, athanor), gcList, chat?.Model));
+                features: WithGcList(WithEditor(features, athanor), gcList, chat?.Model, sharedWire.Requester, projectId));
             CalcinatoTerminalPanes.RegisterView(registry);
 
             // The warm process (doc 40) builds the window hidden; a forwarded launch shows it.
@@ -448,9 +448,12 @@ internal static class Program
     }
 
     /// <summary>Adds the GC list and the chat the head runs to the pane services, so the GC pane shows them (docs/design/28, GC pane).</summary>
-    private static PaneModuleContext WithGcList(PaneModuleContext context, GcListViewModel list, IChatViewModel? chat)
+    private static PaneModuleContext WithGcList(PaneModuleContext context, GcListViewModel list, IChatViewModel? chat, Bazaar.Client.Abstractions.Wire.IWireRequester requests, Guid? projectId)
     {
-        var withList = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(list);
+        // Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).
+        var chats = Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
+            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, requests, projectId);
+        var withList = context.With<IChatViewFactory>(chats).With(list);
         return chat is null ? withList : withList.With<IChatViewModel>(chat);
     }
 

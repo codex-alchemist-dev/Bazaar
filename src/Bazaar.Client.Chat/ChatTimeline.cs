@@ -13,6 +13,12 @@ namespace Bazaar.Client.Chat;
 /// <param name="zone">Time zone for the header's clock time.</param>
 public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, string ownName, TimeZoneInfo zone)
 {
+    /// <summary>The author id of system posts (reminders, review requests, pings): the nil id, as the server writes them.</summary>
+    public static readonly Guid SystemAuthorId = Guid.Empty;
+
+    /// <summary>The label a system post shows when the server gave no name for it (wire <c>authorName</c> is null for system authors).</summary>
+    public const string SystemName = "System";
+
     private readonly IReadOnlyDictionary<Guid, ChatMember> _members = members ?? throw new ArgumentNullException(nameof(members));
     private readonly string _ownName = ownName ?? throw new ArgumentNullException(nameof(ownName));
     private readonly TimeZoneInfo _zone = zone ?? throw new ArgumentNullException(nameof(zone));
@@ -54,6 +60,7 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
     public string NameOf(Guid principalId)
     {
         if (_members.TryGetValue(principalId, out ChatMember? known)) return known.Name;
+        if (principalId == SystemAuthorId) return SystemName;
         lock (_gate)
         {
             string? name = _messages.Values.LastOrDefault(m => m.AuthorId == principalId && !string.IsNullOrWhiteSpace(m.AuthorName))?.AuthorName;
@@ -67,6 +74,7 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
         if (own) author = _ownName;
         else if (_members.TryGetValue(message.AuthorId, out ChatMember? known)) author = known.Label;
         else if (!string.IsNullOrWhiteSpace(message.AuthorName)) author = string.IsNullOrWhiteSpace(message.AuthorModel) ? message.AuthorName : message.AuthorName + " [agent]";
+        else if (message.AuthorId == SystemAuthorId) author = SystemName;
         else author = message.AuthorId.ToString("N", CultureInfo.InvariantCulture)[..8];
 
         string time = TimeZoneInfo.ConvertTime(message.Ts, _zone).ToString("HH:mm", CultureInfo.InvariantCulture);
@@ -76,6 +84,9 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
             Model = string.IsNullOrWhiteSpace(message.AuthorModel) ? null : message.AuthorModel,
             Cost = FormatCost(message.CostAmount, message.CostUnit),
             Segments = Segments(message),
+            Attachments = message.Refs is { Count: > 0 } refs
+                ? new ChatAttachmentList([.. refs.Select(r => new ChatAttachment(r.Kind, r.Id, string.IsNullOrWhiteSpace(r.Snapshot) ? "{}" : r.Snapshot))])
+                : ChatAttachmentList.Empty,
         };
     }
 

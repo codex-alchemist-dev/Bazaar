@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Gc.Body.GcBodyText.ErasedText
 F:Bazaar.Server.Gc.Body.GcBodyText.WithdrawnText
 F:Bazaar.Server.Gc.Create.GcCreationRules.DmTypeKey
@@ -27,6 +27,8 @@ F:Bazaar.Server.Gc.Mentions.MentionRejectReason.Overlapping
 F:Bazaar.Server.Gc.Model.GcMemberRole.Member
 F:Bazaar.Server.Gc.Model.GcMemberRole.Observer
 F:Bazaar.Server.Gc.Read.IGcLogReader.MaxLimit
+F:Bazaar.Server.Gc.Write.AppendRef.MaxIdLength
+F:Bazaar.Server.Gc.Write.AppendRef.MaxPerMessage
 F:Bazaar.Server.Gc.Write.AppendRequest.MaxClientMsgIdLength
 F:Bazaar.Server.Gc.Write.AppendRequest.MaxWithdrawnByImportLength
 F:Bazaar.Server.Gc.Write.GcArchiveChange.Archive
@@ -301,6 +303,14 @@ M:Bazaar.Server.Gc.Read.IGcWakeSubscription.TryTake()
 M:Bazaar.Server.Gc.Read.IGcWakeSubscription.WaitAsync(System.TimeSpan,System.TimeProvider,System.Threading.CancellationToken)
 M:Bazaar.Server.Gc.Read.IGcWriteAccess.CanWriteAsync(System.Guid,Bazaar.Contracts.Gc.GcPrincipal,System.Threading.CancellationToken)
 M:Bazaar.Server.Gc.Read.IGcWriteAccess.LoadActiveMemberIdsAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.Gc.Refs.IEntryRefSnapshotResolver.ResolveAsync(System.String,System.Guid,System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Gc.Refs.IGcMessageRefSource.GetRefsAsync(System.Guid,System.Collections.Generic.IReadOnlyCollection`1[System.Int64],System.Threading.CancellationToken)
+M:Bazaar.Server.Gc.Write.AppendRef.#ctor(System.String,System.String,System.String)
+M:Bazaar.Server.Gc.Write.AppendRef.Deconstruct(System.String&,System.String&,System.String&)
+M:Bazaar.Server.Gc.Write.AppendRef.Equals(Bazaar.Server.Gc.Write.AppendRef)
+M:Bazaar.Server.Gc.Write.AppendRef.Equals(System.Object)
+M:Bazaar.Server.Gc.Write.AppendRef.GetHashCode()
+M:Bazaar.Server.Gc.Write.AppendRef.ToString()
 M:Bazaar.Server.Gc.Write.AppendRequest.#ctor(System.Guid,System.String,Bazaar.Contracts.Gc.AuthorKind,System.Guid,Bazaar.Contracts.Gc.SourceTrust,System.String)
 M:Bazaar.Server.Gc.Write.AppendRequest.Deconstruct(System.Guid&,System.String&,Bazaar.Contracts.Gc.AuthorKind&,System.Guid&,Bazaar.Contracts.Gc.SourceTrust&,System.String&)
 M:Bazaar.Server.Gc.Write.AppendRequest.Equals(Bazaar.Server.Gc.Write.AppendRequest)
@@ -477,6 +487,11 @@ P:Bazaar.Server.Gc.Read.GcReadGrant.IsFull
 P:Bazaar.Server.Gc.Read.GcReadGrant.ThroughSeq
 P:Bazaar.Server.Gc.Read.GcWake.Heads
 P:Bazaar.Server.Gc.Read.GcWake.Resync
+P:Bazaar.Server.Gc.Refs.IEntryRefSnapshotResolver.Kind
+P:Bazaar.Server.Gc.Write.AppendRef.Id
+P:Bazaar.Server.Gc.Write.AppendRef.Kind
+P:Bazaar.Server.Gc.Write.AppendRef.Kinds
+P:Bazaar.Server.Gc.Write.AppendRef.SnapshotJson
 P:Bazaar.Server.Gc.Write.AppendRequest.Archive
 P:Bazaar.Server.Gc.Write.AppendRequest.AuthorId
 P:Bazaar.Server.Gc.Write.AppendRequest.AuthorKind
@@ -489,6 +504,7 @@ P:Bazaar.Server.Gc.Write.AppendRequest.Mentions
 P:Bazaar.Server.Gc.Write.AppendRequest.Message
 P:Bazaar.Server.Gc.Write.AppendRequest.MessageId
 P:Bazaar.Server.Gc.Write.AppendRequest.PayloadJson
+P:Bazaar.Server.Gc.Write.AppendRequest.Refs
 P:Bazaar.Server.Gc.Write.AppendRequest.ReplyToSeq
 P:Bazaar.Server.Gc.Write.AppendRequest.Sealed
 P:Bazaar.Server.Gc.Write.AppendRequest.SessionId
@@ -602,6 +618,9 @@ T:Bazaar.Server.Gc.Read.IGcReadAccess
 T:Bazaar.Server.Gc.Read.IGcWakeSource
 T:Bazaar.Server.Gc.Read.IGcWakeSubscription
 T:Bazaar.Server.Gc.Read.IGcWriteAccess
+T:Bazaar.Server.Gc.Refs.IEntryRefSnapshotResolver
+T:Bazaar.Server.Gc.Refs.IGcMessageRefSource
+T:Bazaar.Server.Gc.Write.AppendRef
 T:Bazaar.Server.Gc.Write.AppendRequest
 T:Bazaar.Server.Gc.Write.AppendResult
 T:Bazaar.Server.Gc.Write.GcArchiveChange

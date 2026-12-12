@@ -69,6 +69,28 @@ public sealed class GcAgentPostSinkTests
     }
 
     [Fact]
+    public async Task Refs_travel_in_the_append_request_and_unwritable_ones_are_dropped()
+    {
+        var log = new RecordingGcLogWriter();
+        var sink = new GcAgentPostSink(log, new PlaintextGcBodyCodec(), new ScriptedLoopGuard(), Souls);
+        var many = Enumerable.Range(0, 25).Select(i => new AgentPostRef("gc", "g" + i, "{}"));
+        AgentPostRef[] refs =
+        [
+            new("task", "t1", "{\"title\":\"T\",\"state\":\"ready\"}"), new("task", "t1", "{}"), new("blob", "hash", "{}"), new("nope", "x"),
+            new("pr", ""), new("vault_doc", new string('p', 301)), new("pr", "https://example.test/pr/1", " "), .. many,
+        ];
+
+        var result = await sink.PostWithRefsAsync(_agentId, _turnId, _gcId.ToString("D"), "With refs.", new AgentPostOrigin(null, null), refs, TestContext.Current.CancellationToken);
+
+        var sent = Assert.Single(log.Requests).Refs;
+        Assert.Equal(AppendRef.MaxPerMessage, sent.Count);
+        Assert.Equal(("task", "t1", "{\"title\":\"T\",\"state\":\"ready\"}"), (sent[0].Kind, sent[0].Id, sent[0].SnapshotJson));
+        Assert.Equal(("pr", "https://example.test/pr/1", "{}"), (sent[1].Kind, sent[1].Id, sent[1].SnapshotJson));
+        Assert.DoesNotContain(sent, r => r.Kind is "blob" or "nope");
+        Assert.True(result.Seq > 0);
+    }
+
+    [Fact]
     public async Task A_post_carries_the_turn_id_so_the_message_row_links_to_the_turn()
     {
         var log = new RecordingGcLogWriter();

@@ -355,6 +355,16 @@
         "payload_ct",
         "payload_nonce"
       ]
+    },
+    {
+      "table": "constellation_memory_inbox_item",
+      "column": "payload",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "payload_ct",
+        "payload_nonce"
+      ]
     }
   ]
 }

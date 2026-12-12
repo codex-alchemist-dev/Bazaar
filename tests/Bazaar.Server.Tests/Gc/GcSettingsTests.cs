@@ -50,6 +50,7 @@ public sealed class GcSettingsTests
         Assert.Equal(GcVaultEmbedPin.Commit, GcSettings.VaultEmbedPinKey.Default);
         Assert.Equal(32768, GcSettings.MessageMaxBytesKey.Default);
         Assert.Equal(26214400, GcSettings.BlobMaxBytesKey.Default);
+        Assert.Equal(20, GcSettings.RefsMaxPerMessageKey.Default);
     }
 
     [Fact]
@@ -65,6 +66,20 @@ public sealed class GcSettingsTests
 
         Assert.NotNull(GcSettings.MessageMaxBytesKey.CheckValue(zero.RootElement));
         Assert.NotNull(GcSettings.BlobMaxBytesKey.CheckValue(zero.RootElement));
+    }
+
+    [Fact]
+    public async Task The_refs_cap_is_registered_validates_one_to_twenty_and_falls_back_to_twenty()
+    {
+        Assert.Contains(GcSettings.RefsMaxPerMessageKey, GcSettings.All);
+        Assert.Equal("gc.refs_max_per_message", GcSettings.RefsMaxPerMessageKey.Name);
+        foreach (var (text, valid) in new[] { ("0", false), ("1", true), ("20", true), ("21", false) })
+        {
+            using var doc = JsonDocument.Parse(text);
+            Assert.Equal(valid, GcSettings.RefsMaxPerMessageKey.CheckValue(doc.RootElement) is null);
+        }
+
+        Assert.Equal(20, await GcSettings.RefsMaxPerMessageAsync(null, CancellationToken.None));
     }
 
     [Fact]

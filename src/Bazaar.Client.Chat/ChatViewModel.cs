@@ -11,7 +11,7 @@ namespace Bazaar.Client.Chat;
 /// State behind the chat view: the lines, the draft and the status. Pure apart from the injected dispatcher, so
 /// tests run it without a window.
 /// </summary>
-public sealed class ChatViewModel : IChatViewModel
+public sealed class ChatViewModel : IChatViewModel, IChatAttachmentDraft
 {
     private readonly GcChatSession _session;
     private readonly Action<Action> _dispatch;
@@ -26,6 +26,7 @@ public sealed class ChatViewModel : IChatViewModel
     private int _mentionStart = -1;
     private int _selectedMention = -1;
     private DateTimeOffset _rosterAskedAt = DateTimeOffset.MinValue;
+    private readonly List<Task<ChatAttachment?>> _uploads = [];
 
     /// <param name="session">The group chat to show.</param>
     /// <param name="dispatch">Runs an action on the UI thread. Defaults to running it inline.</param>
@@ -175,23 +176,120 @@ public sealed class ChatViewModel : IChatViewModel
         private set => SetProperty(ref _error, value);
     }
 
-    /// <summary>Sends the draft. A refused send keeps the text so nothing is lost.</summary>
-    public async Task SendDraftAsync(CancellationToken cancellationToken = default)
-    {
-        string text = Draft.Trim();
-        if (text.Length == 0) return;
+    /// <inheritdoc />
+    public ObservableCollection<ChatAttachment> PendingAttachments { get; } = [];
 
-        Draft = string.Empty;
+    /// <inheritdoc />
+    public bool HasPendingAttachments => PendingAttachments.Count > 0;
+
+    /// <inheritdoc />
+    public bool IsUploading => _uploads.Count > 0;
+
+    /// <inheritdoc />
+    public bool Attach(ChatAttachment attachment)
+    {
+        ArgumentNullException.ThrowIfNull(attachment);
+        if (PendingAttachments.Count >= IChatAttachmentDraft.MaxAttachments) return false;
+        if (PendingAttachments.Any(a => a.Kind == attachment.Kind && a.Id == attachment.Id)) return false;
+        PendingAttachments.Add(attachment);
+        OnPropertyChanged(nameof(HasPendingAttachments));
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool Detach(ChatAttachment attachment)
+    {
+        if (!PendingAttachments.Remove(attachment)) return false;
+        OnPropertyChanged(nameof(HasPendingAttachments));
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void TrackUpload(Task<ChatAttachment?> upload)
+    {
+        ArgumentNullException.ThrowIfNull(upload);
+        _uploads.Add(upload);
+        OnPropertyChanged(nameof(IsUploading));
+        _ = FinishUploadAsync(upload);
+    }
+
+    private async Task FinishUploadAsync(Task<ChatAttachment?> upload)
+    {
+        ChatAttachment? done = null;
         try
         {
-            await _session.SendAsync(text, cancellationToken);
+            done = await upload.ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _dispatch(() => Error = $"Upload failed: {ex.Message}");
+        }
+
+        _dispatch(() =>
+        {
+            if (done is not null) Attach(done);
+            _uploads.Remove(upload);
+            OnPropertyChanged(nameof(IsUploading));
+        });
+    }
+
+    /// <summary>
+    /// Sends the draft with its attachments. A refused send keeps the text and the attachments so nothing is lost. A draft with attachments
+    /// and no text sends a short line naming them (docs/design/27, item 7), because a GC message always has readable text.
+    /// </summary>
+    public async Task SendDraftAsync(CancellationToken cancellationToken = default)
+    {
+        // A send started while a file is still uploading waits for it, so the file goes with this message.
+        while (_uploads.Count > 0)
+        {
+            try
+            {
+                await Task.WhenAll(_uploads.ToArray()).ConfigureAwait(true);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // The failure is reported by FinishUploadAsync; the send goes on without that file.
+            }
+
+            await Task.Yield();
+        }
+
+        string typed = Draft.Trim();
+        List<ChatAttachment> attachments = [.. PendingAttachments];
+        if (typed.Length == 0 && attachments.Count == 0) return;
+        string text = typed.Length == 0 ? AttachedLine(attachments) : typed;
+
+        Draft = string.Empty;
+        PendingAttachments.Clear();
+        OnPropertyChanged(nameof(HasPendingAttachments));
+        try
+        {
+            await _session.SendAsync(text, attachments, cancellationToken);
             Error = null;
         }
         catch (WireRequestException ex)
         {
-            Draft = text;
-            Error = $"Send failed: {ex.Error.Code}";
+            if (Draft.Length == 0) Draft = typed;
+            foreach (ChatAttachment a in attachments) Attach(a);
+            // A refused attachment says why (bad_request carries a short, safe reason); other codes stay as they were.
+            Error = ex.Error.Code == Bazaar.Contracts.Wire.WireErrorCodes.BadRequest && !string.IsNullOrWhiteSpace(ex.Error.Message)
+                ? $"Send failed: {ex.Error.Code} ({ex.Error.Message})"
+                : $"Send failed: {ex.Error.Code}";
         }
+    }
+
+    /// <summary>The line sent for attachments with no text, such as <c>Attached: card Fix login, file notes.txt</c>.</summary>
+    public static string AttachedLine(IReadOnlyList<ChatAttachment> attachments)
+    {
+        ArgumentNullException.ThrowIfNull(attachments);
+        return "Attached: " + string.Join(", ", attachments.Select(a => (a.Kind switch
+        {
+            "task" => "card",
+            "blob" => "file",
+            "pr" => "PR",
+            "vault_doc" => "doc",
+            _ => a.Kind,
+        }) + " " + (string.IsNullOrWhiteSpace(a.Label) ? a.Id : a.Label)));
     }
 
     /// <summary>Rebuilds the lines and status from the session. Call on the UI thread.</summary>
