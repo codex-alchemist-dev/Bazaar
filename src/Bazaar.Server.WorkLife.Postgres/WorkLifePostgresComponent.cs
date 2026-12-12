@@ -25,6 +25,7 @@ public sealed class WorkLifePostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["agent-turns"],
         Provides: ["work-life:provider:postgres"],
         Description: "Postgres provider for the Work-Life Simulation that stores agent schedules and availability.",
         Tags: ["work-life", "data", "provider"]);
@@ -70,9 +71,18 @@ public static class WorkLifePostgresServiceCollectionExtensions
             ? new OverrideAwareAvailabilityReader(sp.GetRequiredService<PgAgentAvailabilityReader>(), overrides)
             : sp.GetRequiredService<PgAgentAvailabilityReader>());
         services.TryAddSingleton<IAgentCapacityStore, PgAgentCapacityStore>();
-        services.TryAddSingleton<ICoverResolver>(sp => new PgCoverResolver(
-            sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IAgentStore>(), sp.GetRequiredService<IAgentAvailabilityReader>(),
-            sp.GetService<IAgentDirectoryReader>(), sp.GetService<CoverOptions>()));
+        // Without the agent store (no agent runtime on this host) there is nobody to cover: the resolver answers null.
+        services.TryAddSingleton<ICoverResolver>(sp => sp.GetService<IAgentStore>() is { } agents && sp.GetService<NpgsqlDataSource>() is { } dataSource
+            ? new PgCoverResolver(dataSource, agents, sp.GetRequiredService<IAgentAvailabilityReader>(), sp.GetService<IAgentDirectoryReader>(), sp.GetService<CoverOptions>())
+            : NoCoverResolver.Instance);
         return services;
     }
+}
+
+/// <summary>The cover resolver of a host without an agent store or a database: nobody covers.</summary>
+internal sealed class NoCoverResolver : ICoverResolver
+{
+    public static NoCoverResolver Instance { get; } = new();
+
+    public ValueTask<Guid?> ResolveCoverAsync(Guid agentId, CancellationToken ct) => ValueTask.FromResult<Guid?>(null);
 }

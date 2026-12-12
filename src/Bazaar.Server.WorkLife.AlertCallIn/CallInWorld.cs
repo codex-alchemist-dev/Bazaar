@@ -1,12 +1,12 @@
 using System.Text;
 using System.Text.Json;
-using Bazaar.Server.Security.Audit;
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Alerts;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup.FirstRun;
 
 namespace Bazaar.Server.WorkLife.AlertCallIn;
