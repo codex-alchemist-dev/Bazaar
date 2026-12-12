@@ -31,6 +31,9 @@ public class RealServerFixture : PgFixture, IAsyncLifetime
     /// </summary>
     protected virtual bool FreshCompany => false;
 
+    /// <summary>Extra environment for the host, for a test class that needs an optional component on (for example <c>Cdax__Modules__talent-pool-http__Enabled</c>).</summary>
+    protected virtual IReadOnlyDictionary<string, string> ExtraEnvironment => new Dictionary<string, string>();
+
     /// <summary>The host's data root, a throwaway folder removed with the fixture.</summary>
     public string DataRoot => _dataRoot ?? throw new InvalidOperationException("The fixture is not initialised.");
 
@@ -118,6 +121,11 @@ public class RealServerFixture : PgFixture, IAsyncLifetime
 
             environment["signin__rpId"] = "localhost";
             environment["signin__webauthn__origins"] = Origin;
+        }
+
+        foreach (var (key, value) in ExtraEnvironment)
+        {
+            environment[key] = value;
         }
 
         _environment = environment;

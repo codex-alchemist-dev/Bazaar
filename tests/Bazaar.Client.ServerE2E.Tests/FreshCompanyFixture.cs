@@ -9,7 +9,7 @@ namespace Bazaar.Client.ServerE2E.Tests;
 /// on, so this is a first install the way an operator starts it (doc 45 section 1). The host prints the one-time setup code and, once
 /// an owner exists, the one-time code that enrols the first passkey (doc 32 section 4).
 /// </summary>
-public sealed class FreshCompanyFixture : RealServerFixture
+public class FreshCompanyFixture : RealServerFixture
 {
     protected override bool FreshCompany => true;
 
