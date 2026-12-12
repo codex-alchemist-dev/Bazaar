@@ -195,6 +195,29 @@ public sealed class TaskWorkspaceTests
     }
 
     [Fact]
+    public async Task Reopen_adopts_an_existing_worktree_directory_after_a_restart()
+    {
+        using var s = new Setup();
+        var first = await s.Workspace.OpenAsync("charles", "t1", cancellationToken: TestContext.Current.CancellationToken);
+        Directory.CreateDirectory(first.Path);
+        await s.Workspace.CloseAsync(first.WorktreeKey, TestContext.Current.CancellationToken);
+
+        var again = await s.Workspace.ReopenAsync("charles", "t1", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(first.Path, again.Path);
+        Assert.NotEqual(first.WorktreeKey, again.WorktreeKey);
+    }
+
+    [Fact]
+    public async Task Reopen_still_refuses_a_task_that_is_open_in_this_process()
+    {
+        using var s = new Setup();
+        await s.Workspace.OpenAsync("charles", "t1", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(CodingTaskWorkspaceError.AlreadyExists, await ErrorOf(s.Workspace.ReopenAsync("charles", "t1")));
+    }
+
+    [Fact]
     public async Task Close_unregisters_and_frees_the_task_for_a_later_open()
     {
         using var s = new Setup();

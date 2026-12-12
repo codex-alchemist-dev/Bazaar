@@ -470,6 +470,28 @@ public sealed class InboxAgentSchedulerTests
     }
 
     [Fact]
+    public async Task A_start_that_throws_backs_the_agent_off_so_it_does_not_count_a_wake_every_pass()
+    {
+        var agent = Guid.CreateVersion7();
+        _runner.OnRun = (_, _) => throw new InvalidOperationException("worktree exists");
+        var options = Options();
+        options.FailedTurnBackoff = TimeSpan.FromSeconds(10);
+        var scheduler = Scheduler(new FakeDueAgentReader(agent), options);
+
+        await scheduler.RunOnceAsync(Ct);
+        _time.Advance(TimeSpan.FromSeconds(2));
+        var held = await scheduler.RunOnceAsync(Ct);
+
+        Assert.Single(_runner.Requests);
+        Assert.Single(_guard.Wakes);
+        Assert.Equal(1, held.SkippedByGuard);
+
+        _time.Advance(TimeSpan.FromSeconds(9));
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Equal(2, _runner.Requests.Count);
+    }
+
+    [Fact]
     public async Task A_turn_that_fails_with_its_own_cancellation_is_an_error_and_does_not_stop_the_pass()
     {
         var agents = Agents(3);
