@@ -56,14 +56,15 @@ public interface ICodingTaskWorkspace
 {
     /// <summary>
     /// Opens the worktree for a task. Refuses (see <see cref="CodingTaskWorkspaceError"/>) an unknown repo, an unsafe task id and a
-    /// worktree that already exists.
+    /// worktree that already exists, unless <paramref name="reopen"/> is set.
     /// </summary>
     /// <param name="agentId">The agent that will write.</param>
     /// <param name="taskId">The task id; used as the branch slug and directory name, so it must be one safe lowercase slug.</param>
     /// <param name="repoId">The repo id, or null for the operator's default.</param>
     /// <param name="gcId">The group chat for the commit trailer, or null to use the task id.</param>
+    /// <param name="reopen">True to adopt a worktree directory that already exists for this agent, repo and task (after a host restart); a task already open in this process is still refused. Default false (doc 17, "Reopen after a restart").</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    Task<CodingTaskWorktree> OpenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default);
+    Task<CodingTaskWorktree> OpenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, bool reopen = false, CancellationToken cancellationToken = default);
 
     /// <summary>Unregisters the worktree and releases its locks. The directory and branch stay. An unknown key is a no-op.</summary>
     Task CloseAsync(string worktreeKey, CancellationToken cancellationToken = default);

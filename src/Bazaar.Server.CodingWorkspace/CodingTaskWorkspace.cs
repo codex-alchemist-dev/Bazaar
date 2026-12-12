@@ -51,7 +51,7 @@ public sealed class CodingTaskWorkspace : ICodingTaskWorkspace
 
     /// <inheritdoc />
     public async Task<CodingTaskWorktree> OpenAsync(
-        string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default)
+        string agentId, string taskId, string? repoId = null, string? gcId = null, bool reopen = false, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!SafeSegment.IsValid(agentId))
@@ -90,7 +90,7 @@ public sealed class CodingTaskWorkspace : ICodingTaskWorkspace
             var path = PathFor(agentId, record.Repo.Id, taskId);
 
             // The engine's add is idempotent for an existing worktree; a worktree that is already there is refused here instead.
-            if (Directory.Exists(path) || File.Exists(path))
+            if (!reopen && (Directory.Exists(path) || File.Exists(path)))
             {
                 throw new CodingTaskWorkspaceException(CodingTaskWorkspaceError.AlreadyExists, "A worktree for this task already exists.");
             }
