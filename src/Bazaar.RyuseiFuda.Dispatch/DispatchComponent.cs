@@ -58,7 +58,6 @@ public sealed class DispatchComponent : ICdaxModule
         services.TryAddSingleton(options);
         services.AddSingleton(new DispatchGuardNotice(clamped, options.MaxOffersPerAgentPerHour));
 
-        services.TryAddSingleton<ICardOfferExclusions, CardOfferExclusions>();
         services.TryAddSingleton<IDispatchWorld>(sp => new DispatchWorld(
             sp.GetRequiredService<TaskService>(),
             sp.GetRequiredService<IBoardDirectoryReader>(),

@@ -74,6 +74,23 @@ public sealed class DispatchPassTests
     }
 
     [Fact]
+    public async Task An_excluded_agent_is_not_offered_the_card_and_the_other_agent_is()
+    {
+        var world = new FakeWorld();
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero));
+        var exclusions = new CardOfferExclusions();
+        var pass = new DispatchPass(world, new DispatchOptions { Enabled = true }, time, exclusions);
+        var stalled = world.AddAgent();
+        var other = world.AddAgent();
+        var card = world.AddCard();
+        await exclusions.ExcludeAsync(card, stalled, time.GetUtcNow().AddHours(1), TestContext.Current.CancellationToken);
+
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(other, world.Cards[card].Owner);
+    }
+
+    [Fact]
     public async Task An_unassigned_ready_card_is_offered_to_exactly_one_eligible_idle_agent()
     {
         var (pass, world, _) = Make();
