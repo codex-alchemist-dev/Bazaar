@@ -24,6 +24,7 @@ public sealed class AnchorComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["ryusei-intake"],
         Provides: ["feature:ryusei-anchor"],
+        SoftDependsOn: ["presence-sources"],
         Description: "Pins the project objective in every project-GC turn and nudges when the conversation strays from it.",
         Tags: ["company"]);
 
