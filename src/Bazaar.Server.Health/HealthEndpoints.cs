@@ -90,6 +90,9 @@ public static partial class HealthEndpoints
                     return Results.Json(new { error = "bad_report" }, statusCode: StatusCodes.Status400BadRequest);
                 }
 
+                if (body.Kind == HealthReportKinds.CiRun && !HealthReportFactSource.TryReadPassed(body.Content, out _))
+                    return Results.Json(new { error = "bad_report" }, statusCode: StatusCodes.Status400BadRequest);
+
                 if (body.Content.Length > MaxReportCharacters)
                     return Results.Json(new { error = "report_too_large" }, statusCode: StatusCodes.Status413PayloadTooLarge);
 

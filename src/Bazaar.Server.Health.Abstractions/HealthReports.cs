@@ -12,7 +12,13 @@ public static class HealthReportKinds
     /// <summary>The JSON of <c>dotnet list package --vulnerable --format json</c>.</summary>
     public const string PackageAudit = "package_audit";
 
-    public static IReadOnlyList<string> All { get; } = [Coverage, Analyzer, PackageAudit];
+    /// <summary>
+    /// One finished build or test run (PROPOSED, doc 25): the content is JSON <c>{"passed": true}</c>, the source reference is the run's id or
+    /// URL. It is the local path for build health when no forge feeds CI results.
+    /// </summary>
+    public const string CiRun = "ci_run";
+
+    public static IReadOnlyList<string> All { get; } = [Coverage, Analyzer, PackageAudit, CiRun];
 }
 
 /// <summary>One raw report for one project and UTC day. A second report with the same key replaces the first.</summary>
