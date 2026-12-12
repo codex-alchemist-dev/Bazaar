@@ -29,6 +29,26 @@ public sealed class StartLedger(TimeProvider clock)
         }
     }
 
+    private readonly HashSet<Guid> _openingPending = [];
+
+    /// <summary>Notes that a chat exists whose opening message was not posted, so a retry of the same call posts it.</summary>
+    public void OpeningPending(Guid gcId)
+    {
+        lock (_gate)
+        {
+            _openingPending.Add(gcId);
+        }
+    }
+
+    /// <summary>True once when the chat still needs its opening message.</summary>
+    public bool TakeOpening(Guid gcId)
+    {
+        lock (_gate)
+        {
+            return _openingPending.Remove(gcId);
+        }
+    }
+
     /// <summary>Gives a taken start back, for a call that failed after counting.</summary>
     public void Release(Guid agentId)
     {

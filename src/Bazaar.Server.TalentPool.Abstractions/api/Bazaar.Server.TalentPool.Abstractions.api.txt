@@ -1,4 +1,4 @@
-api-version: 1.2.0
+api-version: 1.3.0
 F:Bazaar.Server.TalentPool.LineChangeKind.Added
 F:Bazaar.Server.TalentPool.LineChangeKind.Removed
 F:Bazaar.Server.TalentPool.LineChangeKind.Same
@@ -98,6 +98,7 @@ P:Bazaar.Server.TalentPool.TemplateSubmitResult.TemplateId
 P:Bazaar.Server.TalentPool.TemplateSubmitResult.Version
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.Ids
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopBoardTools
+P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopChatTools
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopCodeReadTools
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopCodeWriteTools
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopSchedulingTools

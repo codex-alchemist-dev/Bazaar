@@ -9,6 +9,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Create;
+using Bazaar.Server.GcPing;
 using Bazaar.Server.Setup.FirstRun;
 
 namespace Bazaar.Server.TeamChat;
@@ -24,6 +25,7 @@ public sealed class GcStartTool(
     IIntakeObjectives? objectives,
     TaskService? tasks,
     TeamChatPoster poster,
+    IAgentHandleAssigner? handles,
     StartLedger ledger,
     TeamChatOptions options,
     TimeProvider clock) : IContextualTool
@@ -114,6 +116,13 @@ public sealed class GcStartTool(
             {
                 return TeamChatJson.Refused("member_unavailable", "A named agent is not active.");
             }
+
+            // A member with no handle cannot be pinged, so the opening message could not say whom it is for. Settle that before the GC exists:
+            // a GC is append-only, and an empty chat would stay (doc 93 section 10). The assigner keeps an existing handle.
+            if (handles is not null && await handles.EnsureAgentHandleAsync(member, record.Name, cancellationToken).ConfigureAwait(false) is null)
+            {
+                return TeamChatJson.Refused("no_handle", "A named agent has no mention handle, so it cannot be pinged.");
+            }
         }
 
         if (await owner.GetOwnerPrincipalIdAsync(cancellationToken).ConfigureAwait(false) is not { } ownerId)
@@ -168,12 +177,18 @@ public sealed class GcStartTool(
         if (!created)
         {
             ledger.Release(context.AgentId);
-            return new JsonObject { ["ok"] = true, ["status"] = "duplicate", ["gcId"] = gcId.ToString("D") }.ToJsonString();
+
+            // The chat exists but its opening message was refused earlier (loop guard): the retry posts it, so no chat stays empty.
+            if (!ledger.TakeOpening(gcId))
+            {
+                return new JsonObject { ["ok"] = true, ["status"] = "duplicate", ["gcId"] = gcId.ToString("D") }.ToJsonString();
+            }
         }
 
         var post = await poster.PostAsync(context.AgentId, context.TurnId, gcId, members, message, refs, new AgentPostOrigin(context.GcId, null), cancellationToken).ConfigureAwait(false);
-        if (post.Status != PostStatus.Posted)
+        if (post.Status != AgentPingStatus.Posted)
         {
+            ledger.OpeningPending(gcId);
             return TeamChatRefs.Json(post);
         }
 
