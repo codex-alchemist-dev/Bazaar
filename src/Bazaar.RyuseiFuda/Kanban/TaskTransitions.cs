@@ -58,7 +58,7 @@ public sealed record TransitionContext
 /// </summary>
 public static class TaskTransitionRules
 {
-    /// <summary>The nine moves the table allows, before any actor or guard check.</summary>
+    /// <summary>The ten moves the table allows (the tenth, In progress to Ready, is System-only, doc 12 [PROPOSED]), before any actor or guard check.</summary>
     public static bool IsListed(TaskState from, TaskState to) => (from, to) switch
     {
         (TaskState.Backlog, TaskState.Ready) => true,
@@ -70,6 +70,7 @@ public static class TaskTransitionRules
         (TaskState.Ready, TaskState.Backlog) => true,
         (TaskState.InProgress, TaskState.Backlog) => true,
         (TaskState.Review, TaskState.Backlog) => true,
+        (TaskState.InProgress, TaskState.Ready) => true,
         _ => false,
     };
 
@@ -167,6 +168,15 @@ public static class TaskTransitionRules
                 }
 
                 return ctx.IsOwner ? TransitionOutcome.Allowed : TransitionOutcome.NotAuthorised;
+
+            case (TaskState.InProgress, TaskState.Ready):
+                // Doc 12 "Resume of stalled In progress cards" [PROPOSED]: only the system hands a stalled card back, with a reason.
+                if (!ctx.IsSystem)
+                {
+                    return TransitionOutcome.NotAuthorised;
+                }
+
+                return ctx.HasReason ? TransitionOutcome.Allowed : TransitionOutcome.MissingReason;
 
             default:
                 // Backward moves to Backlog from Ready, In progress or Review.

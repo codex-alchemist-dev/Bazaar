@@ -58,6 +58,7 @@ public sealed class DispatchComponent : ICdaxModule
         services.TryAddSingleton(options);
         services.AddSingleton(new DispatchGuardNotice(clamped, options.MaxOffersPerAgentPerHour));
 
+        services.TryAddSingleton<ICardOfferExclusions, CardOfferExclusions>();
         services.TryAddSingleton<IDispatchWorld>(sp => new DispatchWorld(
             sp.GetRequiredService<TaskService>(),
             sp.GetRequiredService<IBoardDirectoryReader>(),
@@ -65,7 +66,7 @@ public sealed class DispatchComponent : ICdaxModule
             sp.GetRequiredService<IGcMembershipSource>(),
             sp.GetRequiredService<IInboxStore>(),
             sp.GetService<IAgentWakeGate>()));
-        services.TryAddSingleton(sp => new DispatchPass(sp.GetRequiredService<IDispatchWorld>(), sp.GetRequiredService<DispatchOptions>(), TimeProvider.System));
+        services.TryAddSingleton(sp => new DispatchPass(sp.GetRequiredService<IDispatchWorld>(), sp.GetRequiredService<DispatchOptions>(), TimeProvider.System, sp.GetService<ICardOfferExclusions>()));
         services.AddHostedServiceOrIdle(
             "ryusei-dispatch", "pass",
             [typeof(TaskService), typeof(IBoardDirectoryReader), typeof(IAgentStore), typeof(IGcMembershipSource), typeof(IInboxStore)],
