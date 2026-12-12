@@ -93,7 +93,7 @@ public class WalkthroughFactsTests
             new DeviceRecord(device, human, "laptop", "windows", 1, null), Guid.NewGuid(), [1, 2, 3], DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(1))
             .GetAwaiter().GetResult();
         if (revoked) store.RevokeDeviceAsync(device, DateTimeOffset.UnixEpoch).GetAwaiter().GetResult();
-        return (new WhoAmIBearerPersonLookup(new Verifier(validToken ? new AuthenticatedCaller(device, human) : null), new SignedInPersonLookup(store)), human, device);
+        return (new WhoAmIBearerPersonLookup(new Verifier(validToken ? new AuthenticatedCaller(device, human, 1) : null), new SignedInPersonLookup(store)), human, device);
     }
 
     [Fact]

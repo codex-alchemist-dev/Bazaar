@@ -281,6 +281,7 @@ decision_link.relation
 decision_link.status
 decision_link.to_doc
 device.class
+device.revoked_reason
 drill_result.steps
 dsr_request.erasure_key_outcome
 dsr_request.kind
