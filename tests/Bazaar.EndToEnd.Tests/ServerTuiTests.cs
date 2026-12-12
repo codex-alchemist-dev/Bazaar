@@ -260,4 +260,85 @@ public sealed class ServerTuiTests(ServerTuiFixture env) : IClassFixture<ServerT
 
         Assert.Null(await wiring.SignIn.SignInWithCodeAsync(code2, ct));
     }
+
+    private async Task InsertPendingApprovalAsync(Guid id, CancellationToken ct)
+    {
+        await using var insert = env.Db.CreateCommand(
+            "INSERT INTO approval (id, agent_id, session_id, tool, target, args_hash, payload, status, requested_at, expires_at) " +
+            "VALUES ($1, 'tui-agent', $2, 'git.push', 'main', $3, '{}'::jsonb, 'pending', now(), now() + interval '1 hour')");
+        insert.Parameters.AddWithValue(id);
+        insert.Parameters.AddWithValue(Guid.Empty);
+        insert.Parameters.AddWithValue(SHA256.HashData(id.ToByteArray()));
+        await insert.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>The owner device's signed decision, as the approval service stores it (migration common/0011 needs a 64-byte signature on a decided row).</summary>
+    private async Task RecordDeviceDecisionAsync(Guid id, string status, CancellationToken ct)
+    {
+        await using var update = env.Db.CreateCommand(
+            "UPDATE approval SET status = $2, decided_by = 'owner', device_id = 'owner-phone', decided_at = now(), signature = $3 WHERE id = $1 AND status = 'pending'");
+        update.Parameters.AddWithValue(id);
+        update.Parameters.AddWithValue(status);
+        update.Parameters.AddWithValue(RandomNumberGenerator.GetBytes(64));
+        await update.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>
+    /// Doc 58 4a, "Approve and refuse step-up": the TUI signs nothing, it waits for an approval-key device to record its signed decision on the
+    /// pending row and reports it. The device's decision is written straight to the approval table here (the signed owner-key ceremony is covered
+    /// by the approvals tests); everything the TUI does runs for real against the host's database. The outputs are kept in
+    /// <c>BAZAAR_TUI_PROOF_FILE</c> when that is set.
+    /// </summary>
+    [Fact]
+    public async Task The_tui_approves_and_refuses_only_what_a_device_decided_and_audits_both()
+    {
+        env.RequireRunning();
+        var ct = TestContext.Current.CancellationToken;
+        var variables = Variables();
+        variables["BAZAAR__TUI__STEPUP__WAITSECONDS"] = "10";
+        await using var wiring = await new ServerTuiWiring().OpenOpsAsync(variables, ct) ?? throw new InvalidOperationException("The TUI could not open the database.");
+        var actions = wiring.ActionsFor(new YesWidgets()) ?? throw new InvalidOperationException("The write actions are not wired: no audit writer.");
+        var owner = await wiring.SignIn.SignInOwnerAsync(ct) ?? throw new InvalidOperationException("The owner's local gate is closed.");
+        var ownerId = owner.Identity.PrincipalId.ToString("D");
+        var proof = new List<string>();
+
+        // 1. The owner approves in the TUI; nothing happens until the phone answers, then the TUI reports it.
+        var approved = Guid.CreateVersion7();
+        await InsertPendingApprovalAsync(approved, ct);
+        var waiting = actions.DecideApprovalAsync(owner, approved.ToString("D"), approve: true, "git.push main", ct);
+        await Task.Delay(1500, ct);
+        Assert.False(waiting.IsCompleted, "the TUI must wait for the device");
+        await RecordDeviceDecisionAsync(approved, "approved", ct);
+        var approvedOutcome = await waiting;
+        proof.Add($"approve, device answered: {approvedOutcome.Status}: {approvedOutcome.Message}");
+        Assert.Equal(OpsActionStatus.Done, approvedOutcome.Status);
+
+        // 2. The owner refuses in the TUI; the device's refusal is what is recorded.
+        var refused = Guid.CreateVersion7();
+        await InsertPendingApprovalAsync(refused, ct);
+        var refusing = actions.DecideApprovalAsync(owner, refused.ToString("D"), approve: false, "git.push main", ct);
+        await Task.Delay(1000, ct);
+        await RecordDeviceDecisionAsync(refused, "denied", ct);
+        var refusedOutcome = await refusing;
+        proof.Add($"refuse, device answered: {refusedOutcome.Status}: {refusedOutcome.Message}");
+        Assert.Equal(OpsActionStatus.Done, refusedOutcome.Status);
+
+        // 3. No device answers: the TUI approves nothing and the row stays pending.
+        var silent = Guid.CreateVersion7();
+        await InsertPendingApprovalAsync(silent, ct);
+        var silentOutcome = await actions.DecideApprovalAsync(owner, silent.ToString("D"), approve: true, "git.push main", ct);
+        proof.Add($"approve, no device: {silentOutcome.Status}: {silentOutcome.Message}");
+        Assert.NotEqual(OpsActionStatus.Done, silentOutcome.Status);
+        await using (var status = env.Db.CreateCommand("SELECT status FROM approval WHERE id = $1"))
+        {
+            status.Parameters.AddWithValue(silent);
+            Assert.Equal("pending", (string)(await status.ExecuteScalarAsync(ct))!);
+        }
+
+        Assert.True(await AuditCountAsync(OpsAuditKinds.ApprovalDecide, ownerId, ct) >= 2, "the decisions were not audited");
+        if (Environment.GetEnvironmentVariable("BAZAAR_TUI_PROOF_FILE") is { Length: > 0 } file)
+        {
+            await File.WriteAllLinesAsync(file, proof, ct);
+        }
+    }
 }

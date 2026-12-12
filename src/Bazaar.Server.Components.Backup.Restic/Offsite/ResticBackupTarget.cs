@@ -100,6 +100,23 @@ public sealed class ResticBackupTarget(IProcessRunner runner, string resticPath,
             throw ProcessFailedException.From("restic forget", result);
     }
 
+    /// <summary>
+    /// Keeps the newest <paramref name="keepLast"/> snapshots carrying <paramref name="tag"/> and forgets the rest (and prunes). For the WAL stream:
+    /// every WAL snapshot is the whole archive folder at that time (Bazaar never prunes the local archive), so the newest snapshot holds every segment
+    /// any older one holds and the older ones are only history (doc 33, "Offsite WAL retention [PROPOSED]"). Fewer than one is refused.
+    /// </summary>
+    public async Task ApplyKeepLastAsync(string tag, int keepLast, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(keepLast, 1);
+        var result = await runner.RunAsync(
+            resticPath,
+            ["-r", repository, "forget", "--tag", tag, "--keep-last", keepLast.ToString(System.Globalization.CultureInfo.InvariantCulture), "--prune"],
+            environment,
+            ct).ConfigureAwait(false);
+        if (result.ExitCode != 0)
+            throw ProcessFailedException.From("restic forget", result);
+    }
+
     public async Task<IReadOnlyList<OffsiteSnapshot>> ListAsync(CancellationToken ct)
     {
         var result = await runner.RunAsync(resticPath, ["-r", repository, "snapshots", "--json"], environment, ct).ConfigureAwait(false);
