@@ -116,7 +116,7 @@ public sealed class InstanceOffsiteModule : ICdaxModule, IHostSubcommand
 
             return 0;
         }
-        catch (Exception ex) when (ex is InstanceOffsiteException or InvalidOperationException or ProcessFailedException or IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (ex is InstanceOffsiteException or FormatException or InvalidOperationException or ProcessFailedException or IOException or UnauthorizedAccessException or ArgumentException)
         {
             // One safe line: restic's own message (it never echoes the password) is in the exception text for a failed run, nothing else is.
             await output.WriteLineAsync($"offsite {verb} refused: {ex.Message}".AsMemory(), ct);
@@ -135,7 +135,13 @@ public sealed class InstanceOffsiteModule : ICdaxModule, IHostSubcommand
         var snapshot = await target.PutDirectoryAsync(folder, ["bazaar", tag], ct).ConfigureAwait(false);
         await output.WriteLineAsync($"offsite push: snapshot {snapshot.SnapshotId} ({tag})".AsMemory(), ct);
 
-        // Retention applies to bundles only; the WAL archive keeps everything until its own retention exists (doc 33).
+        // Bundle retention is daily/weekly; WAL retention is keep-last (doc 33, "Offsite WAL retention [PROPOSED]"), and unset keeps everything.
+        if (tag == _walTag && Number(configuration["Bazaar:Backup:Offsite:WalKeepLast"]) is { } keepLast)
+        {
+            await target.ApplyKeepLastAsync(tag, keepLast, ct).ConfigureAwait(false);
+            await output.WriteLineAsync($"offsite push: kept the newest {keepLast.ToString(CultureInfo.InvariantCulture)} wal-archive snapshots".AsMemory(), ct);
+        }
+
         if (tag == _bundleTag && Number(configuration["Bazaar:Backup:Offsite:KeepDaily"]) is { } daily && Number(configuration["Bazaar:Backup:Offsite:KeepWeekly"]) is { } weekly)
         {
             await target.ApplyRetentionAsync(tag, daily, weekly, ct).ConfigureAwait(false);
