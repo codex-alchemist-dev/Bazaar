@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Agents.Turns;
+using Bazaar.Server.GcPing;
 
 namespace Bazaar.Server.TeamChat;
 
@@ -26,14 +27,14 @@ internal static class TeamChatRefs
         return new AgentPostRef("pr", uri.AbsoluteUri, "{}");
     }
 
-    public static string Json(PostOutcome outcome) => outcome.Status switch
+    public static string Json(AgentPingOutcome outcome) => outcome.Status switch
     {
-        PostStatus.NotAMember => TeamChatJson.Refused("not_a_member", "You are not a member of that GC."),
-        PostStatus.TargetNotAMember => TeamChatJson.Refused("not_a_member", "A named agent is not a member of that GC."),
-        PostStatus.NoHandle => TeamChatJson.Refused("no_handle", "A named agent has no mention handle, so it cannot be pinged."),
-        PostStatus.InvalidMessage => TeamChatJson.Refused("invalid_arguments", "message must be text and fit the size limit."),
-        PostStatus.Refused => TeamChatJson.Refused("post_refused", "The loop guard refused the post."),
-        PostStatus.Unavailable => TeamChatJson.Refused("unavailable", "Chat posting is not available on this host."),
+        AgentPingStatus.NotAMember => TeamChatJson.Refused("not_a_member", "You are not a member of that GC."),
+        AgentPingStatus.TargetNotAMember => TeamChatJson.Refused("not_a_member", "A named agent is not a member of that GC."),
+        AgentPingStatus.NoHandle => TeamChatJson.Refused("no_handle", "A named agent has no mention handle, so it cannot be pinged."),
+        AgentPingStatus.InvalidMessage => TeamChatJson.Refused("invalid_arguments", "message must be text and fit the size limit."),
+        AgentPingStatus.Refused => TeamChatJson.Refused("post_refused", "The loop guard refused the post."),
+        AgentPingStatus.Unavailable => TeamChatJson.Refused("unavailable", "Chat posting is not available on this host."),
         _ => TeamChatJson.Refused("failed", "The post failed."),
     };
 

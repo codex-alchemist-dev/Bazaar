@@ -27,6 +27,7 @@ public sealed class CompanyGrowthRoutesTests
         public List<SoulManifest> Submitted { get; } = [];
         public bool NeedsGrant { get; set; }
         public bool Reject { get; set; }
+        public bool ModelOffWhitelist { get; set; }
         public string? HiredBy { get; private set; }
 
         public Task<TemplateSubmitResult> SubmitAsync(SoulManifest manifest, string actorId, CancellationToken ct)
@@ -39,7 +40,8 @@ public sealed class CompanyGrowthRoutesTests
         public Task<string> HireByOwnerAsync(string templateId, int version, string ownerId, CancellationToken ct)
         {
             HiredBy = ownerId;
-            return NeedsGrant ? throw new InstantiationRefusedException("needs grant") : Task.FromResult(Guid.NewGuid().ToString("D"));
+            if (ModelOffWhitelist) throw new InstantiationRefusedException("model off whitelist", InstantiationRefusal.ModelNotAllowed);
+            return NeedsGrant ? throw new InstantiationRefusedException("needs grant", InstantiationRefusal.ToolsNotApproved) : Task.FromResult(Guid.NewGuid().ToString("D"));
         }
 
         public Task<TalentTemplateView?> GetAsync(string templateId, int? version, CancellationToken ct) => throw new NotSupportedException();
@@ -127,6 +129,15 @@ public sealed class CompanyGrowthRoutesTests
         using var json = JsonDocument.Parse(body);
         Assert.Equal("awaiting_tool_grant", json.RootElement.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("agentId").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_model_off_the_whitelist_is_a_conflict_even_when_the_template_asks_for_tools()
+    {
+        var pool = new FakePool { ModelOffWhitelist = true };
+        var (status, _) = await CallAsync(CompanyGrowthRoutes.AddAgentAsync, "owner", """{"name":"Ada","prompt":"p","tools":["kanban.transition"]}""", pool, null);
+
+        Assert.Equal(409, status);
     }
 
     [Fact]

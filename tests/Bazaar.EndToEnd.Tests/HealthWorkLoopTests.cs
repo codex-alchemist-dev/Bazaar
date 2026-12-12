@@ -173,4 +173,79 @@ public sealed class HealthWorkLoopTests(EndToEndFixture env) : IClassFixture<End
         Assert.True(int.Parse(items["Builds in window"], System.Globalization.CultureInfo.InvariantCulture) >= 4);
         Assert.NotEqual("no builds recorded", items["Build pass rate"]);
     }
+    [Fact]
+    public async Task Work_loop_readings_ward_admissions_and_quota_stops_reach_project_health_through_the_host_job()
+    {
+        env.RequireRunning();
+        var ct = TestContext.Current.CancellationToken;
+        var lane = EndToEndFixture.LaneOf("board");
+        const string slug = "work-loop-readings";
+        var project = Guid.CreateVersion7();
+        var agent = Guid.CreateVersion7();
+        var otherAgent = Guid.CreateVersion7();
+        Guid Card() => Guid.CreateVersion7();
+        var (doneA, doneB, open, stalled, byAgent) = (Card(), Card(), Card(), Card(), Card());
+
+        await using (var seed = env.Db.CreateBatch())
+        {
+            void Sql(string sql, params object[] values)
+            {
+                var cmd = new NpgsqlBatchCommand(sql);
+                foreach (var v in values)
+                    cmd.Parameters.Add(new NpgsqlParameter { Value = v });
+                seed.BatchCommands.Add(cmd);
+            }
+
+            Sql("INSERT INTO project (id, slug, title, created_by, created_at) VALUES ($1, $2, 'Work loop readings', 'owner', now())", project, slug);
+            foreach (var (id, state, owner) in new[] { (doneA, "done", agent), (doneB, "done", agent), (open, "in_progress", agent), (stalled, "ready", otherAgent), (byAgent, "ready", otherAgent) })
+            {
+                Sql("INSERT INTO tasks (id, project_id, title, state, owner_agent_id, gate, origin_gc_id, created_at) VALUES ($1, $2, $3, $4, $5, 'none', $6, now() - interval '6 hours')",
+                    id, project, "card " + id.ToString("N")[..6], state, owner, lane.GcId);
+            }
+
+            // Two cards finish (about 3 h and 5 h after they started); one stall hand-back by the system and one move to Ready by an agent.
+            const string move = "INSERT INTO task_events (task_id, kind, actor, payload, from_state, to_state, at) VALUES ($1, 'task.transitioned', $2, '{}'::jsonb, $3, $4, now() - $5::interval)";
+            Sql(move, doneA, "agent:" + agent.ToString("D"), "ready", "in_progress", "3 hours");
+            Sql(move, doneA, "agent:" + agent.ToString("D"), "review", "done", "1 minute");
+            Sql(move, doneB, "agent:" + agent.ToString("D"), "ready", "in_progress", "5 hours");
+            Sql(move, doneB, "agent:" + agent.ToString("D"), "review", "done", "2 minutes");
+            Sql(move, stalled, "system", "in_progress", "ready", "5 minutes");
+            Sql(move, byAgent, "agent:" + otherAgent.ToString("D"), "in_progress", "ready", "5 minutes");
+
+            // Ward: the agent with an open card has two stays (one a token hard stop); the other agent owns no open card, so its stay counts nowhere.
+            const string stay = "INSERT INTO ward_stay (id, agent_id, trigger, admitted_at, discharged_at) VALUES ($1, $2, $3, now() - interval '20 minutes', $4::timestamptz)";
+            Sql(stay, Guid.CreateVersion7(), agent, "loop_guard", DateTimeOffset.UtcNow);
+            Sql(stay, Guid.CreateVersion7(), agent, "token_hard_stop", DBNull.Value);
+            Sql(stay, Guid.CreateVersion7(), Guid.CreateVersion7(), "owner_referral", DBNull.Value);
+            await seed.ExecuteNonQueryAsync(ct);
+        }
+
+        JsonDocument? found = null;
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(170);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            var report = await GetAsync(env, $"projects/{slug}/health", ct);
+            if (Total(report, "ward_admissions") is 2)
+            {
+                found = report;
+                break;
+            }
+
+            report.Dispose();
+            await Task.Delay(TimeSpan.FromSeconds(5), ct);
+        }
+
+        Assert.True(found is not null, "the health job never reported the seeded ward stays\n" + env.Host.Log);
+        using (found)
+        {
+            var report = found!.RootElement;
+            Assert.Equal(1d, Total(found, "quota_stops"));
+            var loop = report.GetProperty("work_loop");
+            Assert.Equal(2d, loop.GetProperty("throughput_total").GetDouble());
+            Assert.Equal(1d, loop.GetProperty("stalled_total").GetDouble());
+            var cycle = loop.GetProperty("cycle_time_hours_mean").GetDouble();
+            Assert.InRange(cycle, 3.8, 4.2); // (3 h + 5 h) / 2, give or take the seconds the seed took
+            Assert.DoesNotContain(agent.ToString("D"), report.GetRawText()); // counts only: no agent is named anywhere in the report
+        }
+    }
 }

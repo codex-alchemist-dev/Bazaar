@@ -277,6 +277,7 @@
     { "type": "Bazaar.Server.LoopGuard.LoopGuardComponent", "assembly": "Bazaar.Server.LoopGuard" },
     { "type": "Bazaar.Server.LoopGuard.Postgres.LoopGuardPostgresComponent", "assembly": "Bazaar.Server.LoopGuard.Postgres" },
     { "type": "Bazaar.Server.LoopGuard.Health.Postgres.LoopGuardHealthComponent", "assembly": "Bazaar.Server.LoopGuard.Health.Postgres" },
+    { "type": "Bazaar.Server.WorkLoop.Health.Postgres.WorkLoopHealthComponent", "assembly": "Bazaar.Server.WorkLoop.Health.Postgres" },
     { "type": "Bazaar.Server.OutcomeLedger.OutcomeLedgerComponent", "assembly": "Bazaar.Server.OutcomeLedger" },
     { "type": "Bazaar.Server.OutcomeLedger.Postgres.OutcomeLedgerPostgresComponent", "assembly": "Bazaar.Server.OutcomeLedger.Postgres" },
     { "type": "Bazaar.Server.OutcomeLedger.GitHub.OutcomeLedgerGitHubComponent", "assembly": "Bazaar.Server.OutcomeLedger.GitHub" },

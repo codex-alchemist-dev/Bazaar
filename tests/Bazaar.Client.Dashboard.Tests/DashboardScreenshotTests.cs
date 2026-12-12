@@ -44,7 +44,7 @@ public class DashboardScreenshotTests
         Application.Current.RequestedThemeVariant = theme.Base == ThemeBase.Dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
         var view = DashboardPaneView.Create(pane);
         view.Margin = new Avalonia.Thickness(16);
-        var window = new Window { Content = view, Width = 640, Height = 1500 };
+        var window = new Window { Content = view, Width = 1000, Height = 1200 };
         window.Bind(Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty, window.GetResourceObservable("Bazaar.brush.color.background.base"));
         window.Show();
 
@@ -60,7 +60,9 @@ public class DashboardScreenshotTests
         Assert.Contains("Usage today", titles);
         Assert.Contains("Work loop", titles);
         // A time figure is text, not a badge (doc 02: the two "Last" items are a UTC time or "never").
-        Assert.Contains(titles, t => t.StartsWith("Last planning round: ", StringComparison.Ordinal));
+        var last = pane.Sections.Single(s => s.Title == "Work loop").Items.Single(i => i.Label == "Last planning round");
+        Assert.Null(last.Count);
+        Assert.Contains(titles, t => t.Contains(last.Value, StringComparison.Ordinal));
         using var frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
         if (Environment.GetEnvironmentVariable("BAZAAR_SCREENSHOT_DIR") is { Length: > 0 } dir)

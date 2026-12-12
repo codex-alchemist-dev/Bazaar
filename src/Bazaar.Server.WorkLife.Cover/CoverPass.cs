@@ -70,7 +70,7 @@ public sealed class CoverPass(ICoverWorld world, CoverOptions options, TimeProvi
                     _firstSeen[item.ItemId] = now;
                 }
 
-                if (now - since >= options.NoticeAfter && _noticed.Add(NoticeKey(item)))
+                if (now - since >= options.EffectiveNotice && _noticed.Add(NoticeKey(item)))
                 {
                     if (await world.PostNoticeAsync(item, NoticeKey(item), ct).ConfigureAwait(false))
                     {

@@ -523,6 +523,7 @@
     <ProjectReference Include="..\Bazaar.Server.LoopGuard\Bazaar.Server.LoopGuard.csproj" />
     <ProjectReference Include="..\Bazaar.Server.LoopGuard.Postgres\Bazaar.Server.LoopGuard.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.LoopGuard.Health.Postgres\Bazaar.Server.LoopGuard.Health.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WorkLoop.Health.Postgres\Bazaar.Server.WorkLoop.Health.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.PsychWard\Bazaar.Server.PsychWard.csproj" />
     <ProjectReference Include="..\Bazaar.Server.PsychWard.Postgres\Bazaar.Server.PsychWard.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OutcomeLedger\Bazaar.Server.OutcomeLedger.csproj" />

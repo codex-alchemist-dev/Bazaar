@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.TeamChat\Bazaar.Server.TeamChat.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.GcPing\Bazaar.Server.GcPing.csproj" />
   </ItemGroup>
 </Project>
