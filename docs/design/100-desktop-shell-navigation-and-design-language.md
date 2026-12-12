@@ -71,6 +71,7 @@ The active region draws a 2 px accent border; the others keep the hairline borde
 `client.keys.palette` (key sequence, default `Space Space`, mnemonic-only, no Ctrl, validated at load), `client.hints.delay_ms` (int, default 500), `windows.keys.leader` (key, default `Space`; the Linux and Android heads read it as `client.keys.leader`), `client.compact_width_px` (int, default 1200, floor 600), `client.status_bar` (bool, default true). All install-scope rows editable by each person for their own client, no approval.
 
 ## 4. Design language [PROPOSED; extends doc 93]
+The token layer, control themes, icons and fonts this language needs, and the plan that applies it, are in `101-ui-revamp-tokens-control-themes-icons.md` (PROPOSED, 2026-12-12).
 The owner called the first polish pass (2026-12-13) "disappointingly mediocre": it made the screens readable and nothing more. The next pass sets a direction and applies it across the shell. The limit was the brief, not Avalonia.
 - **Direction.** A calm, dense working surface for a company that runs while the owner is away: dark-first (Void), quiet neutrals, one accent, colour used for state and ownership, never decoration. The screen leads with what needs the person, then what changed, then detail.
 - **Type scale** (px / weight): display 28/600 (screen titles on first-run screens), title 22/600, heading 16/600, body 14/400, label 12/600 secondary, caption 11/400 muted, mono 13 for ids and cost chips. Fonts as doc 93 (Space Grotesk headings, Inter body, JetBrains Mono).
