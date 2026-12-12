@@ -1080,6 +1080,10 @@
     <Project Path="tests/Bazaar.Client.Motion.Avalonia.Tests/Bazaar.Client.Motion.Avalonia.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Fonts.Avalonia/Bazaar.Client.Fonts.Avalonia.csproj" />
     <Project Path="tests/Bazaar.Client.Fonts.Avalonia.Tests/Bazaar.Client.Fonts.Avalonia.Tests.csproj" />
+    <Project Path="src/Bazaar.Client.Focus/Bazaar.Client.Focus.csproj" />
+    <Project Path="src/Bazaar.Client.Focus.Avalonia/Bazaar.Client.Focus.Avalonia.csproj" />
+    <Project Path="tests/Bazaar.Client.Focus.Tests/Bazaar.Client.Focus.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Focus.Avalonia.Tests/Bazaar.Client.Focus.Avalonia.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Approvals/Bazaar.Client.Approvals.csproj" />
     <Project Path="src/Bazaar.Client.Approvals.Abstractions/Bazaar.Client.Approvals.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Approvals.Avalonia/Bazaar.Client.Approvals.Avalonia.csproj" />
