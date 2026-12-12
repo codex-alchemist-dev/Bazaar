@@ -44,6 +44,7 @@ public static class AgentsPostgresServiceCollectionExtensions
         services.TryAddSingleton<ISessionTaintStore>(sp => new PostgresSessionTaintStore(sp.GetRequiredService<NpgsqlDataSource>(), (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
         services.TryAddSingleton<IInFlightCallStore, PostgresInFlightCallStore>();
         services.TryAddSingleton(sp => new PostgresAgentToolGrants(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IAgentLastGcSource>(sp => new PostgresAgentLastGcSource(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IAgentToolGrants>(sp => sp.GetRequiredService<PostgresAgentToolGrants>());
         services.TryAddSingleton<IAgentToolGrantWriter>(sp => sp.GetRequiredService<PostgresAgentToolGrants>());
         // Default read-only tool grants for agents with none (operator setting Bazaar:Agents:DefaultToolGrants, doc 06 PROPOSED).

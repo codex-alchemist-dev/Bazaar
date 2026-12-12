@@ -132,7 +132,7 @@ public sealed class LoopGuardFacade : ILoopGuard
         ArgumentException.ThrowIfNullOrEmpty(call.AgentId);
         ArgumentException.ThrowIfNullOrEmpty(call.Fingerprint);
 
-        var repeats = AgentOf(call.AgentId).RecordToolCall(call.Fingerprint);
+        var repeats = AgentOf(call.AgentId).RecordToolCall(call.Fingerprint, call.TurnId);
         if (repeats > _options.RepeatToolCall)
         {
             return GuardVerdict.Trip(

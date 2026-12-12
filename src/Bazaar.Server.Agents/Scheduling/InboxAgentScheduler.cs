@@ -41,7 +41,8 @@ public sealed partial class InboxAgentScheduler(
     IAgentWakeGate? wakeGate = null,
     IAgentAvailabilityReader? availability = null,
     IEnumerable<IAsyncAgentWakeGate>? asyncGates = null,
-    Bazaar.LoopGuard.Abstractions.ILoopTripHandler? trips = null) : IAgentScheduler
+    Bazaar.LoopGuard.Abstractions.ILoopTripHandler? trips = null,
+    IAgentLastGcSource? lastGc = null) : IAgentScheduler
 {
     private readonly Bazaar.LoopGuard.Abstractions.ILoopTripHandler? _trips = trips;
     private readonly IAsyncAgentWakeGate[] _asyncGates = asyncGates?.ToArray() ?? [];
@@ -93,8 +94,10 @@ public sealed partial class InboxAgentScheduler(
             return;
         try
         {
+            // The notice goes to the GC the agent was last woken in (owner, 2026-12-12); an agent never woken by a GC line has none.
+            var gc = lastGc is null ? null : await lastGc.LastGcAsync(agentId, ct).ConfigureAwait(false);
             await _trips.HandleAsync(
-                new Bazaar.LoopGuard.Abstractions.LoopTrip(Bazaar.LoopGuard.Abstractions.LoopTrip.NoGc, Turns.Posting.GcAgentPostSink.GuardKindName(kind), verdict.Reason, [agentId]),
+                new Bazaar.LoopGuard.Abstractions.LoopTrip(gc ?? Bazaar.LoopGuard.Abstractions.LoopTrip.NoGc, Turns.Posting.GcAgentPostSink.GuardKindName(kind), verdict.Reason, [agentId]),
                 ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

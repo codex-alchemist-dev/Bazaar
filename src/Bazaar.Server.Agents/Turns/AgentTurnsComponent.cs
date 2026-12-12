@@ -372,7 +372,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // Module gates (the Constitution acknowledgement, doc 24): none registered means no extra check.
             sp.GetServices<IAsyncAgentWakeGate>(),
             // Records a wake trip (guard_event, Psych Ward) when the loop-guard module is loaded; without it the hold still happens.
-            sp.GetService<Bazaar.LoopGuard.Abstractions.ILoopTripHandler>());
+            sp.GetService<Bazaar.LoopGuard.Abstractions.ILoopTripHandler>(),
+            sp.GetService<IAgentLastGcSource>());
     }
 
     /// <summary>The gate used when no kill switch is composed: nothing wakes.</summary>

@@ -91,7 +91,28 @@ public sealed class LoopGuardFeedTests(LoopGuardGapsFixture env) : IClassFixture
     }
 
     [Fact]
-    public async Task A_wake_past_the_hourly_limit_is_recorded_with_no_gc_and_sends_the_agent_to_the_ward()
+    public async Task Polling_with_the_same_tool_call_in_every_turn_does_not_trip_the_repeat_guard()
+    {
+        env.RequireRunning();
+        var lane = EndToEndFixture.LaneOf("loop-poll");
+        var call = """{"taskId":"0e2e0000-0000-4000-8000-0000000004f2","to":"review","expectedVersion":1,"reason":"poll"}""";
+
+        // Limit is 2 in a row; three turns each make the identical call once (owner, 2026-12-12: the run is per turn).
+        for (var i = 1; i <= 3; i++)
+        {
+            var before = await CountAsync("SELECT count(*) FROM gc_message WHERE gc_id = $1 AND author_id = $2", lane.GcId, lane.AgentId);
+            env.Model.QueueToolCall("kanban.transition", call, $"pollturn-{i}");
+            await SendAsync(lane, $"pollturn-{i} please");
+            Assert.True(
+                await WaitForAsync(async () => await CountAsync("SELECT count(*) FROM gc_message WHERE gc_id = $1 AND author_id = $2", lane.GcId, lane.AgentId) > before, TimeSpan.FromSeconds(90)),
+                $"poll turn {i} was not answered");
+        }
+
+        Assert.Equal(0, await CountAsync("SELECT count(*) FROM guard_event WHERE gc_id = $1 AND kind = 'repeat_tool_call'", lane.GcId));
+    }
+
+    [Fact]
+    public async Task A_wake_past_the_hourly_limit_posts_a_notice_in_the_agents_last_gc_and_sends_the_agent_to_the_ward()
     {
         env.RequireRunning();
         var lane = EndToEndFixture.LaneOf("loop-wake");
@@ -108,8 +129,9 @@ public sealed class LoopGuardFeedTests(LoopGuardGapsFixture env) : IClassFixture
         await SendAsync(lane, "wakecount-4 please");
 
         Assert.True(
-            await WaitForAsync(async () => await CountAsync("SELECT count(*) FROM guard_event WHERE gc_id IS NULL AND kind = 'wakes_per_hour' AND counters::text LIKE '%' || $1 || '%'", lane.AgentId.ToString("D")) > 0, TimeSpan.FromSeconds(90)),
+            await WaitForAsync(async () => await CountAsync("SELECT count(*) FROM guard_event WHERE gc_id = $1 AND kind = 'wakes_per_hour'", lane.GcId) > 0, TimeSpan.FromSeconds(90)),
             "no wakes_per_hour guard_event row. Host log:\n" + env.Host.Log);
+        Assert.True(await CountAsync("SELECT count(*) FROM gc_event WHERE gc_id = $1 AND kind = 'system' AND payload::text LIKE '%wakes_per_hour%'", lane.GcId) >= 1, "no wakes_per_hour notice in the agent's last GC");
         Assert.True(await CountAsync("SELECT count(*) FROM ward_stay WHERE trigger = 'loop_guard' AND agent_id = $1", lane.AgentId) >= 1, "the agent is not in the Psych Ward");
         Assert.Equal(0, env.Model.Requests.Count(r => r.LastUserMessage.Contains("wakecount-4", StringComparison.Ordinal)));
     }

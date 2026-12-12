@@ -197,7 +197,7 @@ public sealed partial class ToolDispatcher(
         // fingerprinted by tool name and the final arguments, after any hook narrowing.
         if (loopGuard is not null)
         {
-            var verdict = loopGuard.Check(new ToolCall(request.AgentId.ToString("D"), ToolCallFingerprint.Of(call.Name, argsHash)));
+            var verdict = loopGuard.Check(new ToolCall(request.AgentId.ToString("D"), ToolCallFingerprint.Of(call.Name, argsHash)) { TurnId = request.TurnId.ToString("D") });
             if (verdict.Tripped)
             {
                 var kind = verdict.Kind ?? throw new InvalidOperationException("A tripped verdict has no kind.");
