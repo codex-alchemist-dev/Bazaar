@@ -314,9 +314,24 @@ message GcMemberAdd {
   string role = 4;
 }
 
+message GcMemberItem {
+  bytes principal_id = 1;
+  optional string name = 2;
+  string kind = 3;
+  string role = 4;
+}
+
 message GcMemberRemove {
   bytes gc_id = 1;
   bytes principal_id = 2;
+}
+
+message GcMembersReply {
+  repeated GcMemberItem items = 1;
+}
+
+message GcMembersRequest {
+  bytes gc_id = 1;
 }
 
 message GcPage {
