@@ -40,6 +40,7 @@ public sealed class VmEnvironmentComponent : ICdaxModule
 
         var options = VmEnvironmentOptions.Bind(configuration);
         services.TryAddSingleton(options);
+        services.TryAddSingleton<IEnvironmentWaitlistStore, InMemoryEnvironmentWaitlistStore>();
         services.TryAddSingleton<EnvironmentConvergenceWaitlist>();
 
         // Optional ports: when one is missing the converger is not registered and the provisioner is left as the VM module made it.
