@@ -34,7 +34,7 @@ public sealed class HandoverTextTests
         Assert.Contains("\"Ship 'beta'\" waits on \"Fix login\"", text);
         Assert.Contains("3 item(s) still pending", text);
         Assert.Contains($"Next step: continue \"Fix login\" (In progress, card {a.Id:D}).", text);
-        Assert.EndsWith(HandoverText.NotDoneLine, text);
+        Assert.EndsWith(HandoverText.SkippedLine, text);
     }
 
     [Fact]
@@ -73,5 +73,27 @@ public sealed class HandoverTextTests
     {
         Assert.Contains("Open cards: none.", HandoverText.Note("A", _at, [], 0, 20));
         Assert.Equal("nothing open.", HandoverText.Next([], "start"));
+    }
+
+    [Fact]
+    public void The_closing_line_says_what_the_wrap_up_turn_did()
+    {
+        var cards = new[] { Cards.Make("x", TaskState.Ready) };
+
+        Assert.EndsWith(HandoverText.RanLine, HandoverText.Note("A", _at, cards, 0, 20, WrapUpOutcome.Ran));
+        Assert.EndsWith("The wrap-up turn timed out after 7 minute(s). The cards above are as the board shows them.", HandoverText.Note("A", _at, cards, 0, 20, WrapUpOutcome.TimedOut, 7));
+        Assert.EndsWith(HandoverText.SkippedLine, HandoverText.Note("A", _at, cards, 0, 20, WrapUpOutcome.Skipped));
+    }
+
+    [Fact]
+    public void The_wrap_up_instruction_lists_the_cards_and_says_to_push_move_and_stop()
+    {
+        var card = Cards.Make("Fix login", TaskState.InProgress);
+
+        var text = HandoverText.WrapUpInstruction([card], 20);
+
+        Assert.StartsWith("Your shift is ending", text, StringComparison.Ordinal);
+        Assert.Contains($"\"Fix login\" (In progress, card {card.Id:D})", text, StringComparison.Ordinal);
+        Assert.EndsWith("push work in progress to your branch, move your own cards to the right column or leave a note on them, and start nothing new. Then stop.", text, StringComparison.Ordinal);
     }
 }

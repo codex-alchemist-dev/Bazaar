@@ -1,6 +1,15 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult.Approved
 F:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult.NothingToApprove
 F:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult.PayloadMismatch
 F:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult.SignatureRefused
+M:Bazaar.Server.TalentPool.Component.BundleApprovalOutcome.#ctor(Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult,System.Int32)
+M:Bazaar.Server.TalentPool.Component.BundleApprovalOutcome.Deconstruct(Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult&,System.Int32&)
+M:Bazaar.Server.TalentPool.Component.BundleApprovalOutcome.Equals(Bazaar.Server.TalentPool.Component.BundleApprovalOutcome)
+M:Bazaar.Server.TalentPool.Component.BundleApprovalOutcome.Equals(System.Object)
+M:Bazaar.Server.TalentPool.Component.BundleApprovalOutcome.GetHashCode()
+M:Bazaar.Server.TalentPool.Component.BundleApprovalOutcome.ToString()
+P:Bazaar.Server.TalentPool.Component.BundleApprovalOutcome.Result
+P:Bazaar.Server.TalentPool.Component.BundleApprovalOutcome.TemplatesCovered
+T:Bazaar.Server.TalentPool.Component.BundleApprovalOutcome
 T:Bazaar.Server.TalentPool.Component.ToolGrantApprovalResult

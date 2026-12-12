@@ -88,7 +88,7 @@ public sealed class RemoteAuthCompositionTests
 
         Assert.IsType<SignerAccessTokenIssuer>(issuer);
         Assert.True(verifier.TryVerify(token, out var caller));
-        Assert.Equal(new AuthenticatedCaller(deviceId, humanId), caller);
+        Assert.Equal(new AuthenticatedCaller(deviceId, humanId, 1), caller); // a token with no rev claim counts as revision 1 (doc 32 section 5)
     }
 
     [Fact]

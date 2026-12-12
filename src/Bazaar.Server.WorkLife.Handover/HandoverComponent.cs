@@ -1,10 +1,14 @@
 using Bazaar.Degradation;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Presence.Sources.Abstractions;
+using Bazaar.Server.Setup.FirstRun;
+using Bazaar.Server.WorkLife;
 using Bazaar.Server.WorkLife.Scheduler.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,7 +32,7 @@ public sealed class HandoverComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["work-life-scheduler"],
-        SoftDependsOn: ["kanban", "agent-turns"],
+        SoftDependsOn: ["kanban", "agent-turns", "gc"],
         Provides: ["feature:work-life-handover"],
         Description: "Posts a handover note when an agent's drain ends and a daily plan when its shift starts.",
         Tags: ["work-life", "agents"]);
@@ -70,22 +74,30 @@ public static class HandoverServiceCollectionExtensions
         services.TryAddSingletonOrUnavailable<IHandoverPoster>(
             "work-life-handover",
             "gc-poster",
-            [typeof(IGcLogWriter), typeof(IGcBodyCodec), typeof(IAgentStore)],
+            [typeof(IGcLogWriter), typeof(IGcBodyCodec), typeof(IGcEnsurer), typeof(IAgentStore)],
             sp => new GcHandoverPoster(
                 sp.GetRequiredService<IHandoverCardSource>(),
                 sp.GetRequiredService<IGcLogWriter>(),
                 sp.GetRequiredService<IGcBodyCodec>(),
                 sp.GetRequiredService<IAgentStore>(),
+                sp.GetRequiredService<IGcEnsurer>(),
                 sp.GetRequiredService<HandoverOptions>(),
+                sp.GetService<IFirstRunOwner>(),
                 sp.GetService<IInboxStore>(),
                 sp.GetService<ILogger<GcHandoverPoster>>()),
             _ => new NoPoster());
+        services.TryAddSingleton<WrapUpRegistry>();
+        services.TryAddSingleton<IDrainWakeAllowance>(sp => sp.GetRequiredService<WrapUpRegistry>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IContextSource, WrapUpContextSource>());
 
         Wrap<IDrainGate>(services, (sp, innerGate) => new HandoverDrainGate(
             innerGate!,
             sp.GetRequiredService<IHandoverPoster>(),
             sp.GetRequiredService<HandoverOptions>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetRequiredService<IHandoverCardSource>(),
+            sp.GetRequiredService<WrapUpRegistry>(),
+            sp.GetService<IInboxStore>(),
             sp.GetService<ILogger<HandoverDrainGate>>()));
         Wrap<IAvailabilityTransitionSink>(services, (sp, innerSink) => new DailyPlanTransitionSink(
             innerSink,
@@ -124,7 +136,7 @@ internal sealed class NoCards : IHandoverCardSource
 /// <summary>Stand-in when the GC writer, the body codec or the agent store is not there: nothing is posted and the drain is not held up.</summary>
 internal sealed class NoPoster : IHandoverPoster
 {
-    public Task<HandoverPostOutcome> PostNoteAsync(Guid agentId, Guid episode, DateTimeOffset at, CancellationToken ct) => Task.FromResult(HandoverPostOutcome.Nothing);
+    public Task<HandoverPostOutcome> PostNoteAsync(Guid agentId, Guid episode, DateTimeOffset at, WrapUpOutcome wrapUp, CancellationToken ct) => Task.FromResult(HandoverPostOutcome.Nothing);
 
     public Task<HandoverPostOutcome> PostPlanAsync(Guid agentId, DateTimeOffset at, CancellationToken ct) => Task.FromResult(HandoverPostOutcome.Nothing);
 }
