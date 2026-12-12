@@ -6,7 +6,7 @@
 # checks and a kill-postgres recovery check. The host runs its own private PostgreSQL (Bazaar:Database:Mode=Managed): the script creates no
 # database, role or system cluster. Every step is timed and logged; secrets are never put in files by this script, and are masked in the log.
 #
-#   sudo scripts/install/install-linux.sh --development [--prefix DIR] [--log FILE] [--skip-prereqs] [--keep-running] [--no-recovery-check]
+#   sudo scripts/install/install-linux.sh --development [--prefix DIR] [--log FILE] [--skip-prereqs] [--keep-running] [--wal-archive DIR] [--no-recovery-check]
 #                                         [--host-arg --Key:Path=value]... [--host-env NAME=value]... [--plan-settings JSON]
 #
 # --host-env adds one environment variable (a secret reference such as env:NAME needs the variable). --host-arg adds one command-line configuration key to every host start of the install (enable an optional module with --Cdax:Modules:<id>:Enabled=true, or point
@@ -22,7 +22,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PREFIX="${BAZAAR_INSTALL_PREFIX:-/opt/bazaar}"
 LOG="${BAZAAR_INSTALL_LOG:-$ROOT/install-$(date -u +%Y%m%dT%H%M%SZ).log}"
-SKIP_PREREQS=0; KEEP_RUNNING=0; DEVELOPMENT=0; RECOVERY_CHECK=1; EXTRA_HOST_ARGS=(); EXTRA_HOST_ENV=(); PLAN_SETTINGS='{}'
+SKIP_PREREQS=0; KEEP_RUNNING=0; DEVELOPMENT=0; RECOVERY_CHECK=1; EXTRA_HOST_ARGS=(); EXTRA_HOST_ENV=(); PLAN_SETTINGS='{}'; WAL_ARCHIVE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --development) DEVELOPMENT=1; shift ;;
@@ -32,6 +32,7 @@ while [ $# -gt 0 ]; do
     --skip-prereqs) SKIP_PREREQS=1; shift ;;
     --host-arg) EXTRA_HOST_ARGS+=("$2"); shift 2 ;;
     --host-env) EXTRA_HOST_ENV+=("$2"); shift 2 ;;
+    --wal-archive) WAL_ARCHIVE="$2"; shift 2 ;;
     --plan-settings) PLAN_SETTINGS="$2"; shift 2 ;;
     --keep-running) KEEP_RUNNING=1; shift ;;
     *) echo "unknown option: $1" >&2; exit 64 ;;
@@ -132,6 +133,13 @@ host_env=(
 )
 # The one-shot commands (storage bootstrap, migrate) read only the environment, and a setup plan that names a key of an optional module is invalid to them
 # unless that module is enabled there too (the bootstrap then silently creates nothing), so every --host-arg is also an environment value.
+# Opt-in write-ahead log archive of the managed cluster (doc 33, "Live WAL archive" [PROPOSED]): the host passes these to PostgreSQL, whose
+# archive_command is the host's own wal-archive command (it inherits this environment). Off unless the operator names an archive folder; put it on another disk.
+if [ -n "$WAL_ARCHIVE" ]; then
+  install -d -m 700 -o bazaar -g bazaar "$WAL_ARCHIVE"
+  host_env+=("Bazaar__Database__ServerSettings__archive_mode=on" "Bazaar__Database__ServerSettings__archive_timeout=15min"
+    "Bazaar__Database__ServerSettings__archive_command=$DOTNET_ROOT/dotnet $APP_DIR/Bazaar.Server.Host.dll wal-archive --source \"%p\" --name \"%f\" --to $WAL_ARCHIVE")
+fi
 host_env+=("${EXTRA_HOST_ENV[@]}")
 for kv in "${EXTRA_HOST_ARGS[@]}"; do kv="${kv#--}"; k="${kv%%=*}"; host_env+=("${k//:/__}=${kv#*=}"); done
 as_svc() { runuser -u "$SVC_USER" -- env "${host_env[@]}" "$@"; }

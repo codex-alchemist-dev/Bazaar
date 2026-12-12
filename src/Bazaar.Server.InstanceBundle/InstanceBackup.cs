@@ -13,7 +13,14 @@ namespace Bazaar.Server.InstanceBundle;
 internal sealed class InstanceBackup(IProcessRunner processes, TimeProvider time, TextWriter output)
 {
     /// <summary>Takes the bundle. <paramref name="connectionString"/> is the host's own connection to the managed cluster; its password goes to the tool by environment only.</summary>
-    public async Task<InstanceBundleManifest> RunAsync(InstancePaths paths, string connectionString, string to, CancellationToken ct)
+    public async Task<InstanceBundleManifest> RunAsync(InstancePaths paths, string connectionString, string to, CancellationToken ct) =>
+        await RunAsync(paths, connectionString, to, null, ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Takes the bundle. With <paramref name="export"/> it is an instance export (doc 33, "Live WAL archive, offsite run and instance export" [PROPOSED]):
+    /// after the base set it forces a segment switch, waits until the archiver has the switched segment, and copies the archive into the bundle's <c>wal</c> folder.
+    /// </summary>
+    public async Task<InstanceBundleManifest> RunAsync(InstancePaths paths, string connectionString, string to, ExportOptions? export, CancellationToken ct)
     {
         var target = Path.GetFullPath(to);
         if (Directory.Exists(target) || File.Exists(target))
@@ -44,6 +51,10 @@ internal sealed class InstanceBackup(IProcessRunner processes, TimeProvider time
             await TakeBaseSetAsync(paths, user, password, port, Path.Combine(target, InstanceBundleFormat.PostgresFolder), createdAt, ct).ConfigureAwait(false);
             await BundleVaultAsync(paths, target, ct).ConfigureAwait(false);
             CopyFiles(paths, target, ct);
+            if (export is not null)
+            {
+                await ExportWalTailAsync(paths, user, password, port, export, Path.Combine(target, ExportLayout.WalFolder), ct).ConfigureAwait(false);
+            }
 
             var files = new List<InstanceBundleFile>();
             foreach (var file in Directory.EnumerateFiles(target, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
@@ -100,6 +111,76 @@ internal sealed class InstanceBackup(IProcessRunner processes, TimeProvider time
         }
 
         await output.WriteLineAsync(("instance backup: base set taken and verified.").AsMemory(), ct).ConfigureAwait(false);
+    }
+
+    private async Task ExportWalTailAsync(InstancePaths paths, string user, string password, int port, ExportOptions export, string destination, CancellationToken ct)
+    {
+        var archive = Path.GetFullPath(export.ArchiveFolder);
+        if (!Directory.Exists(archive))
+        {
+            throw new InstanceBundleException("--wal must name the existing WAL archive folder of the running cluster.");
+        }
+
+        var environment = new Dictionary<string, string> { ["PGPASSWORD"] = password };
+        async Task<string> Query(string sql)
+        {
+            var result = await processes.RunAsync(
+                paths.Tool("psql"),
+                ["-h", "127.0.0.1", "-p", port.ToString(CultureInfo.InvariantCulture), "-U", user, "--no-password", "-d", "postgres", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", sql],
+                environment,
+                ct).ConfigureAwait(false);
+            if (result.ExitCode != 0)
+            {
+                throw ProcessFailedException.From("psql", result);
+            }
+
+            return result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? string.Empty;
+        }
+
+        if (!string.Equals(await Query("SHOW archive_mode").ConfigureAwait(false), "on", StringComparison.Ordinal))
+        {
+            throw new InstanceBundleException("the cluster is not archiving WAL (archive_mode is off). Start the host with Bazaar:Database:ServerSettings for the archive (doc 33), or use instance backup.");
+        }
+
+        // A segment switch does nothing when nothing was written since the last one, so a small record goes in first.
+        var switched = await Query("SELECT pg_logical_emit_message(false, 'bazaar-export', 'cutover'); SELECT pg_walfile_name(pg_switch_wal())").ConfigureAwait(false);
+        if (switched.Length != 24)
+        {
+            throw new InstanceBundleException("the cluster did not name the switched WAL segment.");
+        }
+
+        var deadline = time.GetUtcNow() + export.ArchiveTimeout;
+        while (true)
+        {
+            var last = await Query("SELECT coalesce(last_archived_wal, '') FROM pg_stat_archiver").ConfigureAwait(false);
+            if (last.Length == 24 && string.CompareOrdinal(last, switched) >= 0)
+            {
+                break;
+            }
+
+            if (time.GetUtcNow() >= deadline)
+            {
+                throw new InstanceBundleException($"the archiver did not archive {switched} within {export.ArchiveTimeout.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} s; check the archive folder and the cluster log.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(500), time, ct).ConfigureAwait(false);
+        }
+
+        BundleFiles.CreatePrivateDirectory(destination);
+        var copied = 0;
+        foreach (var file in Directory.EnumerateFiles(archive))
+        {
+            var name = Path.GetFileName(file);
+            if (name.Contains(".partial-", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            File.Copy(file, Path.Combine(destination, name), overwrite: false);
+            copied++;
+        }
+
+        await output.WriteLineAsync(($"instance export: {copied.ToString(CultureInfo.InvariantCulture)} WAL files copied; the archive holds everything up to segment {switched}.").AsMemory(), ct).ConfigureAwait(false);
     }
 
     private async Task BundleVaultAsync(InstancePaths paths, string target, CancellationToken ct)
@@ -174,6 +255,16 @@ internal sealed class InstanceBackup(IProcessRunner processes, TimeProvider time
             // Nothing more to do; the missing manifest already says this is not a bundle.
         }
     }
+}
+
+/// <summary>What an export adds to a bundle: the archive folder of the running cluster and how long to wait for the archiver.</summary>
+internal sealed record ExportOptions(string ArchiveFolder, TimeSpan ArchiveTimeout);
+
+/// <summary>Bundle layout used by the export only, kept out of the public format type so the abstractions API stays as it is.</summary>
+internal static class ExportLayout
+{
+    /// <summary>The WAL tail of an export: finished archive files, replayed to the end on restore.</summary>
+    public const string WalFolder = "wal";
 }
 
 /// <summary>A refusal with one safe line for the operator.</summary>
