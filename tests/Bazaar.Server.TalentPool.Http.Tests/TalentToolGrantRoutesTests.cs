@@ -68,7 +68,7 @@ public sealed class TalentToolGrantRoutesTests : IAsyncLifetime
     [Fact]
     public void Routes_are_mapped_through_the_guard()
     {
-        Assert.Equal(2, _guardCalls);
+        Assert.Equal(4, _guardCalls);
     }
 
     [Fact]
@@ -159,6 +159,66 @@ public sealed class TalentToolGrantRoutesTests : IAsyncLifetime
         var bad = await _http.PostAsync("/talent/templates/code-reviewer/versions/x/tool-grant", new StringContent("{}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
         Assert.Empty(_recorder.Recorded);
+    }
+
+
+    private async Task SeedBundleTemplate(string id, string[] tools, bool released = true)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var t = new TalentTemplate(id, 1, new SoulManifest(id, "p", tools, ["anthropic:claude-haiku-5-5"], []), new string('a', 64), "a", DateTimeOffset.UnixEpoch);
+        await _store.AddAsync(t, ct);
+        if (released)
+        {
+            await _hires.SaveAsync(new HireVoteState(t.HireKey, Guid.NewGuid(), HireStatus.Released, MembershipDecision.Approved, DateTimeOffset.UtcNow), ct);
+        }
+    }
+
+    private async Task<HttpResponseMessage> PostBundle(string action, byte[] hash)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var payload = new OwnerPayload(action, Guid.NewGuid(), hash, null, _owner, "device-1", now, now.AddMinutes(5), RandomNumberGenerator.GetBytes(OwnerSignedPayload.NonceLength));
+        var signature = _key.SignData(OwnerSignedPayload.Build(payload), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        var body = $$"""{"action":"{{action}}","approvalId":"{{payload.ApprovalId}}","argsHashHex":"{{Convert.ToHexStringLower(hash)}}","humanId":"{{_owner}}","deviceId":"device-1","issuedAtUnixMs":{{now.ToUnixTimeMilliseconds()}},"expiresAtUnixMs":{{now.AddMinutes(5).ToUnixTimeMilliseconds()}},"nonceHex":"{{Convert.ToHexStringLower(payload.Nonce)}}","signatureBase64":"{{Convert.ToBase64String(signature)}}"}""";
+        return await _http.PostAsync("/talent/tool-bundles/work-loop/grant", new StringContent(body, Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task One_signature_covers_every_released_template_inside_the_bundle_and_nothing_else()
+    {
+        await SeedBundleTemplate("engineer", ["kanban.transition", "ryusei.schedule", "edit"]);
+        await SeedBundleTemplate("reviewer", ["read", "git_diff"]);
+        await SeedBundleTemplate("outsider", ["kanban.transition", "shell"]);
+        await SeedBundleTemplate("quarantined", ["read"], released: false);
+
+        var pending = await _http.GetStringAsync("/talent/tool-bundles/pending", TestContext.Current.CancellationToken);
+        Assert.Contains("engineer@1", pending, StringComparison.Ordinal);
+        Assert.DoesNotContain("outsider@1", pending, StringComparison.Ordinal);
+        Assert.DoesNotContain("quarantined@1", pending, StringComparison.Ordinal);
+
+        var response = await PostBundle(TalentToolGrantApprover.BundleAction, TalentToolGrantApprover.BundleArgsHashFor("work-loop")!);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(["engineer@1", "reviewer@1"], _recorder.Recorded.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_bundle_signature_over_another_action_or_hash_records_nothing()
+    {
+        await SeedBundleTemplate("engineer", ["kanban.transition"]);
+
+        var wrongAction = await PostBundle("talent.tool_grant", TalentToolGrantApprover.BundleArgsHashFor("work-loop")!);
+        var wrongHash = await PostBundle(TalentToolGrantApprover.BundleAction, SHA256.HashData([1, 2, 3]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, wrongAction.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, wrongHash.StatusCode);
+        Assert.Empty(_recorder.Recorded);
+    }
+
+    [Fact]
+    public async Task An_unknown_bundle_is_404()
+    {
+        var response = await _http.PostAsync("/talent/tool-bundles/everything/grant", new StringContent("{\"action\":\"talent.tool_bundle\",\"approvalId\":\"0f0f0f0f-0000-4000-8000-000000000001\",\"argsHashHex\":\"00\",\"humanId\":\"0f0f0f0f-0000-4000-8000-000000000001\",\"deviceId\":\"device-1\",\"issuedAtUnixMs\":1,\"expiresAtUnixMs\":2,\"nonceHex\":\"" + new string('0', OwnerSignedPayload.NonceLength * 2) + "\",\"signatureBase64\":\"AA==\"}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     private sealed class Hires : IHireDecisionStore

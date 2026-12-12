@@ -242,7 +242,7 @@ public sealed class GcAgentPostSinkTests
         Assert.Equal(GuardKind.PingPong, refused.GuardKind);
         Assert.Equal("Two agents alternated.", refused.Reason);
         Assert.Empty(log.Requests);
-        Assert.Equal(0, directory.Loads);
+        Assert.Equal(1, directory.Loads); // Mentions are read (never written) before the guard, because the chain depth needs them.
     }
 
     [Fact]
@@ -255,6 +255,55 @@ public sealed class GcAgentPostSinkTests
 
         var seen = Assert.Single(guard.Events);
         Assert.Equal(new AgentMessage(_gcId, _agentId.ToString("D"), 0), seen);
+    }
+
+    [Fact]
+    public async Task A_chain_of_mentions_gets_one_hop_deeper_each_post_and_trips_past_the_limit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var gc = _gcId.ToString("D");
+        var log = new RecordingGcLogWriter();
+        var directory = new FixedDirectory(new GcMentionRoster(_owner, [new GcMentionMember(_ana, "ana")]));
+        var guard = new LoopGuardFacade(TimeProvider.System, new LoopGuardOptions { MentionDepth = 2, PingPongLimit = 100, ThreadAgentMessages = 100 });
+        var trips = new RecordingTrips();
+        var sink = new GcAgentPostSink(log, new PlaintextGcBodyCodec(), guard, Souls, directory, new RecordingInboxWriter(), trips);
+
+        // A person's line (not in the ledger) woke the first turn: depth 1. Each later turn is woken by the previous post.
+        await sink.PostAsync(_agentId, Guid.NewGuid(), gc, "one @ana", new AgentPostOrigin(_gcId, 100), ct);
+        await sink.PostAsync(_agentId, Guid.NewGuid(), gc, "two @ana", new AgentPostOrigin(_gcId, 1), ct);
+        var refused = await Assert.ThrowsAsync<AgentPostRefusedException>(() =>
+            sink.PostAsync(_agentId, Guid.NewGuid(), gc, "three @ana", new AgentPostOrigin(_gcId, 2), ct));
+
+        Assert.Equal(GuardKind.MentionDepth, refused.GuardKind);
+        Assert.Equal(2, log.AcceptedCount);
+        Assert.Equal("mention_depth", Assert.Single(trips.Trips).Kind);
+    }
+
+    [Fact]
+    public async Task A_post_with_no_mention_ends_the_chain_and_a_line_in_another_gc_does_not_count()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var gc = _gcId.ToString("D");
+        var guard = new ScriptedLoopGuard();
+        var directory = new FixedDirectory(new GcMentionRoster(_owner, [new GcMentionMember(_ana, "ana")]));
+        var sink = new GcAgentPostSink(new RecordingGcLogWriter(), new PlaintextGcBodyCodec(), guard, Souls, directory, new RecordingInboxWriter());
+
+        await sink.PostAsync(_agentId, Guid.NewGuid(), gc, "hand over @ana", new AgentPostOrigin(null, null), ct);
+        await sink.PostAsync(_agentId, Guid.NewGuid(), gc, "no mention", new AgentPostOrigin(_gcId, 1), ct);
+        await sink.PostAsync(_agentId, Guid.NewGuid(), gc, "again @ana", new AgentPostOrigin(Guid.NewGuid(), 1), ct);
+
+        Assert.Equal([1, 0, 1], guard.Events.Cast<AgentMessage>().Select(e => e.MentionDepth));
+    }
+
+    private sealed class RecordingTrips : ILoopTripHandler
+    {
+        public List<LoopTrip> Trips { get; } = [];
+
+        public Task HandleAsync(LoopTrip trip, CancellationToken cancellationToken)
+        {
+            Trips.Add(trip);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]
