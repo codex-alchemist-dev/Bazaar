@@ -21,11 +21,13 @@ public sealed class CodingToolRunnerTests
 
         public CountingRecorder Recorder { get; private set; } = null!;
 
+        public Microsoft.Extensions.Logging.ILogger<CodingToolRunner>? Logger { get; set; }
+
         public CodingToolRunner Build(CodingToolRunnerOptions? options = null, TimeProvider? time = null, params ICodingToolHandler[] handlers)
         {
             var gate = new ToolPermissionGate(new FakeGenericToolPolicy(c => Policy(c)), Trace, new InMemoryAgentFreeze(), new CodingPermissionOptions());
             Recorder = new CountingRecorder(new ToolCallOutcomeRecorder(gate, Trace));
-            return new CodingToolRunner(handlers, Recorder, Locks, options, time);
+            return new CodingToolRunner(handlers, Recorder, Locks, options, time, logger: Logger);
         }
     }
 
@@ -163,6 +165,34 @@ public sealed class CodingToolRunnerTests
         Assert.False(ran);
         Assert.False(result.IsOk);
         Assert.Equal(CodingToolStatus.Denied, result.Status);
+    }
+
+    private sealed class CapturingLogger : Microsoft.Extensions.Logging.ILogger<CodingToolRunner>
+    {
+        public List<(Microsoft.Extensions.Logging.LogLevel Level, Exception? Error)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, exception));
+    }
+
+    [Fact]
+    public async Task Handler_exception_is_logged_for_the_operator_while_the_model_sees_only_its_type()
+    {
+        var logger = new CapturingLogger();
+        var rig = new Rig { Logger = logger };
+        var runner = rig.Build(handlers: Handler("read", (_, _) => throw new InvalidOperationException("No model is configured for this agent")));
+
+        var result = await runner.RunAsync(Call("read"), CancellationToken.None);
+
+        Assert.Equal(CodingToolStatus.Failed, result.Status);
+        Assert.DoesNotContain("No model", result.Output, StringComparison.Ordinal);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, entry.Level);
+        Assert.Contains("No model is configured", entry.Error!.Message, StringComparison.Ordinal);
     }
 
     [Fact]
