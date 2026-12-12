@@ -217,6 +217,8 @@
     <ProjectReference Include="..\Bazaar.Server.Playtest.Vms\Bazaar.Server.Playtest.Vms.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WhatIf.Postgres\Bazaar.Server.WhatIf.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WhatIf.Host\Bazaar.Server.WhatIf.Host.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WhatIf.Harness\Bazaar.Server.WhatIf.Harness.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WhatIf.Push\Bazaar.Server.WhatIf.Push.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcMetadata\Bazaar.Server.GcMetadata.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcMetadata.Postgres\Bazaar.Server.GcMetadata.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyMemory\Bazaar.Server.CompanyMemory.csproj" />

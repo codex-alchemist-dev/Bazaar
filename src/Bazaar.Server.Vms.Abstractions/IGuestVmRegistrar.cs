@@ -16,4 +16,12 @@ public interface IGuestVmRegistrar
     /// <param name="backendRef">The guest's name; the guest's Hello must carry it. 1 to 256 characters.</param>
     /// <param name="ct">Cancellation.</param>
     Task<AgentVmInfo> EnsureRunningLinuxVmAsync(Guid agentId, string backendRef, CancellationToken ct);
+
+    /// <summary>
+    /// Retires a row this registrar recorded (doc 16 "Sandbox rows for the process guest"). Idempotent: an unknown or retired VM succeeds. No backend is
+    /// asked to do anything.
+    /// </summary>
+    /// <param name="vmId">The VM's id.</param>
+    /// <param name="ct">Cancellation.</param>
+    Task RetireAsync(Guid vmId, CancellationToken ct);
 }

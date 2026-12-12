@@ -20,6 +20,14 @@ public sealed class ProcessGuestProvisionerTests
             Calls.Add((agentId, backendRef));
             return Task.FromResult(new Bazaar.Server.Vms.Abstractions.AgentVmInfo(Guid.NewGuid(), agentId, VmGuestOs.Linux, backendRef, VmRunState.Running));
         }
+
+        public List<Guid> Retired { get; } = [];
+
+        public Task RetireAsync(Guid vmId, CancellationToken ct)
+        {
+            Retired.Add(vmId);
+            return Task.CompletedTask;
+        }
     }
 
     private static AgentEnvironmentProvisioningResult NoBackend() =>

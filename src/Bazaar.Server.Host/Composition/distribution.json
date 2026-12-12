@@ -181,6 +181,8 @@
     { "type": "Bazaar.Server.WhatIf.WhatIfComponent", "assembly": "Bazaar.Server.WhatIf" },
     { "type": "Bazaar.Server.WhatIf.Postgres.WhatIfPostgresComponent", "assembly": "Bazaar.Server.WhatIf.Postgres" },
     { "type": "Bazaar.Server.WhatIf.Host.WhatIfHostComponent", "assembly": "Bazaar.Server.WhatIf.Host" },
+    { "type": "Bazaar.Server.WhatIf.Harness.WhatIfHarnessComponent", "assembly": "Bazaar.Server.WhatIf.Harness" },
+    { "type": "Bazaar.Server.WhatIf.Push.WhatIfPushComponent", "assembly": "Bazaar.Server.WhatIf.Push" },
     { "type": "Bazaar.Server.Playtest.PlaytestComponent", "assembly": "Bazaar.Server.Playtest" },
     { "type": "Bazaar.Server.Playtest.Postgres.PlaytestPostgresComponent", "assembly": "Bazaar.Server.Playtest.Postgres" },
     { "type": "Bazaar.Server.Playtest.Host.PlaytestHostComponent", "assembly": "Bazaar.Server.Playtest.Host" },
@@ -442,8 +444,6 @@
     { "type": "Bazaar.Server.VmTransport.HyperVSocket.HyperVSocketTransportComponent", "assembly": "Bazaar.Server.VmTransport.HyperVSocket", "os": ["windows"] },
     { "type": "Bazaar.Server.VmTransport.Vsock.VsockTransportComponent", "assembly": "Bazaar.Server.VmTransport.Vsock", "os": ["linux"] },
     { "type": "Bazaar.Server.VmTransport.Vms.VmTransportVmsComponent", "assembly": "Bazaar.Server.VmTransport.Vms" },
-    // Dev and test only: runs the guest agent as a server child process, no isolation; registers nothing unless acknowledged (doc 16, Process guest).
-    { "type": "Bazaar.Server.VmTransport.ProcessGuest.ProcessGuestComponent", "assembly": "Bazaar.Server.VmTransport.ProcessGuest" },
     { "type": "Bazaar.Server.VmGuestNonce.VmGuestNonceComponent", "assembly": "Bazaar.Server.VmGuestNonce" },
     { "type": "Bazaar.Server.VmGuestNonce.Postgres.VmGuestNoncePostgresComponent", "assembly": "Bazaar.Server.VmGuestNonce.Postgres" },
     // Composes its manager only when VmMounts:AgentsRoot is set; with no root it registers nothing.
@@ -456,6 +456,9 @@
     { "type": "Bazaar.Server.Vms.Postgres.VmsPostgresComponent", "assembly": "Bazaar.Server.Vms.Postgres" },
     { "type": "Bazaar.Server.Vms.HyperV.VmsHyperVComponent", "assembly": "Bazaar.Server.Vms.HyperV" },
     { "type": "Bazaar.Server.Vms.Kvm.VmsKvmComponent", "assembly": "Bazaar.Server.Vms.Kvm" },
+    // Dev and test only: runs the guest agent as a server child process, no isolation; registers nothing unless acknowledged (doc 16, Process guest).
+    // Listed after Vms: it wraps the provisioners the Vms component registers.
+    { "type": "Bazaar.Server.VmTransport.ProcessGuest.ProcessGuestComponent", "assembly": "Bazaar.Server.VmTransport.ProcessGuest" },
     { "type": "Bazaar.Server.VmImageBuild.VmImageBuildComponent", "assembly": "Bazaar.Server.VmImageBuild" },
     { "type": "Bazaar.Server.VmEnvironment.VmEnvironmentComponent", "assembly": "Bazaar.Server.VmEnvironment" },
     { "type": "Bazaar.Server.VmEnvironment.Postgres.VmEnvironmentPostgresComponent", "assembly": "Bazaar.Server.VmEnvironment.Postgres" },

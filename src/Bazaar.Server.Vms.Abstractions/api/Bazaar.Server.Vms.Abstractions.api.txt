@@ -1,4 +1,4 @@
-api-version: 1.3.0
+api-version: 1.4.0
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.AgentContained
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.Applied
 F:Bazaar.Server.Vms.Abstractions.VmControlOutcome.NotAllowedInState
@@ -36,6 +36,7 @@ M:Bazaar.Server.Vms.Abstractions.IAgentEnvironmentProvisioner.ProvisionPairAsync
 M:Bazaar.Server.Vms.Abstractions.IAgentVmDirectory.ListForAgentAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Vms.Abstractions.IAgentVmDirectory.ListRunningAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Vms.Abstractions.IGuestVmRegistrar.EnsureRunningLinuxVmAsync(System.Guid,System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Vms.Abstractions.IGuestVmRegistrar.RetireAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Vms.Abstractions.ISandboxVmProvisioner.ProvisionAsync(Bazaar.Server.Vms.Abstractions.SandboxVmRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Vms.Abstractions.ISandboxVmProvisioner.RetireAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Vms.Abstractions.IVmControl.SaveAsync(System.Guid,System.Threading.CancellationToken)
