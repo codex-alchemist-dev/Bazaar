@@ -98,6 +98,19 @@ public class EndToEndFixture : IAsyncLifetime
 
     public HostProcess Host { get; private set; } = null!;
 
+    private string[] _hostKeys = [];
+    private Dictionary<string, string> _hostEnv = new();
+
+    /// <summary>
+    /// Kills the host process the hard way (no graceful stop, as a crash or power cut would) and starts a new one on the same port, database
+    /// and data root. Lets a test prove that state the host keeps in Postgres survives a restart.
+    /// </summary>
+    public async Task RestartHostAsync(CancellationToken ct)
+    {
+        await Host.DisposeAsync();
+        Host = await HostProcess.StartAsync(Port, _hostKeys, _hostEnv, TimeSpan.FromSeconds(90), ct);
+    }
+
     public NpgsqlDataSource Db { get; private set; } = null!;
 
     /// <summary>True when nothing was started because this host has no test PostgreSQL (Windows without BAZAAR_TEST_PG).</summary>
@@ -188,7 +201,9 @@ public class EndToEndFixture : IAsyncLifetime
         if (SeedsLanes) await SeedCompanyAsync(cts.Token);
         await SeedExtraAsync(Db, cts.Token);
 
-        Host = await HostProcess.StartAsync(port, [.. keys, .. LateKeys()], env, TimeSpan.FromSeconds(90), cts.Token);
+        _hostKeys = [.. keys, .. LateKeys()];
+        _hostEnv = env;
+        Host = await HostProcess.StartAsync(port, _hostKeys, env, TimeSpan.FromSeconds(90), cts.Token);
     }
 
     /// <summary>
