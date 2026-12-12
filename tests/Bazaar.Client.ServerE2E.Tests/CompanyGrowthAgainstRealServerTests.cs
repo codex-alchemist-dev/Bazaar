@@ -17,10 +17,18 @@ using Npgsql;
 
 namespace Bazaar.Client.ServerE2E.Tests;
 
-/// <summary>A fresh company whose host serves the tool-grant routes. They belong to the optional <c>talent-pool-http</c> component, which is off until an operator turns it on.</summary>
+/// <summary>
+/// A fresh company whose host serves the tool-grant routes the way a team install does: no environment switch, only the file the team setup
+/// step writes (<c>config/intake.json</c>, doc 45 section 1.15a), so the host's own configuration must read it as the module switch.
+/// </summary>
 public sealed class GrowthCompanyFixture : FreshCompanyFixture
 {
-    protected override IReadOnlyDictionary<string, string> ExtraEnvironment { get; } = new Dictionary<string, string> { ["Cdax__Modules__talent-pool-http__Enabled"] = "true" };
+    protected override void PrepareDataRoot(string dataRoot)
+    {
+        var path = Bazaar.Server.Setup.Team.IntakeHostConfig.PathFor(dataRoot);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, Bazaar.Server.Setup.Team.IntakeHostConfig.RenderGrantRoutesOnly());
+    }
 }
 
 /// <summary>

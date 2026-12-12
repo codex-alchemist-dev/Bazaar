@@ -34,6 +34,11 @@ public class RealServerFixture : PgFixture, IAsyncLifetime
     /// <summary>Extra environment for the host, for a test class that needs an optional component on (for example <c>Cdax__Modules__talent-pool-http__Enabled</c>).</summary>
     protected virtual IReadOnlyDictionary<string, string> ExtraEnvironment => new Dictionary<string, string>();
 
+    /// <summary>Called once the data root exists and before the host starts, for a test class that needs a file under it (for example a setup step's host configuration).</summary>
+    protected virtual void PrepareDataRoot(string dataRoot)
+    {
+    }
+
     /// <summary>The host's data root, a throwaway folder removed with the fixture.</summary>
     public string DataRoot => _dataRoot ?? throw new InvalidOperationException("The fixture is not initialised.");
 
@@ -87,6 +92,7 @@ public class RealServerFixture : PgFixture, IAsyncLifetime
         _upstream = await FakeModelUpstream.StartAsync();
         _dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-e2e-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dataRoot);
+        PrepareDataRoot(_dataRoot);
 
         var port = Port = FreePort();
         var environment = new Dictionary<string, string>
