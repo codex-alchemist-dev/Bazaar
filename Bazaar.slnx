@@ -395,6 +395,7 @@
     <Project Path="src/Bazaar.Server.GcPing/Bazaar.Server.GcPing.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Cover/Bazaar.Server.WorkLife.Cover.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.AlertCallIn/Bazaar.Server.WorkLife.AlertCallIn.csproj" />
+    <Project Path="src/Bazaar.Server.WorkLife.Emergency/Bazaar.Server.WorkLife.Emergency.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Intake/Bazaar.RyuseiFuda.Intake.csproj" />
     <Project Path="src/Bazaar.Skills/Bazaar.Skills.csproj" />
     <Project Path="src/Bazaar.Skills.Abstractions/Bazaar.Skills.Abstractions.csproj" />
@@ -1302,6 +1303,7 @@
     <Project Path="tests/Bazaar.Server.GcPing.Tests/Bazaar.Server.GcPing.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Cover.Tests/Bazaar.Server.WorkLife.Cover.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.AlertCallIn.Tests/Bazaar.Server.WorkLife.AlertCallIn.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.WorkLife.Emergency.Tests/Bazaar.Server.WorkLife.Emergency.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Intake.Tests/Bazaar.RyuseiFuda.Intake.Tests.csproj" />
     <Project Path="tests/Bazaar.Skills.Tests/Bazaar.Skills.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.OwnCards.Tests/Bazaar.RyuseiFuda.OwnCards.Tests.csproj" />
