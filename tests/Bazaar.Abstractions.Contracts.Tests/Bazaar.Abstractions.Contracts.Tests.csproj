@@ -150,6 +150,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Gateway.SystemPolicy.Abstractions\Bazaar.Server.Gateway.SystemPolicy.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GcDigest.Abstractions\Bazaar.Server.GcDigest.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GcMetadata.Abstractions\Bazaar.Server.GcMetadata.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.GcPing.Abstractions\Bazaar.Server.GcPing.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GcReactions.Abstractions\Bazaar.Server.GcReactions.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GeneticMemory.Abstractions\Bazaar.Server.GeneticMemory.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Git.Abstractions\Bazaar.Server.Git.Abstractions.csproj" />

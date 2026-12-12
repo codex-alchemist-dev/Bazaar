@@ -1237,6 +1237,15 @@ public sealed class Bazaar_Server_GcMetadata_Abstractions_ApiContract : ModuleAp
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.GcMetadata.Abstractions");
 }
 
+public sealed class Bazaar_Server_GcPing_Abstractions_ApiContract : ModuleApiSurfaceContractTests
+{
+    protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.GcPing.Abstractions");
+
+    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+
+    protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.GcPing.Abstractions");
+}
+
 public sealed class Bazaar_Server_GcReactions_Abstractions_ApiContract : ModuleApiSurfaceContractTests
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.GcReactions.Abstractions");
