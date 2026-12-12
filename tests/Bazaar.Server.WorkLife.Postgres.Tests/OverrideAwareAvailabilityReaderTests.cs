@@ -34,4 +34,37 @@ public sealed class OverrideAwareAvailabilityReaderTests
 
         Assert.False((await reader.GetAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).CanWake);
     }
+
+    private sealed class Drain(Guid allowed) : IDrainWakeAllowance
+    {
+        public bool AllowsDrainWake(Guid agentId) => agentId == allowed;
+    }
+
+    [Fact]
+    public async Task A_draining_agent_is_woken_only_while_the_drain_allowance_says_so()
+    {
+        var allowed = Guid.NewGuid();
+        var reader = new OverrideAwareAvailabilityReader(new Stub(AgentWakeAvailability.FinishingWork()), null, new Drain(allowed));
+
+        Assert.True((await reader.GetAsync(allowed, TestContext.Current.CancellationToken)).CanWake);
+        Assert.False((await reader.GetAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).CanWake);
+        Assert.True((await reader.GetOwnAsync(allowed, TestContext.Current.CancellationToken)).Draining);
+    }
+
+    [Fact]
+    public async Task The_drain_allowance_lifts_nothing_but_a_drain()
+    {
+        var allowed = Guid.NewGuid();
+        var reader = new OverrideAwareAvailabilityReader(new Stub(AgentWakeAvailability.Resting("on vacation")), null, new Drain(allowed));
+
+        Assert.False((await reader.GetAsync(allowed, TestContext.Current.CancellationToken)).CanWake);
+    }
+
+    [Fact]
+    public async Task A_draining_agent_stays_blocked_for_a_call_in_alone()
+    {
+        var reader = new OverrideAwareAvailabilityReader(new Stub(AgentWakeAvailability.FinishingWork()), new Overrides(), new Drain(Guid.NewGuid()));
+
+        Assert.False((await reader.GetAsync(_called, TestContext.Current.CancellationToken)).CanWake);
+    }
 }

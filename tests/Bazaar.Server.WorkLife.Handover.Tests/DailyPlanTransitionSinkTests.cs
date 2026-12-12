@@ -98,20 +98,20 @@ public sealed class DailyPlanTransitionSinkTests
     [Fact]
     public void Options_read_from_configuration_and_fall_back_on_bad_values()
     {
-        var gc = Guid.NewGuid();
         var good = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Bazaar:WorkLifeHandover:Enabled"] = "false",
             ["Bazaar:WorkLifeHandover:MaxCards"] = "5",
-            ["Bazaar:WorkLifeHandover:FallbackGcId"] = gc.ToString("D"),
+            ["Bazaar:WorkLifeHandover:WrapUpEnabled"] = "false",
+            ["Bazaar:WorkLifeHandover:WrapUpMaxMinutes"] = "3",
         }).Build();
         var bad = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Bazaar:WorkLifeHandover:MaxCards"] = "0",
-            ["Bazaar:WorkLifeHandover:FallbackGcId"] = "nope",
+            ["Bazaar:WorkLifeHandover:WrapUpMaxMinutes"] = "0",
         }).Build();
 
-        Assert.Equal(new HandoverOptions { Enabled = false, MaxCards = 5, FallbackGcId = gc }, HandoverOptions.Read(good));
+        Assert.Equal(new HandoverOptions { Enabled = false, MaxCards = 5, WrapUpEnabled = false, WrapUpMaxMinutes = 3 }, HandoverOptions.Read(good));
         Assert.Equal(new HandoverOptions(), HandoverOptions.Read(bad));
     }
 }

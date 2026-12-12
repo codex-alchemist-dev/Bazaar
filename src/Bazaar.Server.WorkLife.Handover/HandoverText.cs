@@ -4,14 +4,42 @@ using Bazaar.RyuseiFuda.Kanban;
 
 namespace Bazaar.Server.WorkLife.Handover;
 
+/// <summary>What became of the wrap-up turn before a handover note (docs/design/09, "Home GC and wrap-up turn").</summary>
+public enum WrapUpOutcome
+{
+    /// <summary>No wrap-up turn was run: no open card, or switched off.</summary>
+    Skipped,
+
+    /// <summary>The wrap-up turn ran and finished.</summary>
+    Ran,
+
+    /// <summary>The wrap-up turn did not finish in time and the item was withdrawn.</summary>
+    TimedOut,
+}
+
 /// <summary>
 /// The fixed templates of the handover note and the daily plan (docs/design/09, "Handover note and daily plan"). Pure: the same cards
 /// give the same text. Card titles are board text, written by owners and agents, and are shown quoted; nothing here is a permission grant.
 /// </summary>
 public static class HandoverText
 {
-    /// <summary>The line that says what the server did not do.</summary>
-    public const string NotDoneLine = "Not done by the server: pushing work in progress to the agent's branch and moving its own cards. The agent does those itself.";
+    /// <summary>The note's last line when no wrap-up turn ran.</summary>
+    public const string SkippedLine = "No wrap-up turn was run (no open card, or switched off). The server does not push work in progress or move cards.";
+
+    /// <summary>The note's last line when the wrap-up turn ran.</summary>
+    public const string RanLine = "A wrap-up turn ran before this note. The cards above are as the board shows them after it.";
+
+    /// <summary>The note's last line for a timed-out wrap-up turn.</summary>
+    public static string TimedOutLine(int minutes) =>
+        $"The wrap-up turn timed out after {minutes.ToString(CultureInfo.InvariantCulture)} minute(s). The cards above are as the board shows them.";
+
+    /// <summary>The line that closes a note for <paramref name="outcome"/>.</summary>
+    public static string WrapUpLine(WrapUpOutcome outcome, int maxMinutes) => outcome switch
+    {
+        WrapUpOutcome.Ran => RanLine,
+        WrapUpOutcome.TimedOut => TimedOutLine(maxMinutes),
+        _ => SkippedLine,
+    };
 
     /// <summary>Builds the handover note.</summary>
     /// <param name="agentName">The agent's name.</param>
@@ -19,7 +47,9 @@ public static class HandoverText
     /// <param name="cards">The open cards in <see cref="HandoverCardOrder"/> order.</param>
     /// <param name="pendingInbox">Inbox items still pending; they are kept.</param>
     /// <param name="maxCards">Most cards listed.</param>
-    public static string Note(string agentName, DateTimeOffset at, IReadOnlyList<HandoverCard> cards, int pendingInbox, int maxCards)
+    /// <param name="wrapUp">What became of the wrap-up turn.</param>
+    /// <param name="wrapUpMinutes">The wrap-up wait limit, for the timed-out line.</param>
+    public static string Note(string agentName, DateTimeOffset at, IReadOnlyList<HandoverCard> cards, int pendingInbox, int maxCards, WrapUpOutcome wrapUp = WrapUpOutcome.Skipped, int wrapUpMinutes = 10)
     {
         var sb = new StringBuilder();
         sb.Append("Handover note for ").Append(agentName).Append(" at ").Append(Stamp(at)).AppendLine(".");
@@ -27,7 +57,7 @@ public static class HandoverText
         AppendBlocked(sb, cards);
         sb.Append("Inbox: ").Append(pendingInbox.ToString(CultureInfo.InvariantCulture)).AppendLine(" item(s) still pending; they are kept for the next shift.");
         sb.Append("Next step: ").AppendLine(Next(cards, "pick up"));
-        sb.Append(NotDoneLine);
+        sb.Append(WrapUpLine(wrapUp, wrapUpMinutes));
         return sb.ToString();
     }
 
@@ -40,6 +70,16 @@ public static class HandoverText
         AppendBlocked(sb, cards);
         sb.Append("Inbox: ").Append(pendingInbox.ToString(CultureInfo.InvariantCulture)).AppendLine(" item(s) waiting.");
         sb.Append("Start with: ").Append(Next(cards, "start"));
+        return sb.ToString();
+    }
+
+    /// <summary>The instruction of the wrap-up turn: the open cards and what to do before resting.</summary>
+    public static string WrapUpInstruction(IReadOnlyList<HandoverCard> cards, int maxCards)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        var sb = new StringBuilder("Your shift is ending and you rest after this turn. ");
+        AppendCards(sb, cards, maxCards);
+        sb.Append("Before you rest: push work in progress to your branch, move your own cards to the right column or leave a note on them, and start nothing new. Then stop.");
         return sb.ToString();
     }
 

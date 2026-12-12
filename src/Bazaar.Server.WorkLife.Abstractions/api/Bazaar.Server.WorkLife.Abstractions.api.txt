@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Break
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Draining
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Off
@@ -133,6 +133,7 @@ M:Bazaar.Server.WorkLife.IAgentOwnAvailability.GetOwnAsync(System.Guid,System.Th
 M:Bazaar.Server.WorkLife.IAgentScheduleProvisioner.EnsureScheduleAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAvailabilityOverrides.IsCalledIn(System.Guid)
 M:Bazaar.Server.WorkLife.ICoverResolver.ResolveCoverAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.WorkLife.IDrainWakeAllowance.AllowsDrainWake(System.Guid)
 M:Bazaar.Server.WorkLife.PresenceInput.#ctor(Bazaar.Server.WorkLife.PresenceAvailability,Bazaar.Server.WorkLife.PresenceActivityKind,Bazaar.Server.WorkLife.PresenceToolClass,Bazaar.Server.WorkLife.PresenceGcContext,System.Boolean,System.Boolean,System.Boolean,System.Boolean)
 M:Bazaar.Server.WorkLife.PresenceInput.Deconstruct(Bazaar.Server.WorkLife.PresenceAvailability&,Bazaar.Server.WorkLife.PresenceActivityKind&,Bazaar.Server.WorkLife.PresenceToolClass&,Bazaar.Server.WorkLife.PresenceGcContext&,System.Boolean&,System.Boolean&,System.Boolean&,System.Boolean&)
 M:Bazaar.Server.WorkLife.PresenceInput.Equals(Bazaar.Server.WorkLife.PresenceInput)
@@ -226,6 +227,7 @@ T:Bazaar.Server.WorkLife.IAgentOwnAvailability
 T:Bazaar.Server.WorkLife.IAgentScheduleProvisioner
 T:Bazaar.Server.WorkLife.IAvailabilityOverrides
 T:Bazaar.Server.WorkLife.ICoverResolver
+T:Bazaar.Server.WorkLife.IDrainWakeAllowance
 T:Bazaar.Server.WorkLife.PresenceActivityKind
 T:Bazaar.Server.WorkLife.PresenceAvailability
 T:Bazaar.Server.WorkLife.PresenceGcContext

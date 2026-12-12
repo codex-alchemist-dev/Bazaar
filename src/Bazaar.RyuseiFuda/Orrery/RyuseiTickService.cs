@@ -132,7 +132,7 @@ public sealed class RyuseiTickService
             }
 
             gcId = GcCreationRules.DeterministicGcId($"ryusei-gc:{trigger.TriggerId:D}:{decision.ScheduledFor.ToUniversalTime():O}");
-            var members = trigger.TargetAgentIds.Append(trigger.CreatedBy).Distinct().ToArray();
+            var members = trigger.TargetAgentIds.Concat(trigger.MemberAgentIds ?? []).Append(trigger.CreatedBy).Distinct().ToArray();
             try
             {
                 await _gcCreate.EnsureAsync(

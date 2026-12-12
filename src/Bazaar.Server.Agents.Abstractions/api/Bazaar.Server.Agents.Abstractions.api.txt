@@ -20,6 +20,7 @@ F:Bazaar.Server.Agents.Inbox.InboxKind.RyuseiWatcher
 F:Bazaar.Server.Agents.Inbox.InboxKind.Scheduled
 F:Bazaar.Server.Agents.Inbox.InboxKind.SkimmerPromoted
 F:Bazaar.Server.Agents.Inbox.InboxKind.VoteRequest
+F:Bazaar.Server.Agents.Inbox.InboxKind.WrapUp
 F:Bazaar.Server.Agents.InboxState.Claimed
 F:Bazaar.Server.Agents.InboxState.Done
 F:Bazaar.Server.Agents.InboxState.Pending
