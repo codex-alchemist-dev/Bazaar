@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Server.Git.CheckState.Failure
 F:Bazaar.Server.Git.CheckState.Pending
 F:Bazaar.Server.Git.CheckState.Skipped
@@ -121,6 +121,7 @@ M:Bazaar.Server.Git.IGitProvider.AddWorktreeAsync(System.String,System.String,Sy
 M:Bazaar.Server.Git.IGitProvider.CommitAsync(System.String,System.String,Bazaar.Server.Git.GitIdentity,System.Threading.CancellationToken)
 M:Bazaar.Server.Git.IGitProvider.DeleteMergedBranchAsync(System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Git.IGitProvider.DiffAsync(System.String,System.String,System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Git.IGitProvider.DiffCommitsAsync(System.String,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Git.IGitProvider.DiffWorkingTreeAsync(System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Git.IGitProvider.EnsureRepositoryAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Git.IGitProvider.FetchAsync(System.String,System.Threading.CancellationToken)

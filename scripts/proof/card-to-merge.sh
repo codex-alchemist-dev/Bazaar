@@ -100,7 +100,7 @@ step "host with the proof dev token and the talent pool routes"
 start_host "$OWNER"
 
 step "owner device signs the work-loop bundle; the roster is hired"
-dotnet "$DRIVER/Bazaar.InstallProof.dll" grant --base "http://127.0.0.1:$STATUS_PORT" --token $DEV_TOKEN --db "$DB" --out "$OUT"
+dotnet "$DRIVER/Bazaar.InstallProof.dll" grant --base "http://127.0.0.1:$STATUS_PORT" --token $DEV_TOKEN --db "$DB" --out "$OUT" --model-port "$MODEL_PORT"
 ENG=$("${PSQL[@]}" -c "select agent_id from agent where name='Backend Engineer' limit 1")
 echo "engineer $ENG"
 
@@ -135,3 +135,15 @@ step "card Ready to Review"
 pkill -f Bazaar.InstallProof.dll 2>/dev/null || true
 dotnet "$DRIVER/Bazaar.InstallProof.dll" run --ws "ws://127.0.0.1:$STATUS_PORT/ws" --token $DEV_TOKEN --db "$DB" --engineer "$ENG" \
   --repo "$R/main" --intake "$PREFIX/data/config/intake.json" --model-port "$MODEL_PORT" --timeout-seconds "$TIMEOUT" | tee "$OUT/run.out"
+
+# The engineer's scripted turn called `review`; the host logs what its context sources read (counts only). The reviewer model, session and result sink are not
+# bound (doc 17 "Review context sources"), so the call itself ends review:failed; what is proven here is that the diff, card, chat and checks were read.
+step "review context read by the host"
+grep -h "Review context for" "$PREFIX/host.log" | sed 's/^ *//' | tee "$OUT/review.out"
+if grep -Eq "[1-9][0-9]* of [0-9]+ changed files read" "$OUT/review.out" && grep -q "card found True" "$OUT/review.out" \
+   && grep -Eq "[1-9][0-9]* chat lines read" "$OUT/review.out" && grep -Eq "[1-9][0-9]* check runs found" "$OUT/review.out"; then
+  echo "review context: diff, card, chat and checks all read"
+else
+  echo "review context incomplete" >&2
+  exit 1
+fi

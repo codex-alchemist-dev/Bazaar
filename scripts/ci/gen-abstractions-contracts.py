@@ -50,7 +50,7 @@ VERSIONS = {
     "Bazaar.Client.Updates.Abstractions": "1, 1, 0",
     "Bazaar.Server.CredentialBroker.Abstractions": "2, 1, 0",
     "Bazaar.Server.CredentialBroker.Rotation.Abstractions": "1, 1, 0",
-    "Bazaar.Server.Git.Abstractions": "1, 1, 0",
+    "Bazaar.Server.Git.Abstractions": "1, 2, 0",
     "Bazaar.Server.Identity.Kek.Abstractions": "1, 1, 0",
     "Bazaar.Server.Kodo.Abstractions": "1, 1, 0",
     "Bazaar.Server.OutcomeLedger.Abstractions": "1, 1, 0",
