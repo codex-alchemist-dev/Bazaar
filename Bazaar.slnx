@@ -255,6 +255,7 @@
     <Project Path="src/Bazaar.Server.Dashboard.Gc/Bazaar.Server.Dashboard.Gc.csproj" />
     <Project Path="src/Bazaar.Server.Dashboard.AwaitingYou/Bazaar.Server.Dashboard.AwaitingYou.csproj" />
     <Project Path="src/Bazaar.Server.Dashboard.AgentsKanban/Bazaar.Server.Dashboard.AgentsKanban.csproj" />
+    <Project Path="src/Bazaar.Server.Dashboard.WorkLoop/Bazaar.Server.Dashboard.WorkLoop.csproj" />
     <Project Path="src/Bazaar.Server.Dashboard.BuildUsage/Bazaar.Server.Dashboard.BuildUsage.csproj" />
     <Project Path="src/Bazaar.Server.Dashboard.Postgres/Bazaar.Server.Dashboard.Postgres.csproj" />
     <Project Path="tests/Bazaar.Server.Dashboard.Sections.Tests/Bazaar.Server.Dashboard.Sections.Tests.csproj" />

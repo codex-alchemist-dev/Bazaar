@@ -1,6 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Bazaar.EndToEnd.Tests.Harness;
+using Bazaar.RyuseiFuda.PlanningRound;
+using Bazaar.Server.Dashboard.WorkLoop;
+using Bazaar.Server.WorkLife.Handover;
 using Npgsql;
 
 namespace Bazaar.EndToEnd.Tests;
@@ -98,6 +101,103 @@ public sealed class DashboardSectionsTests(EndToEndFixture env) : IClassFixture<
         if (Environment.GetEnvironmentVariable("BAZAAR_DASHBOARD_JSON") is { Length: > 0 } path)
         {
             await File.WriteAllTextAsync(path, afterDoc.RootElement.GetRawText(), ct);
+        }
+    }
+
+    [Fact]
+    public async Task The_work_loop_section_answers_from_the_loop_tables_and_moves_with_them()
+    {
+        env.RequireRunning();
+        var ct = TestContext.Current.CancellationToken;
+        var lane = EndToEndFixture.LaneOf("board");
+        var before = Sections(await GetAsync(env, "", ct));
+        Assert.Contains(WorkLoopSource.Title, before.Keys);
+        // Ordered after the four listed sections: client.dashboard.order does not name work_loop (doc 02).
+        Assert.Equal(WorkLoopSource.Title, before.Keys.Last());
+
+        var project = Guid.CreateVersion7();
+        var stalled = Guid.CreateVersion7();
+        var handedBack = Guid.CreateVersion7();
+        var trigger = Guid.CreateVersion7();
+        var callIn = Guid.CreateVersion7();
+        var home = HandoverHomeGc.IdFor(lane.AgentId);
+        await using (var seed = env.Db.CreateBatch())
+        {
+            // Presence: one agent wrapping up (draining) and one on vacation.
+            foreach (var availability in new[] { "draining", "vacation" })
+            {
+                seed.BatchCommands.Add(new NpgsqlBatchCommand(
+                    "INSERT INTO agent_activity (agent_id, revision, availability, overlay, presence, activity_kind, since, updated_at) VALUES ($1, 0, $2, 'none', 'online', 'idle', now(), now())")
+                { Parameters = { new() { Value = Guid.CreateVersion7() }, new() { Value = availability } } });
+            }
+
+            // A red-alert call-in wake, held as claimed so no turn runs for it during the test.
+            seed.BatchCommands.Add(new NpgsqlBatchCommand(
+                "INSERT INTO inbox_item (inbox_item_id, agent_id, kind, source_ref, priority, state, claimed_by, claimed_at) VALUES ($1, $2, 'alert_callin', 'alert:dashboard', 1, 'claimed', 'dashboard-test', now())")
+            { Parameters = { new() { Value = callIn }, new() { Value = lane.AgentId } } });
+
+            // A stalled In progress card with a resume wake at its current version, and a card the system handed back to Ready.
+            foreach (var (id, state) in new[] { (stalled, "in_progress"), (handedBack, "ready") })
+            {
+                seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO tasks (id, project_id, title, state, origin_gc_id) VALUES ($1, $2, 'work loop', $3, $4)")
+                { Parameters = { new() { Value = id }, new() { Value = project }, new() { Value = state }, new() { Value = lane.GcId } } });
+            }
+
+            seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO revive_resume (task_id, n, agent_id, card_version) VALUES ($1, 1, $2, 1)")
+            { Parameters = { new() { Value = stalled }, new() { Value = lane.AgentId } } });
+            seed.BatchCommands.Add(new NpgsqlBatchCommand(
+                "INSERT INTO task_events (task_id, kind, actor, payload, from_state, to_state) VALUES ($1, 'task.transitioned', 'system', '{}'::jsonb, 'in_progress', 'ready')")
+            { Parameters = { new() { Value = handedBack } } });
+
+            // A planning-round trigger (paused, created by nobody the planning pass serves) that woke once.
+            seed.BatchCommands.Add(new NpgsqlBatchCommand(
+                "INSERT INTO ryusei_trigger (trigger_id, project_id, created_by, kind, target_agent_ids, purpose, spec, ping_mode, state) VALUES ($1, $2, $3, 'interval', ARRAY[$4]::uuid[], $5, '{}'::jsonb, 'none', 'paused')")
+            { Parameters = { new() { Value = trigger }, new() { Value = project }, new() { Value = Guid.CreateVersion7() }, new() { Value = lane.AgentId }, new() { Value = PlanningOptions.Purpose } } });
+            seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO ryusei_fire (trigger_id, scheduled_for, outcome) VALUES ($1, now(), 'woke')")
+            { Parameters = { new() { Value = trigger } } });
+
+            // A handover note in the agent's home GC, keyed the way the handover poster keys it.
+            seed.BatchCommands.Add(new NpgsqlBatchCommand(
+                "INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ($1, 'general', 'board: handover', $2) ON CONFLICT (gc_id) DO NOTHING")
+            { Parameters = { new() { Value = home }, new() { Value = lane.AgentId } } });
+            seed.BatchCommands.Add(new NpgsqlBatchCommand(
+                """
+                WITH g AS (UPDATE gc SET head_seq = head_seq + 1 WHERE gc_id = $1 RETURNING head_seq)
+                INSERT INTO gc_event (gc_id, seq, kind, author_kind, author_id, source_trust, client_msg_id)
+                SELECT $1, head_seq, 'message', 'system', $2, 'system', $3 FROM g
+                """)
+            { Parameters = { new() { Value = home }, new() { Value = Guid.Empty }, new() { Value = $"handover:{lane.AgentId:D}:{Guid.CreateVersion7():D}" } } });
+            await seed.ExecuteNonQueryAsync(ct);
+        }
+
+        try
+        {
+            using var afterDoc = await GetAsync(env, "?since=" + Uri.EscapeDataString(DateTimeOffset.UtcNow.AddHours(-1).ToString("O")), ct);
+            var after = Sections(afterDoc);
+            const string W = WorkLoopSource.Title;
+            Assert.Equal(N(before, W, "Wrapping up") + 1, N(after, W, "Wrapping up"));
+            Assert.Equal(N(before, W, "On vacation") + 1, N(after, W, "On vacation"));
+            Assert.True(N(after, W, "Called in") >= 1);
+            Assert.Equal(N(before, W, "Stalled cards being revived") + 1, N(after, W, "Stalled cards being revived"));
+            Assert.True(N(after, W, "Resume wakes since last seen") >= 1);
+            Assert.True(N(after, W, "Handed back to Ready since last seen") >= 1);
+            Assert.True(N(after, W, "Planning rounds since last seen") >= 1);
+            Assert.True(N(after, W, "Handover notes since last seen") >= 1);
+            Assert.EndsWith(" UTC", after[W]["Last planning round"], StringComparison.Ordinal);
+            Assert.EndsWith(" UTC", after[W]["Last handover note"], StringComparison.Ordinal);
+            // Counts and times only: no trigger purpose or card title in the model.
+            Assert.DoesNotContain("Planning round.", afterDoc.RootElement.GetRawText(), StringComparison.Ordinal);
+
+            if (Environment.GetEnvironmentVariable("BAZAAR_DASHBOARD_JSON") is { Length: > 0 } path)
+            {
+                await File.WriteAllTextAsync(path, afterDoc.RootElement.GetRawText(), ct);
+            }
+        }
+        finally
+        {
+            await using var done = env.Db.CreateCommand("UPDATE inbox_item SET state = 'done', claimed_by = NULL, claimed_at = NULL, done_at = now() WHERE inbox_item_id = $1");
+            done.Parameters.Add(new NpgsqlParameter { Value = callIn });
+            await done.ExecuteNonQueryAsync(CancellationToken.None);
         }
     }
 
