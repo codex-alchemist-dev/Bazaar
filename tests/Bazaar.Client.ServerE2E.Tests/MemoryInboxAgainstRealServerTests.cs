@@ -13,11 +13,11 @@ using Bazaar.Contracts.Panes;
 using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Constellation.MemoryInbox;
 using Bazaar.Server.Constellation.Memory.Notes;
 using Bazaar.Server.Constellation.Memory.Trust;
-using Bazaar.Server.Security.Taint;
+using Bazaar.Server.Constellation.MemoryInbox;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Security.Taint;
 using Npgsql;
 
 namespace Bazaar.Client.ServerE2E.Tests;
