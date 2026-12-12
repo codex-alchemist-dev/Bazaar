@@ -115,6 +115,41 @@ public static class HealthCollectors
     public static IReadOnlyList<MetricSample> LoopGuardTrips(string projectId, IEnumerable<GuardTripFact> trips) =>
         CountPerDay(projectId, HealthMetricNames.LoopGuardTrips, "trip", trips.Select(t => (t.EventId, t.At)));
 
+    /// <summary>One <c>loop.ward_admissions</c> sample per UTC day with an admission attributed to the project (doc 25, PROPOSED). A repeated stay id counts once.</summary>
+    public static IReadOnlyList<MetricSample> WardAdmissions(string projectId, IEnumerable<WardAdmissionFact> stays) =>
+        CountPerDay(projectId, HealthMetricNames.WardAdmissions, "ward", stays.Select(t => (t.StayId, t.At)));
+
+    /// <summary>One <c>loop.quota_stops</c> sample per UTC day with a token hard stop attributed to the project (doc 25, PROPOSED).</summary>
+    public static IReadOnlyList<MetricSample> QuotaStops(string projectId, IEnumerable<QuotaStopFact> stops) =>
+        CountPerDay(projectId, HealthMetricNames.QuotaStops, "quota", stops.Select(t => (t.StayId, t.At)));
+
+    /// <summary>One <c>loop.throughput</c> sample per UTC day with a card moved to Done. A repeated card id counts once.</summary>
+    public static IReadOnlyList<MetricSample> Throughput(string projectId, IEnumerable<CardDoneFact> cards) =>
+        CountPerDay(projectId, HealthMetricNames.Throughput, "done", cards.Select(c => (c.CardId, c.At)));
+
+    /// <summary>One <c>loop.stalled_cards</c> sample per UTC day with a stall hand-back. A repeated card id counts once.</summary>
+    public static IReadOnlyList<MetricSample> StalledCards(string projectId, IEnumerable<StalledCardFact> cards) =>
+        CountPerDay(projectId, HealthMetricNames.StalledCards, "stalled", cards.Select(c => (c.CardId, c.At)));
+
+    /// <summary>
+    /// One <c>loop.cycle_time_hours</c> sample per UTC day: the mean cycle of the cards that finished that day. A card with no recorded start
+    /// is left out; a day where none has one produces nothing (a gap, not a zero). A card counts once, with its first recorded cycle.
+    /// </summary>
+    public static IReadOnlyList<MetricSample> CycleTime(string projectId, IEnumerable<CardDoneFact> cards)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectId);
+        ArgumentNullException.ThrowIfNull(cards);
+
+        return cards
+            .Where(c => c.CycleHours is >= 0)
+            .GroupBy(c => c.CardId, StringComparer.Ordinal)
+            .Select(g => g.First())
+            .GroupBy(c => DateOnly.FromDateTime(c.At.UtcDateTime))
+            .OrderBy(g => g.Key)
+            .Select(g => new MetricSample(projectId, HealthMetricNames.CycleTimeHours, string.Empty, g.Key, Math.Round(g.Average(c => c.CycleHours!.Value), 4), $"cycle:{g.Key:yyyy-MM-dd}"))
+            .ToList();
+    }
+
     /// <summary>
     /// Blocked share of the cards on the board that day (doc 12). Returns null for an empty board: a share of nothing is a gap, not zero.
     /// </summary>

@@ -140,6 +140,28 @@ public class ProjectHealthServiceTests
     }
 
     [Fact]
+    public async Task Work_loop_reading_has_totals_a_mean_of_daily_cycle_times_and_stays_null_without_data()
+    {
+        var (svc, store) = Make();
+        Assert.Null((await svc.GetAsync(_p, TestContext.Current.CancellationToken)).WorkLoop);
+
+        await store.UpsertAsync(
+        [
+            S(HealthMetricNames.Throughput, 1, 2), S(HealthMetricNames.Throughput, 0, 3),
+            S(HealthMetricNames.CycleTimeHours, 1, 4), S(HealthMetricNames.CycleTimeHours, 0, 8),
+        ], TestContext.Current.CancellationToken);
+        var r = await svc.GetAsync(_p, TestContext.Current.CancellationToken);
+
+        var loop = Assert.IsType<WorkLoopReading>(r.WorkLoop);
+        Assert.Equal(5d, loop.ThroughputTotal);
+        Assert.Equal(3d, loop.Throughput!.Latest);
+        Assert.Equal(6d, loop.CycleTimeHoursMean);
+        Assert.Null(loop.StalledCards); // no stall recorded is a gap, not a zero
+        Assert.Null(loop.StalledTotal);
+        Assert.Equal(ProjectHealthStatus.Healthy, r.Status);
+    }
+
+    [Fact]
     public async Task Same_samples_give_the_same_report()
     {
         var (svc, store) = Make();
