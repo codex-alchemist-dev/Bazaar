@@ -141,7 +141,7 @@ public class ThemeValidatorTests
     [Fact]
     public void Unsupported_schema_version_is_rejected()
     {
-        string json = Mutate(root => root["schemaVersion"] = 3);
+        string json = Mutate(root => root["schemaVersion"] = 4);
 
         ThemeLoadResult result = ThemeValidator.Validate(json);
 
