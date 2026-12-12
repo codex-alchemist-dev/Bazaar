@@ -1,10 +1,11 @@
 namespace Bazaar.Server.CodingReview.Sources;
 
 /// <summary>The board card a pull request serves: its title and the group chat message it was pinned from.</summary>
+/// <param name="TaskId">The card's task id.</param>
 /// <param name="Title">The card title (untrusted text, written by a person or an agent).</param>
 /// <param name="OriginGcId">The group chat the card came from.</param>
 /// <param name="OriginMessageId">The pinned message, or null when the card was not pinned from one.</param>
-public sealed record ReviewCard(string Title, Guid OriginGcId, Guid? OriginMessageId);
+public sealed record ReviewCard(Guid TaskId, string Title, Guid OriginGcId, Guid? OriginMessageId);
 
 /// <summary>
 /// Port: finds the board card a pull request serves (doc 12, "Commit links"; doc 17, "Review flow and subagents"). A card carries a
