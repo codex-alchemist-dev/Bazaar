@@ -24,10 +24,19 @@ public class WorkLoopSourceTests
     {
         var figures = new WorkLoopFigures
         {
-            OnShift = 2, WrappingUp = 1, OnBreak = 0, OffShift = 3, OnVacation = 1, CalledIn = 1,
-            StalledBeingRevived = 2, ResumeWakesSince = 4, HandedBackSince = 1,
-            PlanningRoundsSince = 1, LastPlanningRound = new WorkLoopLast(new DateTimeOffset(2026, 12, 12, 21, 5, 30, TimeSpan.FromHours(2))),
-            HandoverNotesSince = 3, LastHandoverNote = new WorkLoopLast(null),
+            OnShift = 2,
+            WrappingUp = 1,
+            OnBreak = 0,
+            OffShift = 3,
+            OnVacation = 1,
+            CalledIn = 1,
+            StalledBeingRevived = 2,
+            ResumeWakesSince = 4,
+            HandedBackSince = 1,
+            PlanningRoundsSince = 1,
+            LastPlanningRound = new WorkLoopLast(new DateTimeOffset(2026, 12, 12, 21, 5, 30, TimeSpan.FromHours(2))),
+            HandoverNotesSince = 3,
+            LastHandoverNote = new WorkLoopLast(null),
         };
 
         var section = await new WorkLoopSource(new Reader(figures)).ReadAsync(_agent, null, Ct);

@@ -1,13 +1,13 @@
+using System.Globalization;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
-using System.Globalization;
-using Avalonia.Media;
-using Bazaar.Client.Theme;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Bazaar.Client.Abstractions.Panes;
+using Bazaar.Client.Theme;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Dashboard.Tests;
