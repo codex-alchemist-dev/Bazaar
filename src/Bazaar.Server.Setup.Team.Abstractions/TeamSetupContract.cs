@@ -14,6 +14,9 @@ public static class TeamSetupContract
     /// <summary>Plan setting: wire agent task creation (the intake project and Vault, and the tool for the planning role).</summary>
     public const string IntakeName = "team.intake";
 
+    /// <summary>Plan setting: give every role its part of the <c>work-loop</c> tool bundle (the owner approves it once with a device signature) and write <c>Bazaar:Ryusei:ProjectId</c>.</summary>
+    public const string WorkLoopName = "team.work_loop";
+
     /// <summary>The tool the planning role of a roster asks for when intake is wired; held only after the owner's signed approval.</summary>
     public const string CreateTaskTool = "kanban.create_task";
 
