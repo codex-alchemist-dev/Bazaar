@@ -36,7 +36,7 @@ Import reuses doc 54 verification (per-file digests, signature, secret-pattern s
 
 ### 3.5 Data (migration namespace `skills`)
 
-`skill` (id, name, owner_scope), `skill_version` (skill_id, digest, size, source_trust, state, approved_by, approved_signature_ref), `skill_grant` (agent_id, skill_id). An approval writes an audit entry with the digest and a Tabula entry in the same transaction.
+`skill` (id, name, owner_scope), `skill_version` (skill_id, digest, size, source_trust, state, approved_by, approved_signature_ref), `skill_grant` (agent_id, skill_id), `skill_audit` (name, digest, action, actor, at: registers, reviews, approvals, revocations, supersessions, grants, loads and refused loads, each naming the digest). An approval writes its audit row in the same transaction as the state change. Unique index: at most one approved version per skill. A Tabula chain entry is added in that transaction once a Tabula port exists; until then the missing chain entry is a named gap. With no database the module degrades (owner, 2026-12-06: no in-memory fallback): nothing is granted or approved, so no agent sees or loads a skill.
 
 ### 3.6 Settings
 
@@ -50,7 +50,7 @@ Import reuses doc 54 verification (per-file digests, signature, secret-pattern s
 - **Taint.** A version's `source_trust` is `owner` (owner-authored), `external` (imported or fetched; hard taint, C06) or `agent` (soft taint). `skills.load` labels every result with the taint and the digest, so the session taint rules of doc 15 apply to the loaded text. An agent-authored version stays `quarantined` unless `skills.allow_agent_authored` is true, and even then needs the owner's review and signature.
 - **Fail closed.** At load the module recomputes the digest of the Vault files and compares it with the approved digest. A mismatch refuses the load, marks the module health as warning, and logs the mismatch. It never serves the changed text.
 - **GC visibility rule (owner, 2026-12-12).** GCs are visual and agents chat like real developers. The module adds no hidden agent-to-agent channel and no background push of skills. An agent shares a skill with a teammate by posting a GC message that names it (`skills/<name>`, digest) or attaches it; the teammate still needs their own grant to load it. The module never copies, shares or grants a skill on an agent's behalf. A grant made by the owner is an owner action, visible in the audit trail and the owner's UI.
-- **Routes (owner only).** `GET /skills` (list with state and digest), `GET /skills/{name}/versions/{digest}` (review view: text and diff against the previous digest), `POST /skills/{name}/versions/{digest}/review`, `POST /skills/{name}/versions/{digest}/approve` (signed payload), `POST /skills/{name}/versions/{digest}/revoke`, `PUT`/`DELETE /skills/{name}/grants/{agentId}`. Names are validated as Vault path segments.
+- **Routes (owner only).** `GET /skills` (list with state and digest, no skill text), `POST /skills/{name}/register` (reads `skills/<name>/` from the Vault and records its digest in quarantine; the owner names the source trust, default `external`), `POST /skills/{name}/versions/{digest}/review`, `POST /skills/{name}/versions/{digest}/approve` (signed payload), `POST /skills/{name}/versions/{digest}/revoke`, `PUT`/`DELETE /skills/{name}/grants/{agentId}`. Names are validated as Vault path segments.
 
 ## 4. Testing
 
@@ -68,4 +68,4 @@ Answered with the stated defaults (PROPOSED, owner name pending):
 2. **Size ceilings.** The defaults in 3.6 are placeholders; they are settings, and measuring real skills sets the shipped numbers. This stays OPEN until measured.
 3. **Plugins and tool bundles.** Not here; a separate doc later.
 
-Still OPEN, not built in the first slices: the import bridge to doc 54 (built only if its verification code is reusable without a second copy; otherwise imported bundle skills stay inert quarantine files as 2 says), Tabula audit chain entry (gap until a Tabula port exists), a client UI for review and approval.
+Still OPEN, not built in the first slices: the review view with the diff against the previous digest (the text and the diff come from the Vault git history in the owner's client; no route serves skill text), result taint raised on the session by source trust (`skills.load` labels the text with its taint and digest, and its policy entry carries no result taint, because that is per tool and not per call), the import bridge to doc 54 (built only if its verification code is reusable without a second copy; otherwise imported bundle skills stay inert quarantine files as 2 says), Tabula audit chain entry (gap until a Tabula port exists), a client UI for review and approval.
