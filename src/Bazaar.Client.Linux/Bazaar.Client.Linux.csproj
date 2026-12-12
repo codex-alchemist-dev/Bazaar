@@ -82,6 +82,7 @@
     <ProjectReference Include="..\Bazaar.Client.TalentPool.Avalonia\Bazaar.Client.TalentPool.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.CompanyGrowth.Avalonia\Bazaar.Client.CompanyGrowth.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Chat.Attachments.Avalonia\Bazaar.Client.Chat.Attachments.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Skills.Avalonia\Bazaar.Client.Skills.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.PullRequests.Avalonia\Bazaar.Client.PullRequests.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Components.Launcher\Bazaar.Client.Components.Launcher.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato\Bazaar.Client.Calcinato.csproj" />

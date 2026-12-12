@@ -6,6 +6,7 @@ using Bazaar.Contracts.Coding;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingRunner.ToolResults;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.CodingRunner;
 
@@ -34,6 +35,10 @@ public sealed class CodingToolRunner : ICodingToolRunner
     private readonly CodingToolRunnerOptions _options;
     private readonly TimeProvider _time;
     private readonly IToolResultSpiller? _spiller;
+    private readonly ILogger? _logger;
+
+    private static readonly Action<ILogger, string, Exception?> ToolFailed =
+        LoggerMessage.Define<string>(LogLevel.Warning, new EventId(1, nameof(ToolFailed)), "A coding tool handler threw (call {CallId}); the model was told only the exception type.");
 
     /// <summary>Creates the runner. Handler names must be unique and non-blank.</summary>
     public CodingToolRunner(
@@ -42,9 +47,11 @@ public sealed class CodingToolRunner : ICodingToolRunner
         IWorktreeLocks locks,
         CodingToolRunnerOptions? options = null,
         TimeProvider? time = null,
-        IToolResultSpiller? spiller = null)
+        IToolResultSpiller? spiller = null,
+        ILogger<CodingToolRunner>? logger = null)
     {
         _spiller = spiller;
+        _logger = logger;
         ArgumentNullException.ThrowIfNull(handlers);
         ArgumentNullException.ThrowIfNull(recorder);
         ArgumentNullException.ThrowIfNull(locks);
@@ -182,6 +189,12 @@ public sealed class CodingToolRunner : ICodingToolRunner
         }
         catch (Exception ex)
         {
+            // The model sees only the exception's type name; the operator needs the rest.
+            if (_logger is not null)
+            {
+                ToolFailed(_logger, scope.CallId?.ToString("D") ?? "-", ex);
+            }
+
             var completion = await CompleteSafeAsync(scope, new ExecOutcome(HandlerFailedExitCode)).ConfigureAwait(false);
             return Error(CodingToolStatus.Failed, "tool_failed", $"The tool failed ({ex.GetType().Name}).", scope.CallId, HandlerFailedExitCode, completion.TraceFailed);
         }
