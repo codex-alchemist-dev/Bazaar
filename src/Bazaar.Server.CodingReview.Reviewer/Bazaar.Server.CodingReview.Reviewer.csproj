@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.CodingReview.Sources.Tests" />
+    <InternalsVisibleTo Include="Bazaar.Server.CodingReview.Reviewer.Tests" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
