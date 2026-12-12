@@ -7,17 +7,26 @@
              x:DataType="chat:ChatViewModel">
   <UserControl.Styles>
     <Style Selector="Border.mention-row.selected">
-      <Setter Property="Background" Value="{DynamicResource Bazaar.brush.color.badge.agent.background}" />
+      <Setter Property="Background" Value="{DynamicResource Bazaar.brush.color.accent.default}" />
+    </Style>
+    <Style Selector="Border.mention-row.selected TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Bazaar.brush.color.background.base}" />
+    </Style>
+    <Style Selector="TextBlock.meta">
+      <Setter Property="FontSize" Value="{DynamicResource Bazaar.font.size.small}" />
+      <Setter Property="Foreground" Value="{DynamicResource Bazaar.brush.color.text.secondary}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
   </UserControl.Styles>
   <DockPanel Margin="16">
     <TextBlock DockPanel.Dock="Top"
+               Classes="meta"
                Text="{Binding Status}"
-               Opacity="0.7"
                Margin="0,0,0,8" />
     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Spacing="4">
       <TextBlock Text="{Binding Error}"
-                 Foreground="Crimson"
+                 Foreground="{DynamicResource Bazaar.brush.color.health.failing.background}"
+                 TextWrapping="Wrap"
                  IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <StackPanel x:Name="TypingRow"
                   Orientation="Horizontal"
@@ -25,18 +34,24 @@
                   IsVisible="{Binding IsTyping}"
                   AutomationProperties.Name="Typing indicator">
         <motion:TypingDots VerticalAlignment="Center" IsVisible="{Binding IsTyping}" />
-        <TextBlock Text="{Binding TypingLabel}" Opacity="0.7" />
+        <TextBlock Classes="meta" Text="{Binding TypingLabel}" />
       </StackPanel>
       <Border x:Name="MentionPopup"
               AutomationProperties.Name="Mention suggestions"
               IsVisible="{Binding HasMentionSuggestions}"
-              CornerRadius="6" Padding="4" BorderThickness="1" MaxHeight="160"
-              BorderBrush="{DynamicResource Bazaar.brush.color.badge.system.background}">
+              Padding="4" BorderThickness="1" MaxHeight="160"
+              Background="{DynamicResource Bazaar.brush.color.background.surface}"
+              BorderBrush="{DynamicResource Bazaar.brush.color.border.default}">
         <ItemsControl x:Name="MentionList" ItemsSource="{Binding MentionSuggestions}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="chat:MentionSuggestion">
-              <Border Classes="mention-row" Classes.selected="{Binding IsSelected}" Padding="8,3" CornerRadius="4">
-                <TextBlock Text="{Binding Label}" />
+              <Border Classes="mention-row" Classes.selected="{Binding IsSelected}" Padding="8,4" CornerRadius="4">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Bazaar.space.sm}">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                  <TextBlock Text="agent" Opacity="0.8" VerticalAlignment="Center"
+                             FontSize="{DynamicResource Bazaar.font.size.small}"
+                             IsVisible="{Binding IsAgent}" />
+                </StackPanel>
               </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -62,13 +77,21 @@
              BorderThickness="0">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="chatabs:ChatLine">
-          <Grid ColumnDefinitions="Auto,*" Margin="0,4">
-            <chat:ChatAvatar Grid.Column="0" Margin="0,0,10,0" Initials="{Binding Initials}" Hue="{Binding AvatarHue}" />
+          <Grid ColumnDefinitions="Auto,*" Margin="0,2">
+            <chat:ChatAvatar Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Top" Initials="{Binding Initials}" Hue="{Binding AvatarHue}" />
             <StackPanel Grid.Column="1" Spacing="2">
               <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="2">
                 <chat:ChatPresenceDot IsVisible="{Binding HasPresence}" Label="{Binding Presence}" Hue="{Binding PresenceHue}" />
-                <TextBlock Text="{Binding Author}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Author, Converter={x:Static chat:ChatAuthorLabels.Name}}" FontWeight="SemiBold" />
                 <chat:ChatRoleBadge IsVisible="{Binding HasRole}" Text="{Binding Role}" Kind="{Binding RoleKind}" />
+                <chat:ChatRoleBadge Text="agent" Kind="agent">
+                  <chat:ChatRoleBadge.IsVisible>
+                    <MultiBinding Converter="{x:Static chat:ChatAuthorLabels.AgentWithoutRole}">
+                      <Binding Path="Author" />
+                      <Binding Path="HasRole" />
+                    </MultiBinding>
+                  </chat:ChatRoleBadge.IsVisible>
+                </chat:ChatRoleBadge>
                 <Border CornerRadius="4" Padding="6,0" VerticalAlignment="Center" IsVisible="{Binding HasModel}"
                         Background="{DynamicResource Bazaar.brush.color.badge.agent.background}">
                   <TextBlock Text="{Binding Model}" FontSize="11"
@@ -79,8 +102,8 @@
                   <TextBlock Text="{Binding Cost}" FontSize="11"
                              Foreground="{DynamicResource Bazaar.brush.color.badge.system.text}" />
                 </Border>
-                <TextBlock Text="{Binding TimeLabel}" FontSize="11" Opacity="0.6" VerticalAlignment="Center" />
-                <TextBlock Text="(edited)" FontSize="11" Opacity="0.6" VerticalAlignment="Center" IsVisible="{Binding Edited}" />
+                <TextBlock Classes="meta" Text="{Binding TimeLabel}" />
+                <TextBlock Classes="meta" Text="(edited)" IsVisible="{Binding Edited}" />
               </WrapPanel>
               <chat:ChatMessageText Segments="{Binding Segments}" Body="{Binding Text}" />
               <chat:ReactionStrip Reactions="{Binding Reactions}" />
