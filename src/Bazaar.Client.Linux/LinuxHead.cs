@@ -22,6 +22,7 @@ using Bazaar.Client.Core;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.DefaultApp;
 using Bazaar.Client.DefaultApp.Linux;
+using Bazaar.Client.Focus;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
@@ -93,6 +94,8 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly ContentControl _slot = new() { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
     private Control? _layoutView;
     private ShellVisuals? _visuals;
+    public StatusBarModel StatusBar { get; } = new();
+    public RegionMap Regions { get; } = new();
     private readonly CommandRunner _commands = new();
     private readonly LatePaneSurface _surface = new();
     private readonly TerminalSessionManager _terminals;
@@ -246,6 +249,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         _banner.Show(options.Updates.Coordinator.Notice);
         options.Updates.Coordinator.NoticeChanged += _banner.Show;
         // No flag asked for a pane: the layout document places them (doc 41 section 4.12). With no layout the pager opens the initial pane, as before.
+        Control? railView = null;
         Control? chatView = null;
         // The Terminal tab opens on a shell: a tab has no other moment to start one (the pager does it in Show).
         if (!HasPaneFlag(options) && Registry.Contains(PaneKinds.Terminal) && _terminals.SupportsLocal && _terminals.Sessions.Count == 0)
@@ -258,7 +262,8 @@ internal sealed class LinuxHead : IAsyncDisposable
             _slot.Content = layoutView;
             _layoutView = layoutView;
             ShownKind = layout.FirstKind;
-            chatView = BuildChat();
+            chatView = BuildChat(chats);
+            railView = chatView is null ? null : GcPaneView.Rail(_gcList);
         }
         else
         {
@@ -266,27 +271,37 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
 
         RegisterAthanorCommands();
-        if (FirstRunScreens.TryBuild(options.Args) is { } firstRun)
+        var firstRun = FirstRunScreens.TryBuild(options.Args);
+        if (firstRun is not null)
         {
             Window.Content = firstRun;
-            chatView = null;
         }
 
         // Tinted chrome where the session composites, and a flat desktop posture; the content stays opaque (doc 93).
         // The person's settings, the desktop's animation switch and the frame-budget monitor feed the same state.
-        var visualSettings = new ClientSettingsStore(VisualSettings.Definitions, options.Paths.SettingsFile, log);
+        var visualSettings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], options.Paths.SettingsFile, log);
         var motion = new MotionSettings(MotionPlatform.Desktop);
         var materials = new LinuxMaterialEnvironmentSource();
         // The window material follows the theme actually applied (flag, environment or setting), so Paper and Graphite have no Void edge.
         VisualSettings.AppliedThemeName = () => LinuxTheme.Current;
         var windowTheme = LinuxTheme.Current is { } applied ? BundledThemes.Load(applied) : VisualSettings.LoadTheme(visualSettings);
-        // The chat (GC list and conversation) takes the left region and the pane tabs the right (doc 41 section 4.9, doc 93 postures);
-        // a head showing one flagged pane (terminal, editor) keeps it full width.
-        var visuals = chatView is null
-            ? ShellVisuals.Install(Window, Window.Content as Control, null, materials, new FlatPostureSource(), windowTheme, motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None)
-            : ShellVisuals.Install(Window, chatView, Window.Content as Control, materials, new FlatPostureSource(), windowTheme, motion);
-        // The chat region holds the rail and the conversation, so it takes half the window rather than the 40 percent default.
-        visuals.Posture.Panel.SplitRatio = 0.5;
+        // Doc 100 section 2: the GC rail, the chat and the pane tabs side by side when wide, one at a time when compact, over the status
+        // bar. A flagged pane (terminal, editor) fills the pane column alone; a first-run screen fills the window with no shell around it.
+        ShellVisuals visuals;
+        if (firstRun is null)
+        {
+            // The pane area (update banner over the pane slot) leaves the window first: a control has one parent.
+            var paneArea = Window.Content as Control;
+            Window.Content = null;
+            var columns = new ShellColumns(railView, chatView, paneArea, StatusBar, Regions);
+            columns.Follow(visualSettings, action => Dispatcher.UIThread.Post(action));
+            visuals = ShellVisuals.InstallColumns(Window, columns, materials, new FlatPostureSource(), windowTheme, motion);
+        }
+        else
+        {
+            visuals = ShellVisuals.Install(Window, firstRun, null, materials, new FlatPostureSource(), windowTheme, motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None);
+        }
+
         _visuals = visuals;
         var reducedMotion = new LinuxReducedMotion();
         var binder = VisualSettingsBinder.Start(visualSettings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
@@ -300,16 +315,15 @@ internal sealed class LinuxHead : IAsyncDisposable
         Window.Closed += async (_, _) => await DisposeAsync();
     }
 
-    /// <summary>The chat region: the GC pane (list, then the chosen conversation) in a card, under its own name.</summary>
-    private Border? BuildChat()
+    /// <summary>The chat column: the conversation the GC rail has open (doc 100 section 2), or null when no module provides the GC pane.</summary>
+    private ContentControl? BuildChat(IChatViewFactory chats)
     {
         if (!Registry.Contains(LinuxLayout.ChatKind))
         {
             return null;
         }
 
-        var descriptor = new PaneDescriptor(LinuxLayout.ChatKind, PaneTitles.For(LinuxLayout.ChatKind), string.Empty, PaneEmptyModels.For(LinuxLayout.ChatKind));
-        return LayoutRenderer.Card(Registry.CreateView(Registry.Create(descriptor)));
+        return GcPaneView.Conversation(_gcList, chats);
     }
 
     /// <summary>Fills the GC list from the server, off the UI thread. Without a signed-in session the list says so.</summary>
