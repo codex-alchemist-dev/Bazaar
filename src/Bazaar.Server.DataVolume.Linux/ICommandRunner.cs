@@ -1,10 +1,23 @@
 using System.Diagnostics;
-using System.Text;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.DataVolume.Linux;
 
 /// <summary>The outcome of one command. A non-zero exit code is a result, not an exception.</summary>
 internal sealed record CommandResult(int ExitCode, string StandardOutput, string StandardError);
+
+/// <summary>
+/// A command that passed its time limit or wrote more than its output cap, and was killed with its process tree (docs/design/16,
+/// "Bounded host commands"). Its output is never returned, because a cut listing must not be parsed.
+/// </summary>
+internal sealed class CommandLimitExceededException(string fileName, bool timedOut, TimeSpan timeout)
+    : InvalidOperationException(timedOut
+        ? $"'{fileName}' passed its {timeout.TotalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)} second limit and was stopped."
+        : $"'{fileName}' wrote more output than its limit and was stopped.")
+{
+    /// <summary>True when the time limit fired; false when the output cap did.</summary>
+    public bool TimedOut { get; } = timedOut;
+}
 
 /// <summary>
 /// Runs an external program with an argv list (never a shell string) and optional stdin bytes. The operator's only way to
@@ -15,9 +28,16 @@ internal interface ICommandRunner
     ValueTask<CommandResult> RunAsync(string fileName, IReadOnlyList<string> arguments, ReadOnlyMemory<byte> standardInput, CancellationToken cancellationToken);
 }
 
-internal sealed class ProcessCommandRunner : ICommandRunner
+/// <summary>
+/// The production runner. Every run goes through <see cref="BoundedProcess"/>: a time limit and an output cap, and the whole tree is
+/// killed when either is passed. The volume key reaches stdin as bytes and is closed after the write.
+/// </summary>
+internal sealed class ProcessCommandRunner(BoundedProcessOptions? limits = null) : ICommandRunner
 {
-    private const int _maxOutputBytes = 64 * 1024;
+    /// <summary>Ten minutes and 1 Mi characters: cryptsetup and mkfs print a few lines, so the limit only stops a hung or runaway tool.</summary>
+    internal static BoundedProcessOptions DefaultLimits { get; } = new(TimeSpan.FromMinutes(10), 1024 * 1024);
+
+    private readonly BoundedProcessOptions _limits = limits ?? DefaultLimits;
 
     public async ValueTask<CommandResult> RunAsync(string fileName, IReadOnlyList<string> arguments, ReadOnlyMemory<byte> standardInput, CancellationToken cancellationToken)
     {
@@ -28,8 +48,8 @@ internal sealed class ProcessCommandRunner : ICommandRunner
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
         };
         foreach (var argument in arguments)
             info.ArgumentList.Add(argument);
@@ -39,45 +59,10 @@ internal sealed class ProcessCommandRunner : ICommandRunner
 
         using var process = new Process { StartInfo = info };
         process.Start();
-        try
-        {
-            var stdout = ReadBoundedAsync(process.StandardOutput, cancellationToken);
-            var stderr = ReadBoundedAsync(process.StandardError, cancellationToken);
+        var result = await BoundedProcess.RunAsync(process, _limits, standardInput, cancellationToken).ConfigureAwait(false);
+        if (result.TimedOut || result.OutputExceeded)
+            throw new CommandLimitExceededException(fileName, result.TimedOut, _limits.Timeout);
 
-            // Stdin carries the volume key. It is written once and closed, so cryptsetup sees end of input.
-            try
-            {
-                if (!standardInput.IsEmpty)
-                    await process.StandardInput.BaseStream.WriteAsync(standardInput, cancellationToken).ConfigureAwait(false);
-                process.StandardInput.Close();
-            }
-            catch (IOException)
-            {
-                // The program exited without reading its input; its exit code says why.
-            }
-
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            return new CommandResult(process.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false));
-        }
-        catch (OperationCanceledException)
-        {
-            if (!process.HasExited)
-                process.Kill(entireProcessTree: true);
-            throw;
-        }
-    }
-
-    private static async Task<string> ReadBoundedAsync(StreamReader reader, CancellationToken cancellationToken)
-    {
-        var builder = new StringBuilder();
-        var buffer = new char[4096];
-        int read;
-        while ((read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            if (builder.Length < _maxOutputBytes)
-                builder.Append(buffer, 0, Math.Min(read, _maxOutputBytes - builder.Length));
-        }
-
-        return builder.ToString();
+        return new CommandResult(result.ExitCode, result.StandardOutput, result.StandardError);
     }
 }
