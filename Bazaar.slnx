@@ -61,6 +61,8 @@
     <Project Path="src/Bazaar.Client.Preferences.Abstractions/Bazaar.Client.Preferences.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Chat.Abstractions/Bazaar.Client.Chat.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Chat.Avalonia/Bazaar.Client.Chat.Avalonia.csproj" />
+    <Project Path="src/Bazaar.Client.Chat.Attachments/Bazaar.Client.Chat.Attachments.csproj" />
+    <Project Path="src/Bazaar.Client.Chat.Attachments.Avalonia/Bazaar.Client.Chat.Attachments.Avalonia.csproj" />
     <Project Path="src/Bazaar.Localisation/Bazaar.Localisation.csproj" />
     <Project Path="src/Bazaar.Accessibility.Abstractions/Bazaar.Accessibility.Abstractions.csproj" />
     <Project Path="src/Bazaar.Accessibility/Bazaar.Accessibility.csproj" />
@@ -1387,6 +1389,7 @@
     <Project Path="tests/Bazaar.Client.Preferences.Tests/Bazaar.Client.Preferences.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Council.Tests/Bazaar.Client.Council.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.CompanyGrowth.Tests/Bazaar.Client.CompanyGrowth.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Chat.Attachments.Tests/Bazaar.Client.Chat.Attachments.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.TalentPool.Http.Tests/Bazaar.Client.TalentPool.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.TalentPool.Tests/Bazaar.Client.TalentPool.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.ServerE2E.Tests/Bazaar.Client.ServerE2E.Tests.csproj" />

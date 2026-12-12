@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Avalonia;
 using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
 
@@ -33,6 +34,37 @@ public sealed partial class ChatView : UserControl
     /// is composed in by the head, so Chat holds no profile feature code.
     /// </summary>
     public event EventHandler<AuthorSelectedEventArgs>? AuthorSelected;
+
+    /// <summary>
+    /// Draws attachments and the attach controls (docs/design/27, items 6 and 7). Set by the head through the optional attachments module;
+    /// null shows no strips and no attach button.
+    /// </summary>
+    public static readonly StyledProperty<IChatAttachmentPresenter?> AttachmentPresenterProperty =
+        AvaloniaProperty.Register<ChatView, IChatAttachmentPresenter?>(nameof(AttachmentPresenter));
+
+    public IChatAttachmentPresenter? AttachmentPresenter
+    {
+        get => GetValue(AttachmentPresenterProperty);
+        set => SetValue(AttachmentPresenterProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == AttachmentPresenterProperty) ComposeAttachments();
+    }
+
+    // The attach button and the tray are bound to the chat's draft; the strips in rows that are already shown are drawn again.
+    private void ComposeAttachments()
+    {
+        var presenter = AttachmentPresenter;
+        var draft = DataContext as IChatAttachmentDraft;
+        AttachButtonSlot.Content = presenter is not null && draft is not null ? presenter.CreateAttachButton(draft) : null;
+        AttachButtonSlot.IsVisible = AttachButtonSlot.Content is not null;
+        PendingTraySlot.Content = presenter is not null && draft is not null ? presenter.CreatePendingTray(draft) : null;
+        PendingTraySlot.IsVisible = PendingTraySlot.Content is not null;
+        foreach (var slot in Lines.GetVisualDescendants().OfType<ChatAttachmentSlot>()) slot.Redraw(force: true);
+    }
 
     /// <summary>Optional command run with the clicked <see cref="ChatLine"/> as parameter, for a view that binds instead of subscribing.</summary>
     public static readonly StyledProperty<System.Windows.Input.ICommand?> AuthorSelectedCommandProperty =
@@ -86,6 +118,7 @@ public sealed partial class ChatView : UserControl
         if (_watched is not null) _watched.CollectionChanged -= OnLinesChanged;
         _watched = (DataContext as IChatViewModel)?.Lines;
         if (_watched is not null) _watched.CollectionChanged += OnLinesChanged;
+        ComposeAttachments();
         ScrollToNewest();
     }
 

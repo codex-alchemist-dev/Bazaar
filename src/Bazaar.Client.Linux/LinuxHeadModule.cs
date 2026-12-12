@@ -1,4 +1,5 @@
 using Bazaar.Client.Calcinato.Mnemonics;
+using Bazaar.Client.CompanyGrowth.Avalonia;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Council;
 using Bazaar.Client.Gc;
@@ -13,7 +14,6 @@ using Bazaar.Client.PullRequests;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Souls;
-using Bazaar.Client.CompanyGrowth.Avalonia;
 using Bazaar.Client.TalentPool.Avalonia;
 using Bazaar.Client.TimeMachine;
 using Bazaar.Contracts.Modules;
