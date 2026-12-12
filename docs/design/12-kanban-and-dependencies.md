@@ -274,3 +274,9 @@ Gap closed: an agent that claims a card and ends its turn with a final message c
 - **Testing.** Unit tests with fakes: eligibility (owner state, wake gate, pending or claimed items), the idle gap, the cap per card and per agent, gap doubling, a card that moves stopping the wake, and a duplicate key, the reassign timeout and its minimum resume count, and the exclusion of the previous owner from Dispatch. A real-Host test in `tests/Bazaar.EndToEnd.Tests`: an agent claims a card and ends its turn without finishing it, and the pass wakes it again after the gap, the second turn sees the resume context, and a card moved to Review is left alone.
 
 Docs section this implements: this section; doc 06 "Wake model" (assignment reason).
+
+## Hand-off between agents: `kanban.hand_off` [PROPOSED, 2026-12-12, owner name pending]
+
+Owner rule, 2026-12-12: agents communicate by chatting in a GC, visibly: ping, message, attach (doc 93 section 10). A card changes hands the same way. `kanban.hand_off {taskId, toAgentId, message}` assigns the card through the existing assign authority (the caller is a current member of the card's origin GC; not to itself, not to a non-member) and then posts, in the card's origin GC, one message that mentions the new owner, carries the caller's note and has the card attached as a `task` reference. If the assignment is refused nothing is posted. The assignment and the mention both wake the assignee (counted by the loop guard); the assignee claims the card as usual, and the reply and the review request happen in the same GC. It writes no table and adds no event kind (the assignment is the usual one). It lives in `Bazaar.Server.TeamChat` (doc 93 section 10) because it is half chat; it uses `TaskService.AssignAsync`.
+
+Docs section this implements: doc 93 section 10.
