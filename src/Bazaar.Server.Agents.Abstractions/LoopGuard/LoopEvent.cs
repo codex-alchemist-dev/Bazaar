@@ -19,7 +19,15 @@ public sealed record AgentMessage(Guid GcId, string AgentId, int MentionDepth) :
 public sealed record ToolResult(Guid GcId) : LoopEvent;
 
 /// <summary>An agent is about to make a tool call. <see cref="Fingerprint"/> comes from <see cref="ToolCallFingerprint"/>.</summary>
-public sealed record ToolCall(string AgentId, string Fingerprint) : LoopEvent;
+/// <remarks>
+/// <see cref="TurnId"/> scopes the repeat run to one turn (owner, 2026-12-12): a new turn starts a new run, so an agent that polls the same tool
+/// in every turn never trips. With no turn id the run is per agent across calls, as before.
+/// </remarks>
+public sealed record ToolCall(string AgentId, string Fingerprint) : LoopEvent
+{
+    /// <summary>The turn the call belongs to, or null when the caller has no turn.</summary>
+    public string? TurnId { get; init; }
+}
 
 /// <summary>An agent is woken for any reason. Scored wakes (doc 13) count toward the same hourly total.</summary>
 public sealed record AgentWake(string AgentId, WakeKind Kind) : LoopEvent;

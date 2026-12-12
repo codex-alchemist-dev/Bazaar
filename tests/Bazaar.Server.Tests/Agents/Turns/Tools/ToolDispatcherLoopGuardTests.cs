@@ -18,8 +18,10 @@ public sealed class ToolDispatcherLoopGuardTests
     private static readonly DateTimeOffset _now = new(2026, 12, 12, 9, 0, 0, TimeSpan.Zero);
     private static readonly PolicyDecision _allow = new(PolicyOutcome.Allow, PolicyReason.Autonomous);
 
-    private static ToolDispatchRequest Request(string args, string callId, string? gcId = null) =>
-        new(_agentId, Guid.CreateVersion7(), Guid.CreateVersion7(), TurnRole.Actor, new ModelToolCall(callId, "kanban.list", args), true, 0, gcId);
+    private static readonly Guid _turnId = Guid.Parse("0196a6f0-0000-7000-8000-000000000503");
+
+    private static ToolDispatchRequest Request(string args, string callId, string? gcId = null, Guid? turn = null) =>
+        new(_agentId, turn ?? _turnId, Guid.CreateVersion7(), TurnRole.Actor, new ModelToolCall(callId, "kanban.list", args), true, 0, gcId);
 
     private static ToolDispatcher Dispatcher(FakeTool tool, ILoopGuard guard, ILoopTripHandler? trips) =>
         new(
@@ -50,6 +52,20 @@ public sealed class ToolDispatcherLoopGuardTests
         var trip = Assert.Single(trips.Trips);
         Assert.Equal((_gcId, "repeat_tool_call"), (trip.GcId, trip.Kind));
         Assert.Equal([_agentId], trip.AgentIds);
+    }
+
+    [Fact]
+    public async Task The_same_call_in_each_of_several_turns_never_trips()
+    {
+        var tool = new FakeTool(_ => Task.FromResult("{}"));
+        var trips = new RecordingTrips();
+        var dispatcher = Dispatcher(tool, new LoopGuardFacade(TimeProvider.System, new LoopGuardOptions { RepeatToolCall = 2 }), trips);
+
+        for (var turn = 0; turn < 5; turn++)
+            Assert.Equal(ToolDispatchOutcome.Executed, (await dispatcher.InvokeAsync(Request("{}", "c" + turn, turn: Guid.CreateVersion7()), CancellationToken.None)).Outcome);
+
+        Assert.Empty(trips.Trips);
+        Assert.Equal(5, tool.RunCount);
     }
 
     [Fact]

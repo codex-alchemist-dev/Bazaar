@@ -13,6 +13,7 @@ internal sealed class AgentCounters
     private readonly List<DateTimeOffset> _scoredWakes = [];
     private string? _lastFingerprint;
     private int _repeatCount;
+    private string? _lastTurnId;
 
     /// <summary>Wakes in the window ending at <paramref name="now"/>, all kinds.</summary>
     public int WakesInWindow(DateTimeOffset now)
@@ -45,8 +46,15 @@ internal sealed class AgentCounters
     /// Records one tool call and returns how many identical calls in a row this now is (1 for a new call). A different
     /// fingerprint restarts the run.
     /// </summary>
-    public int RecordToolCall(string fingerprint)
+    public int RecordToolCall(string fingerprint, string? turnId = null)
     {
+        // A call in a different turn than the last one starts a new run (owner, 2026-12-12).
+        if (turnId != _lastTurnId)
+        {
+            _lastTurnId = turnId;
+            _lastFingerprint = null;
+        }
+
         if (fingerprint == _lastFingerprint)
         {
             _repeatCount++;
