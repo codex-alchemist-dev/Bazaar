@@ -23,10 +23,13 @@ public class EndToEndFixture : IAsyncLifetime
     /// <summary>The board the dispatch module serves (docs/design/12, "Dispatch of unassigned Ready cards").</summary>
     public static readonly Guid DispatchProjectId = new("0e2e0000-0000-4000-8000-0000000003b1");
 
+    /// <summary>The board the revive module serves, and Dispatch too, so a card handed back to Ready is offered again (docs/design/12, "Resume of stalled In progress cards").</summary>
+    public static readonly Guid ReviveProjectId = new("0e2e0000-0000-4000-8000-0000000003c1");
+
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "planning-a", "planning-b"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "own-cards", "revive-a", "revive-b", "anchor-project", "anchor-general", "handover-cycle", "planning-a", "planning-b"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -61,6 +64,12 @@ public class EndToEndFixture : IAsyncLifetime
     /// </summary>
     protected virtual bool SeedsLanes => true;
 
+    /// <summary>
+    /// True (the default) when the harness writes the round-the-clock <c>schedule.default_shift</c> and an empty curfew. A subclass that
+    /// proves the shift cycle turns it off and writes its own window in <see cref="SeedExtraAsync"/>.
+    /// </summary>
+    protected virtual bool SeedsAlwaysOnShift => true;
+
     /// <summary>Runs after the schema is migrated and before the company is seeded, with the host's keys and environment: a subclass runs the setup plan here.</summary>
     protected virtual Task AfterMigrateAsync(NpgsqlDataSource db, IReadOnlyList<string> keys, IReadOnlyDictionary<string, string> env, CancellationToken ct) => Task.CompletedTask;
 
@@ -94,6 +103,19 @@ public class EndToEndFixture : IAsyncLifetime
     public const string LiveModelSkipReason = "Set " + LiveModelTarget.Variable + "=<loopback base url>|<model id> to run against a real local model.";
 
     public HostProcess Host { get; private set; } = null!;
+
+    private string[] _hostKeys = [];
+    private Dictionary<string, string> _hostEnv = new();
+
+    /// <summary>
+    /// Kills the host process the hard way (no graceful stop, as a crash or power cut would) and starts a new one on the same port, database
+    /// and data root. Lets a test prove that state the host keeps in Postgres survives a restart.
+    /// </summary>
+    public async Task RestartHostAsync(CancellationToken ct)
+    {
+        await Host.DisposeAsync();
+        Host = await HostProcess.StartAsync(Port, _hostKeys, _hostEnv, TimeSpan.FromSeconds(90), ct);
+    }
 
     public NpgsqlDataSource Db { get; private set; } = null!;
 
@@ -157,7 +179,18 @@ public class EndToEndFixture : IAsyncLifetime
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
             "--Bazaar:Dispatch:Enabled=true",
             $"--Bazaar:Dispatch:ProjectIds:0={DispatchProjectId}",
+            $"--Bazaar:Dispatch:ProjectIds:1={ReviveProjectId}",
             "--Bazaar:Dispatch:PassInterval=00:00:01",
+            // Short gaps so a stalled card is re-woken and handed back inside a test: wake after 4 s idle, hand back 20 s after the first wake and 2 wakes.
+            "--Bazaar:Revive:Enabled=true",
+            $"--Bazaar:Revive:ProjectIds:0={ReviveProjectId}",
+            "--Bazaar:Revive:PassInterval=00:00:01",
+            "--Bazaar:Revive:IdleGap=00:00:04",
+            "--Bazaar:Revive:MaxGap=00:00:04",
+            "--Bazaar:Revive:ReassignAfter=00:00:20",
+            "--Bazaar:Revive:MinResumesBeforeReassign=2",
+            "--Bazaar:Revive:MaxResumesPerAgentPerHour=20",
+            "--Bazaar:Revive:MaxResumesPerCardPerDay=20",
             .. (SeedsLanes ? _laneNames.Select((n, i) => $"--Bazaar:DevAgents:Agents:{i}:AgentId={LaneOf(n).AgentId}") : []),
             .. ExtraKeys(),
         ];
@@ -174,7 +207,9 @@ public class EndToEndFixture : IAsyncLifetime
         if (SeedsLanes) await SeedCompanyAsync(cts.Token);
         await SeedExtraAsync(Db, cts.Token);
 
-        Host = await HostProcess.StartAsync(port, [.. keys, .. LateKeys()], env, TimeSpan.FromSeconds(90), cts.Token);
+        _hostKeys = [.. keys, .. LateKeys()];
+        _hostEnv = env;
+        Host = await HostProcess.StartAsync(port, _hostKeys, env, TimeSpan.FromSeconds(90), cts.Token);
     }
 
     /// <summary>
@@ -190,7 +225,7 @@ public class EndToEndFixture : IAsyncLifetime
             batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ($1, $4, $2, $3)")
             {
                 // A lane whose name ends in -dm is a direct message (doc 01 gc_type dm); every other lane is a general chat.
-                Parameters = { new() { Value = lane.GcId }, new() { Value = "Smoke test " + name }, new() { Value = OwnerId }, new() { Value = name.EndsWith("-dm", StringComparison.Ordinal) ? "dm" : "general" } },
+                Parameters = { new() { Value = lane.GcId }, new() { Value = "Smoke test " + name }, new() { Value = OwnerId }, new() { Value = name.EndsWith("-dm", StringComparison.Ordinal) ? "dm" : name == "anchor-project" ? "project" : "general" } },
             });
             foreach (var member in new[] { OwnerId, lane.AgentId })
             {
@@ -208,11 +243,11 @@ public class EndToEndFixture : IAsyncLifetime
 
         // The shipped default shift is Mon-Fri 09:00-17:00 with a 23:00-07:00 curfew (doc 09), so without this the harness agent
         // is "Resting (off shift)" and never wakes whenever the suite runs outside office hours. The harness runs the agent round the clock.
-        foreach (var (key, json) in new[]
+        foreach (var (key, json) in SeedsAlwaysOnShift ? new[]
         {
             ("schedule.default_shift", "{\"days\":\"Mon-Sun\",\"start\":\"00:00\",\"end\":\"23:59\",\"tz\":\"UTC\"}"),
             ("schedule.default_curfew", "{}"),
-        })
+        } : [])
         {
             batch.BatchCommands.Add(new NpgsqlBatchCommand(
                 "INSERT INTO setting (key, scope, scope_id, value, updated_by) VALUES ($1, 'install', '', $2::jsonb, 'e2e-harness') ON CONFLICT DO NOTHING")

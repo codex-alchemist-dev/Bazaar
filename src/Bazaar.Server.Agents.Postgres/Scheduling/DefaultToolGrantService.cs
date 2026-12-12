@@ -7,7 +7,7 @@ namespace Bazaar.Server.Agents.Postgres;
 /// <summary>
 /// Gives each agent that has no grant row at all the operator's default tool grants (setting
 /// <c>Bazaar:Agents:DefaultToolGrants</c>, doc 06, PROPOSED). Shipped default: the read-only tools <c>ryusei.list</c>,
-/// <c>github.pr_read</c> and <c>memory_retrieve</c>. Writes stay a Tier 2 approval (doc 07). An agent that already has any row, even a revoked one,
+/// <c>github.pr_read</c>, <c>memory_retrieve</c> and <c>kanban.list_mine</c>. Writes stay a Tier 2 approval (doc 07). An agent that already has any row, even a revoked one,
 /// is left alone, so a revoke is never undone. Runs at start and then every minute, so a new agent gets its defaults soon after creation.
 /// </summary>
 public sealed partial class DefaultToolGrantService(
@@ -19,7 +19,7 @@ public sealed partial class DefaultToolGrantService(
     public const string SettingKey = "Bazaar:Agents:DefaultToolGrants";
 
     /// <summary>The shipped default: read-only tools.</summary>
-    public static readonly IReadOnlyList<string> ShippedDefault = ["ryusei.list", "github.pr_read", "memory_retrieve"];
+    public static readonly IReadOnlyList<string> ShippedDefault = ["ryusei.list", "github.pr_read", "memory_retrieve", "kanban.list_mine"];
 
     /// <summary>The changed-by label written with each default grant.</summary>
     public const string GrantedBy = "default-tool-grants";

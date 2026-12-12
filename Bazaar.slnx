@@ -373,7 +373,10 @@
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget/Bazaar.Server.Reimport.KanbanTarget.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Dispatch/Bazaar.RyuseiFuda.Dispatch.csproj" />
+    <Project Path="src/Bazaar.RyuseiFuda.Anchor/Bazaar.RyuseiFuda.Anchor.csproj" />
+    <Project Path="src/Bazaar.RyuseiFuda.Revive/Bazaar.RyuseiFuda.Revive.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Intake/Bazaar.RyuseiFuda.Intake.csproj" />
+    <Project Path="src/Bazaar.RyuseiFuda.OwnCards/Bazaar.RyuseiFuda.OwnCards.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PlanningRound/Bazaar.RyuseiFuda.PlanningRound.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PrDone/Bazaar.RyuseiFuda.PrDone.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.SettingsTarget/Bazaar.Server.Reimport.SettingsTarget.csproj" />
@@ -684,6 +687,7 @@
     <Project Path="src/Bazaar.Client.OfflineSync.PlatformKeys.Dpapi/Bazaar.Client.OfflineSync.PlatformKeys.Dpapi.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife/Bazaar.Server.WorkLife.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Abstractions/Bazaar.Server.WorkLife.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.WorkLife.Handover/Bazaar.Server.WorkLife.Handover.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Postgres/Bazaar.Server.WorkLife.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Reports/Bazaar.Server.WorkLife.Reports.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Reports.Abstractions/Bazaar.Server.WorkLife.Reports.Abstractions.csproj" />
@@ -877,6 +881,7 @@
     <Project Path="src/Bazaar.Server.Vms.Kvm/Bazaar.Server.Vms.Kvm.csproj" />
     <Project Path="src/Bazaar.Server.VmEnvironment/Bazaar.Server.VmEnvironment.csproj" />
     <Project Path="src/Bazaar.Server.VmEnvironment.Abstractions/Bazaar.Server.VmEnvironment.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.VmEnvironment.Postgres/Bazaar.Server.VmEnvironment.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.VmImageBuild/Bazaar.Server.VmImageBuild.csproj" />
     <Project Path="src/Bazaar.Server.VmImageBuild.Abstractions/Bazaar.Server.VmImageBuild.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CodingBench.Abstractions/Bazaar.Server.CodingBench.Abstractions.csproj" />
@@ -1249,7 +1254,10 @@
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.Tests/Bazaar.Server.Reimport.KanbanTarget.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Dispatch.Tests/Bazaar.RyuseiFuda.Dispatch.Tests.csproj" />
+    <Project Path="tests/Bazaar.RyuseiFuda.Anchor.Tests/Bazaar.RyuseiFuda.Anchor.Tests.csproj" />
+    <Project Path="tests/Bazaar.RyuseiFuda.Revive.Tests/Bazaar.RyuseiFuda.Revive.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Intake.Tests/Bazaar.RyuseiFuda.Intake.Tests.csproj" />
+    <Project Path="tests/Bazaar.RyuseiFuda.OwnCards.Tests/Bazaar.RyuseiFuda.OwnCards.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.PlanningRound.Tests/Bazaar.RyuseiFuda.PlanningRound.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.PrDone.Tests/Bazaar.RyuseiFuda.PrDone.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.SettingsTarget.Tests/Bazaar.Server.Reimport.SettingsTarget.Tests.csproj" />
@@ -1525,6 +1533,7 @@
     <Project Path="tests/Bazaar.Server.Constellation.Tests/Bazaar.Server.Constellation.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GraphRetrieval.Tests/Bazaar.Server.GraphRetrieval.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Tests/Bazaar.Server.WorkLife.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.WorkLife.Handover.Tests/Bazaar.Server.WorkLife.Handover.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Postgres.Tests/Bazaar.Server.WorkLife.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Reports.Tests/Bazaar.Server.WorkLife.Reports.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Scheduler.Tests/Bazaar.Server.WorkLife.Scheduler.Tests.csproj" />
@@ -1708,6 +1717,7 @@
     <Project Path="tests/Bazaar.Server.Vms.HyperV.RealHostTests/Bazaar.Server.Vms.HyperV.RealHostTests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.Kvm.Tests/Bazaar.Server.Vms.Kvm.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEnvironment.Tests/Bazaar.Server.VmEnvironment.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmEnvironment.Postgres.Tests/Bazaar.Server.VmEnvironment.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmImageBuild.Tests/Bazaar.Server.VmImageBuild.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CodingBench.Tests/Bazaar.Server.CodingBench.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmBench.Tests/Bazaar.Server.VmBench.Tests.csproj" />

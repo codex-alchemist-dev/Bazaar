@@ -80,7 +80,7 @@ public sealed class PgRyuseiEventStore : IRyuseiEventStore
                 }
                 else
                 {
-                    await UpdateOrThrowAsync(tx, trigger with { State = decision.NextState, NextFireAt = null }, trigger.Version, ct).ConfigureAwait(false);
+                    await UpdateOrThrowAsync(tx, trigger with { State = decision.NextState, NextFireAt = decision.NextFireAt }, trigger.Version, ct).ConfigureAwait(false);
 
                     // Past its expiry, or every target is gone. Nothing fired, so the audit row is the only record of the change.
                     var reason = trigger.ExpiresAt is { } expiresAt && expiresAt <= now ? "expires_at_reached" : "targets_gone";

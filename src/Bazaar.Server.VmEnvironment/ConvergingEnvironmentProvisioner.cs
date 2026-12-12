@@ -14,7 +14,7 @@ public sealed class ConvergingEnvironmentProvisioner(IAgentEnvironmentProvisione
     {
         var result = await inner.ProvisionPairAsync(agentId, ct).ConfigureAwait(false);
         if (result.Vms.Count > 0)
-            waitlist.Enqueue(agentId);
+            await waitlist.EnqueueAsync(agentId, ct).ConfigureAwait(false);
         return result;
     }
 }

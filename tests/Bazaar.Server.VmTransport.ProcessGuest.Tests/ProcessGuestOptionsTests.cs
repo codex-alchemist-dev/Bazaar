@@ -86,4 +86,16 @@ public sealed class ProcessGuestOptionsTests
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IHostedService));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(ProcessGuestOptions));
     }
+
+    [Fact]
+    public void Provision_on_hire_makes_it_active_with_no_configured_guests_and_is_off_by_default()
+    {
+        var withoutGuests = new[] { ("Enabled", "true"), ("AcknowledgeNoIsolation", "true"), ("AgentCommand", "/opt/agent/Bazaar.Guest.Agent.dll") };
+
+        Assert.False(ProcessGuestOptions.From(Config(withoutGuests)).IsActive);
+        var options = ProcessGuestOptions.From(Config([.. withoutGuests, ("ProvisionOnHire", "true")]));
+        Assert.True(options.IsActive);
+        Assert.True(options.ProvisionOnHire);
+        Assert.False(ProcessGuestOptions.From(Config(Full())).ProvisionOnHire);
+    }
 }

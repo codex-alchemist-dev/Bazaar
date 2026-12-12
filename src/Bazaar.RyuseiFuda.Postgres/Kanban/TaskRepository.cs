@@ -69,6 +69,28 @@ public sealed class TaskRepository(NpgsqlDataSource dataSource)
         return result;
     }
 
+    /// <summary>The open (Backlog, Ready, In progress, Review) cards an agent owns, oldest update first.</summary>
+    public async Task<IReadOnlyList<TaskRecord>> ListOpenByOwnerAsync(Guid ownerAgentId, int limit, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand($"""
+            SELECT {_columns} FROM tasks
+            WHERE owner_agent_id = @owner AND state = ANY(@states)
+            ORDER BY updated_at, id
+            LIMIT @limit
+            """);
+        cmd.Parameters.AddWithValue("owner", ownerAgentId);
+        cmd.Parameters.AddWithValue("states", new[] { TaskState.Backlog, TaskState.Ready, TaskState.InProgress, TaskState.Review }.Select(KanbanText.ToSql).ToArray());
+        cmd.Parameters.AddWithValue("limit", limit);
+        var result = new List<TaskRecord>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            result.Add(Read(reader));
+        }
+
+        return result;
+    }
+
     /// <summary>The ids of every project that has at least one task, in id order. Used by project health (doc 25).</summary>
     public async Task<IReadOnlyList<Guid>> ListProjectIdsAsync(CancellationToken ct = default)
     {

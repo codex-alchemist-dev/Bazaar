@@ -34,7 +34,8 @@ public sealed class TaskTransitionRulesTests
     [InlineData(TaskState.Ready, TaskState.Backlog)]
     [InlineData(TaskState.InProgress, TaskState.Backlog)]
     [InlineData(TaskState.Review, TaskState.Backlog)]
-    public void Exactly_the_nine_listed_moves_are_listed(TaskState from, TaskState to)
+    [InlineData(TaskState.InProgress, TaskState.Ready)]
+    public void Exactly_the_ten_listed_moves_are_listed(TaskState from, TaskState to)
     {
         Assert.True(TaskTransitionRules.IsListed(from, to));
     }
@@ -43,7 +44,7 @@ public sealed class TaskTransitionRulesTests
     public void Every_other_pair_is_not_a_transition()
     {
         var listed = _states.SelectMany(f => _states.Select(t => (f, t))).Count(p => TaskTransitionRules.IsListed(p.f, p.t));
-        Assert.Equal(9, listed);
+        Assert.Equal(10, listed);
 
         foreach (var from in _states)
         {
@@ -65,6 +66,16 @@ public sealed class TaskTransitionRulesTests
                 Assert.Equal(TransitionOutcome.Allowed, TaskTransitionRules.Evaluate(from, to, ctx));
             }
         }
+    }
+
+    [Fact]
+    public void In_progress_to_ready_is_system_only_and_needs_a_reason()
+    {
+        var system = Permissive(owner: false) with { IsAssignee = false, IsReviewer = false };
+        Assert.Equal(TransitionOutcome.Allowed, TaskTransitionRules.Evaluate(TaskState.InProgress, TaskState.Ready, system));
+        Assert.Equal(TransitionOutcome.MissingReason, TaskTransitionRules.Evaluate(TaskState.InProgress, TaskState.Ready, system with { HasReason = false }));
+        Assert.Equal(TransitionOutcome.NotAuthorised, TaskTransitionRules.Evaluate(TaskState.InProgress, TaskState.Ready, system with { IsSystem = false, IsOwner = true }));
+        Assert.Equal(TransitionOutcome.NotAuthorised, TaskTransitionRules.Evaluate(TaskState.InProgress, TaskState.Ready, system with { IsSystem = false, IsAgent = true, IsAssignee = true }));
     }
 
     [Fact]

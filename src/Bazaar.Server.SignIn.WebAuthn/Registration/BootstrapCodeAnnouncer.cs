@@ -13,6 +13,7 @@ namespace Bazaar.Server.SignIn.WebAuthn.Registration;
 public sealed class BootstrapCodeAnnouncer(
     WebAuthnOptions options,
     IPasskeyCredentialStore credentials,
+    IBootstrapPrincipalSource principals,
     BootstrapCodeService bootstrap,
     IBootstrapCodeSink sink,
     TimeProvider time,
@@ -21,13 +22,20 @@ public sealed class BootstrapCodeAnnouncer(
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (!options.IsConfigured || !options.BootstrapEnabled || options.BootstrapPrincipalId is not { } principal || audit is null)
+        if (!options.IsConfigured || !options.BootstrapEnabled || audit is null)
         {
             return;
         }
 
+        Guid principal = Guid.Empty;
         try
         {
+            if (await principals.ResolveAsync(cancellationToken).ConfigureAwait(false) is not { } resolved)
+            {
+                return;
+            }
+
+            principal = resolved;
             if (await credentials.CountAsync(principal, cancellationToken).ConfigureAwait(false) > 0)
             {
                 return;
@@ -42,7 +50,11 @@ public sealed class BootstrapCodeAnnouncer(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Without an audit row or a readable store the code is not shown (it was never revealed, so drop it).
-            bootstrap.TryConsume(principal);
+            if (principal != Guid.Empty)
+            {
+                bootstrap.TryConsume(principal);
+            }
+
             WebAuthnLog.BootstrapNotIssued(logger, ex.GetType().Name);
         }
     }
