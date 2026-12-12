@@ -10,7 +10,7 @@ namespace Bazaar.Server.CodingReview.Sources.Postgres;
 public sealed class PgReviewCardLookup(NpgsqlDataSource dataSource) : IReviewCardLookup
 {
     internal const string Sql =
-        "SELECT t.title, t.origin_gc_id, t.origin_message_id FROM tasks t " +
+        "SELECT t.id, t.title, t.origin_gc_id, t.origin_message_id FROM tasks t " +
         "WHERE EXISTS (SELECT 1 FROM task_links l WHERE l.task_id = t.id AND (" +
         "(l.kind = 'commit' AND (l.ref = $1 OR (length(l.ref) >= 7 AND $1 LIKE l.ref || '%'))) OR (l.kind = 'pr' AND l.ref = $2))) " +
         "ORDER BY (EXISTS (SELECT 1 FROM task_links c WHERE c.task_id = t.id AND c.kind = 'commit' AND c.ref = $1)) DESC, t.updated_at DESC LIMIT 1";
@@ -28,6 +28,6 @@ public sealed class PgReviewCardLookup(NpgsqlDataSource dataSource) : IReviewCar
             return null;
         }
 
-        return new ReviewCard(reader.GetString(0), reader.GetGuid(1), reader.IsDBNull(2) ? null : reader.GetGuid(2));
+        return new ReviewCard(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.IsDBNull(3) ? null : reader.GetGuid(3));
     }
 }
