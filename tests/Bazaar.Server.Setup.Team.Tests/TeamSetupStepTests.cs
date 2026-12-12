@@ -69,7 +69,11 @@ public sealed class TeamSetupStepTests : IDisposable
         Assert.All(_pool.Owners, o => Assert.Equal(_owner.ToString("D"), o));
         Assert.All(_pool.Templates, t => Assert.Empty(t.Manifest.ToolAllowlist));
         Assert.All(_pool.Templates, t => Assert.Equal(["anthropic:claude-haiku-5-5"], t.Manifest.ModelWhitelist));
-        Assert.False(File.Exists(IntakeHostConfig.PathFor(_root)));
+
+        // No intake and no work loop: the file holds only the switch that turns the optional grant routes on, so the owner can sign tool grants (doc 45 section 1.15a).
+        using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(IntakeHostConfig.PathFor(_root)));
+        Assert.True(json.RootElement.GetProperty("Cdax").GetProperty("Modules").GetProperty("talent-pool-http").GetProperty("Enabled").GetBoolean());
+        Assert.False(json.RootElement.TryGetProperty("Bazaar", out _));
         Assert.Single(_audit.Entries);
     }
 
@@ -145,6 +149,7 @@ public sealed class TeamSetupStepTests : IDisposable
         Assert.Equal(_projects.ProjectId.ToString("D"), intake.GetProperty("ProjectId").GetString());
         Assert.Equal(_vault, intake.GetProperty("VaultId").GetString());
         Assert.False(json.RootElement.GetProperty("Bazaar").TryGetProperty("Planning", out _));
+        Assert.True(json.RootElement.GetProperty("Cdax").GetProperty("Modules").GetProperty("talent-pool-http").GetProperty("Enabled").GetBoolean());
         var dispatch = json.RootElement.GetProperty("Bazaar").GetProperty("Dispatch");
         Assert.True(dispatch.GetProperty("Enabled").GetBoolean());
         Assert.Equal(_projects.ProjectId.ToString("D"), Assert.Single(dispatch.GetProperty("ProjectIds").EnumerateArray()).GetString());
