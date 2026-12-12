@@ -1,4 +1,4 @@
-api-version: 1.2.0
+api-version: 1.3.0
 F:Bazaar.RyuseiFuda.Kanban.AcceptanceVerifier.Gate
 F:Bazaar.RyuseiFuda.Kanban.AcceptanceVerifier.Reviewer
 F:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus.Created
@@ -31,6 +31,15 @@ M:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult.Equals(Bazaar.RyuseiFuda.Kanb
 M:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult.Equals(System.Object)
 M:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult.GetHashCode()
 M:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult.ToString()
+M:Bazaar.RyuseiFuda.Kanban.AgentCard.#ctor(System.Guid,System.String,Bazaar.RyuseiFuda.Kanban.TaskState,System.Guid,System.Guid,System.Int64,System.DateTimeOffset)
+M:Bazaar.RyuseiFuda.Kanban.AgentCard.Deconstruct(System.Guid&,System.String&,Bazaar.RyuseiFuda.Kanban.TaskState&,System.Guid&,System.Guid&,System.Int64&,System.DateTimeOffset&)
+M:Bazaar.RyuseiFuda.Kanban.AgentCard.Equals(Bazaar.RyuseiFuda.Kanban.AgentCard)
+M:Bazaar.RyuseiFuda.Kanban.AgentCard.Equals(System.Object)
+M:Bazaar.RyuseiFuda.Kanban.AgentCard.GetHashCode()
+M:Bazaar.RyuseiFuda.Kanban.AgentCard.ToString()
+M:Bazaar.RyuseiFuda.Kanban.AgentCardsText.Format(System.Collections.Generic.IReadOnlyList`1[Bazaar.RyuseiFuda.Kanban.AgentCard],System.Boolean)
+M:Bazaar.RyuseiFuda.Kanban.AgentCardsText.Order(System.Collections.Generic.IEnumerable`1[Bazaar.RyuseiFuda.Kanban.AgentCard])
+M:Bazaar.RyuseiFuda.Kanban.AgentCardsText.StateName(Bazaar.RyuseiFuda.Kanban.TaskState)
 M:Bazaar.RyuseiFuda.Kanban.BoardListing.#ctor(System.Guid,System.String)
 M:Bazaar.RyuseiFuda.Kanban.BoardListing.Deconstruct(System.Guid&,System.String&)
 M:Bazaar.RyuseiFuda.Kanban.BoardListing.Equals(Bazaar.RyuseiFuda.Kanban.BoardListing)
@@ -38,6 +47,7 @@ M:Bazaar.RyuseiFuda.Kanban.BoardListing.Equals(System.Object)
 M:Bazaar.RyuseiFuda.Kanban.BoardListing.GetHashCode()
 M:Bazaar.RyuseiFuda.Kanban.BoardListing.ToString()
 M:Bazaar.RyuseiFuda.Kanban.IAcceptanceVerdictSink.RecordCheckRunAsync(Bazaar.RyuseiFuda.Kanban.VerifiedCheckRun,System.Threading.CancellationToken)
+M:Bazaar.RyuseiFuda.Kanban.IAgentCardReader.ListOpenAsync(System.Guid,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryReader.ListBoardsAsync(System.Threading.CancellationToken)
 M:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryWriter.UpsertBoardAsync(System.Guid,System.String,System.Threading.CancellationToken)
 M:Bazaar.RyuseiFuda.Kanban.IKanbanChangeObserver.OnBoardChangedAsync(System.Guid,System.Threading.CancellationToken)
@@ -78,6 +88,13 @@ M:Bazaar.RyuseiFuda.Orrery.RyuseiExternalEvent.ToString()
 M:Bazaar.RyuseiFuda.Orrery.RyuseiExternalEventKinds.IsKnown(System.String)
 P:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult.CriteriaPassed
 P:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult.TasksTouched
+P:Bazaar.RyuseiFuda.Kanban.AgentCard.OriginGcId
+P:Bazaar.RyuseiFuda.Kanban.AgentCard.ProjectId
+P:Bazaar.RyuseiFuda.Kanban.AgentCard.State
+P:Bazaar.RyuseiFuda.Kanban.AgentCard.TaskId
+P:Bazaar.RyuseiFuda.Kanban.AgentCard.Title
+P:Bazaar.RyuseiFuda.Kanban.AgentCard.UpdatedAt
+P:Bazaar.RyuseiFuda.Kanban.AgentCard.Version
 P:Bazaar.RyuseiFuda.Kanban.BoardListing.BoardId
 P:Bazaar.RyuseiFuda.Kanban.BoardListing.Name
 P:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.MaxOpenPerObjective
@@ -100,8 +117,11 @@ P:Bazaar.RyuseiFuda.Orrery.RyuseiExternalEvent.ProjectId
 P:Bazaar.RyuseiFuda.Orrery.RyuseiExternalEvent.VaultPath
 T:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult
 T:Bazaar.RyuseiFuda.Kanban.AcceptanceVerifier
+T:Bazaar.RyuseiFuda.Kanban.AgentCard
+T:Bazaar.RyuseiFuda.Kanban.AgentCardsText
 T:Bazaar.RyuseiFuda.Kanban.BoardListing
 T:Bazaar.RyuseiFuda.Kanban.IAcceptanceVerdictSink
+T:Bazaar.RyuseiFuda.Kanban.IAgentCardReader
 T:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryReader
 T:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryWriter
 T:Bazaar.RyuseiFuda.Kanban.IKanbanChangeObserver
