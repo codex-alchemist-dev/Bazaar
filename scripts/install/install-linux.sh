@@ -7,11 +7,15 @@
 # database, role or system cluster. Every step is timed and logged; secrets are never put in files by this script, and are masked in the log.
 #
 #   sudo scripts/install/install-linux.sh --development [--prefix DIR] [--log FILE] [--skip-prereqs] [--keep-running] [--wal-archive DIR] [--no-recovery-check]
+#                                         [--pg-major 18|19] [--extra-pg-major N]
 #                                         [--host-arg --Key:Path=value]... [--host-env NAME=value]... [--plan-settings JSON]
 #
 # --host-env adds one environment variable (a secret reference such as env:NAME needs the variable). --host-arg adds one command-line configuration key to every host start of the install (enable an optional module with --Cdax:Modules:<id>:Enabled=true, or point
 # the gateway at a stub); repeat it per key. --plan-settings is a JSON object that becomes the plan's `settings` (for example the coding.* and team.* keys of
 # doc 45 section 1.15a, which exist only while their modules are enabled). Both are for CI, contributors and the proof scripts under scripts/proof.
+#
+# --pg-major picks the PostgreSQL major the install runs (default 18; 19 is GA, doc 33 "Upgrading to PostgreSQL 19"). --extra-pg-major also installs and links
+# a second major's binaries in the bundle without running it: the target of `db upgrade --to N` (scripts/drill/pg-upgrade-drill.sh).
 #
 # --development selects the dev-plain data volume with DOTNET_ENVIRONMENT=Development (doc 63 section 8), for CI and contributors. A production
 # volume (luks2, needs cryptsetup and the privileged volume unit, doc 63 section 4) is not covered by this script yet, so without --development it stops.
@@ -22,11 +26,13 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PREFIX="${BAZAAR_INSTALL_PREFIX:-/opt/bazaar}"
 LOG="${BAZAAR_INSTALL_LOG:-$ROOT/install-$(date -u +%Y%m%dT%H%M%SZ).log}"
-SKIP_PREREQS=0; KEEP_RUNNING=0; DEVELOPMENT=0; RECOVERY_CHECK=1; EXTRA_HOST_ARGS=(); EXTRA_HOST_ENV=(); PLAN_SETTINGS='{}'; WAL_ARCHIVE=""
+SKIP_PREREQS=0; KEEP_RUNNING=0; DEVELOPMENT=0; RECOVERY_CHECK=1; PG_MAJOR=18; EXTRA_PG_MAJORS=(); EXTRA_HOST_ARGS=(); EXTRA_HOST_ENV=(); PLAN_SETTINGS='{}'; WAL_ARCHIVE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --development) DEVELOPMENT=1; shift ;;
     --no-recovery-check) RECOVERY_CHECK=0; shift ;;
+    --pg-major) PG_MAJOR="$2"; shift 2 ;;
+    --extra-pg-major) EXTRA_PG_MAJORS+=("$2"); shift 2 ;;
     --prefix) PREFIX="$2"; shift 2 ;;
     --log) LOG="$2"; shift 2 ;;
     --skip-prereqs) SKIP_PREREQS=1; shift ;;
@@ -41,7 +47,7 @@ done
 
 DATA_ROOT="$PREFIX/data"; APP_DIR="$PREFIX/app"; BOOT_ROOT="$PREFIX/boot"; BUNDLE_ROOT="$PREFIX/pg"
 STATUS_PORT="${BAZAAR_STATUS_PORT:-7390}"; STATUS="http://127.0.0.1:$STATUS_PORT"
-DB_PORT="${BAZAAR_DB_PORT:-54320}"; SVC_USER=bazaar; PG_MAJOR=18
+DB_PORT="${BAZAAR_DB_PORT:-54320}"; SVC_USER=bazaar
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"; export PATH="$DOTNET_ROOT:$PATH"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
@@ -81,7 +87,9 @@ if [ "$SKIP_PREREQS" -eq 0 ]; then
     echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list
     run apt-get update -qq || die "apt-get update (pgdg)"
   fi
-  run apt-get install -y -qq "postgresql-$PG_MAJOR" "postgresql-$PG_MAJOR-pgvector" || die "postgresql-$PG_MAJOR"
+  for m in "$PG_MAJOR" "${EXTRA_PG_MAJORS[@]}"; do
+    run apt-get install -y -qq "postgresql-$m" "postgresql-$m-pgvector" || die "postgresql-$m"
+  done
   SDK_VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk"]["version"])' "$ROOT/global.json")"
   if ! "$DOTNET_ROOT/dotnet" --list-sdks 2>/dev/null | grep -q "^${SDK_VERSION%.*}"; then
     run curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh || die "dotnet-install.sh"
@@ -101,6 +109,11 @@ install -d -o "$SVC_USER" -g "$SVC_USER" -m 700 "$BOOT_ROOT" "$DATA_ROOT" "$PREF
 # The bundle layout is {root}/{major}/bin: link the distribution's PostgreSQL folder in as the major. A shipped package carries its own bundle (doc 42 section 6).
 install -d -m 755 "$BUNDLE_ROOT"; ln -sfn "$PG_HOME" "$BUNDLE_ROOT/$PG_MAJOR"
 [ -f "$BUNDLE_ROOT/$PG_MAJOR/bin/initdb" ] || die "bundle link $BUNDLE_ROOT/$PG_MAJOR does not hold bin/initdb"
+for m in "${EXTRA_PG_MAJORS[@]}"; do
+  [ -x "/usr/lib/postgresql/$m/bin/postgres" ] || die "PostgreSQL $m binaries not found in /usr/lib/postgresql/$m"
+  ln -sfn "/usr/lib/postgresql/$m" "$BUNDLE_ROOT/$m"
+  [ -f "$BUNDLE_ROOT/$m/bin/pg_upgrade" ] || die "bundle link $BUNDLE_ROOT/$m does not hold bin/pg_upgrade"
+done
 # The service account must be able to read the SDK it runs with when the SDK sits in a private home folder.
 case "$DOTNET_ROOT" in /root/*) chmod o+x /root; chmod -R o+rX "$DOTNET_ROOT" ;; esac
 ok
@@ -118,7 +131,7 @@ ok
 host_env=(
   "HOME=$PREFIX" "DOTNET_ROOT=$DOTNET_ROOT" "PATH=$DOTNET_ROOT:$PATH" "DOTNET_CLI_HOME=$PREFIX/dotnet-home" "DOTNET_CLI_TELEMETRY_OPTOUT=1" "DOTNET_NOLOGO=1"
   "Bazaar__Host__BootRoot=$BOOT_ROOT" "Bazaar__Host__DataRoot=$DATA_ROOT"
-  "Bazaar__Database__Mode=Managed" "Bazaar__Database__BundleRoot=$BUNDLE_ROOT" "Bazaar__Database__DataRoot=$DATA_ROOT" "Bazaar__Database__Port=$DB_PORT"
+  "Bazaar__Database__Mode=Managed" "Bazaar__Database__Major=$PG_MAJOR" "Bazaar__Database__BundleRoot=$BUNDLE_ROOT" "Bazaar__Database__DataRoot=$DATA_ROOT" "Bazaar__Database__Port=$DB_PORT"
   # The blob store would otherwise default to the service account's per-user folder, which a system account does not have; the data root is the encrypted volume (doc 63).
   "Bazaar__Http__BlobRoot=$DATA_ROOT/blobs"
   # The status file and the Kodo snapshot default to the machine-wide application data folder (doc 58), which the service account cannot write; the documented DataDirectory settings put them in the data root.

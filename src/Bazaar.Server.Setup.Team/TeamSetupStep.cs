@@ -132,6 +132,18 @@ public sealed class TeamSetupStep(
                 return new SetupStepResult(false, "The intake host configuration file could not be written. Nothing was hired.");
             }
         }
+        else
+        {
+            // Roster hires may ask for tools, and the owner signs those grants from a device (doc 45 section 1.15a, "Tool grant routes"): the optional grant routes are on with the team.
+            try
+            {
+                _intakeByPlanHash.TryAdd(context.PlanHash, IntakeHostConfig.Write(dataRoot(), IntakeHostConfig.RenderGrantRoutesOnly()));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return new SetupStepResult(false, "The grant routes host configuration file could not be written. Nothing was hired.");
+            }
+        }
 
         var owned = ownerId.ToString("D");
         int submitted = 0, newlyHired = 0, total = 0, refused = 0, waiting = 0;
