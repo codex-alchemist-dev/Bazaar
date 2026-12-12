@@ -144,4 +144,60 @@ public sealed class ShadowGateTests
         Assert.Equal(0, m.MissRateBasisPoints);
         Assert.True(m.ReadyForPromotion);
     }
+
+    private static LabelledDecision Row(int seq, string path, string decision, bool should) =>
+        new(new GateDecision(_ada, _gc, seq, path, decision, null, null, true), should);
+
+    [Fact]
+    public void Bound_follows_doc_13_worked_examples()
+    {
+        var at150 = ShadowMetrics.Compute(Enumerable.Range(1, 150).Select(i => Row(i, GatePaths.Scored, GateDecisions.Wake, true)));
+        Assert.Equal(200, at150.MissUpperBoundBasisPoints);
+        Assert.True(at150.ReadyForPromotion);
+
+        var at300 = ShadowMetrics.Compute(Enumerable.Range(1, 300).Select(i => Row(i, GatePaths.Scored, GateDecisions.Wake, true)));
+        Assert.Equal(100, at300.MissUpperBoundBasisPoints);
+
+        var at149 = ShadowMetrics.Compute(Enumerable.Range(1, 149).Select(i => Row(i, GatePaths.Scored, GateDecisions.Wake, true)));
+        Assert.False(at149.ReadyForPromotion);
+    }
+
+    [Fact]
+    public void Should_defer_labels_do_not_count_toward_the_minimum()
+    {
+        var rows = Enumerable.Range(1, 149).Select(i => Row(i, GatePaths.Scored, GateDecisions.Wake, true))
+            .Concat(Enumerable.Range(200, 500).Select(i => Row(i, GatePaths.Default, GateDecisions.Defer, false)));
+
+        var m = ShadowMetrics.Compute(rows);
+
+        Assert.Equal(649, m.Labelled);
+        Assert.Equal(149, m.ShouldWakeLabels);
+        Assert.False(m.ReadyForPromotion);
+    }
+
+    [Fact]
+    public void A_missed_mention_dm_or_critical_blocks_promotion_whatever_the_bound()
+    {
+        var rows = Enumerable.Range(1, 5000).Select(i => Row(i, GatePaths.Scored, GateDecisions.Wake, true))
+            .Append(Row(9000, GatePaths.Dm, GateDecisions.Defer, true));
+
+        var m = ShadowMetrics.Compute(rows);
+
+        Assert.Equal(1, m.RulePathMisses);
+        Assert.True(m.MissUpperBoundBasisPoints <= 200);
+        Assert.False(m.ReadyForPromotion);
+    }
+
+    [Fact]
+    public void Bound_with_misses_is_the_exact_one_sided_binomial_bound()
+    {
+        // 1 miss in 100: the 95% one-sided Clopper-Pearson upper bound is 4.66%.
+        var rows = Enumerable.Range(1, 99).Select(i => Row(i, GatePaths.Scored, GateDecisions.Wake, true))
+            .Append(Row(500, GatePaths.Default, GateDecisions.Defer, true));
+
+        var m = ShadowMetrics.Compute(rows);
+
+        Assert.Equal(1, m.Misses);
+        Assert.Equal(466, m.MissUpperBoundBasisPoints);
+    }
 }
