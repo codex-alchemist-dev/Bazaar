@@ -95,6 +95,52 @@ public static class VaultFrontMatterReader
             Tier: tier);
     }
 
+    /// <summary>
+    /// The roadmap keys of an objective or phase document (doc 38, "Objectives are Vault documents"): <c>kind</c>, <c>phase</c> and
+    /// <c>depends_on</c>. The index keeps them in the stored front matter so the roadmap view can find the document; every other unknown key
+    /// is still ignored. A key of the wrong shape is left out rather than failing the document, because the roadmap loader reports it itself.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, object?> ReadRoadmapKeys(string yaml)
+    {
+        ArgumentNullException.ThrowIfNull(yaml);
+        Dictionary<string, object?>? fields;
+        try
+        {
+            fields = _deserializer.Deserialize<Dictionary<string, object?>>(yaml);
+        }
+        catch (YamlException)
+        {
+            return new Dictionary<string, object?>();
+        }
+
+        var keys = new Dictionary<string, object?>(StringComparer.Ordinal);
+        if (fields is null)
+        {
+            return keys;
+        }
+
+        foreach (var name in _roadmapKeys)
+        {
+            if (!fields.TryGetValue(name, out var value))
+            {
+                continue;
+            }
+
+            if (value is string text)
+            {
+                keys[name] = text;
+            }
+            else if (value is List<object?> items && items.All(item => item is string))
+            {
+                keys[name] = items.Cast<string>().ToList();
+            }
+        }
+
+        return keys;
+    }
+
+    private static readonly string[] _roadmapKeys = ["kind", "phase", "depends_on"];
+
     /// <summary>A Crockford base32 ULID: 26 characters from 0-9 and A-Z without I, L, O, U, case-insensitive.</summary>
     private static bool IsUlid(string value)
     {
