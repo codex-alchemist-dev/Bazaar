@@ -687,6 +687,7 @@
     <Project Path="src/Bazaar.Client.OfflineSync.PlatformKeys.Dpapi/Bazaar.Client.OfflineSync.PlatformKeys.Dpapi.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife/Bazaar.Server.WorkLife.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Abstractions/Bazaar.Server.WorkLife.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.WorkLife.Handover/Bazaar.Server.WorkLife.Handover.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Postgres/Bazaar.Server.WorkLife.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Reports/Bazaar.Server.WorkLife.Reports.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Reports.Abstractions/Bazaar.Server.WorkLife.Reports.Abstractions.csproj" />
@@ -1532,6 +1533,7 @@
     <Project Path="tests/Bazaar.Server.Constellation.Tests/Bazaar.Server.Constellation.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GraphRetrieval.Tests/Bazaar.Server.GraphRetrieval.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Tests/Bazaar.Server.WorkLife.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.WorkLife.Handover.Tests/Bazaar.Server.WorkLife.Handover.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Postgres.Tests/Bazaar.Server.WorkLife.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Reports.Tests/Bazaar.Server.WorkLife.Reports.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Scheduler.Tests/Bazaar.Server.WorkLife.Scheduler.Tests.csproj" />

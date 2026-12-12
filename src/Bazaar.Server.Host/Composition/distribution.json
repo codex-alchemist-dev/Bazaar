@@ -361,6 +361,7 @@
     { "type": "Bazaar.Server.EngineTool.EngineToolComponent", "assembly": "Bazaar.Server.EngineTool" },
     { "type": "Bazaar.Server.Presence.Sources.PresenceSourcesComponent", "assembly": "Bazaar.Server.Presence.Sources" },
     { "type": "Bazaar.Server.WorkLife.Scheduler.WorkLifeSchedulerComponent", "assembly": "Bazaar.Server.WorkLife.Scheduler" },
+    { "type": "Bazaar.Server.WorkLife.Handover.HandoverComponent", "assembly": "Bazaar.Server.WorkLife.Handover" },
     { "type": "Bazaar.Server.WorkLife.Postgres.WorkLifePostgresComponent", "assembly": "Bazaar.Server.WorkLife.Postgres" },
     { "type": "Bazaar.Server.WorkLife.AlertCallIn.CallInComponent", "assembly": "Bazaar.Server.WorkLife.AlertCallIn" },
     { "type": "Bazaar.Server.WorkLife.Reports.WorkLifeReportsComponent", "assembly": "Bazaar.Server.WorkLife.Reports" },

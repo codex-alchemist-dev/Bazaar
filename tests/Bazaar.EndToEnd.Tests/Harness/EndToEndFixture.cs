@@ -29,7 +29,7 @@ public class EndToEndFixture : IAsyncLifetime
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "own-cards", "revive-a", "revive-b", "anchor-project", "anchor-general", "callin", "callin-two"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "own-cards", "revive-a", "revive-b", "anchor-project", "anchor-general", "handover-cycle", "callin", "callin-two"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -63,6 +63,12 @@ public class EndToEndFixture : IAsyncLifetime
     /// under <c>Bazaar:DevAgents</c>. A subclass that proves the setup routes creates the company through them instead (GAPS.md gap 2).
     /// </summary>
     protected virtual bool SeedsLanes => true;
+
+    /// <summary>
+    /// True (the default) when the harness writes the round-the-clock <c>schedule.default_shift</c> and an empty curfew. A subclass that
+    /// proves the shift cycle turns it off and writes its own window in <see cref="SeedExtraAsync"/>.
+    /// </summary>
+    protected virtual bool SeedsAlwaysOnShift => true;
 
     /// <summary>Runs after the schema is migrated and before the company is seeded, with the host's keys and environment: a subclass runs the setup plan here.</summary>
     protected virtual Task AfterMigrateAsync(NpgsqlDataSource db, IReadOnlyList<string> keys, IReadOnlyDictionary<string, string> env, CancellationToken ct) => Task.CompletedTask;
@@ -237,11 +243,11 @@ public class EndToEndFixture : IAsyncLifetime
 
         // The shipped default shift is Mon-Fri 09:00-17:00 with a 23:00-07:00 curfew (doc 09), so without this the harness agent
         // is "Resting (off shift)" and never wakes whenever the suite runs outside office hours. The harness runs the agent round the clock.
-        foreach (var (key, json) in new[]
+        foreach (var (key, json) in SeedsAlwaysOnShift ? new[]
         {
             ("schedule.default_shift", "{\"days\":\"Mon-Sun\",\"start\":\"00:00\",\"end\":\"23:59\",\"tz\":\"UTC\"}"),
             ("schedule.default_curfew", "{}"),
-        })
+        } : [])
         {
             batch.BatchCommands.Add(new NpgsqlBatchCommand(
                 "INSERT INTO setting (key, scope, scope_id, value, updated_by) VALUES ($1, 'install', '', $2::jsonb, 'e2e-harness') ON CONFLICT DO NOTHING")
