@@ -12,13 +12,13 @@ using Microsoft.Extensions.Options;
 namespace Bazaar.Server.Host.Startup;
 
 /// <summary>
-/// <c>Bazaar.Server.Host db backup [--keep N]</c> and <c>Bazaar.Server.Host db upgrade --to N [--keep N]</c>. The commands read the
+/// <c>Bazaar.Server.Host db backup [--keep N]</c>, <c>db upgrade --to N [--keep N]</c> and <c>db rollback --to N --confirm [--keep N]</c> (doc 63 and doc 42, PROPOSED). The commands read the
 /// same configuration as the service. They refuse while the host runs the cluster (see <see cref="ManagedPostgresMaintenance"/>).
 /// Returns 0 on success and 1 when refused or failed.
 /// </summary>
 public static class DbSubcommand
 {
-    private const string _usage = "usage: db backup [--keep N] | db upgrade --to N [--keep N]";
+    private const string _usage = "usage: db backup [--keep N] | db upgrade --to N [--keep N] | db rollback --to N --confirm [--keep N]";
 
     public static async Task<int> RunAsync(string[] args, TextWriter output, IConfiguration? configuration = null, CancellationToken ct = default)
     {
@@ -61,6 +61,24 @@ public static class DbSubcommand
                         var result = await maintenance.UpgradeAsync(to, keep, ct);
                         await output.WriteLineAsync(
                             $"Upgraded PostgreSQL {result.FromMajor} to {result.ToMajor}. Restore point: {result.Backup.DumpPath}. " +
+                            $"Set Bazaar:Database:Major to {result.ToMajor}, then start the host.",
+                            ct);
+                        return 0;
+                    }
+
+                case "rollback":
+                    {
+                        var to = IntOption(args[1..], "--to") ?? throw new PgMaintenanceException("db rollback needs --to <major>.");
+                        if (!args.Skip(1).Any(a => a.Equals("--confirm", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            throw new PgMaintenanceException(
+                                $"db rollback discards what was written to the PostgreSQL {settings.Major} cluster since the upgrade (a verified dump of it is taken first). Add --confirm to go on.");
+                        }
+
+                        var keep = IntOption(args[1..], "--keep") ?? settings.Backup.KeepDumps;
+                        var result = await maintenance.RollbackAsync(to, keep, ct);
+                        await output.WriteLineAsync(
+                            $"Rolled back PostgreSQL {result.FromMajor} to {result.ToMajor}. Dump of the {result.FromMajor} cluster: {result.Backup.DumpPath}. " +
                             $"Set Bazaar:Database:Major to {result.ToMajor}, then start the host.",
                             ct);
                         return 0;

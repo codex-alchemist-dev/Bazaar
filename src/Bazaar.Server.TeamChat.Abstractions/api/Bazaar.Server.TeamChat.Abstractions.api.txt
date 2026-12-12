@@ -1,0 +1,20 @@
+api-version: 1.0.0
+F:Bazaar.Server.TeamChat.TeamChatMode.Free
+F:Bazaar.Server.TeamChat.TeamChatMode.Objective
+F:Bazaar.Server.TeamChat.TeamChatMode.Off
+F:Bazaar.Server.TeamChat.TeamChatOptions.SectionName
+F:Bazaar.Server.TeamChat.TeamChatOptions.TitleMaxLength
+F:Bazaar.Server.TeamChat.TeamChatTools.HandOff
+F:Bazaar.Server.TeamChat.TeamChatTools.Ping
+F:Bazaar.Server.TeamChat.TeamChatTools.Start
+M:Bazaar.Server.TeamChat.TeamChatOptions.#ctor()
+P:Bazaar.Server.TeamChat.TeamChatOptions.Enabled
+P:Bazaar.Server.TeamChat.TeamChatOptions.MaxGcsPerAgentPerDay
+P:Bazaar.Server.TeamChat.TeamChatOptions.MaxGcsPerDay
+P:Bazaar.Server.TeamChat.TeamChatOptions.MaxMembers
+P:Bazaar.Server.TeamChat.TeamChatOptions.MaxMessageBytes
+P:Bazaar.Server.TeamChat.TeamChatOptions.MaxPostsPerAgentPerHour
+P:Bazaar.Server.TeamChat.TeamChatOptions.Mode
+T:Bazaar.Server.TeamChat.TeamChatMode
+T:Bazaar.Server.TeamChat.TeamChatOptions
+T:Bazaar.Server.TeamChat.TeamChatTools

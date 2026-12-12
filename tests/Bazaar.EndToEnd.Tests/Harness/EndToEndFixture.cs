@@ -29,7 +29,7 @@ public class EndToEndFixture : IAsyncLifetime
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "loop-poll", "own-cards", "revive-a", "revive-b", "anchor-project", "anchor-general", "handover-cycle", "callin", "callin-two", "planning-a", "planning-b", "onboarding", "review-eng", "review-rev", "cover-primary", "cover-cover"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "loop-poll", "own-cards", "revive-a", "revive-b", "anchor-project", "anchor-general", "handover-cycle", "callin", "callin-two", "planning-a", "planning-b", "onboarding", "review-eng", "review-rev", "cover-primary", "cover-cover", "team-a", "team-b", "team-c"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -181,6 +181,8 @@ public class EndToEndFixture : IAsyncLifetime
             .. (LiveModel is null ? Array.Empty<string>() : ["--Bazaar:Turns:LeaseSeconds=1200"]),
             $"--Bazaar:Intake:ProjectId={IntakeProjectId}",
             $"--Bazaar:Intake:VaultId={IntakeVaultId}",
+            // Agents start chats and hand cards over in the GC (doc 93 section 10); the tools are off in behaviour until this is set.
+            "--Bazaar:TeamChat:Enabled=true",
             // Health collection every minute (the floor), so a test sees seeded guard trips and cards in the health report.
             "--Bazaar:Health:CollectIntervalMinutes=1",
             "--Bazaar:Dispatch:Enabled=true",
