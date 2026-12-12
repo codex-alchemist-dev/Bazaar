@@ -40,14 +40,21 @@ public static class Seed
 
         // The agent's repository lease (doc 14: a token is narrowed to the repositories of one lease; doc 17 names it github:repo:<name>). The Passport credential row it hangs on has no
         // creating path for an App key yet (the key itself is imported with `github-app import`), so the proof writes the row and a standing lease. Named stand-in.
+        await using var existing = db.CreateCommand("SELECT count(*) FROM credential_lease WHERE agent_id = $1 AND scope = 'github:repo:sample'");
+        existing.Parameters.AddWithValue(engineer);
+        var haveLease = (long)(await existing.ExecuteScalarAsync(ct))! > 0; // a resumed run (--skip-install) seeds once
         var dek = Guid.CreateVersion7();
         var credential = Guid.CreateVersion7();
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO soul_dek (dek_id, scope, wrapped_dek, kek_id) VALUES ($1, 'proof-github-app', '\\x00'::bytea, 'proof')")
-        { Parameters = { new() { Value = dek } } });
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO credential (credential_id, service, kind, handle, ciphertext, nonce, dek_id, tier, status) VALUES ($1, 'github', 'app_key', 'github-app', '\\x00'::bytea, '\\x000000000000000000000000'::bytea, $2, 'ordinary', 'active')")
-        { Parameters = { new() { Value = credential }, new() { Value = dek } } });
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO credential_lease (lease_id, agent_id, credential_id, scope, expires_at) VALUES ($1, $2, $3, 'github:repo:sample', now() + interval '12 hours')")
-        { Parameters = { new() { Value = Guid.CreateVersion7() }, new() { Value = engineer }, new() { Value = credential } } });
+        if (!haveLease)
+        {
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO soul_dek (dek_id, scope, wrapped_dek, kek_id) VALUES ($1, 'proof-github-app', '\\x00'::bytea, 'proof')")
+            { Parameters = { new() { Value = dek } } });
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO credential (credential_id, service, kind, handle, ciphertext, nonce, dek_id, tier, status) VALUES ($1, 'github', 'app_key', 'github-app', '\\x00'::bytea, '\\x000000000000000000000000'::bytea, $2, 'ordinary', 'active')")
+            { Parameters = { new() { Value = credential }, new() { Value = dek } } });
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO credential_lease (lease_id, agent_id, credential_id, scope, expires_at) VALUES ($1, $2, $3, 'github:repo:sample', now() + interval '12 hours')")
+            { Parameters = { new() { Value = Guid.CreateVersion7() }, new() { Value = engineer }, new() { Value = credential } } });
+        }
+
         // Doc 06 lifecycle (PROPOSED): Created, then Onboarding, then Active once the checklist passes. Nothing runs that sequence for a hired agent yet (only the first-run seed
         // activates the default agent), and dispatch offers cards only to Active agents. Named in GAPS.md; the proof sets the state.
         batch.BatchCommands.Add(new NpgsqlBatchCommand("UPDATE agent SET state = 'active', updated_at = now() WHERE agent_id = $1 AND state IN ('created', 'resting')")

@@ -66,12 +66,6 @@ public sealed class Proof(Options o)
             model.QueueToolCall("patch", JsonSerializer.Serialize(new Dictionary<string, string> { ["patch_text"] = _fix }), marker);
             model.QueueToolCall("run_checks", "{}", marker);
             model.QueueToolCall("git_commit", """{"subject":"Fix add so it adds"}""", marker);
-            if (_forge)
-            {
-                // The push needs the owner's approval (doc 17): the first call files the request and is refused; the second, after the owner's signed approval, goes through.
-                model.QueueToolCall("git_push_draft_pr", PushArgs, marker);
-            }
-
             model.QueueToolCall("ryusei.schedule", JsonSerializer.Serialize(new Dictionary<string, object>
             {
                 ["kind"] = "event",
@@ -119,8 +113,12 @@ public sealed class Proof(Options o)
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", o.Require("token"));
         var device = await OwnerDevice.EnsureAsync(_db, Path.Combine(o.Require("out"), "owner-device.key"), ct);
 
+        // Doc 17 ("IPushSessionRecords"): the push session is the running turn whose trigger GC is the worktree's GC, which is the card's GC (the room the card was made from, a card's gc link is the announcing message). A dispatch wake has no trigger GC, so the push is asked for in that room.
+        model.QueueToolCall("git_push_draft_pr", PushArgs, marker);
+        await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(Seed.ProofGc, $"@Backend Engineer please push card {marker} and open the draft pull request.", [_engineer], null), ct);
         Console.WriteLine("forge leg: waiting for the push approval request");
         ApprovalCardDto? pending = null;
+        var waited = 0;
         while (pending is null)
         {
             ct.ThrowIfCancellationRequested();
@@ -128,6 +126,16 @@ public sealed class Proof(Options o)
             pending = cards.FirstOrDefault(c => c.Tool == "git.push" && c.Status == ApprovalCardStatus.Pending);
             if (pending is null)
             {
+                if (++waited == 15)
+                {
+                    // Diagnostic: the last model request carries the previous tool results, which says why no approval was filed.
+                    var last = model.Requests.LastOrDefault()?.Body ?? string.Empty;
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(last, "\"role\":\"tool\",\"content\":\"(.{0,400}?)\",\"tool_call_id"))
+                    {
+                        Console.WriteLine("tool result: " + m.Groups[1].Value);
+                    }
+                }
+
                 await Task.Delay(1000, ct);
             }
         }
@@ -142,7 +150,7 @@ public sealed class Proof(Options o)
 
         // The engineer's turn that retries the push: the owner's message wakes it, and the scripted call is found by the card id.
         model.QueueToolCall("git_push_draft_pr", PushArgs, marker);
-        await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(Seed.ProofGc, $"@Backend Engineer I approved the push for card {marker}. Push it and open the draft pull request.", null, null), ct);
+        await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(Seed.ProofGc, $"@Backend Engineer I approved the push for card {marker}. Push it and open the draft pull request.", [_engineer], null), ct);
 
         Console.WriteLine("forge leg: waiting for the pr link");
         string? prRef = null;

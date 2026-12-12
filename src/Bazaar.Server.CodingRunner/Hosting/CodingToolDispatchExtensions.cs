@@ -176,7 +176,7 @@ public static class CodingToolDispatchExtensions
             """),
         new(
             GitPushDraftPrToolHandler.ToolName,
-            new ToolCapability(GitPushDraftPrToolHandler.ToolName, ToolTier.AutonomousWithNotice, CapabilityClass.Push, SessionRoles.Actor, new RateRule(30, TimeSpan.FromHours(1))),
+            new ToolCapability(GitPushDraftPrToolHandler.ToolName, ToolTier.AutonomousWithNotice, CapabilityClass.Post, SessionRoles.Actor, new RateRule(30, TimeSpan.FromHours(1))),
             "Pushes your worktree's branch and opens a draft pull request. A session that has read untrusted content needs the owner's approval first.",
             """
             {
