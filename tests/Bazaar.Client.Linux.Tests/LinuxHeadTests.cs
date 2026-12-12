@@ -57,6 +57,20 @@ public sealed class LinuxHeadTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_pane_opened_on_its_own_is_titled_with_its_name_not_its_kind_id()
+    {
+        await using var head = Create();
+        head.Window.Show();
+
+        await head.ShowAsync(PaneKinds.Hive);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var texts = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(head.Window).OfType<TextBlock>().Select(t => t.Text).ToList();
+        Assert.Contains("Hive Mind", texts);
+        Assert.DoesNotContain(PaneKinds.Hive, texts);
+    }
+
+    [AvaloniaFact]
     public async Task Every_default_tab_opens_with_its_empty_model_without_the_generic_fallback()
     {
         await using var head = Create();
