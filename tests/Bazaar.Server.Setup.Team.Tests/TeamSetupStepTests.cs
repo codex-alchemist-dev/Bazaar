@@ -152,6 +152,13 @@ public sealed class TeamSetupStepTests : IDisposable
         var bazaar = json.RootElement.GetProperty("Bazaar");
         Assert.Equal(_projects.ProjectId.ToString("D"), bazaar.GetProperty("Ryusei").GetProperty("ProjectId").GetString());
         Assert.False(bazaar.TryGetProperty("Intake", out _));
+
+        // The work loop also turns on Revive and Dispatch for the company project (doc 45 section 1.15a, doc 12).
+        foreach (var section in new[] { "Revive", "Dispatch" })
+        {
+            Assert.True(bazaar.GetProperty(section).GetProperty("Enabled").GetBoolean());
+            Assert.Equal(_projects.ProjectId.ToString("D"), bazaar.GetProperty(section).GetProperty("ProjectIds")[0].GetString());
+        }
     }
 
     [Fact]

@@ -1,20 +1,20 @@
+using System.Globalization;
+
 namespace Bazaar.RyuseiFuda.Revive;
 
 /// <summary>What one pass did, for the log and the tests.</summary>
 public sealed record RevivePassResult(int Revived, int Tracked, int Reassigned = 0);
 
 /// <summary>
-/// The resume pass (docs/design/12, "Resume of stalled In progress cards" [PROPOSED]). It re-wakes the owner of an In progress card that has
-/// no queued or running wake, after an idle gap, within per-card, per-agent and per-pass caps. The ledger is in memory; a restart only delays a wake,
-/// and the wake's source key is the dedupe key, so it never duplicates one. Passes are serialised.
+/// The revive pass (docs/design/12, "Resume of stalled In progress cards" [PROPOSED]). It re-wakes the owner of an In progress card that has
+/// no queued or running wake, after an idle gap, within per-card, per-agent and per-pass caps, and after <see cref="ReviveOptions.ReassignAfter"/>
+/// hands a card that made no progress back to Ready. Everything but the idle timer is read from <see cref="IReviveLedger"/>, so caps, gap
+/// doubling and the timeout survive a restart. Passes are serialised in this process; the ledger's key makes two servers safe.
 /// </summary>
-public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimeProvider time, ICardOfferExclusions? exclusions = null) : IDisposable
+public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimeProvider time, IReviveLedger ledger, ICardOfferExclusions? exclusions = null) : IDisposable
 {
-    private const int _keyRetries = 8;
-
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly Dictionary<Guid, Entry> _cards = [];
-    private readonly Dictionary<Guid, List<DateTimeOffset>> _byAgent = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _idleSince = [];
 
     /// <inheritdoc />
     public void Dispose() => _gate.Dispose();
@@ -30,10 +30,14 @@ public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimePr
 
             // A card that left In progress, or lost its owner, is forgotten: the wake stops the moment the card moves.
             var live = cards.Select(c => c.TaskId).ToHashSet();
-            foreach (var gone in _cards.Keys.Where(id => !live.Contains(id)).ToList())
+            foreach (var gone in _idleSince.Keys.Where(id => !live.Contains(id)).ToList())
             {
-                _cards.Remove(gone);
+                _idleSince.Remove(gone);
             }
+
+            var rows = (await ledger.ListForTasksAsync(live, ct).ConfigureAwait(false)).ToLookup(r => r.TaskId);
+            var perAgentHour = (await ledger.ListSinceAsync(now - TimeSpan.FromHours(1), ct).ConfigureAwait(false))
+                .GroupBy(r => r.AgentId).ToDictionary(g => g.Key, g => g.Count());
 
             int resumed = 0, reassigned = 0;
             foreach (var card in cards.OrderBy(c => c.UpdatedAt).ThenBy(c => c.TaskId))
@@ -43,7 +47,7 @@ public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimePr
                     break;
                 }
 
-                switch (await TryReviveAsync(card, now, ct).ConfigureAwait(false))
+                switch (await TryReviveAsync(card, rows[card.TaskId].ToList(), perAgentHour, now, ct).ConfigureAwait(false))
                 {
                     case Outcome.Resumed:
                         resumed++;
@@ -56,7 +60,7 @@ public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimePr
                 }
             }
 
-            return new RevivePassResult(resumed, _cards.Count, reassigned);
+            return new RevivePassResult(resumed, _idleSince.Count, reassigned);
         }
         finally
         {
@@ -71,115 +75,68 @@ public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimePr
         Reassigned,
     }
 
-    private async Task<Outcome> TryReviveAsync(ReviveCard card, DateTimeOffset now, CancellationToken ct)
+    private async Task<Outcome> TryReviveAsync(
+        ReviveCard card, List<ReviveRecord> history, Dictionary<Guid, int> perAgentHour, DateTimeOffset now, CancellationToken ct)
     {
-        if (!_cards.TryGetValue(card.TaskId, out var entry))
-        {
-            entry = new Entry(card.OwnerAgentId, card.Version);
-            _cards[card.TaskId] = entry;
-        }
-
-        if (entry.Owner != card.OwnerAgentId || entry.Version != card.Version)
-        {
-            // The card moved: a change since our last resume means that resume (or the agent) made progress.
-            if (entry.Owner != card.OwnerAgentId)
-            {
-                entry.Resumes.Clear();
-                entry.Counter = 0;
-            }
-
-            entry.Misses = 0;
-            entry.FirstAtVersion = null;
-            entry.CountAtVersion = 0;
-            entry.Owner = card.OwnerAgentId;
-            entry.Version = card.Version;
-            entry.IdleSince = null;
-        }
-
         if (!await world.IsActiveAsync(card.OwnerAgentId, ct).ConfigureAwait(false)
             || !world.WakeAllowed(card.OwnerAgentId)
             || await world.HasQueuedWorkAsync(card.OwnerAgentId, ct).ConfigureAwait(false))
         {
-            entry.IdleSince = null;
+            _idleSince.Remove(card.TaskId);
             return Outcome.None;
         }
 
+        // Rows of this owner at the card's current version: a changed card or a new owner starts the count again.
+        var atVersion = history.Where(r => r.AgentId == card.OwnerAgentId && r.CardVersion == card.Version).ToList();
         if (options.ReassignAfter > TimeSpan.Zero
-            && entry.FirstAtVersion is { } first && now - first >= options.ReassignAfter
-            && entry.CountAtVersion >= options.MinResumesBeforeReassign)
+            && atVersion.Count >= options.MinResumesBeforeReassign
+            && now - atVersion.Min(r => r.At) >= options.ReassignAfter)
         {
-            var reason = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"stalled: no progress after {entry.CountAtVersion} resumes");
+            var reason = string.Create(CultureInfo.InvariantCulture, $"stalled: no progress after {atVersion.Count} resumes");
             if (await world.ReassignAsync(card.TaskId, card.Version, reason, ct).ConfigureAwait(false))
             {
-                exclusions?.Exclude(card.TaskId, card.OwnerAgentId, now + options.ReassignAfter);
-                _cards.Remove(card.TaskId);
+                if (exclusions is not null)
+                {
+                    await exclusions.ExcludeAsync(card.TaskId, card.OwnerAgentId, now + options.ReassignAfter, ct).ConfigureAwait(false);
+                }
+
+                _idleSince.Remove(card.TaskId);
                 return Outcome.Reassigned;
             }
 
             return Outcome.None;
         }
 
-        entry.IdleSince ??= now;
-        var gap = options.GapFor(entry.Misses);
-        if (now - entry.IdleSince < gap || now - card.UpdatedAt < gap)
+        if (!_idleSince.TryGetValue(card.TaskId, out var since))
+        {
+            since = now;
+            _idleSince[card.TaskId] = now;
+        }
+
+        // The first resume at a version has no earlier one to compare, so the gap widens from the second.
+        var gap = options.GapFor(Math.Max(0, atVersion.Count - 1));
+        if (now - since < gap || now - card.UpdatedAt < gap)
         {
             return Outcome.None;
         }
 
-        entry.Resumes.RemoveAll(t => now - t >= TimeSpan.FromDays(1));
-        if (entry.Resumes.Count >= options.MaxResumesPerCardPerDay)
+        var today = history.Count(r => r.AgentId == card.OwnerAgentId && now - r.At < TimeSpan.FromDays(1));
+        if (today >= options.MaxResumesPerCardPerDay
+            || (perAgentHour.TryGetValue(card.OwnerAgentId, out var hour) && hour >= options.MaxResumesPerAgentPerHour))
         {
             return Outcome.None;
         }
 
-        var agentTimes = _byAgent.TryGetValue(card.OwnerAgentId, out var list) ? list : _byAgent[card.OwnerAgentId] = [];
-        agentTimes.RemoveAll(t => now - t >= TimeSpan.FromHours(1));
-        if (agentTimes.Count >= options.MaxResumesPerAgentPerHour)
+        // Reserve the number first: a duplicate (task, n) means another pass took it, and nothing is written twice.
+        var n = history.Count == 0 ? 1 : history.Max(r => r.N) + 1;
+        if (!await ledger.TryAddAsync(new ReviveRecord(card.TaskId, n, card.OwnerAgentId, card.Version, now), ct).ConfigureAwait(false))
         {
             return Outcome.None;
         }
 
-        var written = false;
-        for (var i = 0; i < _keyRetries && !written; i++)
-        {
-            entry.Counter++;
-            written = await world.EnqueueReviveAsync(card.OwnerAgentId, card.TaskId, entry.Counter, ct).ConfigureAwait(false);
-        }
-
-        if (!written)
-        {
-            return Outcome.None;
-        }
-
-        // Same version as at the last resume means that resume changed nothing: widen the gap before the next one.
-        entry.Misses = entry.RevivedAtVersion == card.Version ? entry.Misses + 1 : 0;
-        entry.RevivedAtVersion = card.Version;
-        entry.FirstAtVersion ??= now;
-        entry.CountAtVersion++;
-        entry.IdleSince = null;
-        entry.Resumes.Add(now);
-        agentTimes.Add(now);
+        perAgentHour[card.OwnerAgentId] = perAgentHour.GetValueOrDefault(card.OwnerAgentId) + 1;
+        _idleSince.Remove(card.TaskId);
+        await world.EnqueueReviveAsync(card.OwnerAgentId, card.TaskId, n, ct).ConfigureAwait(false);
         return Outcome.Resumed;
-    }
-
-    private sealed class Entry(Guid owner, long version)
-    {
-        public Guid Owner { get; set; } = owner;
-
-        public long Version { get; set; } = version;
-
-        public DateTimeOffset? IdleSince { get; set; }
-
-        public long? RevivedAtVersion { get; set; }
-
-        public DateTimeOffset? FirstAtVersion { get; set; }
-
-        public int CountAtVersion { get; set; }
-
-        public int Misses { get; set; }
-
-        public int Counter { get; set; }
-
-        public List<DateTimeOffset> Resumes { get; } = [];
     }
 }

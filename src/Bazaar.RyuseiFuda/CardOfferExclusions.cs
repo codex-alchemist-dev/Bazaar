@@ -1,40 +1,34 @@
 namespace Bazaar.RyuseiFuda;
 
 /// <summary>
-/// A short-lived note that an agent should not be offered a card again (docs/design/12, "Resume of stalled In progress cards" [PROPOSED]).
-/// The stalled-card timeout writes it when it hands a card back to Ready; Dispatch reads it before an offer. In memory: a restart forgets it.
+/// A note that an agent should not be offered a card again for a while (docs/design/12, "Resume of stalled In progress cards" [PROPOSED]).
+/// The stalled-card timeout writes it when it hands a card back to Ready; Dispatch reads it once per pass before it makes an offer.
 /// </summary>
 public interface ICardOfferExclusions
 {
     /// <summary>Keeps <paramref name="agentId"/> from being offered <paramref name="taskId"/> until <paramref name="until"/>.</summary>
-    void Exclude(Guid taskId, Guid agentId, DateTimeOffset until);
+    Task ExcludeAsync(Guid taskId, Guid agentId, DateTimeOffset until, CancellationToken ct);
 
-    /// <summary>Whether the agent is excluded from the card at <paramref name="now"/>.</summary>
-    bool IsExcluded(Guid taskId, Guid agentId, DateTimeOffset now);
+    /// <summary>The (card, agent) pairs that are excluded at <paramref name="now"/>.</summary>
+    Task<IReadOnlySet<(Guid TaskId, Guid AgentId)>> ListActiveAsync(DateTimeOffset now, CancellationToken ct);
 }
 
-/// <summary>The in-memory <see cref="ICardOfferExclusions"/>.</summary>
+/// <summary>The in-memory <see cref="ICardOfferExclusions"/>, used by tests and by a host with no database store.</summary>
 public sealed class CardOfferExclusions : ICardOfferExclusions
 {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(Guid Task, Guid Agent), DateTimeOffset> _until = new();
 
     /// <inheritdoc />
-    public void Exclude(Guid taskId, Guid agentId, DateTimeOffset until) => _until[(taskId, agentId)] = until;
+    public Task ExcludeAsync(Guid taskId, Guid agentId, DateTimeOffset until, CancellationToken ct)
+    {
+        _until[(taskId, agentId)] = until;
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
-    public bool IsExcluded(Guid taskId, Guid agentId, DateTimeOffset now)
+    public Task<IReadOnlySet<(Guid TaskId, Guid AgentId)>> ListActiveAsync(DateTimeOffset now, CancellationToken ct)
     {
-        if (!_until.TryGetValue((taskId, agentId), out var until))
-        {
-            return false;
-        }
-
-        if (until > now)
-        {
-            return true;
-        }
-
-        _until.TryRemove((taskId, agentId), out _);
-        return false;
+        IReadOnlySet<(Guid TaskId, Guid AgentId)> active = _until.Where(p => p.Value > now).Select(p => p.Key).ToHashSet();
+        return Task.FromResult(active);
     }
 }
