@@ -1,6 +1,6 @@
 # Conflict register for the design set
 
-Status: DRAFT for owner review (2026-10-25) · Consolidates docs 01 to 36 in this folder · 45 entries: 14 BLOCKER, 21 SHAPING, 10 MINOR
+Status: DRAFT for owner review (2026-10-25) · Consolidates docs 01 to 36 in this folder · 45 entries: 14 BLOCKER, 21 SHAPING, 10 MINOR · Superseded by DECISIONS-LOG.md
 
 The 36 design drafts were written in parallel, so they contradict each other and, in places, the decisions in force (`CLAUDE.md`, `docs/deep-dives/`). This register lists only CROSS-CUTTING items: each one touches two or more docs, or a decided item. Where two docs already agree, nothing is listed. Per-doc questions stay in each doc's own "Questions for the owner"; answering a register question normally settles several of them at once.
 
