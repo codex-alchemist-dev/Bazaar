@@ -25,8 +25,11 @@ public static class ToolBundleCatalog
     /// <summary>Chat tools: start a chat, ping teammates in a chat, hand a card over with a visible message (doc 93 section 10). Each posts an ordinary GC message.</summary>
     public static IReadOnlyList<string> WorkLoopChatTools { get; } = ["gc.start", "gc.ping", "kanban.hand_off"];
 
+    /// <summary>Skill tools: load a skill the agent is granted (doc 99 section 3.3). Read-only; a skill without an owner grant answers "not found".</summary>
+    public static IReadOnlyList<string> WorkLoopSkillTools { get; } = ["skills.load"];
+
     private static readonly IReadOnlyList<string> _workLoop =
-        [.. WorkLoopBoardTools, .. WorkLoopChatTools, .. WorkLoopSchedulingTools, .. WorkLoopCodeReadTools, .. WorkLoopCodeWriteTools];
+        [.. WorkLoopBoardTools, .. WorkLoopChatTools, .. WorkLoopSchedulingTools, .. WorkLoopCodeReadTools, .. WorkLoopCodeWriteTools, .. WorkLoopSkillTools];
 
     /// <summary>The tools of a bundle, or null for an unknown id.</summary>
     public static IReadOnlyList<string>? ToolsOf(string bundleId) => string.Equals(bundleId, WorkLoop, StringComparison.Ordinal) ? _workLoop : null;

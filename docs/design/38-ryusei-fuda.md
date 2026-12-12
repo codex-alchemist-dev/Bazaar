@@ -110,6 +110,19 @@ Gap closed: the objective proposer (doc 12, "Agent task creation") only offers o
 
 Docs section this implements: this section; doc 12 "Agent task creation (intake)".
 
+### First objective on install [PROPOSED, 2026-12-12, owner name pending]
+
+Gap found by the fresh-install agent-loop proof: the planning round (above) and the intake proposer work from Vault objectives, but nothing on a fresh install writes one. The docs said where objectives live ("Objectives are Vault documents") and who may change them (the owner, or a Council decision, "Who changes it"), but not who writes the first. Two rules close it, with no new tool and no new agent power:
+
+- **Setup writes the first objective from the operator's words.** Doc 45 section 1.15c (`roadmap.first_objective`) takes a title and an optional summary from the plan, and writes one phase document (`roadmap/phases/launch.md`, status `active`) and one objective document (`roadmap/objectives/<slug>.md`, status `active`, phase `launch`, no `depends_on`) into the install's Vault through git, then indexes them. With no title in the plan the step does nothing; the company is not given an invented goal. The objective is the owner's: it is written by setup on the owner's behalf and the owner edits or drops it like any other (the Vault keeps every version).
+- **The index keeps the roadmap keys.** The Vault index stored only `id`, `type`, `title`, `project`, `status`, `aliases`, `owner`, `source_trust` and `tier` of a document's front matter, so `kind`, `phase` and `depends_on` never reached `vault_docs.frontmatter`, and the roadmap query (`frontmatter->>'kind' IN ('objective', 'phase')`) could never match a real file; only rows written by hand did. The indexer now also stores those three keys when they are present and well shaped (a string, or for `depends_on` a list of strings). Every other unknown key is still ignored (doc 18). A document with the wrong shape is not rejected by the index; the roadmap loader reports it (doc 38, "Objectives are Vault documents").
+- **Document type.** The two documents use Vault type `plan` (doc 18), with a fresh ULID `id`, and the title is the operator's title with the characters doc 18 forbids in a title (`#`, `|`, `^`, `:`, `%%`, `[[`, `]]`) replaced by a space.
+- **Idempotent.** A second apply of the same plan changes nothing: a phase or objective file that already exists is left as it is (the owner may have edited it), and the slug of a title that collides with an existing objective gets `-2`, `-3` and so on only when the existing file is not this step's own (recognised by the same title).
+
+Testing: a unit test of the step against a real git repository (files, front matter, idempotence, an empty title, a hostile title), an index test that the stored front matter carries `kind`, `phase` and `depends_on`, and a real-Host test: the step writes and indexes an objective, a fresh company's planning round (a trigger fired by the planning pass, no message from anyone) opens a new GC that holds the planner and the engineer, the planner creates a card there and links it to the objective, and the test asserts those GC messages.
+
+Docs section this implements: this section; doc 45 section 1.15c.
+
 ## Loop and runaway safeguards
 Every safeguard below has a floor. Settings can tighten the value, never loosen it past the floor shown.
 
