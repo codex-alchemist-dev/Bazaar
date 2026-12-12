@@ -275,6 +275,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.WorkLife.Reports.Abstractions\Bazaar.Server.WorkLife.Reports.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.WorkLife.Scheduler.Abstractions\Bazaar.Server.WorkLife.Scheduler.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Settings.Composition.Abstractions\Bazaar.Settings.Composition.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Skills.Abstractions\Bazaar.Skills.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Souls.Abstractions\Bazaar.Souls.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.SupportBundle.Abstractions\Bazaar.SupportBundle.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.UpdateFeed.Abstractions\Bazaar.UpdateFeed.Abstractions.csproj" />

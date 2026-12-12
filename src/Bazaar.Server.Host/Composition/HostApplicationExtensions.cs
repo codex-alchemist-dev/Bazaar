@@ -259,6 +259,7 @@ public static class HostApplicationExtensions
         services.AddBazaarTimeMachinePostgres();
         services.AddBazaarHivePostgres();
         services.AddBazaarTalentPoolPostgres();
+        Bazaar.Skills.Postgres.SkillsPostgresServiceCollectionExtensions.AddBazaarSkillsPostgres(services);
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReaderPostgres();
