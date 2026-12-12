@@ -319,8 +319,17 @@ public sealed partial class SkillService(
     [LoggerMessage(Level = LogLevel.Information, Message = "Skill {Name} digest {Digest} loaded for agent {Agent}.")]
     private static partial void LogLoaded(ILogger logger, string name, string digest, Guid agent);
 
-    private Task RefusedAsync(string name, string digest, string detail, CancellationToken ct) =>
-        store.AppendAuditAsync(new SkillAuditEntry(name, digest, SkillAuditActions.LoadRefused, detail, time.GetUtcNow()), ct);
+    private async Task RefusedAsync(string name, string digest, string detail, CancellationToken ct)
+    {
+        try
+        {
+            await store.AppendAuditAsync(new SkillAuditEntry(name, digest, SkillAuditActions.LoadRefused, detail, time.GetUtcNow()), ct).ConfigureAwait(false);
+        }
+        catch (Bazaar.Degradation.PartUnavailableException)
+        {
+            // No database: nothing was served, and nothing can be granted either, so the refusal stands without its row.
+        }
+    }
 
     private void Warn(string name, bool on)
     {

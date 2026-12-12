@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Skills.Abstractions\Bazaar.Skills.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Degradation.Abstractions\Bazaar.Degradation.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Skills\Bazaar.Skills.csproj" />
   </ItemGroup>
 </Project>

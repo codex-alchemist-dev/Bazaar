@@ -123,7 +123,16 @@ public static class SkillsRoutes
             trust = parsed.Value;
         }
 
-        var result = await service.RegisterAsync((string)http.Request.RouteValues["name"]!, trust, principal.Id.ToString("D"), http.RequestAborted).ConfigureAwait(false);
+        SkillRegisterResult result;
+        try
+        {
+            result = await service.RegisterAsync((string)http.Request.RouteValues["name"]!, trust, principal.Id.ToString("D"), http.RequestAborted).ConfigureAwait(false);
+        }
+        catch (Bazaar.Degradation.PartUnavailableException)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
         var response = new SkillRegisterResponseDto(result.Outcome.ToString(), result.Digest, result.Reason);
         return result.Outcome switch
         {
@@ -189,6 +198,10 @@ public static class SkillsRoutes
                 _ => Error(StatusCodes.Status403Forbidden, "not_approved"),
             };
         }
+        catch (Bazaar.Degradation.PartUnavailableException)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
         catch (ArgumentException)
         {
             // The payload has a field the signed layout does not allow, so nothing was verified.
@@ -218,10 +231,17 @@ public static class SkillsRoutes
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         }
 
-        await (grant
-            ? service.GrantAsync(agent, name, principal.Id.ToString("D"), http.RequestAborted)
-            : service.UngrantAsync(agent, name, principal.Id.ToString("D"), http.RequestAborted)).ConfigureAwait(false);
-        return Results.NoContent();
+        try
+        {
+            await (grant
+                ? service.GrantAsync(agent, name, principal.Id.ToString("D"), http.RequestAborted)
+                : service.UngrantAsync(agent, name, principal.Id.ToString("D"), http.RequestAborted)).ConfigureAwait(false);
+            return Results.NoContent();
+        }
+        catch (Bazaar.Degradation.PartUnavailableException)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
     }
 
     private static async Task<T?> ReadAsync<T>(HttpContext http, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> info)

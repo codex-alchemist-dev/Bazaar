@@ -1,10 +1,9 @@
-namespace Bazaar.Skills;
+namespace Bazaar.Skills.Tests;
 
 /// <summary>
-/// A store in memory. The default when the host has no Postgres provider (state then lasts only until restart, so approvals do not survive it,
-/// which fails closed), and the stand-in for unit tests.
+/// A store in memory, for unit tests only. Production has no in-memory fallback (owner, 2026-12-06): without a database the module degrades.
 /// </summary>
-public sealed class InMemorySkillStore(TimeProvider? time = null) : ISkillStore
+internal sealed class InMemorySkillStore(TimeProvider? time = null) : ISkillStore
 {
     private readonly object _gate = new();
     private readonly List<SkillVersion> _versions = [];

@@ -4,6 +4,7 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Skills.Tests;
 
@@ -49,6 +50,46 @@ public sealed class SkillsComponentTests
 
         Assert.Empty(provider.GetServices<ToolRegistration>());
         Assert.Empty(provider.GetServices<IContextSource>());
+    }
+
+    [Fact]
+    public async Task With_no_database_the_module_degrades_nothing_is_visible_and_writes_are_refused()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "bazaar-skills-nodb-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "skills", "alpha"));
+        await File.WriteAllTextAsync(Path.Combine(root, "skills", "alpha", "SKILL.md"), "# A", TestContext.Current.CancellationToken);
+        try
+        {
+            using var provider = Build(new() { ["Skills:VaultRepoPath"] = root });
+            var service = provider.GetRequiredService<SkillService>();
+            var ct = TestContext.Current.CancellationToken;
+
+            Assert.IsType<UnavailableSkillStore>(provider.GetRequiredService<ISkillStore>());
+            Assert.Empty(await service.IndexForAsync(Guid.NewGuid(), ct));
+            Assert.Equal(SkillLoadOutcome.NotGranted, (await service.LoadAsync(Guid.NewGuid(), "alpha", ct)).Outcome);
+            await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() => service.RegisterAsync("alpha", SkillSourceTrust.Owner, "o", ct));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task Without_the_approvals_module_no_skill_can_be_approved()
+    {
+        var services = new ServiceCollection();
+        new SkillsComponent().AddServices(services, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Skills:VaultRepoPath"] = Path.GetTempPath() }).Build());
+        services.Replace(ServiceDescriptor.Singleton<ISkillStore, InMemorySkillStore>());
+        using var provider = services.BuildServiceProvider();
+        var service = provider.GetRequiredService<SkillService>();
+        var store = provider.GetRequiredService<ISkillStore>();
+        await store.AddVersionAsync(new SkillVersion("alpha", new string('a', 64), 1, SkillSourceTrust.Owner, SkillState.Quarantined, null, null, null, DateTimeOffset.UtcNow), "o", TestContext.Current.CancellationToken);
+        await service.ReviewAsync("alpha", new string('a', 64), "o", TestContext.Current.CancellationToken);
+
+        var outcome = await service.ApproveAsync("alpha", new string('a', 64), SkillsFixture.PayloadFor("alpha", new string('a', 64)), FakeVerifier.Good, TestContext.Current.CancellationToken);
+
+        Assert.Equal(SkillActionOutcome.SignatureRefused, outcome);
     }
 
     [Fact]

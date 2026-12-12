@@ -1,4 +1,5 @@
 using Bazaar.Approvals;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Modules.Health;
@@ -28,7 +29,7 @@ public sealed class SkillsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["agent-turns"],
+        SoftDependsOn: ["agent-turns", "approvals"],
         Provides: ["feature:skills"],
         Description: "Digest-bound, owner-approved skills that agents with a grant can load on demand. Skill text only; nothing in a skill runs.",
         Tags: ["agents", "company"]);
@@ -55,8 +56,8 @@ public sealed class SkillsComponent : ICdaxModule
         }
 
         services.TryAddSingleton(TimeProvider.System);
-        // A Postgres provider replaces this; without one, approvals last until restart and so fail closed.
-        services.TryAddSingleton<ISkillStore>(sp => new InMemorySkillStore(sp.GetRequiredService<TimeProvider>()));
+        // The Postgres provider replaces this. With no database the module degrades: nothing is granted, so no agent sees or loads a skill.
+        services.TryAddSingleton<ISkillStore>(sp => new UnavailableSkillStore(DatabaseDegradation.Report(sp, SkillsDegradation.Module, "store", "Skills Postgres")));
         services.TryAddSingleton<ISkillFileSource>(_ => new FileSystemSkillFileSource(root));
         services.TryAddSingleton<ISkillSettings>(sp => sp.GetService<ISettingStore>() is { } store
             ? new RegistrySkillSettings(store)
@@ -64,7 +65,7 @@ public sealed class SkillsComponent : ICdaxModule
         services.TryAddSingleton(sp => new SkillService(
             sp.GetRequiredService<ISkillStore>(),
             sp.GetRequiredService<ISkillFileSource>(),
-            sp.GetRequiredService<IOwnerSignatureVerifier>(),
+            sp.GetService<IOwnerSignatureVerifier>() ?? new UnavailableOwnerVerifier(),
             sp.GetRequiredService<ISkillSettings>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetService<ILogger<SkillService>>() ?? NullLogger<SkillService>.Instance));
