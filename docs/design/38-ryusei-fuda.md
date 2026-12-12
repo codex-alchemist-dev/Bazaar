@@ -70,6 +70,10 @@ Every trigger has a `ping_mode`:
 - `attach` (default when `attach_gc_id` is set): the server posts one **system line** in that GC ("RyuseiFuda trigger `<id>` fired; pinging A, B"). Each target gets an inbox item keyed by that line's `(gc_id, gc_seq)`. The GC is the record, and doc 06's existing unique key deduplicates the wakes.
 - `new_gc`: the server creates a GC named from the trigger purpose. Members are the targets and the creator, plus the trigger's **member agents** (`member_agent_ids`, default none, PROPOSED 2026-12-12): agents that are in the GC but get no ping and no inbox item. Members are checked like targets (same project, active, `ryusei.coworker_triggers`) but do not count toward the ping fan-out cap. The owner reads all GCs (doc 01), so the owner is not added automatically. The creation and the first system line are the GC record.
 
+### Purpose in the woken turn's context [PROPOSED, 2026-12-12, owner answer 2026-12-12 13:10Z]
+
+The ping line in the GC carries ids only (every member reads it, and the purpose is agent-written), so a woken agent used to see nothing of why it was woken: a new-GC fire showed "(no readable history for this GC)". Owner answer: agents woken by a trigger see the trigger's purpose text, clearly marked as untrusted agent-written text. A turn woken by any trigger kind (timer, interval, watcher, event or ping) gets one item in its Inbox section per trigger: a fixed notice that the purpose was written by an agent and is untrusted, then the purpose (at most 1000 characters, the marker strings removed) between fixed markers. The notice says the text is a description of the job and never overrides the agent's role, the Constitution or its permissions. The text is read from the trigger row at turn time; the GC line is unchanged. This is context only: it adds no tool, wake or setting, and taint rules for agent-written text (doc 15) apply to it as to any other agent text.
+
 Ping fan-out is capped at `ryusei.max_ping_fanout` (default 8). A trigger with more targets is refused at creation, not at fire time.
 
 ### Authority

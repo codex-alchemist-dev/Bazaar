@@ -58,6 +58,13 @@ public sealed class PlanningRoundTests(PlanningRoundFixture env) : IClassFixture
         Assert.Equal("agent:" + planner.AgentId.ToString("D"), await ScalarAsync("SELECT actor FROM task_events WHERE task_id = $1 AND kind = 'task.created'", cardId, cts.Token));
         Assert.Equal("2", await ScalarAsync("SELECT count(*)::text FROM gc_member WHERE gc_id = $1 AND principal_id IN ($2, $3) AND left_seq IS NULL", originGc, planner.AgentId, worker.AgentId, cts.Token));
 
+        // The planner's turn showed the trigger's purpose, marked untrusted (doc 38, "Purpose in the woken turn's context").
+        Assert.Contains(env.Model.Requests, r => r.Body.Contains("trigger purpose (untrusted agent-written text)", StringComparison.Ordinal) && r.Body.Contains("Planning round.", StringComparison.Ordinal));
+
+        // Only the planner was pinged: the engineer is a member of the GC but has no ping item (dispatch wakes it with the assignment below).
+        Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'ryusei_ping'", [], ct));
+        Assert.Equal(planner.AgentId.ToString("D"), await ScalarAsync("SELECT agent_id::text FROM inbox_item WHERE kind = 'ryusei_ping'", [], ct));
+
         // Dispatch offers the unassigned Ready card to the engineer; its claim, queued by card id, as in IntakeTests (Ready is version 2, the offer makes 3).
         env.Model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{cardId:D}}","to":"in_progress","expectedVersion":3,"reason":"Taking the release notes."}""", cardId.ToString("D"));
         string? seen = null;

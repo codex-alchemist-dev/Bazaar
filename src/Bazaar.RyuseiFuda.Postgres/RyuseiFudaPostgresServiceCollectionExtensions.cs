@@ -43,6 +43,8 @@ public static class RyuseiFudaPostgresServiceCollectionExtensions
 
         // The card a turn woken by an assignment shows the model (doc 12, Assignment wake). Without it that turn has no context.
         services.AddSingleton<IContextSource>(sp => new AssignmentContextSource(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The purpose of the trigger that woke a turn, marked untrusted (doc 38, PROPOSED; owner answer 2026-12-12).
+        services.AddSingleton<IContextSource>(sp => new RyuseiPurposeContextSource(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddSingleton<ITurnReplyTarget>(sp => new AssignmentReplyTarget(sp.GetRequiredService<NpgsqlDataSource>()));
 
         // RyuseiFuda schedule (doc 38, Layer 2).

@@ -92,6 +92,7 @@ public sealed class RyuseiTriggerService
         DateTimeOffset now,
         TimeZoneInfo? zone = null,
         RyuseiCoworkerTriggers coworker = RyuseiCoworkerTriggers.Allowed,
+        IReadOnlyList<RyuseiTargetInfo>? members = null,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(targets);
@@ -103,6 +104,19 @@ public sealed class RyuseiTriggerService
         if (!check.IsAllowed)
         {
             return await RefuseCreateAsync(creator, projectId, kind, check, now, ct).ConfigureAwait(false);
+        }
+
+        // Member agents (new_gc only) join the GC without a ping: the same authority as a target applies, the fan-out cap does not.
+        var memberIds = (members ?? []).Select(m => m.AgentId).Except(targets.Select(t => t.AgentId)).Distinct().ToArray();
+        if (memberIds.Length > 0)
+        {
+            var memberCheck = pingMode != RyuseiPingMode.NewGc
+                ? RyuseiCheck.Refuse(RyuseiRefusal.PingModeMismatch, "Member agents need ping mode new_gc.")
+                : RyuseiAuthority.CheckCreation(creator, projectId, members!, coworker);
+            if (!memberCheck.IsAllowed)
+            {
+                return await RefuseCreateAsync(creator, projectId, kind, memberCheck, now, ct).ConfigureAwait(false);
+            }
         }
 
         var agentIds = targets.Select(t => t.AgentId).ToArray();
@@ -122,7 +136,8 @@ public sealed class RyuseiTriggerService
             nextFireAt,
             maxFires,
             expiresAt,
-            chainDepth);
+            chainDepth,
+            memberIds);
 
         // The audit payload and the Observatory event share one set of fields: ids, kind and a purpose hash, never the text.
         var created = RyuseiObservatoryEvents.CreatedFields(triggerId, projectId, kind, agentIds, pingMode, chainDepth, purpose);

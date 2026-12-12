@@ -26,14 +26,14 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource, IColumn
     private const string _columns = """
         trigger_id, project_id, created_by, kind, target_agent_ids, purpose, spec::text, task_id, attach_gc_id,
         ping_mode, state, next_fire_at, fire_count, consecutive_refusals, max_fires, expires_at, chain_depth,
-        version, created_at, updated_at, spec_ct, spec_nonce, spec_key_id
+        version, created_at, updated_at, spec_ct, spec_nonce, spec_key_id, member_agent_ids
         """;
 
     private const string _insertSql = """
         INSERT INTO ryusei_trigger (trigger_id, project_id, created_by, kind, target_agent_ids, purpose, spec, spec_ct, spec_nonce, spec_key_id,
-                                    task_id, attach_gc_id, ping_mode, state, next_fire_at, max_fires, expires_at, chain_depth)
+                                    task_id, attach_gc_id, ping_mode, state, next_fire_at, max_fires, expires_at, chain_depth, member_agent_ids)
         VALUES (@trigger_id, @project_id, @created_by, @kind, @target_agent_ids, @purpose, NULL, @spec_ct, @spec_nonce, @spec_key_id, @task_id,
-                @attach_gc_id, @ping_mode, 'active', @next_fire_at, @max_fires, @expires_at, @chain_depth)
+                @attach_gc_id, @ping_mode, 'active', @next_fire_at, @max_fires, @expires_at, @chain_depth, @member_agent_ids)
         RETURNING
         """;
 
@@ -190,6 +190,7 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource, IColumn
         cmd.Parameters.AddWithValue("max_fires", KanbanCommands.Nullable(trigger.MaxFires));
         cmd.Parameters.AddWithValue("expires_at", KanbanCommands.Nullable(trigger.ExpiresAt));
         cmd.Parameters.AddWithValue("chain_depth", trigger.ChainDepth);
+        cmd.Parameters.AddWithValue("member_agent_ids", (trigger.MemberAgentIds ?? []).ToArray());
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await reader.ReadAsync(ct).ConfigureAwait(false);
         return await ReadAsync(reader, ct).ConfigureAwait(false);
@@ -246,5 +247,6 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource, IColumn
         r.GetInt32(16),
         r.GetInt64(17),
         r.GetFieldValue<DateTimeOffset>(18),
-        r.GetFieldValue<DateTimeOffset>(19));
+        r.GetFieldValue<DateTimeOffset>(19),
+        r.GetFieldValue<Guid[]>(23));
 }
