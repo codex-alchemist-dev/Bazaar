@@ -28,6 +28,7 @@ using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Dashboard;
 using Bazaar.Client.DeviceApproval;
 using Bazaar.Client.Engines;
+using Bazaar.Client.Fonts;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitGui;
 using Bazaar.Client.GitSolarSystem.Abstractions;
@@ -481,5 +482,5 @@ internal static class Program
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "cursors.json");
 
     private static AppBuilder BuildAvaloniaApp(Func<Window> createMainWindow) =>
-        AppBuilder.Configure(() => new App(createMainWindow)).UsePlatformDetect();
+        AppBuilder.Configure(() => new App(createMainWindow)).UsePlatformDetect().WithBazaarFonts();
 }

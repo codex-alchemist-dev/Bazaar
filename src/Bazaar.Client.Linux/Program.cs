@@ -8,6 +8,7 @@ using Bazaar.Client.Chat;
 using Bazaar.Client.Commands;
 using Bazaar.Client.Components.Launcher;
 using Bazaar.Client.Core;
+using Bazaar.Client.Fonts;
 using Bazaar.Client.Launcher;
 using Bazaar.Client.Linux.Display;
 using Bazaar.Client.Linux.Updates;
@@ -141,7 +142,7 @@ internal static class Program
     private static AppBuilder BuildAvaloniaApp(Func<MainWindow> createMainWindow, DisplayBackend backend)
     {
         // Skia renders and HarfBuzz shapes text (the test app builder uses Skia too); without either, Avalonia refuses to start.
-        var builder = AppBuilder.Configure(() => new App(createMainWindow)).UseSkia().UseHarfBuzz();
+        var builder = AppBuilder.Configure(() => new App(createMainWindow)).UseSkia().UseHarfBuzz().WithBazaarFonts();
         switch (backend)
         {
             case DisplayBackend.X11:
