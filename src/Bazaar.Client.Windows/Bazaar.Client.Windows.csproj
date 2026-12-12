@@ -145,6 +145,7 @@
     <ProjectReference Include="..\Bazaar.Client.Gc.Avalonia\Bazaar.Client.Gc.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Approvals.Desktop\Bazaar.Client.Approvals.Desktop.csproj" />
     <ProjectReference Include="..\Bazaar.DeviceApproval.Windows\Bazaar.DeviceApproval.Windows.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.DeviceApproval\Bazaar.Client.DeviceApproval.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn\Bazaar.Client.SignIn.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Avalonia\Bazaar.Client.SignIn.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.CompanySetup.Avalonia\Bazaar.Client.CompanySetup.Avalonia.csproj" />

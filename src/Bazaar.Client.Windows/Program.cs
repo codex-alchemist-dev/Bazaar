@@ -1,3 +1,4 @@
+using Bazaar.Client.DeviceApproval;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;

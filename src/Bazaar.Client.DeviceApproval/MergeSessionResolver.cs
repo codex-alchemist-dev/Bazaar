@@ -1,8 +1,9 @@
 using Bazaar.Client.GitGui.Merge;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.TalentPool;
 
-namespace Bazaar.Client.Windows;
+namespace Bazaar.Client.DeviceApproval;
 
 /// <summary>
 /// Turns the saved <see cref="ClientSession"/> into the merge button's <see cref="MergePrincipal"/> by asking the server who the
@@ -54,7 +55,8 @@ public sealed class MergeSessionResolver(IWhoAmIClient whoAmI, Func<Guid, string
 
     /// <summary>
     /// Registers the merge identity and the merge approver for the saved session, off the caller's thread. Any failure, or no
-    /// session, leaves both out of the context, so the merge card says this client cannot approve.
+    /// session, leaves both out of the context, so the merge card says this client cannot approve. With <paramref name="toolGrants"/>
+    /// it also registers the tool-grant gate, over the same key and presence check.
     /// </summary>
     public static async Task<PaneModuleContext> ComposeAsync(
         PaneModuleContext context,
@@ -62,6 +64,7 @@ public sealed class MergeSessionResolver(IWhoAmIClient whoAmI, Func<Guid, string
         IWhoAmIClient whoAmI,
         IDeviceApprovalPlatform? platform,
         IMergeProfileStore? profile = null,
+        IToolGrantSender? toolGrants = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -70,9 +73,11 @@ public sealed class MergeSessionResolver(IWhoAmIClient whoAmI, Func<Guid, string
         {
             var withIdentity = await Task.Run(
                 () => context.WithOwnerMergeIdentityAsync(sessions, resolver.ResolveAsync, profile, cancellationToken), cancellationToken).ConfigureAwait(false);
-            return withIdentity
-                .WithOwnerMergeApprover(platform, withIdentity.Get<IOwnerMergeIdentity>(), resolver.DeviceId)
-                .WithOwnerActionGate(platform, withIdentity.Get<IOwnerMergeIdentity>(), resolver.DeviceId);
+            var identity = withIdentity.Get<IOwnerMergeIdentity>();
+            var signed = withIdentity
+                .WithOwnerMergeApprover(platform, identity, resolver.DeviceId)
+                .WithOwnerActionGate(platform, identity, resolver.DeviceId);
+            return toolGrants is null ? signed : signed.WithToolGrantGate(platform, identity, resolver.DeviceId, toolGrants);
         }
         catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException or InvalidOperationException or IOException)
         {

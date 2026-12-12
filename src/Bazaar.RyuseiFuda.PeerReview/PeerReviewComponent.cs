@@ -87,7 +87,7 @@ public sealed partial class PeerReviewService(PeerReviewPass pass, PeerReviewOpt
             try
             {
                 var r = await pass.RunAsync(stoppingToken).ConfigureAwait(false);
-                if (r.Requested > 0)
+                if (r.Requested + r.ReAsked + r.Reassigned > 0)
                 {
                     LogPass(r.Requested, r.WithoutReviewer);
                 }

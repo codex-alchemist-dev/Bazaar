@@ -5,7 +5,7 @@ using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.PullRequests;
 using Bazaar.Contracts.Modules;
 
-namespace Bazaar.Client.Windows;
+namespace Bazaar.Client.DeviceApproval;
 
 /// <summary>
 /// Registers the owner action gate the pull-requests pane uses for a signed merge (doc 52, Merge identity; doc 32 section 5a.1).
@@ -35,7 +35,7 @@ public static class OwnerActionGateComposition
             return context;
         }
 
-        var signer = new EnrolledKeySigner(platform, DeviceApprovalComposition.ApprovalKeyName, deviceId.Value.ToString("D"));
+        var signer = new EnrolledKeyDeviceSigner(platform, DeviceApprovalComposition.ApprovalKeyName, deviceId.Value.ToString("D"));
         var gate = new OwnerMergeGate(
             new DesktopBiometricPrompt(platform.Presence),
             signer,
@@ -43,29 +43,5 @@ public static class OwnerActionGateComposition
             new AndroidSettings { MergeFromFolded = false },
             clock: clock);
         return context.With<IOwnerActionGate>(gate);
-    }
-
-    /// <summary>Opens the enrolled key for one signature and disposes it after. A missing key is a refusal, never a new key.</summary>
-    private sealed class EnrolledKeySigner(IDeviceApprovalPlatform platform, string keyName, string deviceId) : IDeviceApprovalSigner
-    {
-        public string DeviceId { get; } = deviceId;
-
-        public async ValueTask<byte[]> SignAsync(ReadOnlyMemory<byte> canonicalPayload, CancellationToken cancellationToken)
-        {
-            if (!platform.HasEnrolledKey(keyName))
-            {
-                throw new InvalidOperationException("The approval key is not enrolled on this device.");
-            }
-
-            var signer = platform.OpenSigner(keyName);
-            try
-            {
-                return await new DesktopDeviceApprovalSigner(DeviceId, signer).SignAsync(canonicalPayload, cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                (signer as IDisposable)?.Dispose();
-            }
-        }
     }
 }
