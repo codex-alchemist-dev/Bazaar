@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Bazaar.Client.DiffViewer;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Reimport;
 
@@ -19,7 +20,8 @@ public static class ReimportPaneView
     {
         ArgumentNullException.ThrowIfNull(pane);
 
-        var content = new StackPanel { Spacing = 8, Margin = new Thickness(16) };
+        var content = Spaced(new StackPanel(), "space.sm");
+        ThemeBinding.BindLength(content, "space.lg", inset => content.Margin = new Thickness(inset));
         var root = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
 
         void Rebuild()
@@ -88,7 +90,7 @@ public static class ReimportPaneView
         var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Name = name };
         if (secondary)
         {
-            block.Foreground = Secondary();
+            ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, "color.text.secondary");
         }
 
         AutomationProperties.SetName(block, text);
@@ -97,24 +99,19 @@ public static class ReimportPaneView
 
     private static Button Action(string text, string name, string accessible, Func<Task> run, bool enabled = true)
     {
-        var button = new Button { Content = text, Name = name, Margin = new Thickness(0, 0, 8, 0), IsEnabled = enabled };
+        var button = new Button { Content = text, Name = name, IsEnabled = enabled };
+        ThemeBinding.BindLength(button, "space.sm", space => button.Margin = new Thickness(0, 0, space, 0));
         AutomationProperties.SetName(button, accessible);
         button.Click += async (_, _) => await run();
         return button;
     }
 
-    private static IBrush Secondary()
-    {
-        var app = Application.Current;
-        return app is not null && app.TryGetResource("Bazaar.brush.color.text.secondary", app.ActualThemeVariant, out var v) && v is IBrush b ? b : Brushes.Transparent;
-    }
-
     private static StackPanel Sessions(ReimportPaneViewModel pane)
     {
-        var list = new StackPanel { Spacing = 6, Name = "SessionList" };
+        var list = Spaced(new StackPanel { Name = "SessionList" }, "space.sm");
         foreach (var s in pane.Sessions)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+            var row = Spaced(new StackPanel { Orientation = Orientation.Horizontal }, "space.sm");
             row.Children.Add(new TextBlock { Text = $"{s.Label}: {s.Progress}", VerticalAlignment = VerticalAlignment.Center, Name = "SessionLine" });
             row.Children.Add(Action("Review", $"Open_{s.SessionId:N}", $"Review {s.Label}", () => pane.OpenAsync(s.SessionId)));
             list.Children.Add(row);
@@ -125,7 +122,7 @@ public static class ReimportPaneView
 
     private static StackPanel Session(ReimportPaneViewModel pane, SessionView view)
     {
-        var box = new StackPanel { Spacing = 8, Name = "SessionView" };
+        var box = Spaced(new StackPanel { Name = "SessionView" }, "space.sm");
         box.Children.Add(Text($"{view.Session.Label}: {view.Session.Progress}. {view.Session.FieldsApplied} other fields were applied without a conflict.", "SessionProgress"));
 
         var groups = pane.Groups;
@@ -142,13 +139,15 @@ public static class ReimportPaneView
             box.Children.Add(DiffViewerView.Create(single.Select(c => RowFor(pane, c)).ToList()));
         }
 
-        box.Children.Add(Action("Commit", "CommitButton", "Commit the re-import", () => pane.CommitAsync(), pane.CanCommit));
+        var commit = Action("Commit", "CommitButton", "Commit the re-import", () => pane.CommitAsync(), pane.CanCommit);
+        commit.Classes.Add("primary");
+        box.Children.Add(commit);
         return box;
     }
 
     private static StackPanel Group(ReimportPaneViewModel pane, string key, IReadOnlyList<ConflictItem> members)
     {
-        var box = new StackPanel { Spacing = 6, Name = $"Group_{key}" };
+        var box = Spaced(new StackPanel { Name = $"Group_{key}" }, "space.sm");
         box.Children.Add(new TextBlock { Text = $"Group {key}: {members.Count} related fields", FontWeight = FontWeight.SemiBold });
         box.Children.Add(DiffViewerView.Create(members.Select(c => RowFor(pane, c)).ToList()));
         var confirmation = new GroupConfirmation(key, members.Select(m => m.ConflictId).ToHashSet());
@@ -186,5 +185,12 @@ public static class ReimportPaneView
             ],
             c.State == ConflictState.Stale ? "Stale: ours changed since the diff" : null,
             new DiffManualEntry("Enter a value", v => pane.DecideAsync(c, ConflictChoice.ManualValue, v)));
+    }
+
+    private static T Spaced<T>(T panel, string token)
+        where T : StackPanel
+    {
+        ThemeBinding.BindLength(panel, token, space => panel.Spacing = space);
+        return panel;
     }
 }

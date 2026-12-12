@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.GitSolarSystem.Abstractions;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.GitSolarSystem.Panes;
 
@@ -20,8 +21,9 @@ namespace Bazaar.Client.GitSolarSystem.Panes;
 /// </summary>
 public sealed class GitSolarPaneView : UserControl
 {
-    // Theme tokens (one theme file drives every head). Views bind to these, never to a fixed colour.
-    private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
+    // Theme tokens (one theme file drives every head). Views bind to these, never to a fixed colour or size, so a theme switch
+    // restyles the pane live.
+    private const string _secondaryTextToken = "color.text.secondary";
 
     private readonly GitSolarPaneViewModel _pane;
     private readonly TextBlock _status;
@@ -42,11 +44,12 @@ public sealed class GitSolarPaneView : UserControl
         ArgumentNullException.ThrowIfNull(pane);
         _pane = pane;
 
-        _status = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap };
-        SetThemeBrush(_status, TextBlock.ForegroundProperty, _secondaryTextToken);
+        _status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        ThemeBinding.BindBrush(_status, TextBlock.ForegroundProperty, _secondaryTextToken);
+        ThemeBinding.BindLength(_status, "font.size.small", size => _status.FontSize = size);
 
         _empty = new TextBlock { Text = "No commits to show yet.", TextWrapping = TextWrapping.Wrap };
-        SetThemeBrush(_empty, TextBlock.ForegroundProperty, _secondaryTextToken);
+        ThemeBinding.BindBrush(_empty, TextBlock.ForegroundProperty, _secondaryTextToken);
 
         _list = new ListBox();
         AutomationProperties.SetName(_list, "Commits, newest first");
@@ -59,7 +62,8 @@ public sealed class GitSolarPaneView : UserControl
         // The graph sits right under the status line and the commit list below it with its own scroll, so thousands of commits never
         // push the graph out of view.
         _list.MaxHeight = 220;
-        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto"), RowSpacing = 8 };
+        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+        ThemeBinding.BindLength(layout, "space.sm", space => layout.RowSpacing = space);
         Grid.SetRow(_status, 0);
         Grid.SetRow(_empty, 1);
         Grid.SetRow(canvasHost, 2);
@@ -179,18 +183,5 @@ public sealed class GitSolarPaneView : UserControl
         }
 
         return false;
-    }
-
-    /// <summary>
-    /// Sets a brush property from a theme token. A token the theme does not define falls back to transparent,
-    /// so the view still renders.
-    /// </summary>
-    private static void SetThemeBrush(AvaloniaObject target, AvaloniaProperty property, string token)
-    {
-        var app = Application.Current;
-        var brush = app is not null && app.TryGetResource(token, app.ActualThemeVariant, out var value) && value is IBrush found
-            ? found
-            : Brushes.Transparent;
-        target.SetValue(property, brush);
     }
 }

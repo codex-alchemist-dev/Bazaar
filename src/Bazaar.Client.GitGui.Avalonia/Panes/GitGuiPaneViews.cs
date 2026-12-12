@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -6,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Bazaar.Client.GitGui.Diff;
 using Bazaar.Client.GitGui.ViewModels;
+using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Contracts.Git;
 
 namespace Bazaar.Client.GitGui.Panes;
@@ -23,10 +25,10 @@ internal static class GitGuiPaneViews
         {
             if (list.StaleBanner is { } banner)
             {
-                body.Children.Add(Themed(new TextBlock { Text = banner, TextWrapping = TextWrapping.Wrap }, ThemeBrushes.TextAccent));
+                body.Children.Add(Themed(new TextBlock { Text = banner, TextWrapping = TextWrapping.Wrap }, GitVisuals.TextSecondary));
             }
 
-            var filters = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            var filters = GitVisuals.Spaced(new StackPanel { Orientation = Orientation.Horizontal }, "space.sm");
             foreach (var state in PrListViewModel.States)
             {
                 var button = new Button { Content = state, IsEnabled = !string.Equals(state, list.State, StringComparison.Ordinal) };
@@ -41,20 +43,18 @@ internal static class GitGuiPaneViews
 
             if (list.Items.Count == 0 && !list.IsLoading && list.Error is null)
             {
-                body.Children.Add(Themed(new TextBlock { Text = $"No {list.State} {list.PrNoun}s." }, ThemeBrushes.TextSecondary));
+                body.Children.Add(Themed(new TextBlock { Text = $"No {list.State} {list.PrNoun}s." }, GitVisuals.TextSecondary));
             }
 
             foreach (var pr in list.Items)
             {
-                var draft = pr.Draft ? " · draft" : string.Empty;
-                body.Children.Add(new TextBlock
-                {
-                    Text = $"#{pr.Number} {pr.Title} · {pr.AuthorLogin} · {pr.State}{draft} · {pr.HeadBranch} → {pr.BaseBranch}",
-                    TextWrapping = TextWrapping.Wrap,
-                });
+                var row = GitVisuals.Spaced(new StackPanel(), "space.xs");
+                row.Children.Add(new TextBlock { Text = $"#{pr.Number} {pr.Title}", TextWrapping = TextWrapping.Wrap });
+                row.Children.Add(Meta(pr.AuthorLogin, pr.State, pr.Draft, pr.HeadBranch, pr.BaseBranch));
+                body.Children.Add(row);
             }
 
-            var pager = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            var pager = GitVisuals.Spaced(new StackPanel { Orientation = Orientation.Horizontal }, "space.sm");
             var previous = new Button { Content = "Previous", IsEnabled = list.HasPrevious };
             previous.Click += (_, _) => _ = list.PreviousPageAsync();
             var next = new Button { Content = "Next", IsEnabled = list.HasMore };
@@ -80,12 +80,16 @@ internal static class GitGuiPaneViews
             var ui = detail.ProviderUi;
             if (detail.StaleNotice is { } stale)
             {
-                body.Children.Add(Themed(new TextBlock { Text = stale, TextWrapping = TextWrapping.Wrap }, ThemeBrushes.TextAccent));
+                body.Children.Add(Themed(new TextBlock { Text = stale, TextWrapping = TextWrapping.Wrap }, GitVisuals.TextSecondary));
             }
 
             var s = d.Summary;
-            body.Children.Add(new TextBlock { Text = $"{s.AuthorLogin} · {s.State}{(s.Draft ? " · draft" : string.Empty)} · {s.HeadBranch} → {s.BaseBranch}" });
-            body.Children.Add(new TextBlock { Text = $"{d.ChangedFiles} files · +{d.Additions} -{d.Deletions}" });
+            var title = new TextBlock { Text = s.Title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+            ThemeBinding.BindLength(title, "font.size.heading", size => title.FontSize = size);
+            title.Bind(TextBlock.FontFamilyProperty, title.GetResourceObservable("Bazaar.font.family.heading"));
+            body.Children.Add(title);
+            body.Children.Add(Meta(s.AuthorLogin, s.State, s.Draft, s.HeadBranch, s.BaseBranch));
+            body.Children.Add(Themed(new TextBlock { Text = Changes(d.ChangedFiles, d.Additions, d.Deletions), TextWrapping = TextWrapping.Wrap }, GitVisuals.TextSecondary));
             if (d.Body.Length > 0)
             {
                 body.Children.Add(new TextBlock { Text = d.Body, TextWrapping = TextWrapping.Wrap });
@@ -103,7 +107,7 @@ internal static class GitGuiPaneViews
             body.Children.Add(Heading("Checks"));
             if (detail.Checks.Count == 0)
             {
-                body.Children.Add(Themed(new TextBlock { Text = "No checks reported." }, ThemeBrushes.TextSecondary));
+                body.Children.Add(Themed(new TextBlock { Text = "No checks reported." }, GitVisuals.TextSecondary));
             }
 
             foreach (var check in detail.Checks)
@@ -114,7 +118,7 @@ internal static class GitGuiPaneViews
             body.Children.Add(Heading("Reviews"));
             if (detail.Reviews.Count == 0)
             {
-                body.Children.Add(Themed(new TextBlock { Text = "No reviews yet." }, ThemeBrushes.TextSecondary));
+                body.Children.Add(Themed(new TextBlock { Text = "No reviews yet." }, GitVisuals.TextSecondary));
             }
 
             foreach (var review in detail.Reviews)
@@ -125,15 +129,21 @@ internal static class GitGuiPaneViews
             if (detail.Merge is { } card)
             {
                 var merge = new Button { Content = "Request owner merge", IsEnabled = detail.CanMerge, HorizontalAlignment = HorizontalAlignment.Left };
+                ThemeBinding.BindLength(merge, "space.sm", space => merge.Margin = new Thickness(0, space, 0, 0));
+                if (detail.CanMerge)
+                {
+                    merge.Classes.Add("primary");
+                }
+
                 AutomationProperties.SetName(merge, $"Request owner merge of head {card.HeadSha}");
                 merge.Click += (_, _) => _ = detail.MergeAsync();
                 body.Children.Add(merge);
-                body.Children.Add(Themed(
-                    new TextBlock { Text = card.BlockedReason ?? $"Ready for the owner at head {card.HeadSha}.", TextWrapping = TextWrapping.Wrap },
-                    ThemeBrushes.TextSecondary));
+                body.Children.Add(card.BlockedReason is { } blocked
+                    ? Themed(new TextBlock { Text = blocked, TextWrapping = TextWrapping.Wrap }, GitVisuals.TextSecondary)
+                    : ReadyLine(card.HeadSha));
                 if (detail.MergeMessage is { } mergeMessage)
                 {
-                    body.Children.Add(Themed(new TextBlock { Text = mergeMessage, TextWrapping = TextWrapping.Wrap }, ThemeBrushes.TextAccent));
+                    body.Children.Add(Themed(new TextBlock { Text = mergeMessage, TextWrapping = TextWrapping.Wrap }, GitVisuals.TextSecondary));
                 }
             }
 
@@ -152,7 +162,7 @@ internal static class GitGuiPaneViews
             Status(body, detail.IsLoading, detail.Error);
             if (detail.StaleNotice is { } stale)
             {
-                body.Children.Add(Themed(new TextBlock { Text = stale, TextWrapping = TextWrapping.Wrap }, ThemeBrushes.TextAccent));
+                body.Children.Add(Themed(new TextBlock { Text = stale, TextWrapping = TextWrapping.Wrap }, GitVisuals.TextSecondary));
             }
 
             if (detail.SelectedDiff is { } diff)
@@ -161,7 +171,7 @@ internal static class GitGuiPaneViews
             }
             else if (!detail.IsLoading && detail.Error is null)
             {
-                body.Children.Add(Themed(new TextBlock { Text = "No file selected." }, ThemeBrushes.TextSecondary));
+                body.Children.Add(Themed(new TextBlock { Text = "No file selected." }, GitVisuals.TextSecondary));
             }
         });
     }
@@ -170,14 +180,14 @@ internal static class GitGuiPaneViews
     {
         if (pane.View is not { } view)
         {
-            return Themed(new TextBlock { Text = "No repository source is connected.", TextWrapping = TextWrapping.Wrap }, ThemeBrushes.TextSecondary);
+            return Themed(new TextBlock { Text = "No repository source is connected.", TextWrapping = TextWrapping.Wrap }, GitVisuals.TextSecondary);
         }
 
         return Live(view, () => view.LoadAsync(), body =>
         {
             if (view.Error is { } error)
             {
-                body.Children.Add(new TextBlock { Text = error, TextWrapping = TextWrapping.Wrap });
+                body.Children.Add(Themed(new TextBlock { Text = error, TextWrapping = TextWrapping.Wrap }, GitVisuals.TextDanger));
             }
 
             body.Children.Add(Heading("Repositories"));
@@ -192,7 +202,7 @@ internal static class GitGuiPaneViews
             body.Children.Add(Heading("Branches"));
             foreach (var branch in view.Branches)
             {
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+                var row = GitVisuals.Spaced(new StackPanel { Orientation = Orientation.Horizontal }, "space.sm");
                 var select = new Button { Content = branch.Name, IsEnabled = branch.Name != view.SelectedBranch };
                 var name = branch.Name;
                 select.Click += (_, _) => _ = view.SelectBranchAsync(name);
@@ -207,13 +217,22 @@ internal static class GitGuiPaneViews
             body.Children.Add(Heading("Recent commits"));
             foreach (var commit in view.Commits)
             {
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-                var marker = commit.Sha == view.SelectedCommitSha ? "> " : string.Empty;
-                row.Children.Add(new TextBlock
+                var row = GitVisuals.Spaced(new StackPanel { Orientation = Orientation.Horizontal }, "space.sm");
+                var selected = commit.Sha == view.SelectedCommitSha;
+                row.Children.Add(Themed(
+                    GitVisuals.Mono(new TextBlock { Text = commit.Sha[..Math.Min(7, commit.Sha.Length)], VerticalAlignment = VerticalAlignment.Center }),
+                    GitVisuals.TextMuted));
+
+                // The person's own selection takes the accent and the weight, so colour is not the only cue.
+                var summary = new TextBlock
                 {
-                    Text = $"{marker}{commit.Sha[..Math.Min(7, commit.Sha.Length)]} {commit.Summary} · {commit.AuthorLogin}",
+                    Text = commit.Summary,
                     VerticalAlignment = VerticalAlignment.Center,
-                });
+                    FontWeight = selected ? FontWeight.SemiBold : FontWeight.Normal,
+                };
+                row.Children.Add(selected ? Themed(summary, GitVisuals.TextAccent) : summary);
+                row.Children.Add(Themed(new TextBlock { Text = commit.AuthorLogin, VerticalAlignment = VerticalAlignment.Center }, GitVisuals.TextSecondary));
+                AutomationProperties.SetName(row, $"{(selected ? "Selected: " : string.Empty)}{commit.Sha[..Math.Min(7, commit.Sha.Length)]} {commit.Summary}, by {commit.AuthorLogin}");
                 var constellation = new Button { Content = "Open in Constellation" };
                 AutomationProperties.SetName(constellation, $"Open commit {commit.Sha} in Constellation");
                 var sha = commit.Sha;
@@ -233,7 +252,7 @@ internal static class GitGuiPaneViews
     /// </summary>
     private static StackPanel Live(INotifyPropertyChanged source, Func<Task> load, Action<StackPanel> render)
     {
-        var host = new StackPanel { Spacing = 6 };
+        var host = GitVisuals.Spaced(new StackPanel(), "space.sm");
 
         void Rebuild()
         {
@@ -259,24 +278,60 @@ internal static class GitGuiPaneViews
     {
         if (loading)
         {
-            body.Children.Add(Themed(new TextBlock { Text = "Loading..." }, ThemeBrushes.TextSecondary));
+            body.Children.Add(Themed(new TextBlock { Text = "Loading…" }, GitVisuals.TextSecondary));
         }
 
         if (error is not null)
         {
-            body.Children.Add(Themed(new TextBlock { Text = error, TextWrapping = TextWrapping.Wrap }, ThemeBrushes.TextAccent));
+            body.Children.Add(Themed(new TextBlock { Text = error, TextWrapping = TextWrapping.Wrap }, GitVisuals.TextDanger));
         }
     }
 
-    private static TextBlock Heading(string text) => new() { Text = text, FontWeight = FontWeight.SemiBold };
+    private static TextBlock Heading(string text) => GitVisuals.Label(text);
 
-    private static TextBlock Themed(TextBlock block, string token)
+    /// <summary>
+    /// A pull request's metadata, each part in its own place instead of a string joined with dots: the author, the state, a draft
+    /// tag, and the branches in mono ("feature into main").
+    /// </summary>
+    private static WrapPanel Meta(string author, string state, bool draft, string head, string target)
     {
-        if (ThemeBrushes.Find(token) is { } brush)
+        var meta = new WrapPanel { Orientation = Orientation.Horizontal };
+        void Add(TextBlock part)
         {
-            block.Foreground = brush;
+            ThemeBinding.BindLength(part, "space.md", space => part.Margin = new Thickness(0, 0, space, 0));
+            meta.Children.Add(Themed(part, GitVisuals.TextSecondary));
         }
 
-        return block;
+        Add(new TextBlock { Text = author });
+        Add(new TextBlock { Text = draft ? $"{Sentence(state)}, draft" : Sentence(state) });
+        var branches = new StackPanel { Orientation = Orientation.Horizontal };
+        branches.Children.Add(Themed(GitVisuals.Mono(new TextBlock { Text = head }), GitVisuals.TextSecondary));
+        branches.Children.Add(Themed(new TextBlock { Text = " into " }, GitVisuals.TextMuted));
+        branches.Children.Add(Themed(GitVisuals.Mono(new TextBlock { Text = target }), GitVisuals.TextSecondary));
+        meta.Children.Add(branches);
+        return meta;
     }
+
+    // "3 files changed, 12 lines added, 4 removed".
+    private static string Changes(int files, int additions, int deletions)
+    {
+        var fileWord = files == 1 ? "1 file changed" : $"{files.ToString(CultureInfo.InvariantCulture)} files changed";
+        var added = additions == 1 ? "1 line added" : $"{additions.ToString(CultureInfo.InvariantCulture)} lines added";
+        return $"{fileWord}, {added}, {deletions.ToString(CultureInfo.InvariantCulture)} removed";
+    }
+
+    // "Ready for the owner at head 1a2b3c4": the hash is a machine value, so it sits in mono beside the sentence.
+    private static WrapPanel ReadyLine(string headSha)
+    {
+        var line = new WrapPanel { Orientation = Orientation.Horizontal };
+        line.Children.Add(Themed(new TextBlock { Text = "Ready for the owner at head ", TextWrapping = TextWrapping.Wrap }, GitVisuals.TextSecondary));
+        var sha = Themed(GitVisuals.Mono(new TextBlock { Text = headSha[..Math.Min(7, headSha.Length)] }), GitVisuals.TextSecondary);
+        AutomationProperties.SetName(line, $"Ready for the owner at head {headSha}.");
+        line.Children.Add(sha);
+        return line;
+    }
+
+    private static string Sentence(string word) => word.Length > 0 ? char.ToUpperInvariant(word[0]) + word[1..] : word;
+
+    private static TextBlock Themed(TextBlock block, string token) => GitVisuals.Themed(block, token);
 }

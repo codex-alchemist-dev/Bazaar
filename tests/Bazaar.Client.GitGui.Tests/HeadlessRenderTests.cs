@@ -90,21 +90,28 @@ public sealed class HeadlessRenderTests
     }
 
     [AvaloniaFact]
-    public void Native_surface_takes_added_line_colour_from_the_theme_token()
+    public void Native_surface_fills_the_added_marker_from_the_health_pair_and_follows_a_change()
     {
+        const string key = "Bazaar.brush.color.health.healthy.background";
         var added = new SolidColorBrush(Color.Parse("#00AA00"));
-        Application.Current!.Resources["Bazaar.brush.color.syntax.string"] = added;
+        Application.Current!.Resources[key] = added;
         try
         {
             var control = NativeDiffSurface.CreateControl(DiffParser.Parse(File("@@ -0,0 +1 @@\n+green\n")));
             Texts(control);
 
-            var cell = control.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "green");
-            Assert.Same(added, cell.Foreground);
+            var marker = control.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "DiffMarker");
+            Assert.Same(added, marker.Background);
+            Assert.Equal("+", ((TextBlock)marker.Child!).Text);
+
+            var changed = new SolidColorBrush(Color.Parse("#008877"));
+            Application.Current.Resources[key] = changed;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(changed, marker.Background);
         }
         finally
         {
-            Application.Current!.Resources.Remove("Bazaar.brush.color.syntax.string");
+            Application.Current!.Resources.Remove(key);
         }
     }
 
