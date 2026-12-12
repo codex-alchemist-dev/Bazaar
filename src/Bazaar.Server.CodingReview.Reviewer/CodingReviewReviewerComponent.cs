@@ -1,3 +1,5 @@
+using Bazaar.Degradation;
+using Bazaar.Server.Gateway;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -20,7 +22,7 @@ public sealed class CodingReviewReviewerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["coding-review", "coding-review-sources", "coding-runner", "agent-turns", "kanban"],
+        SoftDependsOn: ["coding-review", "coding-review-sources", "coding-runner", "agent-turns", "kanban", "gateway"],
         Provides: ["feature:coding-review-reviewer"],
         Description: "Runs the code reviewer as an agent with no tools and posts its review to the card's chat.",
         Tags: ["coding", "agents"]);
@@ -34,6 +36,7 @@ public sealed class CodingReviewReviewerComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);
+        services.AddDegradationNeed(Manifest.Id, "reviewer-session", typeof(IModelGateway), typeof(Bazaar.Server.CodingRunner.ICodingAgentModels));
         var options = ReviewerOptions.From(configuration);
         services.TryAddSingleton(options);
         services.TryAddSingleton(sp => new ReviewerAgentSource(sp, sp.GetRequiredService<ReviewerOptions>()));
