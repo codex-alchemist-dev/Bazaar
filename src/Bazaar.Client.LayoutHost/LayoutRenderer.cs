@@ -26,6 +26,9 @@ public sealed class LayoutRenderer
     /// <summary>The <see cref="Control.Name"/> of each tab button.</summary>
     public const string TabName = "layout-tab";
 
+    /// <summary>The style class the selected tab button carries.</summary>
+    public const string SelectedClass = "selected";
+
     private readonly PaneRegistry _registry;
     private readonly Action<string>? _report;
     private readonly Func<string, JsonElement>? _emptyModel;
@@ -116,6 +119,8 @@ public sealed class LayoutRenderer
                 ThemeBinding.BindBrush(tabs[i].Label, TextBlock.ForegroundProperty, on ? "color.text.primary" : "color.text.secondary");
                 tabs[i].Label.FontWeight = on ? FontWeight.SemiBold : FontWeight.Normal;
                 tabs[i].Underline.IsVisible = on;
+                // The key layer reads the selected tab through this class (SelectedTab, TryStepTab).
+                tabs[i].Button.Classes.Set(SelectedClass, on);
             }
 
             body.Content = tabs[index].Content;
@@ -175,6 +180,77 @@ public sealed class LayoutRenderer
         tab.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         return true;
     }
+
+    /// <summary>The number of tabs in the first tab group under <paramref name="root"/> (doc 100 section 3.3, <c>gt</c>); 0 when there is none.</summary>
+    public static int TabCount(Control root) => TabButtons(root).Count;
+
+    /// <summary>The index of the selected tab in the first tab group under <paramref name="root"/>, or -1 when there is none.</summary>
+    public static int SelectedTab(Control root)
+    {
+        var buttons = TabButtons(root);
+        for (int i = 0; i < buttons.Count; i++)
+        {
+            if (buttons[i].Classes.Contains(SelectedClass))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// Brings forward tab <paramref name="index"/> (0-based) of the first tab group under <paramref name="root"/>, as a click would
+    /// (<c>3gt</c> picks the third). Returns false when the index is out of range.
+    /// </summary>
+    public static bool TrySelectTab(Control root, int index)
+    {
+        var buttons = TabButtons(root);
+        if (index < 0 || index >= buttons.Count)
+        {
+            return false;
+        }
+
+        buttons[index].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        return true;
+    }
+
+    /// <summary>
+    /// Moves the selected tab of the first tab group under <paramref name="root"/> by <paramref name="delta"/>, wrapping at both ends
+    /// (<c>gt</c> is +1, <c>gT</c> is -1). Returns false when there are no tabs.
+    /// </summary>
+    public static bool TryStepTab(Control root, int delta)
+    {
+        int count = TabCount(root);
+        if (count == 0)
+        {
+            return false;
+        }
+
+        int from = Math.Max(SelectedTab(root), 0);
+        return TrySelectTab(root, (((from + delta) % count) + count) % count);
+    }
+
+    // The tab buttons of the first tab group under root, in strip order; a nested group's buttons belong to that group, not this one.
+    private static List<Button> TabButtons(Control root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        var group = root.Name == TabsName
+            ? root
+            : Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root).OfType<Control>().FirstOrDefault(control => control.Name == TabsName);
+        if (group is null)
+        {
+            return [];
+        }
+
+        return Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(group)
+            .OfType<Button>()
+            .Where(button => button.Name == TabName && NearestGroup(button) == group)
+            .ToList();
+    }
+
+    private static Control? NearestGroup(Control control) =>
+        Avalonia.LogicalTree.LogicalExtensions.GetLogicalAncestors(control).OfType<Control>().FirstOrDefault(ancestor => ancestor.Name == TabsName);
 
     private Control Pane(PlacedNode node)
     {

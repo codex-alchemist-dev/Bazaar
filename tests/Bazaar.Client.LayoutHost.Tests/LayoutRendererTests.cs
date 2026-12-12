@@ -156,6 +156,46 @@ public class LayoutRendererTests
     }
 
     [AvaloniaFact]
+    public void Tabs_are_selected_by_index_and_stepped_with_wrap_for_the_key_layer()
+    {
+        var registry = Registry([]);
+        registry.Register("k.b", d => new Vm(d.Kind, d.Title));
+        registry.Register("k.c", d => new Vm(d.Kind, d.Title));
+        var tabs = new LayoutRenderer(registry).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "first"), Pane("k.b", "second"), Pane("k.c", "third")]));
+        var body = tabs.GetLogicalChildren().OfType<ContentControl>().Single();
+
+        Assert.Equal(3, LayoutRenderer.TabCount(tabs));
+        Assert.Equal(0, LayoutRenderer.SelectedTab(tabs));
+
+        Assert.True(LayoutRenderer.TrySelectTab(tabs, 2));
+        Assert.Equal(2, LayoutRenderer.SelectedTab(tabs));
+        Assert.Contains("pane:k.c", Texts((Control)body.Content!));
+
+        Assert.True(LayoutRenderer.TryStepTab(tabs, 1));
+        Assert.Equal(0, LayoutRenderer.SelectedTab(tabs));
+        Assert.True(LayoutRenderer.TryStepTab(tabs, -1));
+        Assert.Equal(2, LayoutRenderer.SelectedTab(tabs));
+        Assert.True(LayoutRenderer.TryStepTab(tabs, -4));
+        Assert.Equal(1, LayoutRenderer.SelectedTab(tabs));
+
+        Assert.False(LayoutRenderer.TrySelectTab(tabs, 3));
+        Assert.False(LayoutRenderer.TrySelectTab(tabs, -1));
+        Assert.Equal(1, LayoutRenderer.SelectedTab(tabs));
+        Assert.Single(tabs.GetLogicalDescendants().OfType<Button>(), b => b.Classes.Contains(LayoutRenderer.SelectedClass));
+    }
+
+    [AvaloniaFact]
+    public void A_layout_without_tabs_reports_none()
+    {
+        var pane = new LayoutRenderer(Registry([])).Render(Pane("k.ok", "only"));
+
+        Assert.Equal(0, LayoutRenderer.TabCount(pane));
+        Assert.Equal(-1, LayoutRenderer.SelectedTab(pane));
+        Assert.False(LayoutRenderer.TryStepTab(pane, 1));
+    }
+
+    [AvaloniaFact]
     public void An_unknown_pane_kind_becomes_a_placeholder_for_that_node_only()
     {
         var root = new LayoutRenderer(Registry([])).Render(
