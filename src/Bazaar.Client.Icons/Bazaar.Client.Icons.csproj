@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Description>The client's line icon set as 24 unit grid path data (docs/design/100 section 4, Icons). UI neutral: no Avalonia, no I/O.</Description>
+  </PropertyGroup>
+</Project>
