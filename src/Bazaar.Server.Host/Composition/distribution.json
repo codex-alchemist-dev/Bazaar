@@ -115,6 +115,7 @@
     { "type": "Bazaar.RyuseiFuda.Intake.IntakeComponent", "assembly": "Bazaar.RyuseiFuda.Intake" },
     { "type": "Bazaar.Skills.SkillsComponent", "assembly": "Bazaar.Skills" },
     { "type": "Bazaar.RyuseiFuda.Anchor.AnchorComponent", "assembly": "Bazaar.RyuseiFuda.Anchor" },
+    { "type": "Bazaar.Server.TeamChat.TeamChatComponent", "assembly": "Bazaar.Server.TeamChat" },
     { "type": "Bazaar.RyuseiFuda.OwnCards.OwnCardsComponent", "assembly": "Bazaar.RyuseiFuda.OwnCards" },
     { "type": "Bazaar.RyuseiFuda.PlanningRound.PlanningRoundComponent", "assembly": "Bazaar.RyuseiFuda.PlanningRound" },
     { "type": "Bazaar.RyuseiFuda.CardLinks.CardLinksComponent", "assembly": "Bazaar.RyuseiFuda.CardLinks" },
