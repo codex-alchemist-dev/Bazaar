@@ -63,6 +63,8 @@ public sealed class KanbanComponent : ICdaxModule
             ? new SettingStoreTaskPolicySource(store)
             : new FixedTaskPolicySource(new TaskServiceOptions()));
         services.TryAddSingleton<TaskService>();
+        // A person's gc.send can attach a card; the GC module asks this resolver for its snapshot (doc 01, snapshot resolvers).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Bazaar.Server.Gc.Refs.IEntryRefSnapshotResolver, TaskRefSnapshotResolver>());
         // The port agent task creation uses (doc 12, intake, PROPOSED); the intake module reaches the task service through it.
         services.TryAddSingleton<ITaskIntake>(sp => sp.GetRequiredService<TaskService>());
         services.TryAddSingleton<IAgentCardReader>(sp => sp.GetRequiredService<TaskService>());

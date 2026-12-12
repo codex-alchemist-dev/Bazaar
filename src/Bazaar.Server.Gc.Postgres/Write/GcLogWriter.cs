@@ -1,5 +1,8 @@
 using Bazaar.Contracts.Gc;
+using Bazaar.Server.Agents.Postgres;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Gc.Provenance;
+using Bazaar.Server.Gc.Refs;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Souls.Abstractions;
 using Npgsql;
@@ -13,13 +16,14 @@ namespace Bazaar.Server.Gc.Postgres;
 /// <item>Lock the <c>gc</c> row (<c>FOR UPDATE</c>) and look up the idempotency keys in the same round trip. The row lock is
 /// what serialises writers per GC; because it is taken before anything is written, a repeated key is answered without
 /// consuming a seq, and concurrent repeats see each other's committed row.</item>
-/// <item>One batch: advance <c>head_seq</c> and insert the events, message rows and mentions.</item>
+/// <item>One batch: advance <c>head_seq</c> and insert the events, message rows, mentions and <c>entry_ref</c> attachment rows
+/// (doc 01, "References in one transaction"; each snapshot is sealed once its seq is known, before the batch runs).</item>
 /// <item>Commit, then hand the new head to the notifier. NOTIFY is never sent inside the transaction (spike S3).</item>
 /// </list>
 /// A rollback undoes the counter with the rows, so a failed append leaves no gap. If the commit's outcome is unknown (the
 /// connection dropped), the caller retries with the same key and gets the original event or a fresh append.
 /// </summary>
-public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifier, TimeProvider? timeProvider = null, IGcTrustHook? trustHook = null, ISoulBindings? soulBindings = null) : IGcLogWriter
+public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifier, TimeProvider? timeProvider = null, IGcTrustHook? trustHook = null, ISoulBindings? soulBindings = null, IColumnSealer? sealer = null) : IGcLogWriter
 {
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
     private readonly IGcTrustHook _trust = trustHook ?? new DefaultGcTrustHook();
@@ -91,6 +95,8 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
             return [];
         requests = ResolveTrust(requests);
         var gcId = Validate(requests);
+        if (sealer is null && requests.Any(r => r.Refs.Count > 0))
+            throw new InvalidOperationException("Attachments cannot be written: no IColumnSealer is registered with the GC log writer.");
         await ValidateSoulStampsAsync(requests, ct).ConfigureAwait(false);
 
         await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
@@ -213,11 +219,35 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
                 throw new ArgumentException("A sealed payload needs non-empty ciphertext and a key id.", nameof(requests));
             if (r.Membership is not null && r.Message is not null)
                 throw new ArgumentException("A membership event carries no message body.", nameof(requests));
+            ValidateRefs(r);
             if (r.Archive is not null && (r.Kind != GcEventKinds.System || r.Message is not null || r.Membership is not null))
                 throw new ArgumentException("An archive change rides only on a system event with no message body or membership change.", nameof(requests));
         }
 
         return gcId;
+    }
+
+    private static void ValidateRefs(AppendRequest r)
+    {
+        if (r.Refs.Count == 0)
+            return;
+        if (r.Kind != GcEventKinds.Message)
+            throw new ArgumentException("Only a first message version (kind message) carries attachments.", nameof(r));
+        if (r.Refs.Count > AppendRef.MaxPerMessage)
+            throw new ArgumentException($"A message carries at most {AppendRef.MaxPerMessage} attachments.", nameof(r));
+        var seen = new HashSet<(string, string)>();
+        foreach (var a in r.Refs)
+        {
+            ArgumentNullException.ThrowIfNull(a);
+            if (!EntryRefKinds.IsKnown(a.Kind))
+                throw new ArgumentException($"Unknown attachment kind '{a.Kind}'.", nameof(r));
+            if (string.IsNullOrEmpty(a.Id) || a.Id.Length > AppendRef.MaxIdLength)
+                throw new ArgumentException($"An attachment id must be 1 to {AppendRef.MaxIdLength} characters.", nameof(r));
+            if (string.IsNullOrWhiteSpace(a.SnapshotJson))
+                throw new ArgumentException("An attachment needs a snapshot (use {} when there is nothing to freeze).", nameof(r));
+            if (!seen.Add((a.Kind, a.Id)))
+                throw new ArgumentException($"Duplicate attachment ({a.Kind}, {a.Id}).", nameof(r));
+        }
     }
 
     private static async Task<(long Head, Dictionary<int, (long Seq, Guid EventId, DateTimeOffset CreatedAt, Guid? MessageId)> Existing)> LockAndLookupAsync(
@@ -252,7 +282,7 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
         return (head, existing);
     }
 
-    private static async Task WriteAsync(
+    private async Task WriteAsync(
         NpgsqlConnection conn, NpgsqlTransaction tx, Guid gcId, IReadOnlyList<AppendRequest> requests,
         List<(int Index, long Seq)> fresh, DateTimeOffset now, AppendResult[] results, CancellationToken ct)
     {
@@ -289,6 +319,9 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
                 }
             }
 
+            foreach (var attachment in r.Refs)
+                batch.BatchCommands.Add(await RefCmdAsync(gcId, seq, attachment, ct).ConfigureAwait(false));
+
             if (r.Membership is { } member)
             {
                 // The state row takes the event's own seq. A leave keeps the same role and sets left_seq to that seq.
@@ -314,6 +347,17 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
         }
 
         await batch.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    // Same sealing and columns as EntryRefStore.InsertAsync; ON CONFLICT DO NOTHING keeps a repeated key's first snapshot.
+    private async Task<NpgsqlBatchCommand> RefCmdAsync(Guid gcId, long seq, AppendRef attachment, CancellationToken ct)
+    {
+        var sealedSnapshot = await SealedJson.SealAsync(
+            sealer!, attachment.SnapshotJson, EntryRefStore.ContextFor(gcId, seq, attachment.Kind, attachment.Id), ct).ConfigureAwait(false);
+        return Cmd(
+            EntryRefStore.InsertSql,
+            P(gcId), P(seq), P(attachment.Kind), P(attachment.Id), P(EntryRefStore.MediaTypeOf(attachment.SnapshotJson)),
+            P(sealedSnapshot.Ciphertext.ToArray()), P(sealedSnapshot.Nonce.ToArray()), P(sealedSnapshot.KeyId));
     }
 
     private static NpgsqlBatchCommand Cmd(string sql, params NpgsqlParameter[] parameters)

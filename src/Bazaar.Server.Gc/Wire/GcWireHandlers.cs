@@ -50,7 +50,7 @@ public sealed class SubscribeHandler : IWireRequestHandler
 /// original). Denied and missing GCs get the same answer. The commit notifies listeners, so subscribers receive the message
 /// through the dispatcher; this handler does not fan out.
 /// </summary>
-public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox, Cdax.Settings.ISettingStore? settings = null, Bazaar.Server.Gc.Mentions.BroadcastMentionService? broadcast = null, IEnumerable<Bazaar.Server.Gc.Mentions.IGcHumanMessageObserver>? humanObservers = null) : IWireRequestHandler
+public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox, Cdax.Settings.ISettingStore? settings = null, Bazaar.Server.Gc.Mentions.BroadcastMentionService? broadcast = null, IEnumerable<Bazaar.Server.Gc.Mentions.IGcHumanMessageObserver>? humanObservers = null, IEnumerable<Bazaar.Server.Gc.Refs.IEntryRefSnapshotResolver>? resolvers = null) : IWireRequestHandler
 {
     /// <inheritdoc />
     public string Type => WireTypes.GcSend;
@@ -73,6 +73,11 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
         var viewer = GcWirePrincipals.PrincipalOf(principal);
         if (!await access.CanWriteAsync(request.GcId, viewer, cancellationToken).ConfigureAwait(false))
             return WireReply.Fail(WireErrorCodes.NotFound);
+
+        // Attachments (wire 1.6, doc 01 "References in one transaction"): any refusal here writes nothing.
+        var attachments = await ResolveRefsAsync(request.Refs, principal.Id, cancellationToken).ConfigureAwait(false);
+        if (attachments.Error is { } refError)
+            return WireReply.Fail(WireErrorCodes.BadRequest, refError);
 
         var mentions = (request.Mentions ?? []).Distinct().ToList();
         var accepted = new List<Bazaar.Server.Gc.Mentions.AcceptedMention>();
@@ -131,6 +136,7 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
             Message = body,
             Mentions = mentions,
             ReplyToSeq = request.ReplyToN,
+            Refs = attachments.Refs,
         };
 
         try
@@ -177,6 +183,56 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
         {
             return WireReply.Fail(WireErrorCodes.BadRequest, "The GC is archived.");
         }
+    }
+
+    private async Task<(IReadOnlyList<AppendRef> Refs, string? Error)> ResolveRefsAsync(IReadOnlyList<WirePostRef>? refs, Guid posterId, CancellationToken ct)
+    {
+        if (refs is null || refs.Count == 0)
+            return ([], null);
+        var max = await GcSettings.RefsMaxPerMessageAsync(settings, ct).ConfigureAwait(false);
+        if (refs.Count > max)
+            return ([], $"A message carries at most {max} attachments.");
+
+        // The first resolver registered for a kind wins.
+        var byKind = new Dictionary<string, Bazaar.Server.Gc.Refs.IEntryRefSnapshotResolver>(StringComparer.Ordinal);
+        foreach (var resolver in resolvers ?? [])
+            byKind.TryAdd(resolver.Kind, resolver);
+
+        var seen = new HashSet<(string, string)>();
+        var planned = new List<AppendRef>(refs.Count);
+        foreach (var r in refs)
+        {
+            if (r is null || r.Kind is null || !Bazaar.Server.Gc.Refs.EntryRefKinds.IsKnown(r.Kind))
+                return ([], "An attachment has an unknown kind.");
+            if (string.IsNullOrEmpty(r.Id) || r.Id.Length > AppendRef.MaxIdLength)
+                return ([], $"An attachment id must be 1 to {AppendRef.MaxIdLength} characters.");
+            if (!seen.Add((r.Kind, r.Id)))
+                return ([], "An attachment is listed twice.");
+            if (r.Kind == Bazaar.Server.Gc.Refs.EntryRefKinds.Pr
+                && !(Uri.TryCreate(r.Id, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps))
+                return ([], "A pull request attachment needs an absolute https URL.");
+
+            string snapshot;
+            if (byKind.TryGetValue(r.Kind, out var resolverForKind))
+            {
+                // Null means the target is missing or the poster may not see it: refuse, and say no more than that.
+                snapshot = await resolverForKind.ResolveAsync(r.Id, posterId, r.MediaType, ct).ConfigureAwait(false) ?? string.Empty;
+                if (snapshot.Length == 0)
+                    return ([], "An attachment could not be found.");
+            }
+            else if (r.Kind == Bazaar.Server.Gc.Refs.EntryRefKinds.Blob)
+            {
+                return ([], "Blob attachments are not available on this server.");
+            }
+            else
+            {
+                snapshot = "{}";
+            }
+
+            planned.Add(new AppendRef(r.Kind, r.Id, snapshot));
+        }
+
+        return (planned, null);
     }
 }
 

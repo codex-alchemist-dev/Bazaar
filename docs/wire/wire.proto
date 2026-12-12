@@ -63,12 +63,20 @@ message StringList {
   repeated string items = 1;
 }
 
+message WireEntryRefList {
+  repeated WireEntryRef items = 1;
+}
+
 message WireMentionSpanList {
   repeated WireMentionSpan items = 1;
 }
 
 message WireOfferList {
   repeated WireOffer items = 1;
+}
+
+message WirePostRefList {
+  repeated WirePostRef items = 1;
 }
 
 enum GraphEdgeKind {
@@ -372,6 +380,7 @@ message GcSend {
   BytesList mentions = 3;
   optional int64 reply_to_n = 4;
   WireMentionSpanList mention_spans = 5;
+  WirePostRefList refs = 6;
 }
 
 message GcSendResult {
@@ -1128,6 +1137,12 @@ message Welcome {
   optional string offer_hash = 16;
 }
 
+message WireEntryRef {
+  string kind = 1;
+  string id = 2;
+  string snapshot = 3;
+}
+
 message WireError {
   string code = 1;
   optional string message = 2;
@@ -1151,6 +1166,7 @@ message WireGcMessage {
   optional string cost_amount = 14;
   optional string cost_unit = 15;
   optional string author_name = 16;
+  WireEntryRefList refs = 17;
 }
 
 message WireGcReaction {
@@ -1179,6 +1195,12 @@ message WireOffer {
   string endpoint = 2;
   optional string alpn = 3;
   repeated string codecs = 4;
+}
+
+message WirePostRef {
+  string kind = 1;
+  string id = 2;
+  optional string media_type = 3;
 }
 
 message WirePresenceRow {

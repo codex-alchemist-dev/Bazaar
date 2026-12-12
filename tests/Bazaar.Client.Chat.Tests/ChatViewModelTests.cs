@@ -109,4 +109,91 @@ public class ChatViewModelTests
         Assert.Equal("hello", vm.Draft);
         Assert.Equal("Send failed: gc.forbidden", vm.Error);
     }
+
+    [Fact]
+    public async Task A_send_carries_the_waiting_attachments_and_clears_them()
+    {
+        var (transport, session, _) = NewSession();
+        using var vm = new ChatViewModel(session);
+        var connection = await ConnectAsync(transport, session);
+        var card = new ChatAttachment("task", "6f0c1e7a-1111-4a5b-9c3d-000000000001") { Label = "Fix login" };
+
+        Assert.True(vm.Attach(card));
+        Assert.False(vm.Attach(card with { }));
+        Assert.True(vm.HasPendingAttachments);
+        vm.Draft = "please look";
+        var sending = vm.SendDraftAsync(TestContext.Current.CancellationToken);
+        var request = await AwaitRequestAsync(connection, WireTypes.GcSend);
+        var sent = transport.Codec.DecodePayload<GcSend>(request);
+        connection.Push(new Envelope(1, WireTypes.GcSend, EnvelopeKind.Response, null, request.Id, null, null,
+            DateTimeOffset.UnixEpoch, transport.Codec.EncodePayload(new GcSendResult(3, 3))));
+        await sending;
+
+        Assert.Equal("please look", sent.Text);
+        var reference = Assert.Single(sent.Refs!);
+        Assert.Equal(("task", card.Id), (reference.Kind, reference.Id));
+        Assert.Empty(vm.PendingAttachments);
+        Assert.False(vm.HasPendingAttachments);
+    }
+
+    [Fact]
+    public async Task Attachments_without_text_send_a_line_that_names_them_and_a_refusal_keeps_them()
+    {
+        var (transport, session, _) = NewSession();
+        using var vm = new ChatViewModel(session);
+        var connection = await ConnectAsync(transport, session);
+        var file = new ChatAttachment("blob", "ab12") { Label = "notes.txt", MediaType = "text/plain" };
+        vm.Attach(file);
+
+        var sending = vm.SendDraftAsync(TestContext.Current.CancellationToken);
+        var request = await AwaitRequestAsync(connection, WireTypes.GcSend);
+        var sent = transport.Codec.DecodePayload<GcSend>(request);
+        connection.Push(new Envelope(1, WireTypes.GcSend, EnvelopeKind.Error, null, request.Id, null, null,
+            DateTimeOffset.UnixEpoch, transport.Codec.EncodePayload(new WireError(WireErrorCodes.BadRequest, "An attachment could not be found.", null))));
+        await sending;
+
+        Assert.Equal("Attached: file notes.txt", sent.Text);
+        Assert.Equal("text/plain", Assert.Single(sent.Refs!).MediaType);
+        Assert.Equal(string.Empty, vm.Draft);
+        Assert.Equal(file, Assert.Single(vm.PendingAttachments));
+        Assert.Equal("Send failed: bad_request (An attachment could not be found.)", vm.Error);
+    }
+
+    [Fact]
+    public async Task A_send_waits_for_a_running_upload_and_takes_its_file()
+    {
+        var (transport, session, _) = NewSession();
+        using var vm = new ChatViewModel(session);
+        var connection = await ConnectAsync(transport, session);
+        var upload = new TaskCompletionSource<ChatAttachment?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        vm.TrackUpload(upload.Task);
+        Assert.True(vm.IsUploading);
+
+        vm.Draft = "screenshot";
+        var sending = vm.SendDraftAsync(TestContext.Current.CancellationToken);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        Assert.Empty(connection.SentOfType(WireTypes.GcSend));
+        upload.SetResult(new ChatAttachment("blob", "cd34") { Label = "shot.png", MediaType = "image/png" });
+        var request = await AwaitRequestAsync(connection, WireTypes.GcSend);
+        connection.Push(new Envelope(1, WireTypes.GcSend, EnvelopeKind.Response, null, request.Id, null, null,
+            DateTimeOffset.UnixEpoch, transport.Codec.EncodePayload(new GcSendResult(4, 4))));
+        await sending;
+
+        Assert.Equal("cd34", Assert.Single(transport.Codec.DecodePayload<GcSend>(request).Refs!).Id);
+        Assert.False(vm.IsUploading);
+    }
+
+    [Fact]
+    public void Timeline_lines_carry_the_message_refs_as_attachments()
+    {
+        var (_, session, timeline) = NewSession();
+        timeline.Apply(new WireGcMessage(_gc, 1, 1, Guid.NewGuid(), _author, "see", DateTimeOffset.UnixEpoch, false, [], null,
+            Refs: [new WireEntryRef("pr", "https://github.com/o/r/pull/7", "{}"), new WireEntryRef("task", "x", "{\"title\":\"T\"}")]));
+
+        using var vm = new ChatViewModel(session);
+
+        var line = Assert.Single(vm.Lines);
+        Assert.True(line.HasAttachments);
+        Assert.Equal(["pr", "task"], line.Attachments.Select(a => a.Kind));
+    }
 }

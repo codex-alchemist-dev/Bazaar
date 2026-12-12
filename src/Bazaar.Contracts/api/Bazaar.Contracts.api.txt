@@ -1,4 +1,4 @@
-api-version: 1.4.0
+api-version: 1.5.0
 F:Bazaar.Contracts.Alerts.AlertRoutes.AcknowledgeTemplate
 F:Bazaar.Contracts.Alerts.AlertRoutes.List
 F:Bazaar.Contracts.Alerts.AlertRoutes.ResolveTemplate
@@ -2725,8 +2725,8 @@ M:Bazaar.Contracts.Wire.GcRead.Equals(Bazaar.Contracts.Wire.GcRead)
 M:Bazaar.Contracts.Wire.GcRead.Equals(System.Object)
 M:Bazaar.Contracts.Wire.GcRead.GetHashCode()
 M:Bazaar.Contracts.Wire.GcRead.ToString()
-M:Bazaar.Contracts.Wire.GcSend.#ctor(System.Guid,System.String,System.Collections.Generic.IReadOnlyList`1[System.Guid],System.Nullable`1[System.Int64],System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Wire.WireMentionSpan])
-M:Bazaar.Contracts.Wire.GcSend.Deconstruct(System.Guid&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.Guid]&,System.Nullable`1[System.Int64]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Wire.WireMentionSpan]&)
+M:Bazaar.Contracts.Wire.GcSend.#ctor(System.Guid,System.String,System.Collections.Generic.IReadOnlyList`1[System.Guid],System.Nullable`1[System.Int64],System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Wire.WireMentionSpan],System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Wire.WirePostRef])
+M:Bazaar.Contracts.Wire.GcSend.Deconstruct(System.Guid&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.Guid]&,System.Nullable`1[System.Int64]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Wire.WireMentionSpan]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Wire.WirePostRef]&)
 M:Bazaar.Contracts.Wire.GcSend.Equals(Bazaar.Contracts.Wire.GcSend)
 M:Bazaar.Contracts.Wire.GcSend.Equals(System.Object)
 M:Bazaar.Contracts.Wire.GcSend.GetHashCode()
@@ -2991,14 +2991,20 @@ M:Bazaar.Contracts.Wire.WelcomeCompatibility.Format(System.Int32,System.Int32)
 M:Bazaar.Contracts.Wire.WelcomeCompatibility.From(Bazaar.Contracts.Wire.Welcome)
 M:Bazaar.Contracts.Wire.WelcomeCompatibility.GetHashCode()
 M:Bazaar.Contracts.Wire.WelcomeCompatibility.ToString()
+M:Bazaar.Contracts.Wire.WireEntryRef.#ctor(System.String,System.String,System.String)
+M:Bazaar.Contracts.Wire.WireEntryRef.Deconstruct(System.String&,System.String&,System.String&)
+M:Bazaar.Contracts.Wire.WireEntryRef.Equals(Bazaar.Contracts.Wire.WireEntryRef)
+M:Bazaar.Contracts.Wire.WireEntryRef.Equals(System.Object)
+M:Bazaar.Contracts.Wire.WireEntryRef.GetHashCode()
+M:Bazaar.Contracts.Wire.WireEntryRef.ToString()
 M:Bazaar.Contracts.Wire.WireError.#ctor(System.String,System.String,System.Nullable`1[System.Int32])
 M:Bazaar.Contracts.Wire.WireError.Deconstruct(System.String&,System.String&,System.Nullable`1[System.Int32]&)
 M:Bazaar.Contracts.Wire.WireError.Equals(Bazaar.Contracts.Wire.WireError)
 M:Bazaar.Contracts.Wire.WireError.Equals(System.Object)
 M:Bazaar.Contracts.Wire.WireError.GetHashCode()
 M:Bazaar.Contracts.Wire.WireError.ToString()
-M:Bazaar.Contracts.Wire.WireGcMessage.#ctor(System.Guid,System.Int64,System.Int64,System.Guid,System.Guid,System.String,System.DateTimeOffset,System.Boolean,System.Collections.Generic.IReadOnlyList`1[System.Guid],System.Nullable`1[System.Int64],System.Boolean,System.String,System.String,System.Nullable`1[System.Decimal],System.String,System.String)
-M:Bazaar.Contracts.Wire.WireGcMessage.Deconstruct(System.Guid&,System.Int64&,System.Int64&,System.Guid&,System.Guid&,System.String&,System.DateTimeOffset&,System.Boolean&,System.Collections.Generic.IReadOnlyList`1[System.Guid]&,System.Nullable`1[System.Int64]&,System.Boolean&,System.String&,System.String&,System.Nullable`1[System.Decimal]&,System.String&,System.String&)
+M:Bazaar.Contracts.Wire.WireGcMessage.#ctor(System.Guid,System.Int64,System.Int64,System.Guid,System.Guid,System.String,System.DateTimeOffset,System.Boolean,System.Collections.Generic.IReadOnlyList`1[System.Guid],System.Nullable`1[System.Int64],System.Boolean,System.String,System.String,System.Nullable`1[System.Decimal],System.String,System.String,System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Wire.WireEntryRef])
+M:Bazaar.Contracts.Wire.WireGcMessage.Deconstruct(System.Guid&,System.Int64&,System.Int64&,System.Guid&,System.Guid&,System.String&,System.DateTimeOffset&,System.Boolean&,System.Collections.Generic.IReadOnlyList`1[System.Guid]&,System.Nullable`1[System.Int64]&,System.Boolean&,System.String&,System.String&,System.Nullable`1[System.Decimal]&,System.String&,System.String&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Contracts.Wire.WireEntryRef]&)
 M:Bazaar.Contracts.Wire.WireGcMessage.Equals(Bazaar.Contracts.Wire.WireGcMessage)
 M:Bazaar.Contracts.Wire.WireGcMessage.Equals(System.Object)
 M:Bazaar.Contracts.Wire.WireGcMessage.GetHashCode()
@@ -3032,6 +3038,12 @@ M:Bazaar.Contracts.Wire.WireOffer.GetHashCode()
 M:Bazaar.Contracts.Wire.WireOffer.ToString()
 M:Bazaar.Contracts.Wire.WirePayloadAttribute.#ctor()
 M:Bazaar.Contracts.Wire.WirePayloadAttribute.#ctor(System.String)
+M:Bazaar.Contracts.Wire.WirePostRef.#ctor(System.String,System.String,System.String)
+M:Bazaar.Contracts.Wire.WirePostRef.Deconstruct(System.String&,System.String&,System.String&)
+M:Bazaar.Contracts.Wire.WirePostRef.Equals(Bazaar.Contracts.Wire.WirePostRef)
+M:Bazaar.Contracts.Wire.WirePostRef.Equals(System.Object)
+M:Bazaar.Contracts.Wire.WirePostRef.GetHashCode()
+M:Bazaar.Contracts.Wire.WirePostRef.ToString()
 M:Bazaar.Contracts.Wire.WirePresenceRow.#ctor(System.Guid,System.Int64,System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.String,System.Nullable`1[System.Guid],System.Nullable`1[System.Guid],System.String,System.DateTimeOffset,System.DateTimeOffset)
 M:Bazaar.Contracts.Wire.WirePresenceRow.Deconstruct(System.Guid&,System.Int64&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.String&,System.Nullable`1[System.Guid]&,System.Nullable`1[System.Guid]&,System.String&,System.DateTimeOffset&,System.DateTimeOffset&)
 M:Bazaar.Contracts.Wire.WirePresenceRow.Equals(Bazaar.Contracts.Wire.WirePresenceRow)
@@ -4741,6 +4753,7 @@ P:Bazaar.Contracts.Wire.GcRead.UpToN
 P:Bazaar.Contracts.Wire.GcSend.GcId
 P:Bazaar.Contracts.Wire.GcSend.MentionSpans
 P:Bazaar.Contracts.Wire.GcSend.Mentions
+P:Bazaar.Contracts.Wire.GcSend.Refs
 P:Bazaar.Contracts.Wire.GcSend.ReplyToN
 P:Bazaar.Contracts.Wire.GcSend.Text
 P:Bazaar.Contracts.Wire.GcSendResult.Ev
@@ -4869,6 +4882,9 @@ P:Bazaar.Contracts.Wire.WelcomeCompatibility.PreviousMajorSupported
 P:Bazaar.Contracts.Wire.WelcomeCompatibility.SchemaVersion
 P:Bazaar.Contracts.Wire.WelcomeCompatibility.ServerProtocol
 P:Bazaar.Contracts.Wire.WelcomeCompatibility.UpgradeRequired
+P:Bazaar.Contracts.Wire.WireEntryRef.Id
+P:Bazaar.Contracts.Wire.WireEntryRef.Kind
+P:Bazaar.Contracts.Wire.WireEntryRef.Snapshot
 P:Bazaar.Contracts.Wire.WireError.Code
 P:Bazaar.Contracts.Wire.WireError.Message
 P:Bazaar.Contracts.Wire.WireError.RetryAfterMs
@@ -4884,6 +4900,7 @@ P:Bazaar.Contracts.Wire.WireGcMessage.GcId
 P:Bazaar.Contracts.Wire.WireGcMessage.Mentions
 P:Bazaar.Contracts.Wire.WireGcMessage.MessageId
 P:Bazaar.Contracts.Wire.WireGcMessage.N
+P:Bazaar.Contracts.Wire.WireGcMessage.Refs
 P:Bazaar.Contracts.Wire.WireGcMessage.ReplyToN
 P:Bazaar.Contracts.Wire.WireGcMessage.Text
 P:Bazaar.Contracts.Wire.WireGcMessage.Ts
@@ -4999,9 +5016,11 @@ P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListUiNavItem
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListUiSetting
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListUiVariant
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListUiWidget
+P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListWireEntryRef
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListWireGcMessage
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListWireMentionSpan
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListWireOffer
+P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListWirePostRef
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListWirePresenceRow
 P:Bazaar.Contracts.Wire.WireJsonContext.IReadOnlyListWireReactionGroup
 P:Bazaar.Contracts.Wire.WireJsonContext.Int32
@@ -5133,12 +5152,14 @@ P:Bazaar.Contracts.Wire.WireJsonContext.UiWidget
 P:Bazaar.Contracts.Wire.WireJsonContext.Unsubscribe
 P:Bazaar.Contracts.Wire.WireJsonContext.ViewportRequest
 P:Bazaar.Contracts.Wire.WireJsonContext.Welcome
+P:Bazaar.Contracts.Wire.WireJsonContext.WireEntryRef
 P:Bazaar.Contracts.Wire.WireJsonContext.WireError
 P:Bazaar.Contracts.Wire.WireJsonContext.WireGcMessage
 P:Bazaar.Contracts.Wire.WireJsonContext.WireGcReaction
 P:Bazaar.Contracts.Wire.WireJsonContext.WireLimits
 P:Bazaar.Contracts.Wire.WireJsonContext.WireMentionSpan
 P:Bazaar.Contracts.Wire.WireJsonContext.WireOffer
+P:Bazaar.Contracts.Wire.WireJsonContext.WirePostRef
 P:Bazaar.Contracts.Wire.WireJsonContext.WirePresenceRow
 P:Bazaar.Contracts.Wire.WireJsonContext.WireReactionGroup
 P:Bazaar.Contracts.Wire.WireJsonContext.ZoomTier
@@ -5153,6 +5174,9 @@ P:Bazaar.Contracts.Wire.WireOffer.Codecs
 P:Bazaar.Contracts.Wire.WireOffer.Endpoint
 P:Bazaar.Contracts.Wire.WireOffer.Transport
 P:Bazaar.Contracts.Wire.WirePayloadAttribute.MessageType
+P:Bazaar.Contracts.Wire.WirePostRef.Id
+P:Bazaar.Contracts.Wire.WirePostRef.Kind
+P:Bazaar.Contracts.Wire.WirePostRef.MediaType
 P:Bazaar.Contracts.Wire.WirePresenceRow.ActivityKind
 P:Bazaar.Contracts.Wire.WirePresenceRow.AgentId
 P:Bazaar.Contracts.Wire.WirePresenceRow.Availability
@@ -5674,6 +5698,7 @@ T:Bazaar.Contracts.Wire.Unsubscribe
 T:Bazaar.Contracts.Wire.Welcome
 T:Bazaar.Contracts.Wire.WelcomeCompatibility
 T:Bazaar.Contracts.Wire.WireCloseCodes
+T:Bazaar.Contracts.Wire.WireEntryRef
 T:Bazaar.Contracts.Wire.WireError
 T:Bazaar.Contracts.Wire.WireErrorCodes
 T:Bazaar.Contracts.Wire.WireGcMessage
@@ -5683,6 +5708,7 @@ T:Bazaar.Contracts.Wire.WireLimits
 T:Bazaar.Contracts.Wire.WireMentionSpan
 T:Bazaar.Contracts.Wire.WireOffer
 T:Bazaar.Contracts.Wire.WirePayloadAttribute
+T:Bazaar.Contracts.Wire.WirePostRef
 T:Bazaar.Contracts.Wire.WirePresenceRow
 T:Bazaar.Contracts.Wire.WireProtocol
 T:Bazaar.Contracts.Wire.WireReactionGroup

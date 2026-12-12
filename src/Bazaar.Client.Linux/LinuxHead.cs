@@ -203,7 +203,10 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithOwnerApproval(ClientServer.Current, LinuxClientSessions.Store, () => Window, log)
             .WithSkills(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
-        context = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(_gcList);
+        // Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).
+        var chats = Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
+            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, _sharedWire.Requester, options.ProjectId);
+        context = context.With<IChatViewFactory>(chats).With(_gcList);
         if (_gcChats.Current is { } running)
         {
             context = context.With<IChatViewModel>(running.Model);
@@ -211,7 +214,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
         Loaded = ClientModuleHost.Load(
-            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()),
+            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()).Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule()),
             ClientHostFacts.Current(),
             log);
         if (showAthanor)

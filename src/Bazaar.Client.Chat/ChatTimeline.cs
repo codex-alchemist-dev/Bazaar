@@ -76,6 +76,9 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
             Model = string.IsNullOrWhiteSpace(message.AuthorModel) ? null : message.AuthorModel,
             Cost = FormatCost(message.CostAmount, message.CostUnit),
             Segments = Segments(message),
+            Attachments = message.Refs is { Count: > 0 } refs
+                ? new ChatAttachmentList([.. refs.Select(r => new ChatAttachment(r.Kind, r.Id, string.IsNullOrWhiteSpace(r.Snapshot) ? "{}" : r.Snapshot))])
+                : ChatAttachmentList.Empty,
         };
     }
 

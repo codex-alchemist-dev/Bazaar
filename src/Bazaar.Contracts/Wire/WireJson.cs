@@ -39,6 +39,8 @@ namespace Bazaar.Contracts.Wire;
 [JsonSerializable(typeof(WireError))]
 [JsonSerializable(typeof(WireGcMessage))]
 [JsonSerializable(typeof(GcSend))]
+[JsonSerializable(typeof(WireEntryRef))]
+[JsonSerializable(typeof(WirePostRef))]
 [JsonSerializable(typeof(GcSendResult))]
 [JsonSerializable(typeof(GcEdit))]
 [JsonSerializable(typeof(GcMemberAdd))]

@@ -82,6 +82,11 @@ public sealed class TeamChatTests(EndToEndFixture env) : IClassFixture<EndToEndF
                 (await ColumnAsync("SELECT target_principal_id::text FROM gc_mention WHERE gc_id = $1 AND seq = " + open, chat, ct)).Order(StringComparer.Ordinal));
             Assert.Equal(["vault_doc:" + _objective], await ColumnAsync("SELECT ref_kind || ':' || ref_id FROM entry_ref WHERE gc_id = $1 AND seq = " + open, chat, ct));
 
+            // The same attachment comes back on the wire read (wire 1.6, doc 02 "Message references on the wire"), keyed by the message.
+            var page = await client.RequestAsync<GcHistory, GcPage>(WireTypes.GcHistory, new GcHistory(chat, open + 100, 50), cts.Token);
+            var attached = Assert.Single(Assert.Single(page.Items, m => m.N == open).Refs!);
+            Assert.Equal(("vault_doc", _objective), (attached.Kind, attached.Id));
+
             // 2. Both engineers answer the ping in the chat, each with its own message.
             Assert.True(
                 await WaitForAsync(async () => await MessageSeqAsync(chat, bea.AgentId, open + 1, ct) > 0 && await MessageSeqAsync(chat, cy.AgentId, open + 1, ct) > 0, TimeSpan.FromSeconds(90), ct),
