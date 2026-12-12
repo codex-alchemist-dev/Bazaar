@@ -1,8 +1,8 @@
 using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Scheduling;
-using Bazaar.Server.Modules.Health;
 using Bazaar.Server.GcPing;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;

@@ -1,8 +1,8 @@
 using Bazaar.Degradation;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Data;
-using Bazaar.Server.Modules.Health;
 using Bazaar.Server.GcPing;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WorkLife;
 using Cdax.Core;
 using Cdax.Core.Hosting;

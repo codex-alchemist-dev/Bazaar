@@ -389,6 +389,7 @@
     <Project Path="src/Bazaar.RyuseiFuda.Anchor/Bazaar.RyuseiFuda.Anchor.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Revive/Bazaar.RyuseiFuda.Revive.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PeerReview/Bazaar.RyuseiFuda.PeerReview.csproj" />
+    <Project Path="src/Bazaar.Server.GcPing.Abstractions/Bazaar.Server.GcPing.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.GcPing/Bazaar.Server.GcPing.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Cover/Bazaar.Server.WorkLife.Cover.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.AlertCallIn/Bazaar.Server.WorkLife.AlertCallIn.csproj" />
