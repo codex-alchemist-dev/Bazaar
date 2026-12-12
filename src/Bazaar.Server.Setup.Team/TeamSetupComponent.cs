@@ -1,3 +1,4 @@
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Security.Audit;
@@ -31,7 +32,7 @@ public sealed class TeamSetupComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["talent-pool", "projects", "setup", "settings", "audit"],
+        SoftDependsOn: ["talent-pool", "projects", "agent-turns", "setup", "settings", "audit"],
         Provides: ["feature:setup-team"],
         EnabledByDefault: false,
         Description: "Optional setup wizard step that hires a starting roster of agents for the owner through the Talent Pool, and can wire agent task creation.",
@@ -51,7 +52,8 @@ public sealed class TeamSetupComponent : ICdaxModule
             sp.GetService<ITalentPool>(),
             new TeamRosterState(() => configuration["Bazaar:Host:DataRoot"] ?? throw new InvalidOperationException("Bazaar:Host:DataRoot is not set.")),
             sp.GetService<IAuditLog>(),
-            sp.GetService<TimeProvider>()));
+            sp.GetService<TimeProvider>(),
+            sp.GetService<IAgentRoleWriter>()));
         services.AddSingleton<ISetupStep>(sp =>
         {
             var pool = sp.GetService<ITalentPool>();
@@ -66,7 +68,7 @@ public sealed class TeamSetupComponent : ICdaxModule
 
             return pool is null || owner is null || routes is null
                 ? new UnavailableTeamSetupStep()
-                : new TeamSetupStep(pool, owner, routes, new TeamRosterState(dataRoot), sp.GetService<ITalentToolGrantApproval>(), sp.GetService<IProjectStore>(), dataRoot, key => configuration[key] ?? DefaultVaultHostConfig.ReadValue(configuration["Bazaar:Host:DataRoot"] ?? string.Empty, key), sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>(), log);
+                : new TeamSetupStep(pool, owner, routes, new TeamRosterState(dataRoot), sp.GetService<ITalentToolGrantApproval>(), sp.GetService<IProjectStore>(), dataRoot, key => configuration[key] ?? DefaultVaultHostConfig.ReadValue(configuration["Bazaar:Host:DataRoot"] ?? string.Empty, key), sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>(), log, sp.GetService<IAgentRoleWriter>());
         });
     }
 }

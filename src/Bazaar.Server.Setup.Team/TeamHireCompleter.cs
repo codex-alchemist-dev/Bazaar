@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.TalentPool;
 
@@ -9,7 +10,7 @@ namespace Bazaar.Server.Setup.Team;
 /// calls it after it recorded the owner's signed grant. It acts only on hire keys this module parked (<see cref="TeamRosterState.LoadPending"/>),
 /// hires as the signing owner, and is idempotent: under <see cref="TeamRosterState.HireLock"/> a key already hired, or never parked, is a no-op.
 /// </summary>
-public sealed class TeamHireCompleter(ITalentPool? pool, TeamRosterState state, IAuditLog? audit, TimeProvider? clock = null) : IToolGrantApprovalListener
+public sealed class TeamHireCompleter(ITalentPool? pool, TeamRosterState state, IAuditLog? audit, TimeProvider? clock = null, IAgentRoleWriter? roles = null) : IToolGrantApprovalListener
 {
     /// <summary>The audit kind of the completion entry.</summary>
     public const string AuditKind = "setup.team.completed";
@@ -37,9 +38,10 @@ public sealed class TeamHireCompleter(ITalentPool? pool, TeamRosterState state, 
                 return;
             }
 
+            string agentId;
             try
             {
-                await pool.HireByOwnerAsync(templateId, version, approvedBy, ct).ConfigureAwait(false);
+                agentId = await pool.HireByOwnerAsync(templateId, version, approvedBy, ct).ConfigureAwait(false);
             }
             catch (InstantiationRefusedException)
             {
@@ -48,6 +50,12 @@ public sealed class TeamHireCompleter(ITalentPool? pool, TeamRosterState state, 
             }
 
             state.Add(hireKey);
+
+            // A parked key is a roster hire, and the template name is the roster role name; the hire leaves agent.role empty.
+            if (roles is not null && await pool.GetAsync(templateId, version, ct).ConfigureAwait(false) is { } view)
+            {
+                await RosterRoleStamp.TryStampAsync(roles, agentId, view.Template.Manifest.Name, ct).ConfigureAwait(false);
+            }
         }
         finally
         {

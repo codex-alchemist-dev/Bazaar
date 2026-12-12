@@ -7,7 +7,7 @@ namespace Bazaar.Server.Agents.Postgres;
 public sealed class AgentRepository(
     NpgsqlDataSource dataSource,
     IAgentLifecycleObserver? lifecycleObserver = null,
-    IAgentHandleAssigner? handles = null) : IAgentStore
+    IAgentHandleAssigner? handles = null) : IAgentStore, IAgentRoleWriter
 {
     /// <summary>
     /// Creates an agent in <see cref="AgentState.Created"/>. Returns its id. With an <see cref="IAgentHandleAssigner"/>, the new
@@ -103,5 +103,15 @@ public sealed class AgentRepository(
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
             agents.Add(new AgentListing(reader.GetGuid(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
         return agents;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> SetRoleIfUnsetAsync(Guid agentId, string role, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(role);
+        await using var cmd = dataSource.CreateCommand("UPDATE agent SET role = @role WHERE agent_id = @agent_id AND role IS NULL");
+        cmd.Parameters.AddWithValue("role", role);
+        cmd.Parameters.AddWithValue("agent_id", agentId);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;
     }
 }

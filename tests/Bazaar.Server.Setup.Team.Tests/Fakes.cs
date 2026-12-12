@@ -54,6 +54,8 @@ internal sealed class FakePool : Bazaar.Server.TalentPool.ITalentPool
 {
     private readonly Dictionary<string, Bazaar.Server.TalentPool.TalentTemplate> _templates = [];
 
+    public static Guid AgentIdFor(string templateId) => new(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(templateId)).AsSpan(0, 16));
+
     public Dictionary<string, Bazaar.Server.TalentPool.TemplateStanding> Standing { get; } = [];
 
 
@@ -109,7 +111,7 @@ internal sealed class FakePool : Bazaar.Server.TalentPool.ITalentPool
 
         Owners.Add(ownerId);
         Instantiated.Add(templateId);
-        return Task.FromResult("agent-" + templateId);
+        return Task.FromResult(AgentIdFor(templateId).ToString("D"));
     }
 
     public Task<string> InstantiateAsync(string templateId, int version, string actorId, CancellationToken ct) => throw new NotSupportedException();
@@ -147,4 +149,22 @@ internal sealed class FakeProjects : Bazaar.Server.Projects.IProjectStore
     public Task<Bazaar.Server.Projects.ProjectRecord?> GetByIdAsync(Guid id, CancellationToken ct = default) => throw new NotSupportedException();
 
     public Task<IReadOnlyList<Bazaar.Server.Projects.ProjectMemberRecord>> ListMembersAsync(string slug, CancellationToken ct = default) => throw new NotSupportedException();
+}
+
+/// <summary>An in-memory role column: a test seeds an existing role, and the writer sets a role only while none exists.</summary>
+internal sealed class FakeRoleWriter : Bazaar.Server.Agents.Data.IAgentRoleWriter
+{
+    public Dictionary<Guid, string> Roles { get; } = [];
+
+    public bool Throw { get; set; }
+
+    public Task<bool> SetRoleIfUnsetAsync(Guid agentId, string role, CancellationToken ct = default)
+    {
+        if (Throw)
+        {
+            throw new InvalidOperationException("db down");
+        }
+
+        return Task.FromResult(Roles.TryAdd(agentId, role));
+    }
 }
