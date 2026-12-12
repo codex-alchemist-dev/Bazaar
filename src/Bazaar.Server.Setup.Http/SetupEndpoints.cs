@@ -38,7 +38,7 @@ public static class SetupEndpoints
         return routes;
     }
 
-    private static Task<IResult> ValidateAsync(HttpContext http) => RunAsync(http, "plans.validate", "POST", async call =>
+    private static Task<IResult> ValidateAsync(HttpContext http) => RunAsync(http, "plans.validate", "POST", consumeCode: false, async call =>
     {
         var (text, refusal) = await ReadPlanAsync(call.Http);
         if (refusal is not null)
@@ -53,7 +53,7 @@ public static class SetupEndpoints
         return new SetupReply(status, OutcomeOf(loaded.ExitCode), Json(body, status), loaded.PlanHash, unapplied);
     });
 
-    private static Task<IResult> ApplyAsync(HttpContext http, string hash) => RunAsync(http, "plans.apply", "POST", async call =>
+    private static Task<IResult> ApplyAsync(HttpContext http, string hash) => RunAsync(http, "plans.apply", "POST", consumeCode: true, async call =>
     {
         if (!IsPlanHash(hash))
         {
@@ -113,7 +113,7 @@ public static class SetupEndpoints
         }
     });
 
-    private static Task<IResult> StatusAsync(HttpContext http) => RunAsync(http, "status", "GET", async call =>
+    private static Task<IResult> StatusAsync(HttpContext http) => RunAsync(http, "status", "GET", consumeCode: true, async call =>
     {
         var cancellation = call.Http.RequestAborted;
         var progress = await call.Deps.Progress.GetAsync(cancellation);
@@ -130,10 +130,11 @@ public static class SetupEndpoints
     });
 
     /// <summary>
-    /// The shared pipeline. The order is fixed: dependencies (503), transport (403), the rate bucket (429), the gate (401 or 403),
+    /// The shared pipeline. The dry run writes nothing, so it leaves the one-time bootstrap code valid; the apply uses it up.
+    /// The order is fixed: dependencies (503), transport (403), the rate bucket (429), the gate (401 or 403),
     /// then the action. One audit row is written for every call, whatever the outcome. A failed audit write answers 500.
     /// </summary>
-    private static async Task<IResult> RunAsync(HttpContext http, string route, string method, Func<SetupCall, Task<SetupReply>> action)
+    private static async Task<IResult> RunAsync(HttpContext http, string route, string method, bool consumeCode, Func<SetupCall, Task<SetupReply>> action)
     {
         var services = http.RequestServices;
         var deps = SetupDeps.Resolve(services);
@@ -164,7 +165,7 @@ public static class SetupEndpoints
                 }
                 else
                 {
-                    decision = await deps.Gate.EvaluateAsync(caller, http.RequestAborted);
+                    decision = await deps.Gate.EvaluateAsync(caller, consumeCode, http.RequestAborted);
                     reply = decision.Allowed
                         ? await action(new SetupCall(http, deps, decision))
                         : RefusalReply(decision);

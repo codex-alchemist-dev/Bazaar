@@ -424,7 +424,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         var fallback = paneKind == PaneKinds.Kanban
             ? RyuseiFudaPanes.WindowPane
-            : new PaneDescriptor(paneKind, paneKind, string.Empty, PaneEmptyModels.For(paneKind));
+            : new PaneDescriptor(paneKind, PaneTitles.For(paneKind), string.Empty, PaneEmptyModels.For(paneKind));
         if (_feeds.Has(paneKind))
         {
             _slot.Content = new TextBlock { Text = "Loading…", Margin = new Thickness(16) };

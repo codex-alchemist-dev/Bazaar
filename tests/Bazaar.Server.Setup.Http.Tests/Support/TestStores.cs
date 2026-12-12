@@ -44,6 +44,16 @@ public sealed class InMemoryBootstrapCodeStore : IBootstrapCodeStore
         }
     }
 
+    public Task<bool> VerifyAsync(string presentedCode, CancellationToken cancellationToken = default)
+    {
+        var presented = SHA256.HashData(Encoding.UTF8.GetBytes(presentedCode));
+        lock (_lock)
+        {
+            var expected = _digest ?? new byte[presented.Length];
+            return Task.FromResult(CryptographicOperations.FixedTimeEquals(presented, expected) && _digest is not null);
+        }
+    }
+
     public Task RevokeAsync(CancellationToken cancellationToken = default)
     {
         lock (_lock)
