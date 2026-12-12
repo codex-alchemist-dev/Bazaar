@@ -8,6 +8,7 @@ using Bazaar.Client.Linux;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.RyuseiFuda.Board;
 using Bazaar.Contracts.Panes;
+using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Npgsql;
 
@@ -28,6 +29,8 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
     {
         Assert.SkipWhen(Bazaar.Testing.Postgres.PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
+        // Before the company exists: the first agent's schedule is copied from the default shift when it is provisioned.
+        await server.PutAgentsOnShiftAsync(_ct);
         var (http, _, token) = await server.CreateCompanyAndSignInAsync("Shell Co", "Shell Owner", _ct);
         using var _ = http;
 
@@ -65,14 +68,41 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
             var send = head.Window.GetVisualDescendants().OfType<Button>().First(button => button.Name == "SendButton");
             send.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             await WaitForAsync(() => Texts(head.Window).Any(t => t.Contains("Hello from the shell", StringComparison.Ordinal)), () => "The sent message never appeared in the timeline.\nTexts: " + string.Join(" | ", Texts(head.Window)) + "\nLog: " + string.Join("\n", log) + "\nHost:\n" + server.HostOutput);
+
+            // Mentions from the draft box (doc 01 "Mentions"): the person types "@Cl", the shell offers the chat's members (the roster
+            // comes from gc.members), Tab takes "Claude", and Send posts a structured mention span that wakes the agent.
+            draft.Text = "@Cl";
+            Dispatcher.UIThread.RunJobs();
+            var popup = head.Window.GetVisualDescendants().OfType<Border>().First(border => border.Name == "MentionPopup");
+            await WaitForAsync(() => popup.IsVisible, () => "No mention suggestions appeared for '@Cl'.\nTexts: " + string.Join(" | ", Texts(head.Window)) + "\nLog: " + string.Join("\n", log) + "\nHost:\n" + server.HostOutput);
+            Assert.Contains(Texts(head.Window), t => t.StartsWith("Claude", StringComparison.Ordinal));
+            Screenshots.Save(head.Window, "10a-shell-chat-mention-offer");
+            draft.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Tab, Source = draft });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("@Claude ", draft.Text);
+            Assert.False(popup.IsVisible);
+            draft.Text += "please say hello";
+            Dispatcher.UIThread.RunJobs();
+            send.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await WaitForAsync(() => Texts(head.Window).Any(t => t.Contains("please say hello", StringComparison.Ordinal)) || head.Window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Inlines is { Count: > 0 } && string.Concat(t.Inlines.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text)).Contains("please say hello", StringComparison.Ordinal)), () => "The mention message never appeared.\nTexts: " + string.Join(" | ", Texts(head.Window)) + "\nHost:\n" + server.HostOutput);
+            Assert.Equal(1L, await MentionRowsAsync());
+
+            // The first agent answers in the same chat, from the scripted OpenAI-compatible source.
+            await WaitForAsync(() => Texts(head.Window).Any(t => t.Contains(FakeModelUpstream.Reply, StringComparison.Ordinal)), () => "The first agent never answered.\n" + Task.Run(AgentDiagnostics).GetAwaiter().GetResult() + "\nTexts: " + string.Join(" | ", Texts(head.Window)) + "\nHost:\n" + server.HostOutput);
             Screenshots.Save(head.Window, "10b-shell-chat-after-send");
 
             foreach (var (kind, name) in new[] { (PaneKinds.Dashboard, "11-shell-dashboard"), (PaneKinds.Kanban, "12-shell-board"), (PaneKinds.Constellation, "13-shell-constellation") })
             {
                 await head.ShowAsync(kind, _ct);
-                await Task.Delay(2500);
+                await Task.Delay(kind == PaneKinds.Constellation ? 4500 : 2500);
                 Dispatcher.UIThread.RunJobs();
                 Screenshots.Save(head.Window, name);
+                if (kind == PaneKinds.Constellation)
+                {
+                    // Vulkan is the only drawing path (owner, 2026-12-06). With no display to draw into, the pane says so in words instead of staying black.
+                    Assert.Contains(Texts(head.Window), t => t.Contains("Vulkan", StringComparison.Ordinal));
+                }
+
                 if (kind == PaneKinds.Kanban)
                 {
                     Assert.Contains(Texts(head.Window), t => t.Contains("Write the design doc", StringComparison.Ordinal));
@@ -159,6 +189,30 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
     {
         await using var command = new NpgsqlCommand(sql, connection);
         return await command.ExecuteScalarAsync(_ct);
+    }
+
+    // The mention the draft box composed is a recorded one: gc_mention holds exactly one row for the first agent.
+    private async Task<long> MentionRowsAsync()
+    {
+        await using var connection = await server.DataSource.OpenConnectionAsync(_ct);
+        return (long)(await Scalar(connection, "SELECT count(*) FROM gc_mention m JOIN agent a ON a.agent_id = m.target_principal_id"))!;
+    }
+
+    private async Task<string> AgentDiagnostics()
+    {
+        var text = new System.Text.StringBuilder();
+        await using var connection = await server.DataSource.OpenConnectionAsync(_ct);
+        foreach (var sql in new[] { "SELECT agent_id, name, state FROM agent", "SELECT * FROM agent_model_policy" })
+        {
+            await using var command = new NpgsqlCommand(sql, connection);
+            await using var reader = await command.ExecuteReaderAsync(_ct);
+            while (await reader.ReadAsync(_ct))
+            {
+                text.AppendLine(string.Join(" | ", Enumerable.Range(0, reader.FieldCount).Select(i => reader.GetName(i) + "=" + reader.GetValue(i))));
+            }
+        }
+
+        return text.ToString();
     }
 
     private static IEnumerable<string> Texts(Control root) =>

@@ -78,6 +78,17 @@ public class HealthCollectorsTests
     }
 
     [Fact]
+    public void A_ci_run_report_becomes_a_run_fact_and_unreadable_content_is_a_gap()
+    {
+        var day = new DateOnly(2026, 11, 22);
+        var ok = HealthReportFactSource.CiRun(new HealthReport("p", HealthReportKinds.CiRun, "ci", day, "run-1", """{"passed":false}"""));
+        Assert.Equal(new Bazaar.Server.Health.Metrics.CiRunFact("run-1", new DateTimeOffset(2026, 11, 22, 12, 0, 0, TimeSpan.Zero), false), ok);
+        Assert.Null(HealthReportFactSource.CiRun(new HealthReport("p", HealthReportKinds.CiRun, "ci", day, "run-2", "nope")));
+        Assert.Null(HealthReportFactSource.CiRun(new HealthReport("p", HealthReportKinds.CiRun, "ci", day, "run-3", """{"passed":"yes"}""")));
+        Assert.Contains(HealthReportKinds.CiRun, HealthReportKinds.All);
+    }
+
+    [Fact]
     public void Loop_guard_trips_count_per_day_and_a_repeated_event_counts_once()
     {
         var at = new DateTimeOffset(2026, 11, 22, 1, 0, 0, TimeSpan.Zero);

@@ -5,6 +5,11 @@
              xmlns:motion="using:Bazaar.Client.Motion.Avalonia"
              x:Class="Bazaar.Client.Chat.ChatView"
              x:DataType="chat:ChatViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.mention-row.selected">
+      <Setter Property="Background" Value="{DynamicResource Bazaar.brush.color.badge.agent.background}" />
+    </Style>
+  </UserControl.Styles>
   <DockPanel Margin="16">
     <TextBlock DockPanel.Dock="Top"
                Text="{Binding Status}"
@@ -22,6 +27,21 @@
         <motion:TypingDots VerticalAlignment="Center" IsVisible="{Binding IsTyping}" />
         <TextBlock Text="{Binding TypingLabel}" Opacity="0.7" />
       </StackPanel>
+      <Border x:Name="MentionPopup"
+              AutomationProperties.Name="Mention suggestions"
+              IsVisible="{Binding HasMentionSuggestions}"
+              CornerRadius="6" Padding="4" BorderThickness="1" MaxHeight="160"
+              BorderBrush="{DynamicResource Bazaar.brush.color.badge.system.background}">
+        <ItemsControl x:Name="MentionList" ItemsSource="{Binding MentionSuggestions}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="chat:MentionSuggestion">
+              <Border Classes="mention-row" Classes.selected="{Binding IsSelected}" Padding="8,3" CornerRadius="4">
+                <TextBlock Text="{Binding Label}" />
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
       <DockPanel>
         <Button x:Name="SendButton"
                 DockPanel.Dock="Right"
@@ -62,7 +82,7 @@
                 <TextBlock Text="{Binding TimeLabel}" FontSize="11" Opacity="0.6" VerticalAlignment="Center" />
                 <TextBlock Text="(edited)" FontSize="11" Opacity="0.6" VerticalAlignment="Center" IsVisible="{Binding Edited}" />
               </WrapPanel>
-              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+              <chat:ChatMessageText Segments="{Binding Segments}" Body="{Binding Text}" />
               <chat:ReactionStrip Reactions="{Binding Reactions}" />
             </StackPanel>
           </Grid>

@@ -24,6 +24,9 @@ public static class Seed
             { Parameters = { new() { Value = ProofGc }, new() { Value = member } } });
         }
 
+        // Hire adds nobody to a chat, so the hired Reviewer joins the proof chat here (a named stand-in); the review result is posted to the card's chat.
+        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) SELECT $1, agent_id, 'member', 0 FROM agent WHERE role = 'Reviewer' AND state = 'active' ON CONFLICT DO NOTHING")
+        { Parameters = { new() { Value = ProofGc } } });
         batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO golden_image (id, os, version, sha256, guest_agent_version, state) VALUES ($1, 'linux', 1, repeat('0', 64), '0.0.0', 'Ready') ON CONFLICT DO NOTHING")
         { Parameters = { new() { Value = ImageId } } });
         batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO environment_vm (id, agent_id, os, parent_image_id, backend_ref, state, vcpu, memory_mb, disk_cap_gb) VALUES ($1, $2, 'linux', $3, 'process-guest-1', 'Running', 1, 512, 4) ON CONFLICT DO NOTHING")

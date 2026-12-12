@@ -151,6 +151,8 @@
     <Project Path="src/Bazaar.Client.TimeMachine.Avalonia/Bazaar.Client.TimeMachine.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Studio/Bazaar.Client.Studio.csproj" />
     <Project Path="src/Bazaar.Client.Studio.Abstractions/Bazaar.Client.Studio.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Client.CompanyGrowth/Bazaar.Client.CompanyGrowth.csproj" />
+    <Project Path="src/Bazaar.Client.CompanyGrowth.Avalonia/Bazaar.Client.CompanyGrowth.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.TalentPool/Bazaar.Client.TalentPool.csproj" />
     <Project Path="src/Bazaar.Client.Council/Bazaar.Client.Council.csproj" />
     <Project Path="src/Bazaar.Client.Council.Avalonia/Bazaar.Client.Council.Avalonia.csproj" />
@@ -397,6 +399,7 @@
     <Project Path="src/Bazaar.RyuseiFuda.CardLinks/Bazaar.RyuseiFuda.CardLinks.csproj" />
     <Project Path="src/Bazaar.Server.CodingReview.Sources/Bazaar.Server.CodingReview.Sources.csproj" />
     <Project Path="src/Bazaar.Server.CodingReview.Sources.Postgres/Bazaar.Server.CodingReview.Sources.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.CodingReview.Reviewer/Bazaar.Server.CodingReview.Reviewer.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PrDone/Bazaar.RyuseiFuda.PrDone.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.SettingsTarget/Bazaar.Server.Reimport.SettingsTarget.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.VaultTarget/Bazaar.Server.Reimport.VaultTarget.csproj" />
@@ -448,6 +451,8 @@
     <Project Path="src/Bazaar.Server.Components.Backup.DirectoryTarget/Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
     <Project Path="src/Bazaar.Server.InstanceBundle/Bazaar.Server.InstanceBundle.csproj" />
     <Project Path="src/Bazaar.Server.InstanceBundle.Abstractions/Bazaar.Server.InstanceBundle.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.InstanceBundle.WalArchive/Bazaar.Server.InstanceBundle.WalArchive.csproj" />
+    <Project Path="src/Bazaar.Server.InstanceBundle.Offsite/Bazaar.Server.InstanceBundle.Offsite.csproj" />
     <Project Path="src/Bazaar.Server.Tls.Abstractions/Bazaar.Server.Tls.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.Http/Bazaar.Server.Components.Backup.Http.csproj" />
     <Project Path="src/Bazaar.Server.Tls/Bazaar.Server.Tls.csproj" />
@@ -1215,6 +1220,8 @@
     <Project Path="tests/Bazaar.Ex.Tests/Bazaar.Ex.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Components.Backup.Tests/Bazaar.Server.Components.Backup.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.InstanceBundle.Tests/Bazaar.Server.InstanceBundle.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.InstanceBundle.WalArchive.Tests/Bazaar.Server.InstanceBundle.WalArchive.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.InstanceBundle.Offsite.Tests/Bazaar.Server.InstanceBundle.Offsite.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OwnerRecovery.Tests/Bazaar.Server.OwnerRecovery.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Components.Backup.Http.Tests/Bazaar.Server.Components.Backup.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Backup.Http.Tests/Bazaar.Client.Backup.Http.Tests.csproj" />
@@ -1357,6 +1364,7 @@
     <Project Path="tests/Bazaar.Client.Navigation.Tests/Bazaar.Client.Navigation.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Preferences.Tests/Bazaar.Client.Preferences.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Council.Tests/Bazaar.Client.Council.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.CompanyGrowth.Tests/Bazaar.Client.CompanyGrowth.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.TalentPool.Http.Tests/Bazaar.Client.TalentPool.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.TalentPool.Tests/Bazaar.Client.TalentPool.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.ServerE2E.Tests/Bazaar.Client.ServerE2E.Tests.csproj" />

@@ -65,6 +65,8 @@
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.PgBasebackup\Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.DirectoryTarget\Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.InstanceBundle\Bazaar.Server.InstanceBundle.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.InstanceBundle.WalArchive\Bazaar.Server.InstanceBundle.WalArchive.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.InstanceBundle.Offsite\Bazaar.Server.InstanceBundle.Offsite.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.Http\Bazaar.Server.Components.Backup.Http.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
@@ -305,6 +307,7 @@
     <ProjectReference Include="..\Bazaar.RyuseiFuda.CardLinks\Bazaar.RyuseiFuda.CardLinks.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingReview.Sources\Bazaar.Server.CodingReview.Sources.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingReview.Sources.Postgres\Bazaar.Server.CodingReview.Sources.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CodingReview.Reviewer\Bazaar.Server.CodingReview.Reviewer.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.PrDone\Bazaar.RyuseiFuda.PrDone.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.SettingsTarget\Bazaar.Server.Reimport.SettingsTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.VaultTarget\Bazaar.Server.Reimport.VaultTarget.csproj" />

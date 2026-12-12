@@ -16,6 +16,12 @@ public sealed record ChatLine(long N, Guid AuthorId, string Author, string Time,
     /// </summary>
     public IReadOnlyList<ChatReaction> Reactions { get; init; } = [];
 
+    /// <summary>
+    /// The text split into plain and mention runs (docs/design/01 "Mentions"), so a view draws an <c>@name</c> the server recorded as a
+    /// mention in its own colour. Empty means one plain run of <see cref="Text"/>.
+    /// </summary>
+    public IReadOnlyList<ChatTextSegment> Segments { get; init; } = new ChatTextRuns([]);
+
     /// <summary>Role badge text such as <c>owner</c>; null while the client has no role for the author.</summary>
     public string? Role { get; init; }
 
@@ -88,4 +94,43 @@ public sealed record ChatLine(long N, Guid AuthorId, string Author, string Time,
 
     /// <summary>The header above the text, such as <c>[09:14] Dom-tron (edited)</c>.</summary>
     public string Header => Edited ? $"[{Time}] {Author} (edited)" : $"[{Time}] {Author}";
+}
+
+/// <summary>A run of a message's text: plain, or one mention (<c>@name</c>).</summary>
+/// <param name="Text">The characters of the run.</param>
+/// <param name="IsMention">True when the run is a mention the server recorded.</param>
+public sealed record ChatTextSegment(string Text, bool IsMention);
+
+/// <summary>
+/// The runs of a message, compared by value so a chat view that rebuilds its lines does not see every line as changed (a
+/// <see cref="ChatLine"/> is a record and compares its members).
+/// </summary>
+public sealed class ChatTextRuns(IReadOnlyList<ChatTextSegment> runs) : IReadOnlyList<ChatTextSegment>, IEquatable<ChatTextRuns>
+{
+    private readonly IReadOnlyList<ChatTextSegment> _runs = runs ?? throw new ArgumentNullException(nameof(runs));
+
+    /// <inheritdoc />
+    public int Count => _runs.Count;
+
+    /// <inheritdoc />
+    public ChatTextSegment this[int index] => _runs[index];
+
+    /// <inheritdoc />
+    public bool Equals(ChatTextRuns? other) => other is not null && _runs.SequenceEqual(other._runs);
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => Equals(obj as ChatTextRuns);
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach (ChatTextSegment run in _runs) hash.Add(run);
+        return hash.ToHashCode();
+    }
+
+    /// <inheritdoc />
+    public IEnumerator<ChatTextSegment> GetEnumerator() => _runs.GetEnumerator();
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 }

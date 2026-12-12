@@ -102,6 +102,21 @@ public class SectionSourceTests
         }
     }
 
+    private sealed class Sources(params string[] ids) : IHealthProjectSource
+    {
+        public Task<IReadOnlyList<string>> ListProjectsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>(ids);
+    }
+
+    [Fact]
+    public async Task Build_health_lists_every_project_any_source_knows_once()
+    {
+        var health = new Health(new() { ["a"] = (4, 4, 0), ["board-only"] = (0, 0, 0), ["council-only"] = (0, 0, 0) });
+        var section = await new BuildHealthSource(new Reports("a"), health, [new Sources("a", "board-only"), new Sources("council-only")]).ReadAsync(_agent, null, Ct);
+
+        Assert.Equal("3", Value(section!, "Projects tracked"));
+        Assert.Equal("100%", Value(section!, "Build pass rate"));
+    }
+
     [Fact]
     public async Task Build_health_aggregates_projects_and_never_reads_no_builds_as_a_pass()
     {

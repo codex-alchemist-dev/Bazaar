@@ -1,9 +1,11 @@
+using Bazaar.Roles.Abstractions;
+using Bazaar.Server.WebAdmin;
 using Bazaar.Client.Tui.Dashboard;
 
 namespace Bazaar.Client.Tui.Host;
 
 /// <summary>What Ops mode runs on: the ports, the sign-in, the crash journal, and whether an owner exists. Disposing it closes the database.</summary>
-public sealed class OpsWiring(OpsPorts ports, OpsSignIn signIn, IOpsCrashJournal crashes, Func<CancellationToken, Task<bool>> ownerExists, IAsyncDisposable? owner = null, OpsWritePorts? writes = null)
+public sealed class OpsWiring(OpsPorts ports, OpsSignIn signIn, IOpsCrashJournal crashes, Func<CancellationToken, Task<bool>> ownerExists, IAsyncDisposable? owner = null, OpsWritePorts? writes = null, IPermissionChecker? permissions = null, IAdminAudit? audit = null)
     : IAsyncDisposable
 {
     public OpsPorts Ports => ports;
@@ -12,6 +14,16 @@ public sealed class OpsWiring(OpsPorts ports, OpsSignIn signIn, IOpsCrashJournal
     public OpsWritePorts Writes => writes ?? new OpsWritePorts();
 
     public OpsSignIn SignIn => signIn;
+
+    /// <summary>The roles check the write actions run before every action (doc 58 section 3). Null means no check is wired and every action is refused.</summary>
+    public IPermissionChecker? Permissions => permissions;
+
+    /// <summary>The audit writer the write actions append to before they call a port (fail closed). Null disables the write actions.</summary>
+    public IAdminAudit? Audit => audit;
+
+    /// <summary>The write actions over these pieces and a prompt widget set, or null when no audit writer is wired (an action must never run unaudited).</summary>
+    public OpsActions? ActionsFor(IPromptWidgets widgets) =>
+        audit is null ? null : new OpsActions(ports, Writes, permissions, audit, signIn, widgets);
 
     public IOpsCrashJournal Crashes => crashes;
 
