@@ -22,7 +22,7 @@ public static class DashboardPaneView
             var empty = new TextBlock { Text = "Nothing since you were last here.", FontWeight = FontWeight.SemiBold, FontSize = 16 };
             var hint = new TextBlock
             {
-                Text = "Unread chats and mentions, decisions waiting for you, agents and the board, and build health and usage appear here as the server reports them.",
+                Text = "Unread chats and mentions, decisions waiting for you, agents and the board, the team's work loop, and build health and usage appear here as the server reports them.",
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = 520,
                 HorizontalAlignment = HorizontalAlignment.Left,

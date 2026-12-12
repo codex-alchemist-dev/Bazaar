@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Dashboard.Abstractions\Bazaar.Server.Dashboard.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Dashboard.AwaitingYou\Bazaar.Server.Dashboard.AwaitingYou.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Dashboard.AgentsKanban\Bazaar.Server.Dashboard.AgentsKanban.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Dashboard.WorkLoop\Bazaar.Server.Dashboard.WorkLoop.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Dashboard.BuildUsage\Bazaar.Server.Dashboard.BuildUsage.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Health.Abstractions\Bazaar.Server.Health.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Observatory.Abstractions\Bazaar.Server.Observatory.Abstractions.csproj" />
