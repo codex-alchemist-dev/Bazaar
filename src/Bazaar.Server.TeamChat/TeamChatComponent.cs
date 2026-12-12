@@ -1,0 +1,59 @@
+using Bazaar.Degradation;
+using Bazaar.Server.Agents.Turns.Posting;
+using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Mentions;
+using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Modules.Health;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Bazaar.Server.TeamChat;
+
+/// <summary>
+/// Visible pings between agents (docs/design/06, "Visible pings" [PROPOSED, 2026-12-12]): one port, <see cref="IGcPinger"/>, that posts a
+/// system message into a GC mentioning other members. It holds no table, tool, route or setting.
+/// </summary>
+public sealed class TeamChatComponent : ICdaxModule
+{
+    /// <summary>The manifest.</summary>
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "team-chat",
+        Version: "0.1.0",
+        Kind: ComponentKind.Feature,
+        DependsOn: [],
+        Provides: ["feature:team-chat"],
+        SoftDependsOn: ["gc", "agent-turns"],
+        Description: "Posts a system message into a GC that mentions other members, so agents ask each other in the open.",
+        Tags: ["agents"]);
+
+    /// <inheritdoc />
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    /// <inheritdoc />
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        services.AddModuleHealth(Manifest);
+        services.TryAddSingletonOrUnavailable<IGcPinger>(
+            "team-chat",
+            "pinger",
+            [typeof(IGcLogWriter), typeof(IGcBodyCodec), typeof(IGcMentionDirectory), typeof(IInboxRowWriter)],
+            sp => new GcPinger(
+                sp.GetRequiredService<IGcLogWriter>(),
+                sp.GetRequiredService<IGcBodyCodec>(),
+                sp.GetRequiredService<IGcMentionDirectory>(),
+                sp.GetRequiredService<IInboxRowWriter>()),
+            _ => new NoPinger());
+    }
+
+    private sealed class NoPinger : IGcPinger
+    {
+        public Task<GcMentionRoster> MembersAsync(Guid gcId, CancellationToken ct) => Task.FromResult(new GcMentionRoster(Guid.Empty, []));
+
+        public Task<PingResult> PostAsync(Guid gcId, Guid sealAsAgentId, string key, IReadOnlyList<PingPart> parts, CancellationToken ct) =>
+            Task.FromResult(new PingResult(false, false, null, [], []));
+    }
+}
