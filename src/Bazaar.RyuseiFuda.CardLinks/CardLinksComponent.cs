@@ -23,7 +23,7 @@ public sealed class CardLinksComponent : ICdaxModule
         DependsOn: ["kanban"],
         Provides: ["feature:ryusei-card-links"],
         SoftDependsOn: ["coding-runner"],
-        Description: "Adds a commit link to the board card when an agent commits on the card's branch.",
+        Description: "Adds a commit link, and a pull request link, to the board card when an agent commits or opens a draft pull request on the card's branch.",
         Tags: ["company", "git"]);
 
     /// <inheritdoc />
@@ -37,5 +37,7 @@ public sealed class CardLinksComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton<ICardCommitLinker>(sp => new TaskServiceCardCommitLinker(() => sp.GetRequiredService<Kanban.TaskService>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICommitObserver, CardCommitObserver>());
+        services.TryAddSingleton<ICardPrLinker>(sp => new TaskServiceCardPrLinker(() => sp.GetRequiredService<Kanban.TaskService>()));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IDraftPrObserver, CardDraftPrObserver>());
     }
 }

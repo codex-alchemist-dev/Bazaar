@@ -48,7 +48,7 @@ public static class GitHubAppSubcommand
             await using var lease = await OperatorDatabase.AcquireAsync(configuration, ct);
             var connectionString = lease.ConnectionString;
 
-            var kek = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot, KekOpenMode.OpenExisting, HostKekProviders.All);
+            var kek = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], KekRoot(configuration, host.DataRoot), KekOpenMode.OpenExisting, HostKekProviders.All);
             try
             {
                 await PostgresGitHubAppKeyImport.ImportAsync(connectionString, kek, agent, credentials, ct);
@@ -72,6 +72,10 @@ public static class GitHubAppSubcommand
             return DataVolumeRefusedException.ExitCode;
         }
     }
+
+    /// <summary>The root the KEK is under: the boot root of a split install (doc 63 section 5; a managed install keeps the key there, not in the data root), else the data root.</summary>
+    private static string KekRoot(IConfiguration configuration, string dataRoot) =>
+        configuration[KekComponent.BootRootKey] is { Length: > 0 } boot && !string.IsNullOrWhiteSpace(boot) ? boot : dataRoot;
 
     private static string? Option(string[] args, string name)
     {

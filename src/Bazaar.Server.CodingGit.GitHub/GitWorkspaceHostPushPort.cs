@@ -64,10 +64,13 @@ public sealed class GitWorkspaceHostPushPort : IHostPushPort
         var root = _layout is null ? _root : Path.GetFullPath(_layout.GetWorktreeRoot(request.AgentId));
         var worktree = new TaskWorktree(request.Repo.Id, taskId, request.Branch.Value, Path.Combine(root, request.Repo.Id, taskId), _layout is null ? null : request.AgentId);
 
+        // The coding repository binding knows its installation, so the credential source leases for it, for the push and for the pull request alike.
+        // The agent's own App signs the lease (doc 14: one App per agent); without this scope the credential source asks for no agent and no token is minted.
+        using var agent = GitHubAgentScope.Use(request.AgentId);
+        using var installation = GitHubInstallationScope.Use(binding.InstallationId);
+
         await _workspace.PushAsync(worktree, cancellationToken).ConfigureAwait(false);
 
-        // The coding repository binding knows its installation, so the credential source leases for it.
-        using var installation = GitHubInstallationScope.Use(binding.InstallationId);
         var pr = await _forges.Resolve("github").OpenDraftPrAsync(
             new ForgeOpenPrRequest(
                 new ForgeRepo("github", binding.Owner + "/" + binding.Repo),

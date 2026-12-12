@@ -2,7 +2,7 @@
 # Fresh-install proof: a card in Ready, claimed and coded by a hired engineer in the process guest, on a clean managed Linux install.
 # Docs section this implements: docs/design/34 "Fresh-install proof" (PROPOSED), docs/runbooks/card-to-merge.md.
 #
-#   sudo scripts/proof/card-to-merge.sh [--out DIR] [--timeout-seconds N] [--skip-install]
+#   sudo scripts/proof/card-to-merge.sh [--out DIR] [--timeout-seconds N] [--skip-install] [--skip-grant] [--no-forge]
 #
 # Steps: install (Setup.Coding + Setup.Team on, Claude lane on a scripted model) -> restart with the proof's dev token and talent-pool-http ->
 # driver `grant` (owner device signs the work-loop bundle once, hires the roster) -> sample repo, guest agent, work-share mount point ->
@@ -16,6 +16,9 @@ PREFIX=/opt/bazaar
 OUT=/tmp/bazaar-card-to-merge
 TIMEOUT=300
 SKIP_INSTALL=0
+FORGE=1
+SKIP_GRANT=0
+FORGE_PORT=7392
 MODEL_PORT=7391
 STATUS_PORT=7390
 DB_PORT=54320
@@ -27,6 +30,8 @@ while [ $# -gt 0 ]; do
     --out) OUT="$2"; shift 2 ;;
     --timeout-seconds) TIMEOUT="$2"; shift 2 ;;
     --skip-install) SKIP_INSTALL=1; shift ;;
+    --skip-grant) SKIP_GRANT=1; shift ;;
+    --no-forge) FORGE=0; shift ;;
     *) echo "unknown option $1" >&2; exit 64 ;;
   esac
 done
@@ -35,11 +40,22 @@ mkdir -p "$OUT"
 DB="Host=127.0.0.1;Port=$DB_PORT;Username=bazaar_admin;Database=postgres"
 PSQL=(psql -h 127.0.0.1 -p "$DB_PORT" -U bazaar_admin postgres -At)
 DRIVER="$OUT/driver"
+FORGE_CERT="$OUT/forge.pem"
+FORGE_ROOT="$OUT/forge"
+FORGE_ARGS=()
+if [ "$FORGE" = 1 ]; then
+  # The operator's side of doc 21: the GitHub addresses point at the forge (a test double here), and the Events poll watches the repository.
+  FORGE_ARGS=("--Bazaar:GitHub:ApiBaseAddress=https://127.0.0.1:$FORGE_PORT/" "--Bazaar:GitHub:WebBaseAddress=https://127.0.0.1:$FORGE_PORT/"
+    --Bazaar:GitHub:Ingress:InstallationId=11 --Bazaar:GitHub:MergeCredential:InstallationId=22 --Bazaar:GitHub:Ingress:Repositories:0=acme/sample --Bazaar:GitHub:Ingress:PollIntervalMinutes=1)
+fi
 KEY=proof-key-123
 DEV_TOKEN=proof-dev-token
 step() { echo; echo "== $*"; }
 
+stop_forge() { pkill -9 -f "Bazaar.InstallProof.dll forge" 2>/dev/null || true; sleep 1; }
+
 stop_host() {
+  id bazaar >/dev/null 2>&1 || return 0
   pkill -u bazaar -f Bazaar.Server.Host.dll 2>/dev/null || true
   for _ in $(seq 1 30); do pgrep -u bazaar -f Bazaar.Server.Host.dll >/dev/null || return 0; sleep 1; done
 }
@@ -51,8 +67,11 @@ start_host() { # extra host args follow
     Bazaar__Host__BootRoot=$PREFIX/boot Bazaar__Host__DataRoot=$PREFIX/data Bazaar__Database__Mode=Managed Bazaar__Database__BundleRoot=$PREFIX/pg
     Bazaar__Database__DataRoot=$PREFIX/data Bazaar__Database__Port=$DB_PORT Bazaar__Http__BlobRoot=$PREFIX/data/blobs Bazaar__Ops__DataDirectory=$PREFIX/data/ops
     Bazaar__Kodo__DataDirectory=$PREFIX/data/kodo DOTNET_ENVIRONMENT=Development Bazaar__Host__DataVolume__DevOptOut=true PROOF_FREELLM_KEY=$KEY PROOF_DEV_TOKEN=$DEV_TOKEN)
+  [ "$FORGE" = 1 ] && env_+=(SSL_CERT_FILE=$FORGE_CERT)
   local args=(--Bazaar:Host:Status:Port=$STATUS_PORT --Bazaar:DevAuth:Enabled=true --Bazaar:DevAuth:TokenSecret=env:PROOF_DEV_TOKEN "--Bazaar:DevAuth:PrincipalId=$owner"
-    --Bazaar:Gc:AgentPost:RequireSoulBinding=false --Cdax:Modules:talent-pool-http:Enabled=true "${MODULE_ARGS[@]}" "${LANE_ARGS[@]}" "$@")
+    --Bazaar:Gc:AgentPost:RequireSoulBinding=false --Cdax:Modules:talent-pool-http:Enabled=true "${MODULE_ARGS[@]}" "${LANE_ARGS[@]}" "${FORGE_ARGS[@]}" "$@")
+  # The poll reads with the engineer's own App (doc 14: one App per agent), so it names the agent once the roster exists.
+  [ "$FORGE" = 1 ] && [ -n "${ENG:-}" ] && args+=("--Bazaar:GitHub:Ingress:AgentId=$ENG")
   [ -f "$PREFIX/host.log" ] && cat "$PREFIX/host.log" >> "$PREFIX/host.history.log" && : > "$PREFIX/host.log"
   (cd "$PREFIX/app" && nohup runuser -u bazaar -- env "${env_[@]}" dotnet Bazaar.Server.Host.dll "${args[@]}" >> "$PREFIX/host.log" 2>&1 &)
   for i in $(seq 1 120); do
@@ -73,7 +92,7 @@ step "driver build"
 if [ "$SKIP_INSTALL" = 0 ]; then
   step "install"
   stop_host
-  pkill -u bazaar 2>/dev/null || true
+  { id bazaar >/dev/null 2>&1 && pkill -u bazaar 2>/dev/null; } || true
   sleep 3
   rm -rf "$PREFIX"
   rm -f "$OUT/owner-device.key" "$OUT/roster.json"   # a device key belongs to one install's owner
@@ -92,19 +111,14 @@ if ! grep -q 'proof trust' "$HBA"; then
   { echo "host all bazaar_admin 127.0.0.1/32 trust # proof trust"; cat "$HBA"; } > "$HBA.new"
   chown bazaar "$HBA.new"; chmod 600 "$HBA.new"; mv "$HBA.new" "$HBA"
 fi
-runuser -u bazaar -- /usr/lib/postgresql/18/bin/pg_ctl -D "$PREFIX/data/pg/18/data" reload >/dev/null
+# A resumed run has no host, so no database: start the host (its managed Postgres reads the trust line at start), then read the owner.
+if [ "$SKIP_INSTALL" = 1 ]; then start_host "00000000-0000-0000-0000-000000000001"; fi
+runuser -u bazaar -- /usr/lib/postgresql/18/bin/pg_ctl -D "$PREFIX/data/pg/18/data" reload >/dev/null || true
 OWNER=$("${PSQL[@]}" -c "select id from human where role='owner' and status='active' limit 1")
 echo "owner $OWNER"
 
-step "host with the proof dev token and the talent pool routes"
-start_host "$OWNER"
-
-step "owner device signs the work-loop bundle; the roster is hired"
-dotnet "$DRIVER/Bazaar.InstallProof.dll" grant --base "http://127.0.0.1:$STATUS_PORT" --token $DEV_TOKEN --db "$DB" --out "$OUT"
-ENG=$("${PSQL[@]}" -c "select agent_id from agent where name='Backend Engineer' limit 1")
-echo "engineer $ENG"
-
-step "sample repo, guest agent, work share mount point"
+step "sample repo, and the forge it is cloned from"
+git config --global --get-all safe.directory | grep -qx "\*" || git config --global --add safe.directory "*"   # the repo belongs to the host's service user; the forge process runs as root
 R=$PREFIX/proof
 mkdir -p "$R"/{main,work,vm-agents} /mnt/bazaar/workspace
 if [ ! -d "$R/main/.git" ]; then
@@ -113,6 +127,46 @@ if [ ! -d "$R/main/.git" ]; then
     && printf '#!/bin/sh\n[ "$(sh src/add.sh 2 3)" = 5 ] || { echo "add 2 3 should be 5"; exit 1; }\n' > tests/test.sh \
     && git add . && git -c user.name=Seed -c user.email=seed@bazaar.invalid commit -q -m "seed: add.sh subtracts")
 fi
+if [ "$FORGE" = 1 ]; then
+  stop_forge
+  rm -rf "$FORGE_ROOT" "$FORGE_CERT"
+  nohup dotnet "$DRIVER/Bazaar.InstallProof.dll" forge --port $FORGE_PORT --git-root "$FORGE_ROOT" --seed "$R/main" --cert-out "$FORGE_CERT" > "$OUT/forge.log" 2>&1 &
+  for _ in $(seq 1 60); do [ -s "$FORGE_CERT" ] && break; sleep 1; done
+  [ -s "$FORGE_CERT" ] || { echo "the forge did not start" >&2; cat "$OUT/forge.log" >&2; exit 1; }
+  chmod 644 "$FORGE_CERT"
+  cat "$OUT/forge.log"
+  # Clone the way an operator does: the repository's origin is the forge's https address (doc 21, git operations).
+  (cd "$R/main" && { git remote get-url origin >/dev/null 2>&1 && git remote set-url origin "https://127.0.0.1:$FORGE_PORT/acme/sample.git" || git remote add origin "https://127.0.0.1:$FORGE_PORT/acme/sample.git"; })
+fi
+chown -R bazaar "$R"
+
+step "host with the proof dev token and the talent pool routes"
+start_host "$OWNER"
+
+step "owner device signs the work-loop bundle; the roster is hired"
+if [ "$SKIP_GRANT" = 0 ]; then
+  dotnet "$DRIVER/Bazaar.InstallProof.dll" grant --base "http://127.0.0.1:$STATUS_PORT" --token $DEV_TOKEN --db "$DB" --out "$OUT"
+fi
+ENG=$("${PSQL[@]}" -c "select agent_id from agent where name='Backend Engineer' limit 1")
+echo "engineer $ENG"
+
+if [ "$FORGE" = 1 ]; then
+  step "GitHub Apps (the operator's github-app import, doc 21 and doc 14): the engineer's own App and the owner's merge App"
+  stop_host
+  import_app() { # agent id, app id
+    openssl genrsa -out "$OUT/app-$1.pem" 2048 2>/dev/null
+    chmod 644 "$OUT/app-$1.pem"
+    runuser -u bazaar -- env HOME=$PREFIX DOTNET_ROOT=$DOTNET_ROOT PATH=$DOTNET_ROOT:$PATH DOTNET_CLI_HOME=$PREFIX/dotnet-home DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+      Bazaar__Host__BootRoot=$PREFIX/boot Bazaar__Host__DataRoot=$PREFIX/data Bazaar__Database__Mode=Managed Bazaar__Database__BundleRoot=$PREFIX/pg \
+      Bazaar__Database__DataRoot=$PREFIX/data Bazaar__Database__Port=$DB_PORT DOTNET_ENVIRONMENT=Development Bazaar__Host__DataVolume__DevOptOut=true \
+      dotnet "$PREFIX/app/Bazaar.Server.Host.dll" github-app import --agent "$1" --app-id "$2" --key-file "$OUT/app-$1.pem" || { echo "github-app import failed for $1" >&2; exit 1; }
+  }
+  import_app "$ENG" 123456
+  import_app owner-merge 123457
+  start_host "$OWNER"
+fi
+
+step "guest agent and work share mount point"
 (cd "$REPO" && DOTNET_CLI_USE_MSBUILD_SERVER=0 dotnet publish src/Bazaar.Guest.Agent -c Release -o "$PREFIX/guest" 2>&1 | tail -1)
 chown -R bazaar "$R" "$PREFIX/guest" /mnt/bazaar
 
@@ -132,6 +186,11 @@ start_host "$OWNER" \
   "--Vms:ProcessGuest:Guests:0:AgentId=$ENG" --Vms:ProcessGuest:Guests:0:VmId=50a40000-0000-4000-8000-0000000004a1
 
 step "card Ready to Review"
-pkill -f Bazaar.InstallProof.dll 2>/dev/null || true
-dotnet "$DRIVER/Bazaar.InstallProof.dll" run --ws "ws://127.0.0.1:$STATUS_PORT/ws" --token $DEV_TOKEN --db "$DB" --engineer "$ENG" \
+pkill -f "Bazaar.InstallProof.dll run" 2>/dev/null || true
+RUN_FORGE=()
+[ "$FORGE" = 1 ] && RUN_FORGE=(--forge "https://127.0.0.1:$FORGE_PORT/" --forge-cert "$FORGE_CERT" --forge-bare "$FORGE_ROOT/acme/sample.git")
+dotnet "$DRIVER/Bazaar.InstallProof.dll" run --out "$OUT" --base "http://127.0.0.1:$STATUS_PORT" "${RUN_FORGE[@]}" --ws "ws://127.0.0.1:$STATUS_PORT/ws" --token $DEV_TOKEN --db "$DB" --engineer "$ENG" \
   --repo "$R/main" --intake "$PREFIX/data/config/intake.json" --model-port "$MODEL_PORT" --timeout-seconds "$TIMEOUT" | tee "$OUT/run.out"
+rc=${PIPESTATUS[0]}
+stop_forge
+exit "$rc"

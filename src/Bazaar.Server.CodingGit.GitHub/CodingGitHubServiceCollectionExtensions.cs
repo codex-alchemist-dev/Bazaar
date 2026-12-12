@@ -48,7 +48,10 @@ public static class CodingGitHubServiceCollectionExtensions
 
         // The workspace reads its root from the host, so the two cannot disagree. A work-share layout, when bound, supplies the
         // per-agent root (doc 16).
-        services.TryAddSingleton(sp => new GitWorkspaceOptions { RootPath = workspaceRootOf(sp) });
+        // The push host is the host of the operator's web address (doc 21, "Push origin" [PROPOSED]): one address makes a
+        // GitHub Enterprise Server or a test double both the API root and the push host. The https floor stays in the workspace.
+        var pushHosts = PushHostsFor(configuration);
+        services.TryAddSingleton(sp => new GitWorkspaceOptions { RootPath = workspaceRootOf(sp), GitHubHosts = pushHosts });
 
         // The workspace is optional for its consumers: null when the git module's provider is not installed, and the engine and
         // push port below then answer "unavailable" instead of running a git operation.
@@ -86,6 +89,13 @@ public static class CodingGitHubServiceCollectionExtensions
             part => new UnavailableHostPushPort(part));
 
         return services;
+    }
+
+    /// <summary>The one host whose https origin may receive the push credential: the host of <c>Bazaar:GitHub:WebBaseAddress</c> (default <c>github.com</c>; doc 21, "Push origin" [PROPOSED]).</summary>
+    public static IReadOnlyList<string> PushHostsFor(IConfiguration configuration)
+    {
+        var web = GitHubEndpointSettings.ParseWebBaseAddress(configuration[GitHubEndpointSettings.WebBaseAddressKey]);
+        return [web.Host];
     }
 
     /// <summary>

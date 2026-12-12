@@ -19,7 +19,7 @@ namespace Bazaar.Server.GitHub.Auth;
 /// lease then uses that installation and needs no directory entry, narrowing to the repository only when the directory knows it.
 /// </para>
 /// </summary>
-public sealed class GitHubRepoCredentialSource(IGitRepositoryDirectory? directory, IGitHubTokenProvider? tokens) : IGitCredentialSource
+public sealed class GitHubRepoCredentialSource(IGitRepositoryDirectory? directory, IGitHubTokenProvider? tokens, long? ownerMergeInstallationId = null) : IGitCredentialSource
 {
     /// <inheritdoc />
     public async Task<GitCredential> LeaseAsync(RepoRef repo, GitOperation operation, CancellationToken cancellationToken)
@@ -33,6 +33,17 @@ public sealed class GitHubRepoCredentialSource(IGitRepositoryDirectory? director
         }
 
         var tokenProvider = tokens ?? throw new InvalidOperationException("No GitHub token provider is registered, so no credential can be leased.");
+
+        // A call made on the owner's signed instruction uses the owner-class credential: its own App and its own installation (doc 14, "Owner merge credential").
+        if (OwnerCredentialScope.Active)
+        {
+            var ownerInstallation = ownerMergeInstallationId
+                ?? throw new InvalidOperationException("The owner merge credential has no installation (Bazaar:GitHub:MergeCredential:InstallationId), so the owner's merge cannot reach the forge.");
+            var ownerName = repo.FullName.Contains('/') ? repo.FullName[(repo.FullName.IndexOf('/') + 1)..] : repo.FullName;
+            var ownerScope = new GitHubTokenScope(ownerInstallation, [], PermissionsFor(operation), OwnerCredentialScope.CredentialName, [ownerName]);
+            var ownerToken = await tokenProvider.GetTokenAsync(ownerScope, cancellationToken).ConfigureAwait(false);
+            return new GitCredential("x-access-token", ownerToken.Value, ownerToken.ExpiresAt);
+        }
 
         long installationId;
         IReadOnlyList<long> repositoryIds;
@@ -92,7 +103,8 @@ public static class GitHubRepoCredentialSourceRegistration
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IGitCredentialSource>(sp => new GitHubRepoCredentialSource(
             sp.GetService<IGitRepositoryDirectory>(),
-            sp.GetService<IGitHubTokenProvider>()));
+            sp.GetService<IGitHubTokenProvider>(),
+            long.TryParse(sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>()?["Bazaar:GitHub:MergeCredential:InstallationId"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var mergeInstallation) ? mergeInstallation : null));
         return services;
     }
 }

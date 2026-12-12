@@ -123,6 +123,7 @@ public sealed class GitHubEventsPoller
     private async Task PollRepoAsync(RepoState repo, CancellationToken ct)
     {
         // The configured installation reads the watched repositories; the credential source leases for it (no directory entry needed).
+        using var agent = GitHubAgentScope.Use(_options.AgentId);
         using var installation = GitHubInstallationScope.Use(_options.InstallationId);
         repo.NodeId ??= await _events.GetRepositoryNodeIdAsync(repo.Owner, repo.Name, ct);
 

@@ -62,7 +62,8 @@ public static class CodingToolHandlerRegistration
             ? new UnavailableToolHandler(GitPushDraftPrToolHandler.ToolName, ToolCapabilityClass.Post, writes: false, gitGap)
             : new GitPushDraftPrToolHandler(
                 sp.GetRequiredService<CodingGitService>(),
-                sp.GetRequiredService<ICodingToolHostContext>()));
+                sp.GetRequiredService<ICodingToolHostContext>(),
+                sp.GetServices<IDraftPrObserver>().ToList()));
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(_module, "review", [typeof(ReviewService)]) is { } reviewGap
             ? new UnavailableToolHandler(ReviewToolHandler.ToolName, ToolCapabilityClass.Post, writes: false, reviewGap)
             : new ReviewToolHandler(

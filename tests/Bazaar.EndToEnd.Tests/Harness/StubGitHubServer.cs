@@ -29,6 +29,8 @@ public sealed class StubGitHubServer : IAsyncDisposable
     private readonly ConcurrentQueue<StubGitHubRequest> _requests = new();
     private readonly ConcurrentDictionary<int, JsonElement> _pulls = new();
     private readonly ConcurrentQueue<string> _gitAuthorizations = new();
+    private readonly List<string> _events = [];
+    private readonly object _eventsLock = new();
     private int _nextNumber = 100;
     private string? _gitRoot;
     private string? _requiredToken;
@@ -85,20 +87,53 @@ public sealed class StubGitHubServer : IAsyncDisposable
 
     public static Task<StubGitHubServer> StartAsync() => StartAsync(null, null);
 
+    /// <summary>The installation token the stub hands out and, when it serves git, requires.</summary>
+    public const string InstallationToken = "ghs_stub_installation_token_0123456789abcdef";
+
     /// <summary>Starts the stub. With <paramref name="gitRoot"/> it serves git over smart HTTP; with <paramref name="requiredToken"/> it refuses a git request whose Basic password differs.</summary>
-    public static async Task<StubGitHubServer> StartAsync(string? gitRoot, string? requiredToken)
+    public static Task<StubGitHubServer> StartAsync(string? gitRoot, string? requiredToken) => StartAsync(gitRoot, requiredToken, 0);
+
+    /// <summary>Starts the stub on a fixed loopback <paramref name="port"/> (0 picks one), for a host in another process that is configured with the address.</summary>
+    public static async Task<StubGitHubServer> StartAsync(string? gitRoot, string? requiredToken, int port)
     {
         var certificate = _sharedCertificate.Value;
 
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, 0, o =>
+        builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, port, o =>
         {
             o.Protocols = HttpProtocols.Http1;
             o.UseHttps(certificate);
         }));
         var app = builder.Build();
         var holder = new StubGitHubServer[1];
+
+        app.MapPost("/app/installations/{id:long}/access_tokens", (HttpContext http, long id) =>
+        {
+            var self = holder[0];
+            self.Record(http, null);
+            return Results.Text(JsonSerializer.Serialize(new { token = self._requiredToken ?? InstallationToken, expires_at = DateTimeOffset.UtcNow.AddHours(1).ToString("O") }), "application/json", statusCode: 201);
+        });
+
+        app.MapGet("/repos/{owner}/{repo}", (HttpContext http, string owner, string repo) =>
+        {
+            var self = holder[0];
+            self.Record(http, null);
+            return Results.Text(JsonSerializer.Serialize(new { id = 99, node_id = "R_stub_" + owner + "_" + repo, full_name = owner + "/" + repo, default_branch = "main" }), "application/json");
+        });
+
+        app.MapGet("/repos/{owner}/{repo}/events", (HttpContext http, string owner, string repo) =>
+        {
+            var self = holder[0];
+            self.Record(http, null);
+            string body;
+            lock (self._eventsLock)
+            {
+                body = "[" + string.Join(",", Enumerable.Reverse(self._events)) + "]";
+            }
+
+            return Results.Text(body, "application/json");
+        });
 
         app.MapGet("/repos/{owner}/{repo}/pulls", (HttpContext http, string owner, string repo) =>
         {
@@ -135,6 +170,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
             };
             var json = JsonSerializer.Serialize(pull);
             self._pulls[number] = JsonElement.Parse(json);
+            self.AddPullRequestEvent("opened", number, JsonElement.Parse(json), "agent-1[bot]");
             return Results.Text(json, "application/json", statusCode: 201);
         });
 
@@ -192,6 +228,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
             closed["merged"] = true;
             closed["merged_at"] = DateTimeOffset.UtcNow.ToString("O");
             self._pulls[number] = JsonElement.Parse(closed.ToJsonString());
+            self.AddPullRequestEvent("closed", number, self._pulls[number], "owner");
             return Results.Text(JsonSerializer.Serialize(new { merged = true, sha = merged }), "application/json");
         });
 
@@ -205,6 +242,26 @@ public sealed class StubGitHubServer : IAsyncDisposable
         var stub = new StubGitHubServer(app, certificate, new Uri(app.Urls.First()).Port) { _gitRoot = gitRoot, _requiredToken = requiredToken };
         holder[0] = stub;
         return stub;
+    }
+
+    /// <summary>Appends a <c>PullRequestEvent</c> to the Events API feed, the way GitHub reports an opened or merged pull request.</summary>
+    private void AddPullRequestEvent(string action, int number, JsonElement pull, string actor)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(pull.GetRawText())!.AsObject();
+        node["updated_at"] = DateTimeOffset.UtcNow.ToString("O");
+        node["merged"] = action == "closed";
+        var evt = new System.Text.Json.Nodes.JsonObject
+        {
+            ["id"] = (1_000_000 + _events.Count).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["type"] = "PullRequestEvent",
+            ["actor"] = new System.Text.Json.Nodes.JsonObject { ["login"] = actor },
+            ["created_at"] = DateTimeOffset.UtcNow.ToString("O"),
+            ["payload"] = new System.Text.Json.Nodes.JsonObject { ["action"] = action, ["number"] = number, ["pull_request"] = node },
+        };
+        lock (_eventsLock)
+        {
+            _events.Add(evt.ToJsonString());
+        }
     }
 
     /// <summary>Merge commits the stub made, by pull request number.</summary>
