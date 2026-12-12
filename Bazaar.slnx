@@ -852,7 +852,10 @@
     <Project Path="src/Bazaar.Conduit.Abstractions/Bazaar.Conduit.Abstractions.csproj" />
     <Project Path="src/Bazaar.Updates/Bazaar.Updates.csproj" />
     <Project Path="src/Bazaar.DeviceApproval.Abstractions/Bazaar.DeviceApproval.Abstractions.csproj" />
+    <Project Path="src/Bazaar.DeviceApproval.Linux/Bazaar.DeviceApproval.Linux.csproj" />
     <Project Path="src/Bazaar.DeviceApproval.Windows/Bazaar.DeviceApproval.Windows.csproj" />
+    <Project Path="src/Bazaar.Client.DeviceApproval/Bazaar.Client.DeviceApproval.csproj" />
+    <Project Path="tests/Bazaar.DeviceApproval.Linux.Tests/Bazaar.DeviceApproval.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.DeviceApproval.Tests/Bazaar.DeviceApproval.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Providers.Windows/Bazaar.Server.Providers.Windows.csproj" />
     <Project Path="src/Bazaar.Server.Community/Bazaar.Server.Community.csproj" />

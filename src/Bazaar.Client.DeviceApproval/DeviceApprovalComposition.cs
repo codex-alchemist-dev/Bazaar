@@ -1,15 +1,13 @@
-using System.Runtime.Versioning;
 using Bazaar.Client.Approvals;
 using Bazaar.Client.GitGui.Merge;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.DeviceApproval;
-using Bazaar.DeviceApproval.Windows;
 
-namespace Bazaar.Client.Windows;
+namespace Bazaar.Client.DeviceApproval;
 
 /// <summary>
 /// What the head needs from the platform to approve a merge: whether the approval key is enrolled, a signer over it, and a
-/// presence check. The Windows implementation is <see cref="WindowsDeviceApprovalPlatform"/>; tests use a fake.
+/// presence check. Windows backs it with the TPM and Hello, Linux with a TPM 2.0 key and a confirm dialog; tests use a fake.
 /// </summary>
 public interface IDeviceApprovalPlatform
 {
@@ -21,24 +19,6 @@ public interface IDeviceApprovalPlatform
 
     /// <summary>The fresh-presence check (Windows Hello).</summary>
     IPresenceVerifier Presence { get; }
-}
-
-/// <summary>The TPM key and Windows Hello (doc 32 section 5a.1), behind <see cref="IDeviceApprovalPlatform"/>.</summary>
-[SupportedOSPlatform("windows10.0.19041.0")]
-public sealed class WindowsDeviceApprovalPlatform : IDeviceApprovalPlatform
-{
-    /// <inheritdoc />
-    public IPresenceVerifier Presence { get; } = new WindowsHelloPresence();
-
-    /// <summary>The platform on Windows 10 2004 or newer; null anywhere else, so the head builds and runs on any OS.</summary>
-    public static IDeviceApprovalPlatform? TryCreate() =>
-        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041) ? new WindowsDeviceApprovalPlatform() : null;
-
-    /// <inheritdoc />
-    public bool HasEnrolledKey(string keyName) => TpmApprovalSigner.KeyExists(keyName);
-
-    /// <inheritdoc />
-    public IApprovalSigner OpenSigner(string keyName) => new TpmApprovalSigner(keyName);
 }
 
 /// <summary>Registers the merge approver (doc 52, Client; doc 32 section 5a.1).</summary>
