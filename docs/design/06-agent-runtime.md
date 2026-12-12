@@ -37,6 +37,8 @@ The runtime inside Bazaar.Server that runs persistent agents: it decides when an
 
 Presence labels (09, C43) are derived from this state and the schedule; they are not stored here.
 
+**Hired agents are never activated (found 2026-12-12, OPEN, owner pending).** Nothing runs the Created to Onboarding to Active steps for a Talent Pool hire (only the first-run seed activates the default agent), so a hired agent stays Created, is never offered a card by dispatch (it lists Active agents only) and never wakes. The fresh-install proof (doc 34) sets the state itself and names that in `tests/Bazaar.EndToEnd.Tests/GAPS.md`. A hire also writes the agent's schedule from the install defaults (Monday to Friday 09:00 to 17:00 UTC, curfew 23:00 to 07:00), so an Active agent hired off shift is moved to Resting and its inbox waits; that is by design (doc 09), and the proof gives its engineer an all-day schedule. Question: should a hire made through the owner's Tier 2 approval go straight to Active (the owner approved it), or run the onboarding checklist first?
+
 ### Wake model
 | Reason | Source | Rule |
 |---|---|---|
