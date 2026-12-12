@@ -78,6 +78,7 @@ public static class HealthDashboardCard
         MoraleSignals.BlockedShare => "Blocked share",
         MoraleSignals.ReopenedTasks => "Reopened tasks",
         MoraleSignals.VoteReversals => "Vote reversals",
+        MoraleSignals.LoopGuardTrips => "Loop guard trips",
         _ => signal,
     };
 }
