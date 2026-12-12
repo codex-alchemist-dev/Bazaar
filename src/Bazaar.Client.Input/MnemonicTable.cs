@@ -17,6 +17,18 @@ public sealed class MnemonicTable
     /// <summary>'i' with nothing typed always enters Insert, so no mnemonic may start with it.</summary>
     public const char ReservedInsertKey = 'i';
 
+    /// <summary>
+    /// Keys that are motions or reserved in Normal mode (doc 100, section 3.3): a mnemonic may not begin with
+    /// <c>g</c> (gg, gt, gT), <c>i</c> (Insert), <c>?</c> (which-key) or <c>:</c> (Command mode).
+    /// </summary>
+    public const string ReservedFirstKeys = "gi?:";
+
+    /// <summary>
+    /// Motion keys that stay legal as a first letter, but such a mnemonic can only be typed after <c>:</c>
+    /// (for example <c>:kanban</c>), because in Normal mode these keys move.
+    /// </summary>
+    public const string CommandOnlyFirstKeys = "hjklG";
+
     private readonly IReadOnlyList<MnemonicBinding> _bindings;
 
     private MnemonicTable(string paletteMnemonic, IReadOnlyList<MnemonicBinding> bindings)
@@ -70,6 +82,12 @@ public sealed class MnemonicTable
     public MnemonicBinding? Exact(string typed) =>
         _bindings.FirstOrDefault(binding => string.Equals(binding.Mnemonic, typed, StringComparison.Ordinal));
 
+    /// <summary>True when a mnemonic may not begin with this key (load-time validation fails it).</summary>
+    public static bool IsReservedFirstKey(char key) => ReservedFirstKeys.Contains(key, StringComparison.Ordinal);
+
+    /// <summary>True when a mnemonic beginning with this key is only reachable through <c>:</c> (Command mode).</summary>
+    public static bool RequiresCommandPrefix(char key) => CommandOnlyFirstKeys.Contains(key, StringComparison.Ordinal);
+
     private static string? ValidateOne(KeyStroke[] keys, string commandId, List<string> errors)
     {
         var problem = Mnemonic.Validate(keys);
@@ -83,6 +101,12 @@ public sealed class MnemonicTable
         if (text[0] == ReservedInsertKey)
         {
             errors.Add($"Mnemonic '{text}' for '{commandId}' starts with the reserved Insert key '{ReservedInsertKey}'.");
+            return null;
+        }
+
+        if (IsReservedFirstKey(text[0]))
+        {
+            errors.Add($"Mnemonic '{text}' for '{commandId}' starts with '{text[0]}', which is a motion or reserved key (one of: {ReservedFirstKeys}).");
             return null;
         }
 

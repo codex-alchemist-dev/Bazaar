@@ -15,7 +15,7 @@ internal static class InputTestData
 
     public static IEnumerable<KeyStroke> Keys(string text) => text.Select(c => KeyStroke.OfChar(c));
 
-    /// <summary>Palette is Space Space. "w" is a prefix of "wc" and "wi"; "gc" is unrelated.</summary>
+    /// <summary>Palette is Space Space. "w" is a prefix of "wc" and "wi"; "nc" is unrelated.</summary>
     public static MnemonicTable Table()
     {
         var result = MnemonicTable.Create(
@@ -24,7 +24,7 @@ internal static class InputTestData
                 new MnemonicBinding("w", "window.menu"),
                 new MnemonicBinding("wc", "focus.chat"),
                 new MnemonicBinding("wi", "focus.ide"),
-                new MnemonicBinding("gc", "gc.open"),
+                new MnemonicBinding("nc", "gc.open"),
             ]);
 
         return result.Table ?? throw new InvalidOperationException(string.Join("; ", result.Errors));
