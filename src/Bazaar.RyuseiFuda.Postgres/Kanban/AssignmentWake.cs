@@ -9,9 +9,10 @@ namespace Bazaar.RyuseiFuda.Postgres;
 internal static class AssignmentWake
 {
     private const string _prefix = "kanban:assign:";
+    private const string _resumePrefix = "kanban:resume:";
 
     /// <summary>The card ids named by the <c>assignment</c> items among <paramref name="inboxItemIds"/>, in item order, without repeats.</summary>
-    public static async Task<List<Guid>> ReadTaskIdsAsync(NpgsqlDataSource dataSource, IReadOnlyList<Guid> inboxItemIds, CancellationToken ct)
+    public static async Task<List<Guid>> ReadTaskIdsAsync(NpgsqlDataSource dataSource, IReadOnlyList<Guid> inboxItemIds, CancellationToken ct, bool includeResume = false)
     {
         var ids = new List<Guid>();
         if (inboxItemIds.Count == 0)
@@ -20,13 +21,16 @@ internal static class AssignmentWake
         }
 
         await using var cmd = dataSource.CreateCommand(
-            "SELECT source_ref FROM inbox_item WHERE inbox_item_id = ANY(@ids) AND kind = 'assignment' AND source_ref LIKE 'kanban:assign:%' ORDER BY created_at, inbox_item_id");
+            includeResume
+                ? "SELECT source_ref FROM inbox_item WHERE inbox_item_id = ANY(@ids) AND kind = 'assignment' AND (source_ref LIKE 'kanban:assign:%' OR source_ref LIKE 'kanban:resume:%') ORDER BY created_at, inbox_item_id"
+                : "SELECT source_ref FROM inbox_item WHERE inbox_item_id = ANY(@ids) AND kind = 'assignment' AND source_ref LIKE 'kanban:assign:%' ORDER BY created_at, inbox_item_id");
         cmd.Parameters.AddWithValue("ids", inboxItemIds.ToArray());
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             // kanban:assign:<task id>:<version>; the version is not needed, the card is read as it is now.
-            var parts = reader.GetString(0)[_prefix.Length..].Split(':');
+            var key = reader.GetString(0);
+            var parts = key[(key.StartsWith(_resumePrefix, StringComparison.Ordinal) ? _resumePrefix.Length : _prefix.Length)..].Split(':');
             if (Guid.TryParse(parts[0], out var id) && !ids.Contains(id))
             {
                 ids.Add(id);
@@ -47,7 +51,7 @@ public sealed class AssignmentReplyTarget(NpgsqlDataSource dataSource) : ITurnRe
     public async Task<Guid?> ResolveGcAsync(TurnRunRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        foreach (var taskId in await AssignmentWake.ReadTaskIdsAsync(dataSource, request.InboxItemIds, cancellationToken).ConfigureAwait(false))
+        foreach (var taskId in await AssignmentWake.ReadTaskIdsAsync(dataSource, request.InboxItemIds, cancellationToken, includeResume: true).ConfigureAwait(false))
         {
             await using var cmd = dataSource.CreateCommand("SELECT origin_gc_id FROM tasks WHERE id = @id");
             cmd.Parameters.AddWithValue("id", taskId);

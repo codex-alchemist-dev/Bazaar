@@ -100,6 +100,7 @@
     { "type": "Bazaar.RyuseiFuda.Orrery.RyuseiScheduleComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Roadmap.RoadmapComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Dispatch.DispatchComponent", "assembly": "Bazaar.RyuseiFuda.Dispatch" },
+    { "type": "Bazaar.RyuseiFuda.Revive.ReviveComponent", "assembly": "Bazaar.RyuseiFuda.Revive" },
     { "type": "Bazaar.RyuseiFuda.Intake.IntakeComponent", "assembly": "Bazaar.RyuseiFuda.Intake" },
     { "type": "Bazaar.RyuseiFuda.Anchor.AnchorComponent", "assembly": "Bazaar.RyuseiFuda.Anchor" },
     { "type": "Bazaar.RyuseiFuda.OwnCards.OwnCardsComponent", "assembly": "Bazaar.RyuseiFuda.OwnCards" },
