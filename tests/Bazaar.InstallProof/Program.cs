@@ -21,6 +21,8 @@ switch (args[0])
         return await GrantAsync(options);
     case "run":
         return await new Proof(options).RunAsync();
+    case "team":
+        return await new Team(options).RunAsync();
     case "seed":
         await using (var db = NpgsqlDataSource.Create(options.Require("db")))
         {

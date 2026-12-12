@@ -19,6 +19,10 @@ sudo scripts/proof/card-to-merge.sh --timeout-seconds 300
 
 Options: `--out DIR` (default `/tmp/bazaar-card-to-merge`: driver build, install log, `run.out`, the device key), `--skip-install` (reuse the install, only for repeating the last steps), `--timeout-seconds N`. It needs the .NET SDK on `PATH` (or `DOTNET_ROOT`), root, and ports 7390 (host), 7391 (scripted model) and 54320 (managed Postgres) free. Do not run it on a machine that holds a real install.
 
+## Team loop
+
+`sudo scripts/proof/card-to-merge.sh --team` runs the same install and then `tests/Bazaar.InstallProof team` instead of `run` (docs/design/34 "Team-loop proof"): planner opens a chat and hands the card over in it, the engineer loads an approved skill and codes, the reviewer is asked in the chat (asked again after 45 s when the first ask gets no review), reviews and moves the card to Done. The driver prints each check as `ok`/`FAIL`, then the chat as a client reads it (author, pings, attachments, text), the turns, tool results and memory episodes, and ends with `TEAM LOOP PROVEN` (exit 0) or `TEAM LOOP FAILED`. Output is in `$OUT/team.out`. `--skip-install --team` repeats the run on the same install (titles carry a run id); a reviewer that failed during an earlier run may be resting for up to 15 minutes (provider-down capacity block), so wait or reinstall.
+
 ## Reading the result
 
 The driver prints one line per change of the card (state, version, assignee, the tool calls with their status) and ends with the agent branches, the `check_runs` rows and the follow-up trigger. Exit 0 means the card reached Review. The host log is `/opt/bazaar/host.log` (earlier starts in `host.history.log`). Typical failures and their causes are in the PR that added the script.
