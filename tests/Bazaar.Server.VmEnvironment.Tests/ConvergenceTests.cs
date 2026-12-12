@@ -163,7 +163,7 @@ public sealed class ConvergenceTests : IDisposable
     public async Task The_worker_retries_a_waiting_agent_then_drops_it_once_settled()
     {
         var linux = AddVm(VmGuestOs.Linux, VmRunState.Stopped);
-        var waitlist = new EnvironmentConvergenceWaitlist(new InMemoryEnvironmentWaitlistStore());
+        var waitlist = new EnvironmentConvergenceWaitlist(new FakeWaitlistStore());
         var options = new VmEnvironmentOptions { MaxPasses = 10 };
         var service = new EnvironmentConvergenceService(Converger(options), _directory, waitlist, options, NullLogger<EnvironmentConvergenceService>.Instance);
         await waitlist.EnqueueAsync(_agent, TestContext.Current.CancellationToken);
@@ -183,7 +183,7 @@ public sealed class ConvergenceTests : IDisposable
     public async Task The_worker_gives_up_after_max_passes()
     {
         AddVm(VmGuestOs.Linux, VmRunState.Stopped);
-        var waitlist = new EnvironmentConvergenceWaitlist(new InMemoryEnvironmentWaitlistStore());
+        var waitlist = new EnvironmentConvergenceWaitlist(new FakeWaitlistStore());
         var options = new VmEnvironmentOptions { MaxPasses = 3 };
         var service = new EnvironmentConvergenceService(Converger(options), _directory, waitlist, options, NullLogger<EnvironmentConvergenceService>.Instance);
         await waitlist.EnqueueAsync(_agent, TestContext.Current.CancellationToken);
@@ -199,7 +199,7 @@ public sealed class ConvergenceTests : IDisposable
     {
         var linux = AddVm(VmGuestOs.Linux, VmRunState.Stopped);
         // The store outlives the worker, as the Postgres store outlives the host.
-        var store = new InMemoryEnvironmentWaitlistStore();
+        var store = new FakeWaitlistStore();
         var options = new VmEnvironmentOptions { MaxPasses = 10 };
         await new EnvironmentConvergenceWaitlist(store).EnqueueAsync(_agent, TestContext.Current.CancellationToken);
 
@@ -215,7 +215,7 @@ public sealed class ConvergenceTests : IDisposable
         var linux = AddVm(VmGuestOs.Linux, VmRunState.Running);
         AddVm(VmGuestOs.Windows, VmRunState.Saved);
         _channels.Connected.Add(linux);
-        var waitlist = new EnvironmentConvergenceWaitlist(new InMemoryEnvironmentWaitlistStore());
+        var waitlist = new EnvironmentConvergenceWaitlist(new FakeWaitlistStore());
         var options = new VmEnvironmentOptions();
         var service = new EnvironmentConvergenceService(Converger(options), _directory, waitlist, options, NullLogger<EnvironmentConvergenceService>.Instance);
 
@@ -238,7 +238,7 @@ public sealed class ProvisionerAndOptionsTests
     [Fact]
     public async Task A_hire_with_vms_queues_the_agent_and_one_with_none_does_not()
     {
-        var waitlist = new EnvironmentConvergenceWaitlist(new InMemoryEnvironmentWaitlistStore());
+        var waitlist = new EnvironmentConvergenceWaitlist(new FakeWaitlistStore());
         var agent = Guid.NewGuid();
         var none = Guid.NewGuid();
         await new ConvergingEnvironmentProvisioner(new Inner(2), waitlist).ProvisionPairAsync(agent, TestContext.Current.CancellationToken);
@@ -273,10 +273,23 @@ public sealed class ProvisionerAndOptionsTests
     {
         var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
         Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<IAgentEnvironmentProvisioner>(services, new Inner(1));
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<IEnvironmentWaitlistStore>(services, new FakeWaitlistStore());
         new VmEnvironmentComponent().AddServices(services, new ConfigurationBuilder().Build());
         using var provider = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
 
         Assert.IsType<ConvergingEnvironmentProvisioner>(provider.GetService(typeof(IAgentEnvironmentProvisioner)));
         Assert.IsType<IdleEnvironmentConverger>(provider.GetService(typeof(IAgentEnvironmentConverger)));
+    }
+
+    [Fact]
+    public void Without_a_wait_list_store_the_provisioner_is_left_as_the_vm_module_made_it()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        var inner = new Inner(1);
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<IAgentEnvironmentProvisioner>(services, inner);
+        new VmEnvironmentComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var provider = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+
+        Assert.Same(inner, provider.GetService(typeof(IAgentEnvironmentProvisioner)));
     }
 }

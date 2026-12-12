@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
 using Bazaar.Server.VmEnvironment.Abstractions;
 
-namespace Bazaar.Server.VmEnvironment;
+namespace Bazaar.Server.VmEnvironment.Tests;
 
-/// <summary>The default wait list store: process-local. With it a restart forgets the waiting agents (the Postgres provider keeps them).</summary>
-public sealed class InMemoryEnvironmentWaitlistStore : IEnvironmentWaitlistStore
+/// <summary>A test wait list store that lives in memory. The host has no volatile default: the Postgres provider is the store.</summary>
+public sealed class FakeWaitlistStore : IEnvironmentWaitlistStore
 {
     private readonly ConcurrentDictionary<Guid, int> _passes = new();
 

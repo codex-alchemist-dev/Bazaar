@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmEnvironment.Abstractions;
 using Bazaar.Server.Vms.Abstractions;
@@ -6,6 +7,7 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.VmEnvironment;
 
@@ -40,8 +42,9 @@ public sealed class VmEnvironmentComponent : ICdaxModule
 
         var options = VmEnvironmentOptions.Bind(configuration);
         services.TryAddSingleton(options);
-        services.TryAddSingleton<IEnvironmentWaitlistStore, InMemoryEnvironmentWaitlistStore>();
-        services.TryAddSingleton<EnvironmentConvergenceWaitlist>();
+        // No volatile default store: the wait list is the provider's (vm-environment-postgres). Without a store the worker idles, a hire is not
+        // queued, and health names the missing part.
+        services.TryAddSingleton(sp => new EnvironmentConvergenceWaitlist(sp.GetRequiredService<IEnvironmentWaitlistStore>()));
 
         // Optional ports: when one is missing the converger is not registered and the provisioner is left as the VM module made it.
         services.TryAddSingleton<IAgentEnvironmentConverger>(sp =>
@@ -53,9 +56,19 @@ public sealed class VmEnvironmentComponent : ICdaxModule
             && sp.GetService<VmMounts.Abstractions.IGuestMountLayoutProvider>() is { } layouts
                 ? new AgentEnvironmentConverger(sp.GetRequiredService<IAgentVmDirectory>(), starter, channels, store, mounts, shares, layouts, options)
                 : new IdleEnvironmentConverger());
-        services.AddHostedService<EnvironmentConvergenceService>();
+        services.AddHostedServiceOrIdle(
+            Manifest.Id,
+            "convergence-worker",
+            [typeof(IEnvironmentWaitlistStore), typeof(IAgentVmDirectory)],
+            sp => new EnvironmentConvergenceService(
+                sp.GetRequiredService<IAgentEnvironmentConverger>(),
+                sp.GetRequiredService<IAgentVmDirectory>(),
+                sp.GetRequiredService<EnvironmentConvergenceWaitlist>(),
+                sp.GetRequiredService<VmEnvironmentOptions>(),
+                sp.GetRequiredService<ILogger<EnvironmentConvergenceService>>()));
 
-        Decorate<IAgentEnvironmentProvisioner>(services, (sp, inner) => new ConvergingEnvironmentProvisioner(inner, sp.GetRequiredService<EnvironmentConvergenceWaitlist>()));
+        Decorate<IAgentEnvironmentProvisioner>(services, (sp, inner) =>
+            sp.GetService<IEnvironmentWaitlistStore>() is null ? inner : new ConvergingEnvironmentProvisioner(inner, sp.GetRequiredService<EnvironmentConvergenceWaitlist>()));
     }
 
     // Replaces the registration the VM module made with one that wraps it. The VM module is a dependency, so its registration is already here.
