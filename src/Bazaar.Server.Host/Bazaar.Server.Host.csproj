@@ -516,6 +516,7 @@
     <ProjectReference Include="..\Bazaar.Server.OutcomeLedger.GitHub\Bazaar.Server.OutcomeLedger.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reputation\Bazaar.Server.Reputation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ProgramLogs\Bazaar.Server.ProgramLogs.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.OpsFeed\Bazaar.Server.OpsFeed.csproj" />
     <ProjectReference Include="..\Bazaar.Server.IssueFiler\Bazaar.Server.IssueFiler.csproj" />
     <ProjectReference Include="..\Bazaar.Server.IssueFiler.Postgres\Bazaar.Server.IssueFiler.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.IssueFiler.Http\Bazaar.Server.IssueFiler.Http.csproj" />
