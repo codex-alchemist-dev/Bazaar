@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup.FirstRun;
@@ -28,7 +29,8 @@ public sealed class TeamSetupStep(
     Func<string, string?> config,
     IAuditLog? audit,
     TimeProvider? clock = null,
-    Microsoft.Extensions.Logging.ILogger? log = null) : ISetupStep
+    Microsoft.Extensions.Logging.ILogger? log = null,
+    IAgentRoleWriter? roles = null) : ISetupStep
 {
     /// <summary>The step id.</summary>
     public const string StepId = TeamSetupContract.StepId;
@@ -170,8 +172,11 @@ public sealed class TeamSetupStep(
                     && (approvals is null || !await approvals.IsApprovedAsync(hireKey, manifest.ToolAllowlist, cancellationToken).ConfigureAwait(false));
                 try
                 {
-                    await pool.HireByOwnerAsync(submit.TemplateId, submit.Version, owned, cancellationToken).ConfigureAwait(false);
+                    var agentId = await pool.HireByOwnerAsync(submit.TemplateId, submit.Version, owned, cancellationToken).ConfigureAwait(false);
                     state.Add(hireKey);
+
+                    // The hire leaves agent.role empty, and dispatch and the planning round find agents by role name.
+                    await RosterRoleStamp.TryStampAsync(roles, agentId, entry.Name, cancellationToken).ConfigureAwait(false);
                     newlyHired++;
                     total++;
                 }

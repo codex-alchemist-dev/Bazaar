@@ -26,6 +26,12 @@ public sealed class TeamSetupStepTests : IDisposable
         new(_pool, new FakeOwner(owner ? _owner : null), new FakeRoutes(models ?? ["anthropic:claude-haiku-5-5"]), new TeamRosterState(() => _root),
             stores ? _approval : null, stores ? _projects : null, () => _root, key => key == "Memory:Vault:VaultId" ? vault : null, _audit);
 
+    private readonly FakeRoleWriter _roles = new();
+
+    private TeamSetupStep RoleStep() =>
+        new(_pool, new FakeOwner(_owner), new FakeRoutes("anthropic:claude-haiku-5-5"), new TeamRosterState(() => _root),
+            _approval, _projects, () => _root, _ => _vault, _audit, roles: _roles);
+
     private static Cdax.Setup.SetupPlan Core(bool intake = false) =>
         Plans.With(("team.template", "\"core-engineering\""), ("team.intake", intake ? "true" : "false"));
 
@@ -65,6 +71,37 @@ public sealed class TeamSetupStepTests : IDisposable
         Assert.All(_pool.Templates, t => Assert.Equal(["anthropic:claude-haiku-5-5"], t.Manifest.ModelWhitelist));
         Assert.False(File.Exists(IntakeHostConfig.PathFor(_root)));
         Assert.Single(_audit.Entries);
+    }
+
+    [Fact]
+    public async Task A_hired_roster_agent_gets_the_roster_role_name_as_its_role()
+    {
+        await RoleStep().ApplyAsync(Core(), Plans.Context(), default);
+
+        foreach (var entry in TeamRosterTemplates.Entries("core-engineering"))
+        {
+            Assert.Equal(entry.Name, _roles.Roles[FakePool.AgentIdFor(ManifestValidator.TemplateIdFor(entry.Name))]);
+        }
+    }
+
+    [Fact]
+    public async Task A_role_already_set_is_not_overwritten_and_a_failing_writer_does_not_fail_the_hire()
+    {
+        var architect = FakePool.AgentIdFor(ManifestValidator.TemplateIdFor("Architect"));
+        _roles.Roles[architect] = "Owner chose this";
+
+        var result = await RoleStep().ApplyAsync(Core(), Plans.Context(), default);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("Owner chose this", _roles.Roles[architect]);
+
+        _roles.Throw = true;
+        var other = new TeamSetupStepTests();
+        var failing = new TeamSetupStep(other._pool, new FakeOwner(other._owner), new FakeRoutes("anthropic:claude-haiku-5-5"), new TeamRosterState(() => other._root),
+            other._approval, other._projects, () => other._root, _ => _vault, other._audit, roles: _roles);
+        Assert.True((await failing.ApplyAsync(Core(), Plans.Context(), default)).Succeeded);
+        Assert.Equal(other._pool.Templates.Count, other._pool.Instantiated.Count);
+        other.Dispose();
     }
 
     [Fact]
@@ -322,6 +359,24 @@ public sealed class TeamHireCompleterTests : IDisposable
         await Step().ApplyAsync(Plan(), Plans.Context("h2"), default);
         Assert.Equal(_pool.Templates.Count, _pool.Instantiated.Count);
         Assert.Equal(_pool.Instantiated.Count, _pool.Instantiated.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task The_completed_hire_gets_the_template_name_as_its_role_and_keeps_an_existing_role()
+    {
+        var roles = new FakeRoleWriter();
+        var key = await ParkArchitectAsync();
+        _approval.Approved.Add(key);
+        var (id, version) = (key.Split('@')[0], int.Parse(key.Split('@')[1], System.Globalization.CultureInfo.InvariantCulture));
+
+        await new TeamHireCompleter(_pool, _state, _audit, roles: roles).OnApprovedAsync(id, version, "owner-1", default);
+
+        Assert.Equal("Architect", roles.Roles[FakePool.AgentIdFor(id)]);
+
+        // A second completion is a no-op, and a role set meanwhile is never replaced.
+        roles.Roles[FakePool.AgentIdFor(id)] = "Lead";
+        await new TeamHireCompleter(_pool, _state, _audit, roles: roles).OnApprovedAsync(id, version, "owner-1", default);
+        Assert.Equal("Lead", roles.Roles[FakePool.AgentIdFor(id)]);
     }
 
     [Fact]

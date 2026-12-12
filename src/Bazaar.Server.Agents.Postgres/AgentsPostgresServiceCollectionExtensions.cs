@@ -29,6 +29,7 @@ public static class AgentsPostgresServiceCollectionExtensions
         services.TryAddSingleton(sp => new TurnRepository(sp.GetRequiredService<NpgsqlDataSource>(), (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
         services.TryAddSingleton(sp => new TurnStepRepository(sp.GetRequiredService<NpgsqlDataSource>(), (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
         services.TryAddSingleton<IAgentStore>(sp => sp.GetRequiredService<AgentRepository>());
+        services.TryAddSingleton<IAgentRoleWriter>(sp => sp.GetRequiredService<AgentRepository>());
         services.TryAddSingleton<ILeaseStore>(sp => sp.GetRequiredService<LeaseRepository>());
         services.TryAddSingleton<IInboxStore>(sp => sp.GetRequiredService<InboxRepository>());
         services.TryAddSingleton<ITurnStore>(sp => sp.GetRequiredService<TurnRepository>());
