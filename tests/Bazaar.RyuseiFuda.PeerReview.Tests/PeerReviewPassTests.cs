@@ -19,6 +19,14 @@ public sealed class PeerReviewPassTests
             return Task.FromResult<IReadOnlyList<ReviewerCandidate>>(Reviewers.TryGetValue(card.TaskId, out var l) ? [.. l] : []);
         }
 
+        public readonly List<(Guid Reviewer, string Key, int Reminder, string? Previous)> FollowUps = [];
+
+        public Task<bool> PostFollowUpAsync(ReviewCard card, ReviewerCandidate reviewer, string key, int reminder, string? previousReviewerName, CancellationToken ct)
+        {
+            FollowUps.Add((reviewer.AgentId, key, reminder, previousReviewerName));
+            return Task.FromResult(true);
+        }
+
         public Task<bool> PostRequestAsync(ReviewCard card, ReviewerCandidate reviewer, string key, CancellationToken ct)
         {
             if (!PostSucceeds)
@@ -31,6 +39,14 @@ public sealed class PeerReviewPassTests
         }
     }
 
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private readonly Clock _clock = new();
     private readonly FakeWorld _world = new();
     private readonly PeerReviewOptions _options = new() { Enabled = true };
 
@@ -156,5 +172,59 @@ public sealed class PeerReviewPassTests
         Assert.Throws<ArgumentException>(() => new PeerReviewOptions { ReviewerRoles = [] }.Validate());
         Assert.Throws<ArgumentException>(() => new PeerReviewOptions { MaxRequestsPerPass = 0 }.Validate());
         new PeerReviewOptions().Validate();
+    }
+
+    [Fact]
+    public async Task A_silent_reviewer_is_reminded_in_the_same_chat_then_the_card_goes_to_another_reviewer()
+    {
+        var card = Card();
+        var vera = new ReviewerCandidate(Guid.Parse("00000000-0000-0000-0000-000000000001"), "Vera", true, 0);
+        var wren = new ReviewerCandidate(Guid.Parse("00000000-0000-0000-0000-000000000002"), "Wren", true, 5);
+        _world.Reviewers[card.TaskId] = [vera, wren];
+        _options.ReAskAfter = TimeSpan.FromMinutes(30);
+        _options.MaxReAsks = 1;
+        using var pass = new PeerReviewPass(_world, _options, _clock);
+
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _clock.Now += TimeSpan.FromMinutes(29);
+        Assert.Equal(0, (await pass.RunAsync(TestContext.Current.CancellationToken)).ReAsked);
+
+        _clock.Now += TimeSpan.FromMinutes(2);
+        var again = await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(1, again.ReAsked);
+        var reminder = Assert.Single(_world.FollowUps);
+        Assert.Equal((vera.AgentId, PeerReviewKey.Reminder(card.TaskId, 3, 0, 1), 1, (string?)null), reminder);
+
+        _clock.Now += TimeSpan.FromMinutes(31);
+        var moved = await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(1, moved.Reassigned);
+        Assert.Equal((wren.AgentId, PeerReviewKey.Reassigned(card.TaskId, 3, 1), 0, "Vera"), _world.FollowUps[1]);
+
+        // The new reviewer is reminded once too; then nobody is left who has not been asked, so nothing more is posted.
+        _clock.Now += TimeSpan.FromHours(1);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(wren.AgentId, _world.FollowUps[2].Reviewer);
+        _clock.Now += TimeSpan.FromHours(3);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(3, _world.FollowUps.Count);
+    }
+
+    [Fact]
+    public async Task Zero_re_ask_time_turns_follow_ups_off_and_a_moved_card_is_not_chased()
+    {
+        var card = Card();
+        _world.Reviewers[card.TaskId] = [new ReviewerCandidate(Guid.NewGuid(), "Vera", true, 0)];
+        _options.ReAskAfter = TimeSpan.Zero;
+        using var pass = new PeerReviewPass(_world, _options, _clock);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _clock.Now += TimeSpan.FromDays(1);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(_world.FollowUps);
+
+        _options.ReAskAfter = TimeSpan.FromMinutes(1);
+        _world.Cards.Clear();
+        _clock.Now += TimeSpan.FromDays(1);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(_world.FollowUps);
     }
 }
