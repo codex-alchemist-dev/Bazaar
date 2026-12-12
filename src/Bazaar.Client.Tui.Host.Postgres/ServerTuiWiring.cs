@@ -139,7 +139,9 @@ public sealed class ServerTuiWiring : ITuiHostWiring
             provider.GetRequiredService<IOpsCrashJournal>(),
             gate.OwnerExistsAsync,
             new Disposables(provider, owner),
-            writes);
+            writes,
+            provider.GetService<IPermissionChecker>(),
+            provider.GetRequiredService<IAdminAudit>());
     }
 
     /// <summary>The process variables as configuration: <c>Bazaar__Ops__LogFile</c> (or its uppercase form) becomes <c>Bazaar:Ops:LogFile</c>.</summary>
