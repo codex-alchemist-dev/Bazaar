@@ -8,7 +8,10 @@ namespace Bazaar.Server.Dashboard.BuildUsage;
 /// reports (docs/design/25): projects tracked, projects with alerts, builds in the window and the pass rate. A project with no recorded
 /// build is a gap and never a pass, so with no builds the pass rate reads "no builds recorded".
 /// </summary>
-public sealed class BuildHealthSource(IHealthReportStore? reports = null, IProjectHealthService? health = null) : IDashboardSectionSource
+public sealed class BuildHealthSource(
+    IHealthReportStore? reports = null,
+    IProjectHealthService? health = null,
+    IEnumerable<IHealthProjectSource>? projectSources = null) : IDashboardSectionSource
 {
     public const string Title = "Build health";
 
@@ -22,7 +25,15 @@ public sealed class BuildHealthSource(IHealthReportStore? reports = null, IProje
             return null;
         }
 
-        var projects = await reports.ListProjectsAsync(ct).ConfigureAwait(false);
+        // Every project any source knows (pushed reports, boards, Council, loop guard), by its one id; a project with no build is a gap.
+        var known = new SortedSet<string>(await reports.ListProjectsAsync(ct).ConfigureAwait(false), StringComparer.Ordinal);
+        foreach (var source in projectSources ?? [])
+        {
+            foreach (var id in await source.ListProjectsAsync(ct).ConfigureAwait(false))
+                known.Add(id);
+        }
+
+        var projects = known.ToList();
         var withAlerts = 0;
         var runs = 0;
         var passed = 0;

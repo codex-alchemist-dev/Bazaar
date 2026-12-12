@@ -274,9 +274,9 @@ The target is one module contract for all modules, first-party and third-party a
 | Scheduled base backups | Done | PR #394 |
 | Scheduled `pg_dump` backups of the managed cluster | Done | PR #460 |
 | Restore runner with PITR and sequence floor | Done; spike S25 passed on Linux and Windows for PG 18.6 | `docs/spikes/S25.md`; `docs/design/DECISIONS-LOG.md` |
-| Offsite backup (restic adapter) | Partial. No live restic run yet | `docs/design/33` |
-| `bazaar archive_command` used as a live archive | Planned. The drill used `cp` | `docs/design/33` |
-| Export | Planned (part of doc 33) | `docs/FEATURES.md` |
+| Offsite backup (restic adapter) | Partial. Live restic run in the drill against a local restic repository (`offsite push` and `pull`, repository created on first use); S3 and B2 backends not exercised | `docs/design/33`; `src/Bazaar.Server.InstanceBundle.Offsite` |
+| `bazaar archive_command` used as a live archive | Partial. `wal-archive` host command is the cluster's `archive_command` (opt-in, `Bazaar:Database:ServerSettings`), proven by a point-in-time restore in the drill; Linux only, off by default | `docs/design/33`; `src/Bazaar.Server.InstanceBundle.WalArchive` |
+| Export | Partial. `instance export` (bundle plus WAL tail) and its import by `instance restore`; cutover fencing, KEK move and drain are not built | `docs/design/33`; `src/Bazaar.Server.InstanceBundle` |
 | Instance backup and restore host commands (`instance backup`, `instance restore`) with a local bundle (#2675) | Partial. Doc 33 local instance bundle is PROPOSED | `src/Bazaar.Server.InstanceBundle`; `docs/design/33` |
 | Restore drill on Windows and Linux as a release gate |
 

@@ -26,7 +26,7 @@ public class GcMessageBadgeWireTests
     public void Protocol_minor_is_raised_for_the_additive_change()
     {
         Assert.Equal(1, WireProtocol.Major);
-        Assert.Equal(4, WireProtocol.Minor);
+        Assert.True(WireProtocol.Minor >= 4, "the badge fields arrived with minor 1.1 and stay; later minors only add");
     }
 
     [Fact]

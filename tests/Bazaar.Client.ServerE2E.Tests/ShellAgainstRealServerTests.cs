@@ -69,10 +69,23 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
             send.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             await WaitForAsync(() => Texts(head.Window).Any(t => t.Contains("Hello from the shell", StringComparison.Ordinal)), () => "The sent message never appeared in the timeline.\nTexts: " + string.Join(" | ", Texts(head.Window)) + "\nLog: " + string.Join("\n", log) + "\nHost:\n" + server.HostOutput);
 
-            // The shell's draft box sends plain text (doc 01 "Mentions": the chat head composes no mention spans yet, and no wire call lists
-            // a chat's members, so it cannot resolve "@Claude" to an id). A mention therefore goes over the wire the way the terminal client
-            // sends one, and the agent's reply is read back in the shell's own timeline.
-            await MentionFirstAgentAsync(token);
+            // Mentions from the draft box (doc 01 "Mentions"): the person types "@Cl", the shell offers the chat's members (the roster
+            // comes from gc.members), Tab takes "Claude", and Send posts a structured mention span that wakes the agent.
+            draft.Text = "@Cl";
+            Dispatcher.UIThread.RunJobs();
+            var popup = head.Window.GetVisualDescendants().OfType<Border>().First(border => border.Name == "MentionPopup");
+            await WaitForAsync(() => popup.IsVisible, () => "No mention suggestions appeared for '@Cl'.\nTexts: " + string.Join(" | ", Texts(head.Window)) + "\nLog: " + string.Join("\n", log) + "\nHost:\n" + server.HostOutput);
+            Assert.Contains(Texts(head.Window), t => t.StartsWith("Claude", StringComparison.Ordinal));
+            Screenshots.Save(head.Window, "10a-shell-chat-mention-offer");
+            draft.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Tab, Source = draft });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("@Claude ", draft.Text);
+            Assert.False(popup.IsVisible);
+            draft.Text += "please say hello";
+            Dispatcher.UIThread.RunJobs();
+            send.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await WaitForAsync(() => Texts(head.Window).Any(t => t.Contains("please say hello", StringComparison.Ordinal)) || head.Window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Inlines is { Count: > 0 } && string.Concat(t.Inlines.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text)).Contains("please say hello", StringComparison.Ordinal)), () => "The mention message never appeared.\nTexts: " + string.Join(" | ", Texts(head.Window)) + "\nHost:\n" + server.HostOutput);
+            Assert.Equal(1L, await MentionRowsAsync());
 
             // The first agent answers in the same chat, from the scripted OpenAI-compatible source.
             await WaitForAsync(() => Texts(head.Window).Any(t => t.Contains(FakeModelUpstream.Reply, StringComparison.Ordinal)), () => "The first agent never answered.\n" + Task.Run(AgentDiagnostics).GetAwaiter().GetResult() + "\nTexts: " + string.Join(" | ", Texts(head.Window)) + "\nHost:\n" + server.HostOutput);
@@ -178,33 +191,11 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
         return await command.ExecuteScalarAsync(_ct);
     }
 
-    private async Task MentionFirstAgentAsync(string token)
+    // The mention the draft box composed is a recorded one: gc_mention holds exactly one row for the first agent.
+    private async Task<long> MentionRowsAsync()
     {
-        Guid gc;
-        Guid agent;
-        await using (var connection = await server.DataSource.OpenConnectionAsync(_ct))
-        {
-            gc = (Guid)(await Scalar(connection, "SELECT gc_id FROM gc ORDER BY created_at LIMIT 1"))!;
-            agent = (Guid)(await Scalar(connection, "SELECT agent_id FROM agent ORDER BY created_at LIMIT 1"))!;
-        }
-
-        var wire = new WireClient(
-            new WebSocketWireTransportFactory(server.SocketUri),
-            new JsonWireCodec(),
-            new InMemoryCursorStore(),
-            new WireClientOptions { DeviceId = "e2e-shell-mention", DeviceClass = "linux", ClientBuild = "e2e", Credential = token },
-            TimeProvider.System);
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(_ct);
-        var run = wire.RunAsync(stop.Token);
-        try
-        {
-            await wire.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(gc, "@Claude please say hello", [agent], null), _ct);
-        }
-        finally
-        {
-            await stop.CancelAsync();
-            try { await run; } catch (OperationCanceledException) { }
-        }
+        await using var connection = await server.DataSource.OpenConnectionAsync(_ct);
+        return (long)(await Scalar(connection, "SELECT count(*) FROM gc_mention m JOIN agent a ON a.agent_id = m.target_principal_id"))!;
     }
 
     private async Task<string> AgentDiagnostics()

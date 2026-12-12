@@ -3,6 +3,8 @@
   "entries": [
     { "type": "Bazaar.Server.Constellation.MemoryGraph.MemoryGraphSubcommand", "assembly": "Bazaar.Server.Constellation.MemoryGraph.Postgres" },
     { "type": "Bazaar.Server.InstanceBundle.InstanceBundleModule", "assembly": "Bazaar.Server.InstanceBundle" },
+    { "type": "Bazaar.Server.InstanceBundle.WalArchive.WalArchiveModule", "assembly": "Bazaar.Server.InstanceBundle.WalArchive" },
+    { "type": "Bazaar.Server.InstanceBundle.Offsite.InstanceOffsiteModule", "assembly": "Bazaar.Server.InstanceBundle.Offsite" },
     { "type": "Bazaar.Host.Database.Postgres.PostgresDatabaseComponent", "assembly": "Bazaar.Host.Database.Postgres" },
     { "type": "Bazaar.Server.Security.Audit.Components.AuditComponent", "assembly": "Bazaar.Server.Security.Postgres" },
     { "type": "Bazaar.Server.Tls.TlsComponent", "assembly": "Bazaar.Server.Tls" },
@@ -105,6 +107,9 @@
     { "type": "Bazaar.RyuseiFuda.Roadmap.RoadmapComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Dispatch.DispatchComponent", "assembly": "Bazaar.RyuseiFuda.Dispatch" },
     { "type": "Bazaar.RyuseiFuda.Revive.ReviveComponent", "assembly": "Bazaar.RyuseiFuda.Revive" },
+    { "type": "Bazaar.Server.GcPing.GcPingComponent", "assembly": "Bazaar.Server.GcPing" },
+    { "type": "Bazaar.RyuseiFuda.PeerReview.PeerReviewComponent", "assembly": "Bazaar.RyuseiFuda.PeerReview" },
+    { "type": "Bazaar.Server.WorkLife.Cover.CoverComponent", "assembly": "Bazaar.Server.WorkLife.Cover" },
     { "type": "Bazaar.Server.Agents.Onboarding.OnboardingComponent", "assembly": "Bazaar.Server.Agents.Onboarding" },
     { "type": "Bazaar.RyuseiFuda.Intake.IntakeComponent", "assembly": "Bazaar.RyuseiFuda.Intake" },
     { "type": "Bazaar.RyuseiFuda.Anchor.AnchorComponent", "assembly": "Bazaar.RyuseiFuda.Anchor" },

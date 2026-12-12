@@ -65,6 +65,8 @@
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.PgBasebackup\Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.DirectoryTarget\Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.InstanceBundle\Bazaar.Server.InstanceBundle.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.InstanceBundle.WalArchive\Bazaar.Server.InstanceBundle.WalArchive.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.InstanceBundle.Offsite\Bazaar.Server.InstanceBundle.Offsite.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.Http\Bazaar.Server.Components.Backup.Http.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
@@ -293,6 +295,9 @@
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Dispatch\Bazaar.RyuseiFuda.Dispatch.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Revive\Bazaar.RyuseiFuda.Revive.csproj" />
+    <ProjectReference Include="..\Bazaar.RyuseiFuda.PeerReview\Bazaar.RyuseiFuda.PeerReview.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.GcPing\Bazaar.Server.GcPing.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WorkLife.Cover\Bazaar.Server.WorkLife.Cover.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Agents.Onboarding\Bazaar.Server.Agents.Onboarding.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.AlertCallIn\Bazaar.Server.WorkLife.AlertCallIn.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Intake\Bazaar.RyuseiFuda.Intake.csproj" />
