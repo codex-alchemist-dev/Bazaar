@@ -105,6 +105,17 @@ internal static class FirstRunScreens
                 async () => (await store.LoadAsync())?.AccessToken);
             model.Completed += (_, _) => facts.Set(new WalkthroughFacts(true, string.IsNullOrWhiteSpace(model.AgentName) ? null : model.AgentName, false));
             panel.Children.Add(CompanySetupView.Create(model));
+
+            // With the company made, "Continue to sign in" shows the sign-in screen under it (doc 45 section 2.6 "After Done"); a run that already has one keeps it.
+            if (!signIn)
+            {
+                model.SignInRequested += (_, _) =>
+                {
+                    var next = new SignInViewModel(new HttpSignInService(http, store, "linux", ProductVersion.Informational), new XdgOpenUrlLauncher());
+                    panel.Children.Add(SignInView.Create(next));
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = next.StartAsync());
+                };
+            }
         }
 
         return new ScrollViewer { Content = panel };

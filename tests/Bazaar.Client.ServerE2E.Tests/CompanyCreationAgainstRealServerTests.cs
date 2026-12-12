@@ -84,7 +84,18 @@ public sealed class CompanyCreationAgainstRealServerTests(FreshCompanyFixture se
         await WaitForAsync(() => model.Phase is CompanySetupPhase.Done or CompanySetupPhase.Form, () => "The apply never answered.\n" + server.HostOutput);
         Assert.True(model.Phase == CompanySetupPhase.Done, $"Apply ended in {model.Phase}: {model.Message} {string.Join("; ", model.Issues.Select(i => $"{i.Severity} {i.Path} {i.Message}"))}\nHost output:\n{server.HostOutput}");
         Assert.Equal("Your company is created.", Find<TextBlock>(window, CompanySetupView.Ids.Message).Text);
+        // The screen does not stop at "created": it says what comes next and offers the button that goes on to sign-in (doc 45 section 2.6 "After Done").
+        var next = Find<TextBlock>(window, CompanySetupView.Ids.NextStep);
+        Assert.True(next.IsVisible);
+        Assert.Contains("sign in", next.Text, StringComparison.OrdinalIgnoreCase);
+        var cont = Find<Button>(window, CompanySetupView.Ids.Continue);
+        Assert.True(cont.IsVisible && cont.IsEffectivelyEnabled);
+        Assert.False(Find<Button>(window, CompanySetupView.Ids.Apply).IsVisible);
+        var asked = 0;
+        model.SignInRequested += (_, _) => asked++;
         Screenshots.Save(window, "03-create-company-done");
+        cont.Command!.Execute(null);
+        Assert.Equal(1, asked);
 
         // The company is in the database: the owner, the first agent and a group chat that has both.
         await using var connection = await server.DataSource.OpenConnectionAsync(_ct);

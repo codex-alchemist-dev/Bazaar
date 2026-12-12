@@ -64,6 +64,24 @@ public sealed class BudgetAndLoopGuardTests(BudgetGuardFixture env) : IClassFixt
         return (long)(await cmd.ExecuteScalarAsync(Ct))!;
     }
 
+    /// <summary>Waits for the quota-stop notice in the lane's GC and returns how many there are (the notice is visible chat, doc 06).</summary>
+    private async Task<long> QuotaNoticesAsync(EndToEndFixture.Lane lane, TimeSpan within)
+    {
+        var until = DateTimeOffset.UtcNow + within;
+        long count = 0;
+        while (DateTimeOffset.UtcNow < until)
+        {
+            await using var cmd = env.Db.CreateCommand("SELECT count(*) FROM gc_event WHERE gc_id = $1 AND kind = 'system' AND payload::text LIKE '%agent_quota_reached%'");
+            cmd.Parameters.AddWithValue(lane.GcId);
+            count = (long)(await cmd.ExecuteScalarAsync(Ct))!;
+            if (count > 0)
+                return count;
+            await Task.Delay(300, Ct);
+        }
+
+        return count;
+    }
+
     private int ModelCallsFor(string marker) => env.Model.Requests.Count(r => r.LastUserMessage.Contains(marker, StringComparison.Ordinal));
 
     [Fact]
@@ -85,6 +103,15 @@ public sealed class BudgetAndLoopGuardTests(BudgetGuardFixture env) : IClassFixt
         Assert.Equal(0, ModelCallsFor("quota-three"));
         Assert.Equal(2L * BudgetGuardFixture.TokensPerCall, await SpentAsync(lane.AgentId));
         Assert.Contains("TokenBudgetWakeGate", env.Host.Log, StringComparison.Ordinal);
+
+        // The stop is not silent: one readable notice in the agent's GC, however many wake passes found the quota used up.
+        Assert.Equal(1L, await QuotaNoticesAsync(lane, TimeSpan.FromSeconds(15)));
+        await Task.Delay(TimeSpan.FromSeconds(5), Ct);
+        Assert.Equal(1L, await QuotaNoticesAsync(lane, TimeSpan.FromSeconds(1)));
+        await using var text = env.Db.CreateCommand("SELECT payload::text FROM gc_event WHERE gc_id = $1 AND kind = 'system' AND payload::text LIKE '%agent_quota_reached%'");
+        text.Parameters.AddWithValue(lane.GcId);
+        var payload = (string)(await text.ExecuteScalarAsync(Ct))!;
+        Assert.Contains("hour token quota is used up", payload, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -107,6 +134,7 @@ public sealed class BudgetAndLoopGuardTests(BudgetGuardFixture env) : IClassFixt
 
         Assert.False(await AgentHasPostedAsync(lane, 2, TimeSpan.FromSeconds(12)));
         Assert.Equal(0, ModelCallsFor("overshoot-two"));
+        Assert.Equal(1L, await QuotaNoticesAsync(lane, TimeSpan.FromSeconds(15)));
     }
 
     [Fact]

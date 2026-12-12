@@ -35,6 +35,8 @@ public static class CompanySetupView
         public const string Apply = "company-apply";
         public const string Edit = "company-edit";
         public const string Issues = "company-issues";
+        public const string NextStep = "company-next-step";
+        public const string Continue = "company-continue";
     }
 
     public static StackPanel Create(CompanySetupViewModel model)
@@ -77,6 +79,12 @@ public static class CompanySetupView
         ThemeBinding.BindBrush(issues, TextBlock.ForegroundProperty, "color.health.failing.background");
         AutomationProperties.SetAutomationId(issues, Ids.Issues);
 
+        var nextStep = ThemeVisuals.Muted("");
+        nextStep.TextWrapping = TextWrapping.Wrap;
+        AutomationProperties.SetAutomationId(nextStep, Ids.NextStep);
+        var continueToSignIn = ThemeVisuals.Primary(Button("Continue to sign in", Ids.Continue, model.ContinueCommand));
+        var finished = new Control[] { Group("What is next", nextStep, continueToSignIn) };
+
         var fields = new Control[]
         {
             Group("Company", name.Panel, slug.Panel, owner.Panel),
@@ -101,6 +109,9 @@ public static class CompanySetupView
             var reviewing = model.Phase is CompanySetupPhase.Review or CompanySetupPhase.Applying;
             foreach (var control in fieldToggles) control.IsVisible = editing;
             foreach (var control in reviewToggles) control.IsVisible = reviewing;
+            var done = model.Phase == CompanySetupPhase.Done;
+            nextStep.Text = model.NextStep;
+            foreach (var control in finished.Concat([nextStep, continueToSignIn])) control.IsVisible = done;
             foreach (var box in new[] { name.Box, slug.Box, owner.Box, agentName.Box, agentPurpose.Box, locale.Box, timezone.Box, kekProvider.Box, kekReference.Box, code.Box }) box.IsEnabled = model.CanEditForm;
             noBackup.IsEnabled = accept.IsEnabled = model.CanEditForm;
             Sync(slug.Box, model.Slug);
@@ -123,6 +134,7 @@ public static class CompanySetupView
         body.Children.Add(message);
         foreach (var control in fields) body.Children.Add(control);
         foreach (var control in review) body.Children.Add(control);
+        foreach (var control in finished) body.Children.Add(control);
         body.Children.Add(issues);
         return body;
     }
