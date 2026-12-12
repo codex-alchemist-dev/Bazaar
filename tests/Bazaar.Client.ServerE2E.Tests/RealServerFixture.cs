@@ -119,6 +119,9 @@ public class RealServerFixture : PgFixture, IAsyncLifetime
                 environment.Remove(key);
             }
 
+            // The first agent takes its model from the Claude lane over the scripted OpenAI-compatible source (doc 45 section 1.15, doc 05).
+            environment["Bazaar__Gateway__ClaudeLane__Enabled"] = "true";
+            environment["Bazaar__Gateway__ClaudeLane__PooledModels__0"] = "fake/e2e-model";
             environment["signin__rpId"] = "localhost";
             environment["signin__webauthn__origins"] = Origin;
         }
