@@ -300,6 +300,8 @@
     <ProjectReference Include="..\Bazaar.RyuseiFuda.OwnCards\Bazaar.RyuseiFuda.OwnCards.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.PlanningRound\Bazaar.RyuseiFuda.PlanningRound.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.CardLinks\Bazaar.RyuseiFuda.CardLinks.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CodingReview.Sources\Bazaar.Server.CodingReview.Sources.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CodingReview.Sources.Postgres\Bazaar.Server.CodingReview.Sources.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.PrDone\Bazaar.RyuseiFuda.PrDone.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.SettingsTarget\Bazaar.Server.Reimport.SettingsTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.VaultTarget\Bazaar.Server.Reimport.VaultTarget.csproj" />

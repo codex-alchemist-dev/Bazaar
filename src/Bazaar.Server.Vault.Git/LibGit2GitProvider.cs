@@ -264,6 +264,24 @@ public sealed class LibGit2GitProvider : IGitProvider, IGitBranchWriter
                 .ToList();
         }, ct);
 
+    public Task<IReadOnlyList<WorkingTreeChange>> DiffCommitsAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
+        Task.Run(() =>
+        {
+            using var repo = new Repository(repoPath);
+            var oldCommit = repo.Lookup<Commit>(oldSha) ?? throw new GitOperationException($"The commit '{oldSha}' was not found.", null);
+            var newCommit = repo.Lookup<Commit>(newSha) ?? throw new GitOperationException($"The commit '{newSha}' was not found.", null);
+            var patch = repo.Diff.Compare<Patch>(oldCommit.Tree, newCommit.Tree);
+            return (IReadOnlyList<WorkingTreeChange>)patch
+                .Where(p => p.Status != ChangeKind.Unmodified)
+                .Select(p => new WorkingTreeChange(
+                    p.Path.Replace('\\', '/'),
+                    p.Status is ChangeKind.Renamed or ChangeKind.Copied ? p.OldPath.Replace('\\', '/') : null,
+                    MapWorkingTreeKind(p.Status),
+                    p.Patch))
+                .OrderBy(f => f.Path, StringComparer.Ordinal)
+                .ToList();
+        }, ct);
+
     public Task<string?> GetRemoteUrlAsync(string checkoutPath, string remoteName, CancellationToken ct) =>
         Task.Run(() =>
         {

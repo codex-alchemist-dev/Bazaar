@@ -390,6 +390,8 @@
     <Project Path="src/Bazaar.RyuseiFuda.OwnCards/Bazaar.RyuseiFuda.OwnCards.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PlanningRound/Bazaar.RyuseiFuda.PlanningRound.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.CardLinks/Bazaar.RyuseiFuda.CardLinks.csproj" />
+    <Project Path="src/Bazaar.Server.CodingReview.Sources/Bazaar.Server.CodingReview.Sources.csproj" />
+    <Project Path="src/Bazaar.Server.CodingReview.Sources.Postgres/Bazaar.Server.CodingReview.Sources.Postgres.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PrDone/Bazaar.RyuseiFuda.PrDone.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.SettingsTarget/Bazaar.Server.Reimport.SettingsTarget.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.VaultTarget/Bazaar.Server.Reimport.VaultTarget.csproj" />
@@ -1275,6 +1277,7 @@
     <Project Path="tests/Bazaar.RyuseiFuda.OwnCards.Tests/Bazaar.RyuseiFuda.OwnCards.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.PlanningRound.Tests/Bazaar.RyuseiFuda.PlanningRound.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.CardLinks.Tests/Bazaar.RyuseiFuda.CardLinks.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CodingReview.Sources.Tests/Bazaar.Server.CodingReview.Sources.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.PrDone.Tests/Bazaar.RyuseiFuda.PrDone.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.SettingsTarget.Tests/Bazaar.Server.Reimport.SettingsTarget.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.VaultTarget.Tests/Bazaar.Server.Reimport.VaultTarget.Tests.csproj" />
