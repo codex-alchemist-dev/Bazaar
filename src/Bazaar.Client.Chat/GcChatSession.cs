@@ -25,11 +25,13 @@ public sealed class GcChatSession : IAsyncDisposable
     /// <param name="client">The wire client that carries the group chat's stream.</param>
     /// <param name="settings">Which group chat to show.</param>
     /// <param name="timeline">Holds the messages; the session fills it.</param>
-    public GcChatSession(WireClient client, ChatConnectionSettings settings, ChatTimeline timeline)
+    /// <param name="roster">The roster the timeline labels from, so a members answer relabels the lines; a new empty one when omitted.</param>
+    public GcChatSession(WireClient client, ChatConnectionSettings settings, ChatTimeline timeline, ChatRosterDictionary? roster = null)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         Timeline = timeline ?? throw new ArgumentNullException(nameof(timeline));
+        Roster = roster ?? new ChatRosterDictionary();
         Reactions = new WireChatReactionSource(settings.GcId, () => _client.PrincipalId);
         Typing = new WireChatTypingSource(settings.GcId, Timeline.NameOf);
         // Agent presence (docs/design/23) rides the same connection: a snapshot after every connect, then deltas.
@@ -54,6 +56,9 @@ public sealed class GcChatSession : IAsyncDisposable
 
     /// <summary>Who is typing in this group chat, from the wire.</summary>
     public WireChatTypingSource Typing { get; }
+
+    /// <summary>The members of this group chat, from <c>gc.members</c>; what a typed <c>@name</c> is resolved against.</summary>
+    public ChatRosterDictionary Roster { get; }
 
     /// <summary>Raised after the timeline or the status changes.</summary>
     public event EventHandler? Changed;
@@ -86,8 +91,10 @@ public sealed class GcChatSession : IAsyncDisposable
     public async Task SendAsync(string text, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        // A typed @name that names a member becomes a structured span (docs/design/01 "Mentions"); text that names nobody is sent plain.
+        var spans = ChatMentions.Compose(text, Roster.Members());
         var sent = await _client.RequestAsync<GcSend, GcSendResult>(
-            WireTypes.GcSend, new GcSend(_settings.GcId, text, null, null), cancellationToken);
+            WireTypes.GcSend, new GcSend(_settings.GcId, text, null, null, spans.Count > 0 ? spans : null), cancellationToken);
         Timeline.MarkOwn(sent.N);
         Raise();
     }
@@ -198,6 +205,7 @@ public sealed class GcChatSession : IAsyncDisposable
     // so the fetch runs off it.
     private void OnConnected()
     {
+        _ = Task.Run(() => RefreshRosterAsync(_cts.Token));
         _ = Task.Run(() => RefreshReactionsAsync(_cts.Token));
         _ = Task.Run(async () =>
         {
@@ -210,6 +218,26 @@ public sealed class GcChatSession : IAsyncDisposable
                 // A refused or failed snapshot leaves the held rows as they are; the next gap or reconnect asks again.
             }
         });
+    }
+
+    /// <summary>
+    /// Asks the server who is in this group chat and swaps the roster. A refused or lost answer leaves the roster as it was, so a
+    /// mention typed meanwhile is simply plain text. Never throws for those; the draft box asks again when a mention starts.
+    /// </summary>
+    public async Task RefreshRosterAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            var reply = await _client.RequestAsync<GcMembersRequest, GcMembersReply>(
+                WireTypes.GcMembers, new GcMembersRequest(_settings.GcId), timeout.Token);
+            Roster.Replace(reply.Items);
+            Raise();
+        }
+        catch (Exception ex) when (ex is WireRequestException or OperationCanceledException)
+        {
+        }
     }
 
     private async Task RefreshReactionsAsync(CancellationToken cancellationToken)

@@ -69,10 +69,10 @@ public static class HostSubcommands
 }
 
 /// <summary>The host's pre-module database for a subcommand: validated options, the resolved secret and a schema that matches this build.</summary>
-internal sealed class HostSubcommandDatabase(IConfiguration configuration) : IHostSubcommandDatabase, IAsyncDisposable
+internal sealed class HostSubcommandDatabase(IConfiguration configuration, HostConnectionRole role = HostConnectionRole.Application) : IHostSubcommandDatabase, IAsyncDisposable
 {
     private HostDatabaseConnection? _database;
-    private string? _connectionString;
+    private HostConnectionLease? _toolLease;
 
     public async ValueTask DisposeAsync()
     {
@@ -80,29 +80,23 @@ internal sealed class HostSubcommandDatabase(IConfiguration configuration) : IHo
         {
             await _database.DisposeAsync();
         }
+
+        if (_toolLease is { } lease)
+        {
+            await lease.DisposeAsync();
+        }
     }
 
+    /// <summary>
+    /// The owner connection (the cluster superuser, doc 42 section 6.4): this string goes to a tool with its own connection (<c>pg_basebackup</c> needs
+    /// the replication right, <c>pg_switch_wal()</c> needs a superuser), which the application role the serving host uses does not hold.
+    /// </summary>
     public async Task<string> ResolveConnectionStringAsync(CancellationToken ct)
     {
-        _ = await OpenCurrentAsync(ct);
-        return _connectionString ?? throw new HostSubcommandRefusedException("the database connection is not available.");
-    }
-
-    public async Task<DbDataSource> OpenCurrentAsync(CancellationToken ct)
-    {
-        var options = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
-        var kekOptions = configuration.GetSection(KekHostOptions.SectionName).Get<KekHostOptions>() ?? new KekHostOptions();
-        var validations = new[] { BazaarHostOptionsValidator.For(configuration).Validate(null, options), new KekHostOptionsValidator().Validate(null, kekOptions) };
-        var failures = validations.Where(result => result.Failed).SelectMany(result => result.Failures ?? []).ToList();
-        if (failures.Count > 0)
-        {
-            throw new HostSubcommandRefusedException(string.Join(' ', failures));
-        }
-
-        HostConnectionLease lease;
+        ValidateOptions();
         try
         {
-            lease = await OperatorDatabase.AcquireAsync(configuration, ct);
+            _toolLease = await OperatorDatabase.AcquireAsync(configuration, ct, HostConnectionRole.Owner);
         }
         catch (SecretResolutionException ex)
         {
@@ -113,7 +107,38 @@ internal sealed class HostSubcommandDatabase(IConfiguration configuration) : IHo
             throw new HostSubcommandRefusedException(ex.Message, ex);
         }
 
-        _connectionString = lease.ConnectionString;
+        return _toolLease.ConnectionString;
+    }
+
+    private void ValidateOptions()
+    {
+        var options = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
+        var kekOptions = configuration.GetSection(KekHostOptions.SectionName).Get<KekHostOptions>() ?? new KekHostOptions();
+        var validations = new[] { BazaarHostOptionsValidator.For(configuration).Validate(null, options), new KekHostOptionsValidator().Validate(null, kekOptions) };
+        var failures = validations.Where(result => result.Failed).SelectMany(result => result.Failures ?? []).ToList();
+        if (failures.Count > 0)
+        {
+            throw new HostSubcommandRefusedException(string.Join(' ', failures));
+        }
+    }
+
+    public async Task<DbDataSource> OpenCurrentAsync(CancellationToken ct)
+    {
+        ValidateOptions();
+
+        HostConnectionLease lease;
+        try
+        {
+            lease = await OperatorDatabase.AcquireAsync(configuration, ct, role);
+        }
+        catch (SecretResolutionException ex)
+        {
+            throw new HostSubcommandRefusedException(ex.Message, ex);
+        }
+        catch (DataVolumeRefusedException ex)
+        {
+            throw new HostSubcommandRefusedException(ex.Message, ex);
+        }
 
         // The data source it returns outlives this call, as before, so the lease (which would stop a cluster this command started) is held for the process.
         var database = _database = new HostDatabaseConnection(new LeaseSource(lease), HostDatabaseProviders.Resolve());

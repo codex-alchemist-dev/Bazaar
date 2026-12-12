@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Server.WhatIf.MetricKeys.CiResult
 F:Bazaar.Server.WhatIf.MetricKeys.DiffSize
 F:Bazaar.Server.WhatIf.MetricKeys.ReviewBand
@@ -29,6 +29,7 @@ M:Bazaar.Server.WhatIf.BranchMeasurement.Equals(Bazaar.Server.WhatIf.BranchMeasu
 M:Bazaar.Server.WhatIf.BranchMeasurement.Equals(System.Object)
 M:Bazaar.Server.WhatIf.BranchMeasurement.GetHashCode()
 M:Bazaar.Server.WhatIf.BranchMeasurement.ToString()
+M:Bazaar.Server.WhatIf.ISandboxHarness.PrepareWorkspaceAsync(Bazaar.Server.WhatIf.SandboxHarnessRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.WhatIf.ISandboxHarness.ReviewAsync(Bazaar.Server.WhatIf.SandboxHarnessRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.WhatIf.ISandboxHarness.RunTaskAsync(Bazaar.Server.WhatIf.SandboxHarnessRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.WhatIf.ISandboxPushGate.PushAsync(Bazaar.Server.WhatIf.SandboxPushRequest,System.Threading.CancellationToken)

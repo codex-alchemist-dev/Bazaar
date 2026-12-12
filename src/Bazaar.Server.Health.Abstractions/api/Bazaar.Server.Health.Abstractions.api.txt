@@ -1,8 +1,9 @@
-api-version: 1.0.0
+api-version: 1.2.0
 F:Bazaar.Server.Health.HealthDefaults.BuildFailureStreak
 F:Bazaar.Server.Health.HealthDefaults.CoverageDropPoints
 F:Bazaar.Server.Health.HealthMetricNames.AnalyzerWarnings
 F:Bazaar.Server.Health.HealthMetricNames.BlockedShare
+F:Bazaar.Server.Health.HealthMetricNames.LoopGuardTrips
 F:Bazaar.Server.Health.HealthMetricNames.PackageVulnerabilities
 F:Bazaar.Server.Health.HealthMetricNames.ReopenedTasks
 F:Bazaar.Server.Health.HealthMetricNames.Reverts
@@ -10,6 +11,7 @@ F:Bazaar.Server.Health.HealthMetricNames.VoteReversals
 F:Bazaar.Server.Health.HealthReasonKind.BuildFailureStreak
 F:Bazaar.Server.Health.HealthReasonKind.CoverageDrop
 F:Bazaar.Server.Health.HealthReportKinds.Analyzer
+F:Bazaar.Server.Health.HealthReportKinds.CiRun
 F:Bazaar.Server.Health.HealthReportKinds.Coverage
 F:Bazaar.Server.Health.HealthReportKinds.PackageAudit
 F:Bazaar.Server.Health.HealthSettings.BuildFailureStreak
@@ -22,6 +24,7 @@ F:Bazaar.Server.Health.Metrics.MetricNames.CiRunsPassed
 F:Bazaar.Server.Health.Metrics.MetricNames.CiRunsTotal
 F:Bazaar.Server.Health.Metrics.MetricNames.CoverageLinePercent
 F:Bazaar.Server.Health.MoraleSignals.BlockedShare
+F:Bazaar.Server.Health.MoraleSignals.LoopGuardTrips
 F:Bazaar.Server.Health.MoraleSignals.ReopenedTasks
 F:Bazaar.Server.Health.MoraleSignals.VoteReversals
 F:Bazaar.Server.Health.ProjectHealthStatus.Alert
@@ -72,6 +75,12 @@ M:Bazaar.Server.Health.CoverageReportFact.GetHashCode()
 M:Bazaar.Server.Health.CoverageReportFact.ToString()
 M:Bazaar.Server.Health.FixedRawRetentionSource.#ctor(System.Int32)
 M:Bazaar.Server.Health.FixedRawRetentionSource.GetDaysAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.Health.GuardTripFact.#ctor(System.String,System.DateTimeOffset)
+M:Bazaar.Server.Health.GuardTripFact.Deconstruct(System.String&,System.DateTimeOffset&)
+M:Bazaar.Server.Health.GuardTripFact.Equals(Bazaar.Server.Health.GuardTripFact)
+M:Bazaar.Server.Health.GuardTripFact.Equals(System.Object)
+M:Bazaar.Server.Health.GuardTripFact.GetHashCode()
+M:Bazaar.Server.Health.GuardTripFact.ToString()
 M:Bazaar.Server.Health.HealthAlert.#ctor(System.String,System.String)
 M:Bazaar.Server.Health.HealthAlert.Deconstruct(System.String&,System.String&)
 M:Bazaar.Server.Health.HealthAlert.Equals(Bazaar.Server.Health.HealthAlert)
@@ -207,6 +216,8 @@ P:Bazaar.Server.Health.CoverageReading.Trend
 P:Bazaar.Server.Health.CoverageReportFact.CoberturaXml
 P:Bazaar.Server.Health.CoverageReportFact.SourceRef
 P:Bazaar.Server.Health.CoverageReportFact.Toolchain
+P:Bazaar.Server.Health.GuardTripFact.At
+P:Bazaar.Server.Health.GuardTripFact.EventId
 P:Bazaar.Server.Health.HealthAlert.Kind
 P:Bazaar.Server.Health.HealthAlert.Message
 P:Bazaar.Server.Health.HealthFacts.Analyzer
@@ -214,6 +225,7 @@ P:Bazaar.Server.Health.HealthFacts.Board
 P:Bazaar.Server.Health.HealthFacts.CiRuns
 P:Bazaar.Server.Health.HealthFacts.Coverage
 P:Bazaar.Server.Health.HealthFacts.Empty
+P:Bazaar.Server.Health.HealthFacts.GuardTrips
 P:Bazaar.Server.Health.HealthFacts.PackageAudit
 P:Bazaar.Server.Health.HealthFacts.Reopens
 P:Bazaar.Server.Health.HealthFacts.Reverts
@@ -292,6 +304,7 @@ T:Bazaar.Server.Health.BuildReading
 T:Bazaar.Server.Health.CoverageReading
 T:Bazaar.Server.Health.CoverageReportFact
 T:Bazaar.Server.Health.FixedRawRetentionSource
+T:Bazaar.Server.Health.GuardTripFact
 T:Bazaar.Server.Health.HealthAlert
 T:Bazaar.Server.Health.HealthDefaults
 T:Bazaar.Server.Health.HealthFacts

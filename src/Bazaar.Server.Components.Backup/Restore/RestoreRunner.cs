@@ -12,7 +12,8 @@ public sealed class RestoreSchemaMismatchException(int found, int expected)
 /// <summary>
 /// One restore. <see cref="RecoveryTargetTime"/> asks for point-in-time recovery; <see cref="BaseOnly"/> must be set
 /// explicitly to restore only the base set (doc 33 prefers PITR). <see cref="RestoreCommand"/> is the <c>restore_command</c>
-/// that fetches archived WAL, written as a single-quoted setting.
+/// that fetches archived WAL, written as a single-quoted setting. <see cref="RecoverToEnd"/> replays every archived segment and
+/// promotes, with no target time (the import of an instance export, doc 33 "Live WAL archive" [PROPOSED]).
 /// </summary>
 public sealed record RestoreRequest(
     string BaseSetPath,
@@ -20,7 +21,8 @@ public sealed record RestoreRequest(
     int ExpectedMajorVersion,
     DateTimeOffset? RecoveryTargetTime,
     string? RestoreCommand,
-    bool BaseOnly = false);
+    bool BaseOnly = false,
+    bool RecoverToEnd = false);
 
 /// <summary>What the restore wrote. The caller starts PostgreSQL on the target; this runner never does.</summary>
 public sealed record RestoreResult(string TargetDataDirectory, int FilesCopied, long Bytes, bool PointInTime);
@@ -34,8 +36,10 @@ public static class RestoreRunner
 {
     public static async Task<RestoreResult> RunAsync(RestoreRequest request, CancellationToken ct)
     {
-        if (!request.BaseOnly && (request.RecoveryTargetTime is null || string.IsNullOrWhiteSpace(request.RestoreCommand)))
-            throw new ArgumentException("Point-in-time restore needs a recovery target time and a restore command. Set BaseOnly to restore the base set alone.", nameof(request));
+        if (!request.BaseOnly && ((request.RecoveryTargetTime is null && !request.RecoverToEnd) || string.IsNullOrWhiteSpace(request.RestoreCommand)))
+            throw new ArgumentException("Point-in-time restore needs a recovery target time (or RecoverToEnd) and a restore command. Set BaseOnly to restore the base set alone.", nameof(request));
+        if (request.RecoverToEnd && request.RecoveryTargetTime is not null)
+            throw new ArgumentException("RecoverToEnd and a recovery target time are exclusive.", nameof(request));
         if (request.RecoveryTargetTime is { } t && t.Offset != TimeSpan.Zero)
             throw new ArgumentException("Recovery target time must be UTC.", nameof(request));
 
@@ -79,8 +83,11 @@ public static class RestoreRunner
         {
             var conf = new System.Text.StringBuilder();
             conf.Append("restore_command = ").Append(Quote(request.RestoreCommand!)).Append('\n');
-            conf.Append("recovery_target_time = ").Append(Quote(request.RecoveryTargetTime!.Value.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.ffffff+00", System.Globalization.CultureInfo.InvariantCulture))).Append('\n');
-            conf.Append("recovery_target_action = 'promote'\n");
+            if (request.RecoveryTargetTime is { } at)
+            {
+                conf.Append("recovery_target_time = ").Append(Quote(at.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.ffffff+00", System.Globalization.CultureInfo.InvariantCulture))).Append('\n');
+                conf.Append("recovery_target_action = 'promote'\n");
+            }
             // The restored instance must never archive into the primary's archive; a second timeline would corrupt it.
             conf.Append("archive_mode = 'off'\n");
             await File.AppendAllTextAsync(Path.Combine(target, "postgresql.auto.conf"), conf.ToString(), ct).ConfigureAwait(false);

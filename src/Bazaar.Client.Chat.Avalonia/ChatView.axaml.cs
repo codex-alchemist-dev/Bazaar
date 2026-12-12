@@ -19,7 +19,8 @@ public sealed partial class ChatView : UserControl
 
         DataContextChanged += OnChatDataContextChanged;
         SendButton.Click += OnSendClick;
-        DraftBox.KeyDown += OnDraftKeyDown;
+        DraftBox.AddHandler(KeyDownEvent, OnDraftKeyDown, RoutingStrategies.Tunnel);
+        MentionList.AddHandler(InputElement.TappedEvent, OnMentionTapped);
         Lines.AddHandler(InputElement.TappedEvent, OnLinesTapped);
     }
 
@@ -98,8 +99,41 @@ public sealed partial class ChatView : UserControl
         await SendDraftAsync();
     }
 
+    private void OnMentionTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is not ChatViewModel vm) return;
+        if ((e.Source as Visual)?.DataContext is not MentionSuggestion pick) return;
+        e.Handled = vm.AcceptMention(pick);
+        DraftBox.Focus();
+        DraftBox.CaretIndex = DraftBox.Text?.Length ?? 0;
+    }
+
     private async void OnDraftKeyDown(object? sender, KeyEventArgs e)
     {
+        // While names are offered, Tab or Enter takes the highlighted one, the arrows move it and Escape closes the list.
+        if (DataContext is ChatViewModel { HasMentionSuggestions: true } mentions)
+        {
+            switch (e.Key)
+            {
+                case Key.Tab or Key.Enter when !e.KeyModifiers.HasFlag(KeyModifiers.Shift):
+                    e.Handled = mentions.AcceptMention();
+                    DraftBox.CaretIndex = DraftBox.Text?.Length ?? 0;
+                    return;
+                case Key.Down:
+                    mentions.MoveMentionSelection(1);
+                    e.Handled = true;
+                    return;
+                case Key.Up:
+                    mentions.MoveMentionSelection(-1);
+                    e.Handled = true;
+                    return;
+                case Key.Escape:
+                    mentions.DismissMentions();
+                    e.Handled = true;
+                    return;
+            }
+        }
+
         if (e.Key != Key.Enter || e.KeyModifiers.HasFlag(KeyModifiers.Shift)) return;
         e.Handled = true;
         _sendMotion?.LaunchIfArmed();

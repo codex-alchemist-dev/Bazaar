@@ -14,7 +14,7 @@ namespace Bazaar.Server.Host.Tests;
 
 /// <summary>
 /// What If and Playtest (docs/design/26-fun-systems.md sections 3 and 7) are composed as Bazaar Components. Their stores are the
-/// Postgres ones, and every port with no production binding fails closed at resolve time with a message that names the port.
+/// Postgres ones, and every port with no production binding fails closed at resolve time with a message that names the port. The sandbox harness and ref pusher are bound by their own modules.
 /// </summary>
 public sealed class WhatIfPlaytestCompositionTests
 {
@@ -25,6 +25,8 @@ public sealed class WhatIfPlaytestCompositionTests
         Assert.Single(ids, id => id == "what-if");
         Assert.Single(ids, id => id == "what-if-postgres");
         Assert.Single(ids, id => id == "what-if-host");
+        Assert.Single(ids, id => id == "what-if-harness");
+        Assert.Single(ids, id => id == "what-if-push");
         Assert.Single(ids, id => id == "playtest");
         Assert.Single(ids, id => id == "playtest-postgres");
 
@@ -55,6 +57,7 @@ public sealed class WhatIfPlaytestCompositionTests
             var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
                 ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
                 ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + dbEnv,
                 ["Bazaar:DevAuth:Enabled"] = "true",
@@ -71,13 +74,14 @@ public sealed class WhatIfPlaytestCompositionTests
             Assert.IsType<Bazaar.Server.WhatIf.Host.TimeMachineForkSource>(host.Services.GetRequiredService<IWhatIfForkSource>());
             Assert.IsType<Bazaar.Server.WhatIf.Host.GcWhatIfReportSink>(host.Services.GetRequiredService<IWhatIfReportSink>());
 
-            // The sandbox VM runner is bound (doc 26 "What If sandbox flow"), so the engine builds. The quota is the Postgres ledger. The VM host and
-            // push gate degrade by name until a coding-harness binding and a ref pusher exist; they never run on the server.
+            // The sandbox VM runner is bound (doc 26 "What If sandbox flow"), so the engine builds. The quota is the Postgres ledger, the harness is the
+            // sandbox tool loop and the ref pusher is the host-side bundle push (doc 26 "What If production bindings"); the VM host and push gate are built over them.
             Assert.IsType<PostgresSandboxQuota>(host.Services.GetRequiredService<ISandboxQuota>());
             Assert.NotNull(host.Services.GetRequiredService<WhatIfEngine>());
-            var vmHost = await Assert.ThrowsAsync<PartUnavailableException>(() => host.Services.GetRequiredService<ISandboxVmHost>()
-                .ProvisionAsync(new SandboxVmSpec(Guid.NewGuid(), "a", Guid.NewGuid(), SandboxEgress.Denied), TestContext.Current.CancellationToken));
-            Assert.Contains("ISandboxHarness", vmHost.Part.Missing);
+            Assert.IsType<Bazaar.Server.WhatIf.Harness.SandboxCodingHarness>(host.Services.GetRequiredService<ISandboxHarness>());
+            Assert.IsType<Bazaar.Server.WhatIf.Push.BundleRefPusher>(host.Services.GetRequiredService<ISandboxRefPusher>());
+            Assert.IsType<Bazaar.Server.WhatIf.Host.VmSandboxVmHost>(host.Services.GetRequiredService<ISandboxVmHost>());
+            Assert.IsType<Bazaar.Server.WhatIf.Host.GuestBundlePushGate>(host.Services.GetRequiredService<ISandboxPushGate>());
 
             // Playtest's guest provider is the VM one, but no build source is bound yet, so its stand-in attests nothing and every run is rejected by profile.
             var playtestHost = host.Services.GetRequiredService<IEngineHeadlessHost>();

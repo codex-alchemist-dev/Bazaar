@@ -1,4 +1,4 @@
-api-version: 1.5.0
+api-version: 1.6.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -12,6 +12,7 @@ F:Bazaar.Server.Agents.Inbox.InboxKind.GcDigest
 F:Bazaar.Server.Agents.Inbox.InboxKind.Handover
 F:Bazaar.Server.Agents.Inbox.InboxKind.Interrupt
 F:Bazaar.Server.Agents.Inbox.InboxKind.Mention
+F:Bazaar.Server.Agents.Inbox.InboxKind.Onboarding
 F:Bazaar.Server.Agents.Inbox.InboxKind.RyuseiEvent
 F:Bazaar.Server.Agents.Inbox.InboxKind.RyuseiInterval
 F:Bazaar.Server.Agents.Inbox.InboxKind.RyuseiPing
@@ -110,11 +111,13 @@ M:Bazaar.Server.Agents.Data.IAgentFirstRunSeeds.TryStartAutomaticOnboardingAsync
 M:Bazaar.Server.Agents.Data.IAgentHandleAssigner.EnsureAgentHandleAsync(System.Guid,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IAgentLifecycleObserver.AgentRetiredAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IAgentPolicyPresence.FilterWithoutPolicyAsync(System.Collections.Generic.IEnumerable`1[System.Guid],System.Threading.CancellationToken)
+M:Bazaar.Server.Agents.Data.IAgentRoleWriter.SetRoleIfUnsetAsync(System.Guid,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IAgentStore.CreateAsync(System.String,System.Nullable`1[System.Guid],System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IAgentStore.GetAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IAgentStore.GetListingAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IAgentStore.ListIdsAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IAgentStore.SetStateAsync(System.Guid,Bazaar.Server.Agents.AgentState,Bazaar.Server.Agents.AgentState,System.Threading.CancellationToken)
+M:Bazaar.Server.Agents.Data.IHireOnboarding.BeginAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IInboxStore.ClaimAsync(System.Guid,System.String,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IInboxStore.ClaimByIdAsync(System.Guid,System.String,System.Collections.Generic.IReadOnlyCollection`1[System.Guid],System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Data.IInboxStore.CompleteAsync(System.String,System.Collections.Generic.IReadOnlyCollection`1[System.Guid],System.Threading.CancellationToken)
@@ -801,7 +804,9 @@ T:Bazaar.Server.Agents.Data.IAgentFirstRunSeeds
 T:Bazaar.Server.Agents.Data.IAgentHandleAssigner
 T:Bazaar.Server.Agents.Data.IAgentLifecycleObserver
 T:Bazaar.Server.Agents.Data.IAgentPolicyPresence
+T:Bazaar.Server.Agents.Data.IAgentRoleWriter
 T:Bazaar.Server.Agents.Data.IAgentStore
+T:Bazaar.Server.Agents.Data.IHireOnboarding
 T:Bazaar.Server.Agents.Data.IInboxStore
 T:Bazaar.Server.Agents.Data.ILeaseStore
 T:Bazaar.Server.Agents.Data.ITurnStepStore

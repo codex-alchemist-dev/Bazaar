@@ -239,6 +239,23 @@ public sealed class InboxRepositoryTests(AgentDb db) : IClassFixture<AgentDb>
     }
 
     [Fact]
+    public async Task Peek_due_agents_lists_an_onboarding_agent_only_for_a_due_onboarding_item()
+    {
+        SkipWithoutDatabase();
+        var waiting = await NewAgentInStateAsync("onboarding");
+        var introducing = await NewAgentInStateAsync("onboarding");
+        var created = await NewAgentInStateAsync("created");
+        await Inbox.EnqueueAsync(new InboxEnqueue(waiting, "mention", 1, SourceRef: "dm-1"), Ct);
+        await Inbox.EnqueueAsync(new InboxEnqueue(introducing, "mention", 1, SourceRef: "dm-1"), Ct);
+        await Inbox.EnqueueAsync(new InboxEnqueue(introducing, "onboarding", 1, SourceRef: "onboarding:" + introducing), Ct);
+        await Inbox.EnqueueAsync(new InboxEnqueue(created, "onboarding", 1, SourceRef: "onboarding:" + created), Ct);
+
+        var due = await PeekDueAmongAsync(waiting, introducing, created);
+
+        Assert.Equal(introducing, Assert.Single(due).AgentId);
+    }
+
+    [Fact]
     public async Task Peek_due_agents_orders_by_best_priority_then_oldest_due_time()
     {
         SkipWithoutDatabase();

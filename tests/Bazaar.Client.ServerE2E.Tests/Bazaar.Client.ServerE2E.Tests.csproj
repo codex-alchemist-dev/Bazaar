@@ -16,6 +16,17 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The passkey ceremony of the end-to-end harness (a software authenticator), so the screens sign in with a real passkey. -->
+    <Compile Include="..\Bazaar.EndToEnd.Tests\Harness\SoftwarePasskey.cs" Link="Harness\SoftwarePasskey.cs" />
+    <Compile Include="..\Bazaar.EndToEnd.Tests\Harness\SignInCeremony.cs" Link="Harness\SignInCeremony.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Client.Core\Bazaar.Client.Core.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Linux\Bazaar.Client.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.CompanySetup\Bazaar.Client.CompanySetup.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.CompanySetup.Avalonia\Bazaar.Client.CompanySetup.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.CompanyGrowth.Avalonia\Bazaar.Client.CompanyGrowth.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Team\Bazaar.Server.Setup.Team.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat\Bazaar.Client.Chat.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.RyuseiFuda\Bazaar.Client.RyuseiFuda.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
