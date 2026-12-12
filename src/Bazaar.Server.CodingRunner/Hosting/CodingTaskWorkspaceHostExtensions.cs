@@ -31,6 +31,10 @@ internal sealed class UnavailableCodingTaskWorkspace(DegradedPart part) : ICodin
         throw new PartUnavailableException(part);
 
     /// <inheritdoc />
+    public Task<CodingTaskWorktree> ReopenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default) =>
+        throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
     public Task CloseAsync(string worktreeKey, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <inheritdoc />

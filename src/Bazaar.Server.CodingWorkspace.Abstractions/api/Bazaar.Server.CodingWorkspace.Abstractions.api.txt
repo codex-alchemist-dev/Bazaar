@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.CodingWorkspace.CodingTaskWorkspaceError.AlreadyExists
 F:Bazaar.Server.CodingWorkspace.CodingTaskWorkspaceError.DiscardFailed
 F:Bazaar.Server.CodingWorkspace.CodingTaskWorkspaceError.InvalidAgent
@@ -40,6 +40,7 @@ M:Bazaar.Server.CodingWorkspace.ICodingRepoSource.FindAsync(System.String,System
 M:Bazaar.Server.CodingWorkspace.ICodingTaskWorkspace.CloseAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingWorkspace.ICodingTaskWorkspace.DiscardAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingWorkspace.ICodingTaskWorkspace.OpenAsync(System.String,System.String,System.String,System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.CodingWorkspace.ICodingTaskWorkspace.ReopenAsync(System.String,System.String,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingWorkspace.ISubagentParentWorkSource.FindAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingWorkspace.SubagentParentWork.#ctor(System.String,Bazaar.Server.CodingGit.RepoRef,System.String,System.String,System.String,System.String)
 M:Bazaar.Server.CodingWorkspace.SubagentParentWork.Deconstruct(System.String&,Bazaar.Server.CodingGit.RepoRef&,System.String&,System.String&,System.String&,System.String&)

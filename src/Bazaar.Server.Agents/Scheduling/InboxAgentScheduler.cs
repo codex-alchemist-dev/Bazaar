@@ -237,6 +237,9 @@ public sealed partial class InboxAgentScheduler(
         {
             LogWakeFailed(_logger, ex, agentId);
             Interlocked.Increment(ref tally.Errors);
+            // A start that throws leaves the item pending, so without a hold the next pass (2 s later) fails and counts a wake again until the
+            // wakes-per-hour guard trips and admits a healthy agent to the Psych Ward (soak v3). Back off like a failed gateway call.
+            BackOff(agentId, _time.GetUtcNow());
         }
         finally
         {
@@ -256,6 +259,11 @@ public sealed partial class InboxAgentScheduler(
             return;
         }
 
+        BackOff(agentId, now);
+    }
+
+    private void BackOff(Guid agentId, DateTimeOffset now)
+    {
         if (_options.FailedTurnBackoff <= TimeSpan.Zero)
             return;
 

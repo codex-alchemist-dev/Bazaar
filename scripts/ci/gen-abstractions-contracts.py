@@ -40,6 +40,7 @@ VERSIONS = {
     "Bazaar.Server.Remote.Abstractions": "1, 1, 0",
     "Bazaar.LoopGuard.Abstractions": "1, 1, 0",
     "Bazaar.Server.CodingRunner.Abstractions": "1, 1, 0",
+    "Bazaar.Server.CodingWorkspace.Abstractions": "1, 1, 0",
     "Bazaar.Server.Setup.Team.Abstractions": "1, 1, 0",
     "Bazaar.Server.TalentPool.Component.Abstractions": "1, 1, 0",
     "Bazaar.Server.VmEnvironment.Abstractions": "1, 1, 0",

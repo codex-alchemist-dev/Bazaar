@@ -926,7 +926,7 @@ public sealed class Bazaar_Server_CodingWorkspace_Abstractions_ApiContract : Mod
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.CodingWorkspace.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.CodingWorkspace.Abstractions");
 }
