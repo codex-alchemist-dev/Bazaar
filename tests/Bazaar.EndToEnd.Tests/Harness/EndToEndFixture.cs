@@ -29,7 +29,7 @@ public class EndToEndFixture : IAsyncLifetime
     /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
     public sealed record Lane(Guid AgentId, Guid GcId);
 
-    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "own-cards", "revive-a", "revive-b"];
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board", "intake-a", "intake-b", "digest-general", "digest-dm", "coding", "dispatch-a", "dispatch-b", "signin-chat", "signin-chat-2", "budget-wake", "budget-turn", "guard-a", "guard-b", "guard-reset", "loop-a", "loop-b", "loop-tool", "loop-wake", "own-cards", "revive-a", "revive-b", "anchor-project", "anchor-general"];
 
     /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
     public static Lane LaneOf(string name)
@@ -97,6 +97,19 @@ public class EndToEndFixture : IAsyncLifetime
     public const string LiveModelSkipReason = "Set " + LiveModelTarget.Variable + "=<loopback base url>|<model id> to run against a real local model.";
 
     public HostProcess Host { get; private set; } = null!;
+
+    private string[] _hostKeys = [];
+    private Dictionary<string, string> _hostEnv = new();
+
+    /// <summary>
+    /// Kills the host process the hard way (no graceful stop, as a crash or power cut would) and starts a new one on the same port, database
+    /// and data root. Lets a test prove that state the host keeps in Postgres survives a restart.
+    /// </summary>
+    public async Task RestartHostAsync(CancellationToken ct)
+    {
+        await Host.DisposeAsync();
+        Host = await HostProcess.StartAsync(Port, _hostKeys, _hostEnv, TimeSpan.FromSeconds(90), ct);
+    }
 
     public NpgsqlDataSource Db { get; private set; } = null!;
 
@@ -188,7 +201,9 @@ public class EndToEndFixture : IAsyncLifetime
         if (SeedsLanes) await SeedCompanyAsync(cts.Token);
         await SeedExtraAsync(Db, cts.Token);
 
-        Host = await HostProcess.StartAsync(port, [.. keys, .. LateKeys()], env, TimeSpan.FromSeconds(90), cts.Token);
+        _hostKeys = [.. keys, .. LateKeys()];
+        _hostEnv = env;
+        Host = await HostProcess.StartAsync(port, _hostKeys, env, TimeSpan.FromSeconds(90), cts.Token);
     }
 
     /// <summary>
@@ -204,7 +219,7 @@ public class EndToEndFixture : IAsyncLifetime
             batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ($1, $4, $2, $3)")
             {
                 // A lane whose name ends in -dm is a direct message (doc 01 gc_type dm); every other lane is a general chat.
-                Parameters = { new() { Value = lane.GcId }, new() { Value = "Smoke test " + name }, new() { Value = OwnerId }, new() { Value = name.EndsWith("-dm", StringComparison.Ordinal) ? "dm" : "general" } },
+                Parameters = { new() { Value = lane.GcId }, new() { Value = "Smoke test " + name }, new() { Value = OwnerId }, new() { Value = name.EndsWith("-dm", StringComparison.Ordinal) ? "dm" : name == "anchor-project" ? "project" : "general" } },
             });
             foreach (var member in new[] { OwnerId, lane.AgentId })
             {
