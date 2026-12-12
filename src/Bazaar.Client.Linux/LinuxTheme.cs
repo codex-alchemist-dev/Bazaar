@@ -1,18 +1,18 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
 using Bazaar.Client.Commands;
 using Bazaar.Client.Theme;
+using Bazaar.Client.Theme.Avalonia;
 
 namespace Bazaar.Client.Linux;
 
 /// <summary>
-/// Applies a bundled theme (Void, Graphite, Paper) to the running Avalonia application (doc 93 Themes, doc 29). The tokens land in
-/// one <see cref="ResourceDictionary"/> in <c>Application.Resources.MergedDictionaries</c> under the same keys
-/// <see cref="AvaloniaThemeGenerator"/> emits (<c>Bazaar.&lt;token&gt;</c>, and <c>Bazaar.brush.&lt;token&gt;</c> for colours), so a runtime
-/// switch swaps that one dictionary and <c>DynamicResource</c> consumers update live. Built directly from the validated tokens, with
-/// no runtime XAML loader. Unknown names fall back to Void and are logged.
+/// Applies a bundled theme (Void, Graphite, Paper) to the running Avalonia application (doc 93 Themes, doc 29, doc 100 section 4).
+/// The work is <see cref="ThemeApplier"/>'s: one dictionary in <c>Application.Resources.MergedDictionaries</c> with the keys
+/// <see cref="AvaloniaThemeGenerator"/> describes (<c>Bazaar.&lt;token&gt;</c>, and <c>Bazaar.brush.&lt;token&gt;</c> for colours) plus
+/// the Fluent keys mapped onto them, and the Bazaar control styles; a runtime switch swaps both and <c>DynamicResource</c> consumers
+/// and stock controls update live. This class picks the name (flag, environment, preference) and keeps the one applied last.
+/// Unknown names fall back to Void and are logged.
 /// </summary>
 public static class LinuxTheme
 {
@@ -21,11 +21,6 @@ public static class LinuxTheme
 
     /// <summary>The command-line flag, as <c>--theme name</c> or <c>--theme=name</c>.</summary>
     public const string Flag = "--theme";
-
-    private const string _keyPrefix = "Bazaar.";
-    private const string _brushPrefix = "Bazaar.brush.";
-
-    private static ResourceDictionary? _applied;
 
     /// <summary>The name of the theme applied last (a bundled setting value), or null before any apply.</summary>
     public static string? Current { get; private set; }
@@ -84,71 +79,16 @@ public static class LinuxTheme
             return normalised;
         }
 
-        var theme = BundledThemes.Load(normalised);
-        var dictionary = Build(theme);
-        // Controls take their default text colour from the Fluent variant, not from the Bazaar tokens, so the variant follows the
-        // theme's base background. Without this a dark theme on a light system variant draws black text on a dark surface.
-        app.RequestedThemeVariant = VariantFor(theme);
-        var merged = app.Resources.MergedDictionaries;
-        if (_applied is not null)
-        {
-            merged.Remove(_applied);
-        }
-
-        merged.Add(dictionary);
-        _applied = dictionary;
+        ThemeApplier.Apply(app, BundledThemes.Load(normalised));
         Current = normalised;
         return normalised;
     }
 
     /// <summary>Dark when the theme's base background is darker than mid grey, else light, so default control text contrasts with it.</summary>
-    public static Avalonia.Styling.ThemeVariant VariantFor(ThemeDefinition theme)
-    {
-        ArgumentNullException.ThrowIfNull(theme);
-        var colour = Color.Parse(ToAvaloniaColour(theme.Tokens["color.background.base"]));
-        var luminance = ((0.2126 * colour.R) + (0.7152 * colour.G) + (0.0722 * colour.B)) / 255.0;
-        return luminance < 0.5 ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
-    }
+    public static Avalonia.Styling.ThemeVariant VariantFor(ThemeDefinition theme) => ThemeApplier.VariantFor(theme);
 
-    /// <summary>Builds the resource dictionary for a validated theme, with the keys <see cref="AvaloniaThemeGenerator"/> emits.</summary>
-    public static ResourceDictionary Build(ThemeDefinition theme)
-    {
-        ArgumentNullException.ThrowIfNull(theme);
-        var dictionary = new ResourceDictionary();
-        foreach (var spec in ThemeTokens.Required)
-        {
-            var value = theme.Tokens[spec.Name];
-            var key = _keyPrefix + spec.Name;
-            switch (spec.Kind)
-            {
-                case TokenKind.Colour:
-                    var colour = Color.Parse(ToAvaloniaColour(value));
-                    dictionary[key] = colour;
-                    dictionary[_brushPrefix + spec.Name] = new SolidColorBrush(colour);
-                    break;
-                case TokenKind.FontFamily:
-                    dictionary[key] = new FontFamily(value);
-                    break;
-                case TokenKind.Length:
-                case TokenKind.Number:
-                case TokenKind.Duration:
-                    dictionary[key] = double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
-                    break;
-                case TokenKind.Choice:
-                    dictionary[key] = value;
-                    break;
-                case TokenKind.Flag:
-                    dictionary[key] = value == "true";
-                    break;
-            }
-        }
-
-        return dictionary;
-    }
-
-    // Theme colours are #RRGGBB or #RRGGBBAA; Avalonia reads #AARRGGBB, so the alpha pair moves to the front.
-    private static string ToAvaloniaColour(string value) =>
-        value.Length == 9 ? string.Concat("#", value.AsSpan(7, 2), value.AsSpan(1, 6)) : value;
+    /// <summary>Builds the token resource dictionary for a validated theme, with the keys <see cref="AvaloniaThemeGenerator"/> emits.</summary>
+    public static ResourceDictionary Build(ThemeDefinition theme) => ThemeApplier.BuildTokenResources(theme);
 }
 
 /// <summary>The palette commands that switch the bundled theme at runtime (doc 93). Local commands.</summary>
