@@ -6,8 +6,8 @@ namespace Bazaar.EndToEnd.Tests.Harness;
 /// <summary>
 /// The sign-in fixture with the company made by the setup plan instead of by hand (GAPS.md gap 2): <c>--setup-plan</c> with
 /// <c>--setup-only</c> applies a plan file before the host serves (doc 45 section 1.5), which creates the owner, the first group chat and
-/// the default agent. The host is then started the way an operator starts it after setup, with the owner's id named as the bootstrap
-/// principal so it prints the one-time code that enrols the owner's first passkey.
+/// the default agent. The host is then started the way an operator starts it after setup, with no bootstrap principal named: it resolves
+/// the owner row itself (doc 32 section 4) and prints the one-time code that enrols the owner's first passkey.
 /// </summary>
 public sealed class SetupSignInFixture : SignInEndToEndFixture
 {
@@ -27,8 +27,6 @@ public sealed class SetupSignInFixture : SignInEndToEndFixture
         $"--signin:rpId={RpId}",
         $"--signin:webauthn:origins={Origin}",
     ];
-
-    protected override IEnumerable<string> LateKeys() => [$"--signin:webauthn:bootstrapPrincipalId={SetupOwnerId}"];
 
     protected override async Task SeedExtraAsync(NpgsqlDataSource db, CancellationToken ct)
     {

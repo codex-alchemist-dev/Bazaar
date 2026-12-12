@@ -113,7 +113,7 @@ public sealed class RegistrationEndpointTests
         return ((IPEndPoint)l.LocalEndpoint).Port;
     }
 
-    private static async Task<Host> StartAsync(Dictionary<string, string?>? extra = null, bool withAudit = true, bool signedInResolver = false, bool unknownPerson = false)
+    private static async Task<Host> StartAsync(Dictionary<string, string?>? extra = null, bool withAudit = true, bool signedInResolver = false, bool unknownPerson = false, IBootstrapPrincipalSource? principals = null)
     {
         var port = FreePort();
         var origin = $"http://localhost:{port}";
@@ -147,6 +147,11 @@ public sealed class RegistrationEndpointTests
             builder.Services.AddSingleton<IRegistrationPrincipalResolver, HeaderResolver>();
         }
 
+        if (principals is not null)
+        {
+            builder.Services.AddSingleton(principals);
+        }
+
         if (unknownPerson)
         {
             builder.Services.AddSingleton<IRegistrationPrincipalDirectory, NoPersonDirectory>();
@@ -177,6 +182,33 @@ public sealed class RegistrationEndpointTests
 
     private static Task<string> BootstrapCodeAsync(Host host) =>
         Task.FromResult(host.Sink.Code ?? throw new InvalidOperationException("No bootstrap code was announced."));
+
+    private sealed class FixedPrincipalSource(Guid? id) : IBootstrapPrincipalSource
+    {
+        public Task<Guid?> ResolveAsync(CancellationToken ct = default) => Task.FromResult(id);
+    }
+
+    [Fact]
+    public async Task With_no_configured_principal_the_source_decides_who_the_code_is_for()
+    {
+        await using var host = await StartAsync(new() { ["signin:webauthn:bootstrapPrincipalId"] = null }, principals: new FixedPrincipalSource(_owner));
+        var auth = new TestAuthenticator();
+
+        var begin = await Host.ReadAsync(await host.BeginAsync(await BootstrapCodeAsync(host), "owner laptop"));
+        var finish = await host.FinishAsync(begin.GetProperty("id").GetString()!, Attest(host, auth, begin));
+
+        Assert.Equal(HttpStatusCode.OK, finish.StatusCode);
+        Assert.Equal(_owner, (await host.Store.FindAsync(auth.CredentialId, Ct))!.HumanId);
+    }
+
+    [Fact]
+    public async Task With_no_principal_at_all_no_code_is_issued()
+    {
+        await using var host = await StartAsync(new() { ["signin:webauthn:bootstrapPrincipalId"] = null }, principals: new FixedPrincipalSource(null));
+
+        Assert.Null(host.Sink.Code);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await host.BeginAsync("anything")).StatusCode);
+    }
 
     [Fact]
     public async Task Bootstrap_code_registers_the_first_passkey_and_it_then_signs_in()
