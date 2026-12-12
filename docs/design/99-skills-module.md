@@ -1,6 +1,6 @@
 # 99. Skills: digest-bound Agent Skills in their own module
 
-Status: PROPOSED (2026-12-10, owner name pending; section 3.7 and the Open Questions answers added 2026-12-12, still PROPOSED). Nothing is built. Owner direction, 2026-12-09 (relayed by the coordinator): skills are their own module, `Bazaar.Skills` plus `Bazaar.Skills.Abstractions`, not folded into the Soul bundle code. Source of the idea: vendor survey brief 12c (`reports/vendor-releases-2026-12-10.md`).
+Status: PROPOSED (2026-12-10, owner name pending; section 3.7 and the Open Questions answers added 2026-12-12, still PROPOSED). `Bazaar.Skills`, `Bazaar.Skills.Abstractions` and `Bazaar.Skills.Http` are built, and `Bazaar.Skills.SkillsComponent` is listed in distribution.json. Owner direction, 2026-12-09 (relayed by the coordinator): skills are their own module, `Bazaar.Skills` plus `Bazaar.Skills.Abstractions`, not folded into the Soul bundle code. Source of the idea: vendor survey brief 12c (`reports/vendor-releases-2026-12-10.md`).
 Depends on: 07-soul-system.md (bundle format, `skills/<name>/SKILL.md`), 54-soul-marketplace.md (bundle verification and quarantine), 15-security-taint-and-approvals.md (taint, approvals), 18-vault.md (source of truth), 80-mcp-access-and-tool-registry.md (tool dispatch).
 Used by: 06 (agent context), 07.
 

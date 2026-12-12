@@ -1,6 +1,6 @@
 {
   "protocol": { "major": 1, "minor": 6 },
-  "hash": "sha256:a3a6e3d9c5964073134e5856dc8f24312c88b3db4a50fd6822567edb38c787aa",
+  "hash": "sha256:2cbfc6dcbe9ffab522dd507d77e7770ba887163ef091cd27a0bd1f603ff70433",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -1804,7 +1804,8 @@
       "fields": [
         { "n": 1, "name": "kind", "type": "string", "nullable": false, "default": false },
         { "n": 2, "name": "id", "type": "string", "nullable": false, "default": false },
-        { "n": 3, "name": "mediaType", "type": "string", "nullable": true, "default": true }
+        { "n": 3, "name": "mediaType", "type": "string", "nullable": true, "default": true },
+        { "n": 4, "name": "name", "type": "string", "nullable": true, "default": true }
       ]
     },
     {

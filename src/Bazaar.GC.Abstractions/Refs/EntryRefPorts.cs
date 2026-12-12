@@ -17,6 +17,13 @@ public interface IEntryRefSnapshotResolver
     /// see it (the send is then refused and nothing is written). <paramref name="mediaTypeHint"/> is the client's hint and is never trusted.
     /// </summary>
     ValueTask<string?> ResolveAsync(string id, Guid posterId, string? mediaTypeHint, CancellationToken ct);
+
+    /// <summary>
+    /// As <see cref="ResolveAsync(string, Guid, string?, CancellationToken)"/>, also given the client's display-name hint (a file name). The default
+    /// ignores the name, so an existing resolver is unchanged; a resolver that keeps a name treats it as untrusted text.
+    /// </summary>
+    ValueTask<string?> ResolveAsync(string id, Guid posterId, string? mediaTypeHint, string? nameHint, CancellationToken ct) =>
+        ResolveAsync(id, posterId, mediaTypeHint, ct);
 }
 
 /// <summary>
