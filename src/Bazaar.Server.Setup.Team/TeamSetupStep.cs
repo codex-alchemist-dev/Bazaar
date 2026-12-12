@@ -5,6 +5,7 @@ using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.TalentPool;
 using Cdax.Setup;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Setup.Team;
 
@@ -26,7 +27,8 @@ public sealed class TeamSetupStep(
     Func<string> dataRoot,
     Func<string, string?> config,
     IAuditLog? audit,
-    TimeProvider? clock = null) : ISetupStep
+    TimeProvider? clock = null,
+    Microsoft.Extensions.Logging.ILogger? log = null) : ISetupStep
 {
     /// <summary>The step id.</summary>
     public const string StepId = TeamSetupContract.StepId;
@@ -87,6 +89,12 @@ public sealed class TeamSetupStep(
         var models = await routes.GetWhitelistAsync([], Profile, cancellationToken).ConfigureAwait(false);
         if (models.Count == 0)
         {
+            // A step result is not written anywhere an operator reads, and this one is a success; the log is where a fresh install shows why nobody was hired.
+            if (log is not null)
+            {
+                TeamSetupLog.NoClaudeSource(log);
+            }
+
             return new SetupStepResult(true, "No Claude model source is available, so no roster is hired yet. Apply again once the gateway has one.");
         }
 

@@ -64,9 +64,13 @@ public sealed class VaultComponent : ICdaxModule
             ManifestDefinition.Id,
             "write",
             [typeof(IGitProvider)],
-            sp => sp.GetRequiredService<VaultWriter>(),
+            sp => (IVaultPageWriter?)sp.GetService<VaultWriter>() ?? new UnavailableVaultWriter(_noVaultConfigured),
             part => new UnavailableVaultWriter(part));
     }
+
+    // Before setup writes the default Vault there is no VaultWriter; a service that only takes the writer (the Souls charter writer, so the Talent Pool, so the
+    // optional team setup step) must still resolve at host start and fail only when it writes (doc 45 section 1.15 and 1.15a, doc 18).
+    private static readonly DegradedPart _noVaultConfigured = new(ManifestDefinition.Id, "write", ["Memory:Vault:RepoPath"]);
 
     // The Vault's writer, over the main checkout. It resolves IGitProvider, which the Vault Git provider component
     // (Bazaar.Server.Vault.Git) registers; the host composes that provider. The install-level keys are the Memory

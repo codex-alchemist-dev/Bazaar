@@ -11,6 +11,13 @@ namespace Bazaar.Server.TalentPool.Component.Tests;
 public class ComponentTests
 {
     [Fact]
+    public void A_hired_agents_policy_defaults_to_the_first_whitelisted_model()
+    {
+        Assert.Equal("freellmapi:stub-model", GatewayModelPolicyWriter.DefaultRouteFor(["freellmapi:stub-model", "freellmapi:other"]));
+        Assert.Null(GatewayModelPolicyWriter.DefaultRouteFor([]));
+    }
+
+    [Fact]
     public void Manifest_names_the_talent_pool_and_its_migration_namespace()
     {
         Assert.Equal("talent-pool", TalentPoolComponent.ManifestDefinition.Id);

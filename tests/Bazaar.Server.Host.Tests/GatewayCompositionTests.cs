@@ -20,16 +20,23 @@ namespace Bazaar.Server.Host.Tests;
 
 public sealed class GatewayCompositionTests
 {
+    private sealed class NoClaudeSources : Bazaar.Server.Setup.FirstRun.Gateway.IClaudeSourceDirectory
+    {
+        public Task<IReadOnlyList<Bazaar.Server.Setup.FirstRun.Gateway.ClaudeSourceModel>> ListClaudeModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<Bazaar.Server.Setup.FirstRun.Gateway.ClaudeSourceModel>>([]);
+
+        public Task UpsertPriorityRouteAsync(string routeId, IReadOnlyList<Bazaar.Server.Gateway.Policy.ModelRef> members, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
     private const string _envName = "BAZAAR_GATEWAY_COMPOSITION_TEST_DB";
     private const string _connectionString = "Host=localhost;Database=x";
 
-    private static ServiceProvider Build(Action<IServiceCollection>? beforeGateway = null)
+    private static ServiceProvider Build(Action<IServiceCollection>? beforeGateway = null, params (string Key, string Value)[] extra)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             [$"{BazaarHostOptions.SectionName}:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-gateway-tests"),
             [$"{BazaarHostOptions.SectionName}:DatabaseConnectionReference"] = "env:" + _envName,
-        }).Build();
+        }.Concat(extra.Select(e => new KeyValuePair<string, string?>(e.Key, e.Value)))).Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
         services.AddLogging();
@@ -57,6 +64,27 @@ public sealed class GatewayCompositionTests
             Assert.IsType<QuotaStateRepository>(sp.GetRequiredService<QuotaStateRepository>());
             Assert.IsType<RouteResolver>(sp.GetRequiredService<RouteResolver>());
             Assert.IsType<DictionaryAdapterRegistry>(sp.GetRequiredService<IAdapterRegistry>());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(_envName, null);
+        }
+    }
+
+    [Fact]
+    public async Task The_first_agents_routes_come_from_the_Claude_lane_when_it_is_on_and_from_the_stored_directory_when_it_is_off()
+    {
+        // Doc 92 "Wizard contract": a lane-only install (sources set by configuration, no stored provider rows) must give the first agent the lane's members.
+        Environment.SetEnvironmentVariable(_envName, _connectionString);
+        try
+        {
+            await using (var on = Build(null, ("Bazaar:Gateway:ClaudeLane:Enabled", "true"), ("Bazaar:Gateway:ClaudeLane:PooledModels:0", "claude-test"), ("Bazaar:Gateway:FreeLlmApi:Enabled", "true")))
+            {
+                Assert.IsType<ClaudeLaneDefaultAgentRoutes>(on.GetRequiredService<Bazaar.Server.Setup.FirstRun.IDefaultAgentRoutes>());
+            }
+
+            await using var off = Build(s => s.AddSingleton<Bazaar.Server.Setup.FirstRun.Gateway.IClaudeSourceDirectory>(new NoClaudeSources()));
+            Assert.IsType<Bazaar.Server.Setup.FirstRun.Gateway.GatewayDefaultAgentRoutes>(off.GetRequiredService<Bazaar.Server.Setup.FirstRun.IDefaultAgentRoutes>());
         }
         finally
         {
