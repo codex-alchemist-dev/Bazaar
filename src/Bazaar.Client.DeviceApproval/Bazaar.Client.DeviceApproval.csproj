@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <!-- Platform-neutral composition of the owner approval gates (merge button, pull-request pane, tool grants) over an
+       IDeviceApprovalPlatform (doc 32 section 5a). The Windows and Linux heads each supply a platform; neither is referenced here. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Approvals.Desktop\Bazaar.Client.Approvals.Desktop.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.GitGui\Bazaar.Client.GitGui.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.PullRequests\Bazaar.Client.PullRequests.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.TalentPool\Bazaar.Client.TalentPool.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Skills\Bazaar.Client.Skills.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SignIn\Bazaar.Client.SignIn.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Mobile\Bazaar.Client.Mobile.csproj" />
+  </ItemGroup>
+</Project>

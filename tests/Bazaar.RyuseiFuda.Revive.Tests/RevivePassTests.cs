@@ -186,6 +186,36 @@ public sealed class RevivePassTests
     }
 
     [Fact]
+    public async Task The_daily_cap_belongs_to_the_card_so_a_new_owner_does_not_reset_it()
+    {
+        _options.IdleGap = TimeSpan.FromMinutes(1);
+        _options.MaxGap = TimeSpan.FromMinutes(1);
+        _options.MaxResumesPerCardPerDay = 2;
+        _options.MaxResumesPerAgentPerHour = 10;
+        _options.ReassignAfter = TimeSpan.FromDays(30);
+        var (task, _) = AddCard();
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        for (var i = 0; i < 4; i++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(2));
+            await pass.RunAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(2, _world.Written.Count);
+
+        // Another agent takes the card over; the day's two resumes still count against the card.
+        _world.Cards[task] = new ReviveCard(task, Guid.NewGuid(), 2, _time.GetUtcNow());
+        for (var i = 0; i < 4; i++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(2));
+            await pass.RunAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(2, _world.Written.Count);
+    }
+
+    [Fact]
     public async Task At_most_the_pass_cap_per_pass()
     {
         _options.MaxResumesPerPass = 2;

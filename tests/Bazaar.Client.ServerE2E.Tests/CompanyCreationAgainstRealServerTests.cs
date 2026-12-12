@@ -40,6 +40,12 @@ public sealed class CompanyCreationAgainstRealServerTests(FreshCompanyFixture se
     private static T Find<T>(Control root, string id) where T : Control =>
         root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == id);
 
+    // The frame the Linux head's first-run screens sit in (FirstRunScreens.TryBuild): centred, at most 640 wide, with a margin, scrolling.
+    private static ScrollViewer FirstRunFrame(Control screen) => new()
+    {
+        Content = new StackPanel { Margin = new Avalonia.Thickness(16), MaxWidth = 640, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, Children = { screen } },
+    };
+
     [AvaloniaFact]
     public async Task The_screen_creates_the_company_and_the_owner_signs_in_with_a_real_passkey()
     {
@@ -52,7 +58,9 @@ public sealed class CompanyCreationAgainstRealServerTests(FreshCompanyFixture se
         using var http = new HttpClient { BaseAddress = new Uri(server.Origin + "/"), Timeout = TimeSpan.FromSeconds(60) };
         var kek = "file:" + Path.Combine(server.DataRoot, "keys", "kek.bin");
         var model = new CompanySetupViewModel(new HttpCompanySetupService(http), new FileCustody(kek));
-        var window = new Window { Content = new ScrollViewer { Content = new Border { Padding = new Avalonia.Thickness(16), Child = CompanySetupView.Create(model) } }, Width = 720, Height = 1100 };
+        // The head's first step (the bundled theme, Void) and the same frame FirstRunScreens gives the screen: a centred column with a margin.
+        Bazaar.Client.Linux.LinuxTheme.ApplyAtStart([], _ => null, _ => { });
+        var window = new Window { Content = FirstRunFrame(CompanySetupView.Create(model)), Width = 720, Height = 1100 };
         window.Show();
 
         Type(window, CompanySetupView.Ids.Name, "Real Host Co");
@@ -96,7 +104,7 @@ public sealed class CompanyCreationAgainstRealServerTests(FreshCompanyFixture se
         var store = new InMemorySessionStore();
         var service = new HttpSignInService(http, store, "linux", "e2e");
         var signIn = new SignInViewModel(service, new NoLauncher());
-        var signInWindow = new Window { Content = SignInView.Create(signIn), Width = 640, Height = 420 };
+        var signInWindow = new Window { Content = FirstRunFrame(SignInView.Create(signIn)), Width = 640, Height = 460 };
         signInWindow.Show();
         await signIn.StartAsync();
         Screenshots.Save(signInWindow, "04-sign-in-before");

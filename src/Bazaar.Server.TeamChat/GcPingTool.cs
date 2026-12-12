@@ -4,6 +4,7 @@ using Bazaar.Contracts.Gateway;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.GcPing;
 
 namespace Bazaar.Server.TeamChat;
 
@@ -81,7 +82,7 @@ public sealed class GcPingTool(TeamChatPoster poster, TaskService? tasks) : ICon
         }
 
         var post = await poster.PostAsync(context.AgentId, context.TurnId, gcId, to, message, refs, new AgentPostOrigin(context.GcId, null), cancellationToken).ConfigureAwait(false);
-        return post.Status == PostStatus.Posted
+        return post.Status == AgentPingStatus.Posted
             ? new JsonObject { ["ok"] = true, ["status"] = "posted", ["gcId"] = gcId.ToString("D"), ["seq"] = post.Seq }.ToJsonString()
             : TeamChatRefs.Json(post);
     }

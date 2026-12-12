@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Analytics.AgentMetricsVisibility.Owner
 F:Bazaar.Server.Analytics.AgentMetricsVisibility.OwnerPlusSelf
 F:Bazaar.Server.Analytics.AgentMetricsVisibility.Peers
@@ -13,8 +13,11 @@ F:Bazaar.Server.Analytics.AnalyticsVisibility.Owner
 F:Bazaar.Server.Analytics.AnalyticsVisibility.OwnerAndSelf
 F:Bazaar.Server.Analytics.AnalyticsVisibility.Peers
 F:Bazaar.Server.Analytics.MoraleSignal.BlockedShare
+F:Bazaar.Server.Analytics.MoraleSignal.LoopGuardTrips
+F:Bazaar.Server.Analytics.MoraleSignal.QuotaStops
 F:Bazaar.Server.Analytics.MoraleSignal.ReopenedTasks
 F:Bazaar.Server.Analytics.MoraleSignal.VoteReversals
+F:Bazaar.Server.Analytics.MoraleSignal.WardAdmissions
 M:Bazaar.Server.Analytics.AgentMetrics.#ctor(System.String,System.Int32,System.Double,System.Int32,System.Int32,System.Nullable`1[System.Double],System.Int32,System.Int32,System.Nullable`1[System.Double],System.Collections.Generic.IReadOnlyList`1[System.String])
 M:Bazaar.Server.Analytics.AgentMetrics.Deconstruct(System.String&,System.Int32&,System.Double&,System.Int32&,System.Int32&,System.Nullable`1[System.Double]&,System.Int32&,System.Int32&,System.Nullable`1[System.Double]&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
 M:Bazaar.Server.Analytics.AgentMetrics.Equals(Bazaar.Server.Analytics.AgentMetrics)

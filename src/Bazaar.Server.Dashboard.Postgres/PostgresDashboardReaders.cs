@@ -10,7 +10,7 @@ namespace Bazaar.Server.Dashboard.Postgres;
 /// </summary>
 internal static class DashboardCounts
 {
-    private const string UndefinedTable = "42P01";
+    internal const string UndefinedTable = "42P01";
 
     public static async Task<long?> CountAsync(NpgsqlDataSource dataSource, string sql, Action<NpgsqlParameterCollection>? parameters, CancellationToken ct)
     {

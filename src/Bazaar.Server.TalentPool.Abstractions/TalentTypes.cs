@@ -66,5 +66,22 @@ public sealed record TalentTemplateView(TalentTemplate Template, TemplateStandin
 /// <summary>A submitted manifest broke a rule. Nothing was stored.</summary>
 public sealed class ManifestRejectedException(string reason) : Exception(reason);
 
+/// <summary>Why an instantiation was refused.</summary>
+public enum InstantiationRefusal
+{
+    /// <summary>Not one of the named causes (not in the pool, not released).</summary>
+    Other,
+
+    /// <summary>A model of the template is off the install whitelist.</summary>
+    ModelNotAllowed,
+
+    /// <summary>The template asks for tools and has no Tier 2 grant approval yet.</summary>
+    ToolsNotApproved,
+}
+
 /// <summary>Instantiation was refused: the template is not released, a model is off the whitelist, or a tool grant lacks Tier 2 approval.</summary>
-public sealed class InstantiationRefusedException(string reason) : Exception(reason);
+public sealed class InstantiationRefusedException(string reason, InstantiationRefusal cause = InstantiationRefusal.Other) : Exception(reason)
+{
+    /// <summary>Why it was refused.</summary>
+    public InstantiationRefusal Cause { get; } = cause;
+}

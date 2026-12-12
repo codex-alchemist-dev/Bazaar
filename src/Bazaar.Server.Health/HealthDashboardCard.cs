@@ -79,6 +79,8 @@ public static class HealthDashboardCard
         MoraleSignals.ReopenedTasks => "Reopened tasks",
         MoraleSignals.VoteReversals => "Vote reversals",
         MoraleSignals.LoopGuardTrips => "Loop guard trips",
+        MoraleSignals.WardAdmissions => "Ward admissions",
+        MoraleSignals.QuotaStops => "Quota stops",
         _ => signal,
     };
 }

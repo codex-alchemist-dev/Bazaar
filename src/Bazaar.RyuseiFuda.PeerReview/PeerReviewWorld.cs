@@ -96,4 +96,16 @@ public sealed class PeerReviewWorld(
         var result = await pinger.PostAsync(card.OriginGcId, reviewer.AgentId, key, PeerReviewText.Request(card, reviewer, name, handle), ct).ConfigureAwait(false);
         return result.Posted;
     }
+
+    /// <inheritdoc />
+    public async Task<bool> PostFollowUpAsync(ReviewCard card, ReviewerCandidate reviewer, string key, int reminder, string? previousReviewerName, CancellationToken ct)
+    {
+        if (!reviewer.IsMember && !await pinger.JoinAsync(card.OriginGcId, reviewer.AgentId, "peer-review-join:" + card.OriginGcId.ToString("D") + ":" + reviewer.AgentId.ToString("D"), ct).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        var result = await pinger.PostAsync(card.OriginGcId, reviewer.AgentId, key, PeerReviewText.FollowUp(card, reviewer, reminder, previousReviewerName), ct).ConfigureAwait(false);
+        return result.Posted;
+    }
 }

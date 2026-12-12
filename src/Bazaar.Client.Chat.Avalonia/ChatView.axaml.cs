@@ -17,6 +17,10 @@ public sealed partial class ChatView : UserControl
     {
         InitializeComponent();
 
+        // The send button is the view's one primary action; the draft box shares the control radius (doc 93, tokens only).
+        ThemeVisuals.Primary(SendButton);
+        ThemeVisuals.Input(DraftBox);
+        ThemeBinding.BindRadius(MentionPopup, "radius.sm");
         DataContextChanged += OnChatDataContextChanged;
         SendButton.Click += OnSendClick;
         DraftBox.AddHandler(KeyDownEvent, OnDraftKeyDown, RoutingStrategies.Tunnel);

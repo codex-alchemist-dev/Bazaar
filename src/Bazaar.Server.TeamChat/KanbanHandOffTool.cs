@@ -4,6 +4,7 @@ using Bazaar.Contracts.Gateway;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.GcPing;
 
 namespace Bazaar.Server.TeamChat;
 
@@ -61,7 +62,7 @@ public sealed class KanbanHandOffTool(TaskService? tasks, TeamChatPoster poster)
 
         // Check the chat first so a hand-off that cannot be said out loud changes nothing.
         var check = await poster.CheckAsync(context.AgentId, card.OriginGcId, [to.Value], cancellationToken).ConfigureAwait(false);
-        if (check.Status != PostStatus.Posted)
+        if (check.Status != AgentPingStatus.Posted)
         {
             return TeamChatRefs.Json(check);
         }
@@ -75,7 +76,7 @@ public sealed class KanbanHandOffTool(TaskService? tasks, TeamChatPoster poster)
 
         var post = await poster.PostAsync(
             context.AgentId, context.TurnId, card.OriginGcId, [to.Value], message, [TeamChatRefs.ForTask(card)], new AgentPostOrigin(context.GcId, null), cancellationToken).ConfigureAwait(false);
-        return post.Status == PostStatus.Posted
+        return post.Status == AgentPingStatus.Posted
             ? new JsonObject { ["ok"] = true, ["status"] = "handed_off", ["gcId"] = card.OriginGcId.ToString("D"), ["seq"] = post.Seq }.ToJsonString()
             : new JsonObject { ["ok"] = true, ["status"] = "assigned_not_posted", ["message"] = "The card is assigned but the message was refused." }.ToJsonString();
     }

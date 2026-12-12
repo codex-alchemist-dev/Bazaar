@@ -96,6 +96,23 @@ public static class IntakeHostConfig
                 writer.WriteStringValue(company.ToString("D"));
                 writer.WriteEndArray();
                 writer.WriteEndObject();
+
+                // Peer review of cards in Review (doc 12): a Reviewer-role agent from the roster is asked in the card's GC, so the team does not wait for the owner.
+                writer.WriteStartObject("PeerReview");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteStartArray("ProjectIds");
+                writer.WriteStringValue(company.ToString("D"));
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+            }
+
+            if (ryusei)
+            {
+                // Agents start chats, ping teammates and hand cards over as visible GC messages (doc 93 section 10): the work-loop bundle grants the three tools,
+                // so the module is switched on with it. Mode stays the shipped default (a started chat names a roadmap objective).
+                writer.WriteStartObject("TeamChat");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteEndObject();
             }
 
             if (planningParticipants is not null && ryusei && vaultId is not null)

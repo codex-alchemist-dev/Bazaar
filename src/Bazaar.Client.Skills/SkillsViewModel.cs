@@ -25,7 +25,7 @@ public sealed class SkillsViewModel : INotifyPropertyChanged
     public const string NotServedText = "The server does not serve the Skills routes. Ask the operator to turn on the skills-http module.";
 
     /// <summary>What the pane says when the device cannot sign an approval.</summary>
-    public const string NoSigningDeviceText = "Approving needs your signature, and this device cannot sign. Approve it on a device with a fingerprint or face check.";
+    public const string NoSigningDeviceText = "Approving needs your signature, and this device has no approval key enrolled for you. Approve it on a device that has one.";
 
     /// <summary>The source trusts the register form offers, in order. The route's default is external.</summary>
     public static IReadOnlyList<string> Sources { get; } = ["external", "owner", "agent"];
