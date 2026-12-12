@@ -18,7 +18,7 @@ namespace Bazaar.RyuseiFuda.Kanban;
 /// task first and then its blockers in ascending id order, so the only lock waits are ones that cannot form a cycle.
 /// </para>
 /// </summary>
-public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink, ITaskIntake
+public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink, ITaskIntake, IAgentCardReader
 {
     private readonly IKanbanTaskStore _store;
     private readonly TaskServiceOptions _options;
@@ -258,6 +258,21 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
             await _store.CreateFromMessageAsync(projectId, gcId, messageId, title, actor, importJobId, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
         await NotifyBoardChangedAsync(projectId, ct).ConfigureAwait(false);
         return created;
+    }
+
+    private const int _maxOwnedCardsRead = 500;
+
+    /// <inheritdoc cref="IAgentCardReader.ListOpenAsync"/>
+    public async Task<IReadOnlyList<AgentCard>> ListOpenAsync(Guid agentId, int limit, CancellationToken ct = default)
+    {
+        if (agentId == Guid.Empty || limit < 1)
+        {
+            return [];
+        }
+
+        // Read a bounded set (an agent owning more than this is a board problem), then order by the shared display order before the cut, so the cut keeps the right cards. Ordering is the shared display order, applied before the cut so the cut keeps the right cards.
+        var rows = await _store.ListOpenByOwnerAsync(agentId, _maxOwnedCardsRead, ct).ConfigureAwait(false);
+        return [.. AgentCardsText.Order(rows.Select(r => new AgentCard(r.Id, r.Title, r.State, r.ProjectId, r.OriginGcId, r.Version, r.UpdatedAt))).Take(limit)];
     }
 
     /// <inheritdoc cref="ITaskIntake.CreateAsync"/>

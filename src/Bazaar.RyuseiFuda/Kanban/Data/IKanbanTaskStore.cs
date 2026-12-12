@@ -36,6 +36,9 @@ public interface IKanbanTaskStore
     /// <summary>A project's tasks, oldest first, no locks.</summary>
     Task<IReadOnlyList<TaskRecord>> ListByProjectAsync(Guid projectId, CancellationToken ct);
 
+    /// <summary>The Backlog, Ready, In progress and Review cards an agent owns, any board, at most <paramref name="limit"/> (oldest update first), no locks.</summary>
+    Task<IReadOnlyList<TaskRecord>> ListOpenByOwnerAsync(Guid ownerAgentId, int limit, CancellationToken ct);
+
     /// <summary>Every blocked-by edge of a project, no locks.</summary>
     Task<IReadOnlyList<TaskEdge>> ListEdgesForProjectAsync(Guid projectId, CancellationToken ct);
 

@@ -44,6 +44,10 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
     public Task<TaskRecord?> GetTaskAsync(Guid id, CancellationToken ct) => _tasks.GetAsync(id, ct);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<TaskRecord>> ListOpenByOwnerAsync(Guid ownerAgentId, int limit, CancellationToken ct) =>
+        _tasks.ListOpenByOwnerAsync(ownerAgentId, limit, ct);
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<TaskRecord>> ListByProjectAsync(Guid projectId, CancellationToken ct) =>
         _tasks.ListByProjectAsync(projectId, null, null, ct);
 
