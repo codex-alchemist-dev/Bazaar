@@ -28,8 +28,23 @@ public static class HealthMetricNames
     /// <summary>Loop-guard trips on the day (doc 06, <c>guard_event</c>). Count. Morale signal <see cref="MoraleSignals.LoopGuardTrips"/> (PROPOSED).</summary>
     public const string LoopGuardTrips = "loop.guard_trips";
 
-    /// <summary>Metrics whose daily value is a count and is summed. Every other metric here is a ratio and is averaged.</summary>
-    public static bool IsCount(string metric) => metric is not BlockedShare;
+    /// <summary>Ward stays admitted on the day (doc 26). Count. Morale signal <see cref="MoraleSignals.WardAdmissions"/> (PROPOSED, opt-in attribution).</summary>
+    public const string WardAdmissions = "loop.ward_admissions";
+
+    /// <summary>Ward stays admitted by the token hard stop on the day (doc 15, doc 26). Count. Morale signal <see cref="MoraleSignals.QuotaStops"/> (PROPOSED).</summary>
+    public const string QuotaStops = "loop.quota_stops";
+
+    /// <summary>Cards that moved to Done on the day (doc 12). Count. Work-loop reading (PROPOSED).</summary>
+    public const string Throughput = "loop.throughput";
+
+    /// <summary>Mean hours from first In progress to Done of the cards finished on the day. A mean, averaged on rollup. Work-loop reading (PROPOSED).</summary>
+    public const string CycleTimeHours = "loop.cycle_time_hours";
+
+    /// <summary>Cards a system move took from In progress back to Ready on the day (the Revive hand-back, doc 12). Count. Work-loop reading (PROPOSED).</summary>
+    public const string StalledCards = "loop.stalled_cards";
+
+    /// <summary>Metrics whose daily value is a count and is summed. Every other metric here is a ratio or a mean and is averaged.</summary>
+    public static bool IsCount(string metric) => metric is not (BlockedShare or CycleTimeHours);
 }
 
 /// <summary>The morale signal names of the <c>analytics.morale_signals</c> setting (doc 25). Project-level facts only.</summary>
@@ -39,6 +54,8 @@ public static class MoraleSignals
     public const string ReopenedTasks = "reopened_tasks";
     public const string VoteReversals = "vote_reversals";
     public const string LoopGuardTrips = "loop_guard_trips";
+    public const string WardAdmissions = "ward_admissions";
+    public const string QuotaStops = "quota_stops";
 
     /// <summary>The shipped default list.</summary>
     public static IReadOnlyList<string> Defaults { get; } = [BlockedShare, ReopenedTasks, VoteReversals, LoopGuardTrips];
@@ -50,6 +67,8 @@ public static class MoraleSignals
         ReopenedTasks => HealthMetricNames.ReopenedTasks,
         VoteReversals => HealthMetricNames.VoteReversals,
         LoopGuardTrips => HealthMetricNames.LoopGuardTrips,
+        WardAdmissions => HealthMetricNames.WardAdmissions,
+        QuotaStops => HealthMetricNames.QuotaStops,
         _ => null,
     };
 }
