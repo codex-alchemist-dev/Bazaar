@@ -56,7 +56,7 @@ public sealed class MergeSessionResolver(IWhoAmIClient whoAmI, Func<Guid, string
     /// <summary>
     /// Registers the merge identity and the merge approver for the saved session, off the caller's thread. Any failure, or no
     /// session, leaves both out of the context, so the merge card says this client cannot approve. With <paramref name="toolGrants"/>
-    /// it also registers the tool-grant gate, over the same key and presence check.
+    /// it also registers the tool-grant gate, and with <paramref name="skills"/> the skill approval gate (doc 99 section 3.8), over the same key and presence check.
     /// </summary>
     public static async Task<PaneModuleContext> ComposeAsync(
         PaneModuleContext context,
@@ -65,6 +65,7 @@ public sealed class MergeSessionResolver(IWhoAmIClient whoAmI, Func<Guid, string
         IDeviceApprovalPlatform? platform,
         IMergeProfileStore? profile = null,
         IToolGrantSender? toolGrants = null,
+        Bazaar.Client.Skills.ISkillsPort? skills = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -77,7 +78,8 @@ public sealed class MergeSessionResolver(IWhoAmIClient whoAmI, Func<Guid, string
             var signed = withIdentity
                 .WithOwnerMergeApprover(platform, identity, resolver.DeviceId)
                 .WithOwnerActionGate(platform, identity, resolver.DeviceId);
-            return toolGrants is null ? signed : signed.WithToolGrantGate(platform, identity, resolver.DeviceId, toolGrants);
+            var granted = toolGrants is null ? signed : signed.WithToolGrantGate(platform, identity, resolver.DeviceId, toolGrants);
+            return skills is null ? granted : granted.WithSkillApprovalGate(platform, identity, resolver.DeviceId, skills);
         }
         catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException or InvalidOperationException or IOException)
         {
