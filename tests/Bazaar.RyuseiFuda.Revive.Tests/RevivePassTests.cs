@@ -1,0 +1,293 @@
+using Microsoft.Extensions.Time.Testing;
+
+namespace Bazaar.RyuseiFuda.Revive.Tests;
+
+public sealed class RevivePassTests
+{
+    private sealed class FakeWorld : IReviveWorld
+    {
+        public readonly Dictionary<Guid, ReviveCard> Cards = [];
+        public readonly HashSet<Guid> Resting = [];
+        public readonly HashSet<Guid> Queued = [];
+        public readonly HashSet<Guid> Denied = [];
+        public readonly HashSet<string> Keys = [];
+        public readonly List<(Guid Agent, Guid Task, int N)> Written = [];
+        public readonly List<(Guid Task, long Version, string Reason)> Reassigned = [];
+
+        public Task<IReadOnlyList<ReviveCard>> ReadInProgressAsync(IReadOnlyCollection<Guid> projectIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<ReviveCard>>([.. Cards.Values]);
+
+        public Task<bool> IsActiveAsync(Guid agentId, CancellationToken ct) => Task.FromResult(!Resting.Contains(agentId));
+
+        public Task<bool> HasQueuedWorkAsync(Guid agentId, CancellationToken ct) => Task.FromResult(Queued.Contains(agentId));
+
+        public bool WakeAllowed(Guid agentId) => !Denied.Contains(agentId);
+
+        public Task<bool> ReassignAsync(Guid taskId, long expectedVersion, string reason, CancellationToken ct)
+        {
+            Reassigned.Add((taskId, expectedVersion, reason));
+            Cards.Remove(taskId);
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> EnqueueReviveAsync(Guid agentId, Guid taskId, int n, CancellationToken ct)
+        {
+            if (!Keys.Add(ReviveKey.Build(taskId, n)))
+            {
+                return Task.FromResult(false);
+            }
+
+            Written.Add((agentId, taskId, n));
+            return Task.FromResult(true);
+        }
+    }
+
+    private readonly FakeTimeProvider _time = new(DateTimeOffset.Parse("2026-12-12T10:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
+    private readonly FakeWorld _world = new();
+    private readonly ReviveOptions _options = new() { Enabled = true, IdleGap = TimeSpan.FromMinutes(10) };
+
+    private RevivePass Pass() => new(_world, _options, _time);
+
+    private (Guid Task, Guid Agent) AddCard(long version = 1)
+    {
+        var task = Guid.NewGuid();
+        var agent = Guid.NewGuid();
+        _world.Cards[task] = new ReviveCard(task, agent, version, _time.GetUtcNow());
+        return (task, agent);
+    }
+
+    [Fact]
+    public async Task Waits_for_the_idle_gap_then_writes_one_wake()
+    {
+        var (task, agent) = AddCard();
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromMinutes(9));
+        Assert.Equal(0, (await pass.RunAsync(TestContext.Current.CancellationToken)).Revived);
+        _time.Advance(TimeSpan.FromMinutes(2));
+        Assert.Equal(1, (await pass.RunAsync(TestContext.Current.CancellationToken)).Revived);
+        Assert.Equal([(agent, task, 1)], _world.Written);
+        Assert.Equal(0, (await pass.RunAsync(TestContext.Current.CancellationToken)).Revived);
+    }
+
+    [Fact]
+    public async Task Skips_a_resting_agent_a_denied_wake_and_queued_work()
+    {
+        var (_, resting) = AddCard();
+        var (_, denied) = AddCard();
+        var (_, busy) = AddCard();
+        _world.Resting.Add(resting);
+        _world.Denied.Add(denied);
+        _world.Queued.Add(busy);
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromHours(1));
+        Assert.Equal(0, (await pass.RunAsync(TestContext.Current.CancellationToken)).Revived);
+        Assert.Empty(_world.Written);
+    }
+
+    [Fact]
+    public async Task Queued_work_restarts_the_idle_gap()
+    {
+        var (_, agent) = AddCard();
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromMinutes(9));
+        _world.Queued.Add(agent);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _world.Queued.Clear();
+        _time.Advance(TimeSpan.FromMinutes(1));
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromMinutes(9));
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(_world.Written);
+        _time.Advance(TimeSpan.FromMinutes(2));
+        Assert.Equal(1, (await pass.RunAsync(TestContext.Current.CancellationToken)).Revived);
+    }
+
+    [Fact]
+    public async Task A_card_that_moves_on_is_not_resumed()
+    {
+        var (task, _) = AddCard();
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromMinutes(20));
+        _world.Cards.Remove(task);
+        Assert.Equal(0, (await pass.RunAsync(TestContext.Current.CancellationToken)).Revived);
+        Assert.Empty(_world.Written);
+    }
+
+    private async Task<List<int>> RunMinutesAsync(RevivePass pass, int minutes)
+    {
+        // The minute at which each resume was written, stepping one minute at a time.
+        var at = new List<int>();
+        for (var m = 1; m <= minutes; m++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(1));
+            if ((await pass.RunAsync(TestContext.Current.CancellationToken)).Revived > 0)
+            {
+                at.Add(m);
+            }
+        }
+
+        return at;
+    }
+
+    [Fact]
+    public async Task An_unproductive_resume_doubles_the_gap_and_a_changed_card_resets_it()
+    {
+        _options.MaxResumesPerAgentPerHour = 10;
+        var (task, agent) = AddCard();
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+
+        // Gap 10: resume at 10, then 21 (idle starts the minute after), then the gap doubles to 20, then 40.
+        var at = await RunMinutesAsync(pass, 100);
+        Assert.Equal([10, 21, 42, 83], at);
+
+        // The card changes: the gap is back to the base.
+        _world.Cards[task] = new ReviveCard(task, agent, 2, _time.GetUtcNow());
+        var after = await RunMinutesAsync(pass, 12);
+        Assert.Equal([11], after);
+    }
+
+    [Fact]
+    public async Task Caps_per_card_per_day_and_per_agent_per_hour()
+    {
+        _options.IdleGap = TimeSpan.FromMinutes(1);
+        _options.MaxGap = TimeSpan.FromMinutes(1);
+        _options.MaxResumesPerCardPerDay = 3;
+        _options.MaxResumesPerAgentPerHour = 2;
+        _options.ReassignAfter = TimeSpan.Zero;
+        AddCard();
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        for (var i = 0; i < 6; i++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(2));
+            await pass.RunAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Two in the first hour (agent cap); the third needs the hour to roll over.
+        Assert.Equal(2, _world.Written.Count);
+        _time.Advance(TimeSpan.FromHours(1));
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(3, _world.Written.Count);
+        _time.Advance(TimeSpan.FromHours(1));
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(3, _world.Written.Count);
+        _time.Advance(TimeSpan.FromHours(23));
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromMinutes(2));
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(4, _world.Written.Count);
+    }
+
+    [Fact]
+    public async Task At_most_the_pass_cap_per_pass()
+    {
+        _options.MaxResumesPerPass = 2;
+        for (var i = 0; i < 4; i++)
+        {
+            AddCard();
+        }
+
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromMinutes(11));
+        Assert.Equal(2, (await pass.RunAsync(TestContext.Current.CancellationToken)).Revived);
+        Assert.Equal(2, (await pass.RunAsync(TestContext.Current.CancellationToken)).Revived);
+    }
+
+    [Fact]
+    public async Task A_used_key_after_a_restart_moves_on_to_the_next_number()
+    {
+        var (task, _) = AddCard();
+        _world.Keys.Add(ReviveKey.Build(task, 1));
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        _time.Advance(TimeSpan.FromMinutes(11));
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(2, Assert.Single(_world.Written).N);
+    }
+
+    [Fact]
+    public async Task A_card_stalled_past_the_timeout_goes_back_to_ready_and_excludes_the_owner()
+    {
+        _options.IdleGap = TimeSpan.FromMinutes(1);
+        _options.MaxGap = TimeSpan.FromMinutes(1);
+        _options.MaxResumesPerAgentPerHour = 10;
+        _options.MaxResumesPerCardPerDay = 100;
+        _options.ReassignAfter = TimeSpan.FromHours(2);
+        _options.MinResumesBeforeReassign = 3;
+        var (task, agent) = AddCard();
+        var exclusions = new CardOfferExclusions();
+        using var pass = new RevivePass(_world, _options, _time, exclusions);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        for (var i = 0; i < 100 && _world.Reassigned.Count == 0; i++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(2));
+            await pass.RunAsync(TestContext.Current.CancellationToken);
+        }
+
+        var moved = Assert.Single(_world.Reassigned);
+        Assert.Equal(task, moved.Task);
+        Assert.Contains("stalled", moved.Reason, StringComparison.Ordinal);
+        Assert.True(_world.Written.Count >= 3);
+        Assert.True(exclusions.IsExcluded(task, agent, _time.GetUtcNow()));
+        Assert.False(exclusions.IsExcluded(task, Guid.NewGuid(), _time.GetUtcNow()));
+        Assert.False(exclusions.IsExcluded(task, agent, _time.GetUtcNow() + TimeSpan.FromHours(3)));
+    }
+
+    [Fact]
+    public async Task Too_few_resumes_or_reassign_off_keeps_the_card_with_its_owner()
+    {
+        _options.ReassignAfter = TimeSpan.Zero;
+        _options.MaxGap = TimeSpan.FromDays(3);
+        AddCard();
+        using var pass = Pass();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        for (var i = 0; i < 30; i++)
+        {
+            _time.Advance(TimeSpan.FromHours(2));
+            await pass.RunAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Empty(_world.Reassigned);
+        Assert.NotEmpty(_world.Written);
+    }
+
+    [Fact]
+    public async Task Excluded_agents_are_not_offered_the_card_by_dispatch_exclusion_store()
+    {
+        var x = new CardOfferExclusions();
+        var t = Guid.NewGuid();
+        var a = Guid.NewGuid();
+        x.Exclude(t, a, _time.GetUtcNow().AddMinutes(5));
+        Assert.True(x.IsExcluded(t, a, _time.GetUtcNow()));
+        Assert.False(x.IsExcluded(t, a, _time.GetUtcNow().AddMinutes(6)));
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void Key_round_trips_and_rejects_other_keys()
+    {
+        var id = Guid.NewGuid();
+        Assert.True(ReviveKey.TryParse(ReviveKey.Build(id, 7), out var task, out var n));
+        Assert.Equal((id, 7), (task, n));
+        Assert.False(ReviveKey.TryParse($"kanban:assign:{id:D}:3", out _, out _));
+        Assert.False(ReviveKey.TryParse(null, out _, out _));
+    }
+
+    [Fact]
+    public void Options_clamp_to_the_guard_and_validate()
+    {
+        var o = new ReviveOptions { MaxResumesPerAgentPerHour = 10 };
+        Assert.True(o.ClampToGuard(30, 25));
+        Assert.Equal(5, o.MaxResumesPerAgentPerHour);
+        Assert.False(o.ClampToGuard(30, 0));
+        Assert.Equal(TimeSpan.FromMinutes(60), new ReviveOptions().GapFor(2));
+        Assert.Equal(TimeSpan.FromHours(8), new ReviveOptions().GapFor(20));
+        Assert.Throws<InvalidOperationException>(() => new ReviveOptions { IdleGap = TimeSpan.Zero }.Validate());
+    }
+}

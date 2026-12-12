@@ -373,6 +373,8 @@
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget/Bazaar.Server.Reimport.KanbanTarget.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Dispatch/Bazaar.RyuseiFuda.Dispatch.csproj" />
+    <Project Path="src/Bazaar.RyuseiFuda.Anchor/Bazaar.RyuseiFuda.Anchor.csproj" />
+    <Project Path="src/Bazaar.RyuseiFuda.Revive/Bazaar.RyuseiFuda.Revive.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Intake/Bazaar.RyuseiFuda.Intake.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.OwnCards/Bazaar.RyuseiFuda.OwnCards.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PrDone/Bazaar.RyuseiFuda.PrDone.csproj" />
@@ -1250,6 +1252,8 @@
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.Tests/Bazaar.Server.Reimport.KanbanTarget.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Dispatch.Tests/Bazaar.RyuseiFuda.Dispatch.Tests.csproj" />
+    <Project Path="tests/Bazaar.RyuseiFuda.Anchor.Tests/Bazaar.RyuseiFuda.Anchor.Tests.csproj" />
+    <Project Path="tests/Bazaar.RyuseiFuda.Revive.Tests/Bazaar.RyuseiFuda.Revive.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Intake.Tests/Bazaar.RyuseiFuda.Intake.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.OwnCards.Tests/Bazaar.RyuseiFuda.OwnCards.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.PrDone.Tests/Bazaar.RyuseiFuda.PrDone.Tests.csproj" />
