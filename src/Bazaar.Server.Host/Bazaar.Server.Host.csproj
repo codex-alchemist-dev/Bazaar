@@ -301,6 +301,9 @@
     <ProjectReference Include="..\Bazaar.Server.Agents.Onboarding\Bazaar.Server.Agents.Onboarding.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.AlertCallIn\Bazaar.Server.WorkLife.AlertCallIn.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Intake\Bazaar.RyuseiFuda.Intake.csproj" />
+    <ProjectReference Include="..\Bazaar.Skills\Bazaar.Skills.csproj" />
+    <ProjectReference Include="..\Bazaar.Skills.Http\Bazaar.Skills.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Skills.Postgres\Bazaar.Skills.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Anchor\Bazaar.RyuseiFuda.Anchor.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TeamChat\Bazaar.Server.TeamChat.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.OwnCards\Bazaar.RyuseiFuda.OwnCards.csproj" />
