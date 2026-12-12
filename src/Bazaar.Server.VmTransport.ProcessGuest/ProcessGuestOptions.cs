@@ -28,8 +28,14 @@ public sealed record ProcessGuestOptions
     /// <summary>The guests to keep running.</summary>
     public IReadOnlyList<ProcessGuestEntry> Guests { get; init; } = [];
 
+    /// <summary>
+    /// True when a hired agent also gets a Linux VM row and a process guest (doc 16 "Rows for the process guest"), for a host with no VM backend.
+    /// Off by default. The guests are then found from the VM store, so they survive a restart; the <see cref="Guests"/> list is still honoured.
+    /// </summary>
+    public bool ProvisionOnHire { get; init; }
+
     /// <summary>True when the provider should run: switched on, acknowledged and complete.</summary>
-    public bool IsActive => Enabled && AcknowledgeNoIsolation && AgentCommand.Length > 0 && Guests.Count > 0;
+    public bool IsActive => Enabled && AcknowledgeNoIsolation && AgentCommand.Length > 0 && (Guests.Count > 0 || ProvisionOnHire);
 
     /// <summary>Reads the settings. A malformed id or a relative agent path throws, naming the key.</summary>
     public static ProcessGuestOptions From(IConfiguration configuration)
@@ -38,6 +44,7 @@ public sealed record ProcessGuestOptions
         var section = configuration.GetSection(Section);
         var enabled = bool.TryParse(section["Enabled"], out var e) && e;
         var ack = bool.TryParse(section["AcknowledgeNoIsolation"], out var a) && a;
+        var provision = bool.TryParse(section["ProvisionOnHire"], out var p) && p;
         var command = section["AgentCommand"] ?? "";
         if (command.Length > 0 && !Path.IsPathRooted(command))
         {
@@ -60,6 +67,6 @@ public sealed record ProcessGuestOptions
             guests.Add(new ProcessGuestEntry(agent, vm));
         }
 
-        return new ProcessGuestOptions { Enabled = enabled, AcknowledgeNoIsolation = ack, AgentCommand = command, Guests = guests };
+        return new ProcessGuestOptions { Enabled = enabled, AcknowledgeNoIsolation = ack, AgentCommand = command, Guests = guests, ProvisionOnHire = provision };
     }
 }

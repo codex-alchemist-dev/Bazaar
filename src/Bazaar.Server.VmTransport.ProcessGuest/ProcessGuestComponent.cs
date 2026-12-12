@@ -1,6 +1,7 @@
 using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmMounts.Abstractions;
+using Bazaar.Server.Vms.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -59,6 +60,14 @@ public sealed partial class ProcessGuestComponent : ICdaxModule
 
         services.TryAddSingleton(options);
         services.TryAddSingleton<IGuestProcessLauncher, UnshareGuestProcessLauncher>();
+        if (options.ProvisionOnHire)
+        {
+            // Wraps whatever provisioner the VM module registered: on a host with a backend it changes nothing, with none it records the Linux row.
+            // The registrar is the VM module's port; without it (no vms module) the provisioner is left as it is.
+            Decorate<IAgentEnvironmentProvisioner>(services, (sp, inner) =>
+                sp.GetService<IGuestVmRegistrar>() is { } registrar ? new ProcessGuestProvisioner(inner, registrar) : inner);
+        }
+
         // Built only when the ports other modules supply are registered; otherwise it idles and health says what is missing (order-free: checked at start).
         services.AddHostedServiceOrIdle(
             Manifest.Id,
@@ -67,6 +76,7 @@ public sealed partial class ProcessGuestComponent : ICdaxModule
             sp => new ProcessGuestHost(
                 sp.GetRequiredService<ProcessGuestOptions>(),
                 sp.GetRequiredService<IAgentVmLookup>(),
+                sp.GetService<IAgentVmDirectory>(),
                 sp.GetRequiredService<IScopedMountStore>(),
                 sp.GetRequiredService<IGuestMountLayoutProvider>(),
                 sp.GetRequiredService<HostWorkShareLayout>(),
@@ -75,6 +85,26 @@ public sealed partial class ProcessGuestComponent : ICdaxModule
                 sp.GetRequiredService<GuestChannelRegistrar>(),
                 sp.GetRequiredService<TimeProvider>(),
                 sp.GetRequiredService<ILogger<ProcessGuestHost>>()));
+    }
+
+    // Replaces the registration the VM module made with one that wraps it (the same pattern as the environment convergence module).
+    private static void Decorate<T>(IServiceCollection services, Func<IServiceProvider, T, T> wrap)
+        where T : class
+    {
+        var existing = services.LastOrDefault(d => d.ServiceType == typeof(T) && d.ServiceKey is null);
+        if (existing is null)
+            return;
+        services.Remove(existing);
+        services.Add(ServiceDescriptor.Describe(
+            typeof(T),
+            sp =>
+            {
+                var inner = existing.ImplementationInstance is T instance ? instance
+                    : existing.ImplementationFactory is { } factory ? (T)factory(sp)
+                    : (T)ActivatorUtilities.CreateInstance(sp, existing.ImplementationType!);
+                return wrap(sp, inner);
+            },
+            existing.Lifetime));
     }
 
     private sealed partial class NotAcknowledgedNotice(ILogger<NotAcknowledgedNotice> logger) : IHostedService
