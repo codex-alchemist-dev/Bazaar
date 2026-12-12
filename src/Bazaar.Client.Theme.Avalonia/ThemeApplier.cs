@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Bazaar.Client.Fonts;
 
 namespace Bazaar.Client.Theme.Avalonia;
 
@@ -164,7 +165,8 @@ public static class ThemeApplier
                 dictionary[entry.BrushKey!] = new SolidColorBrush(colour);
                 break;
             case TokenKind.FontFamily:
-                dictionary[entry.Key] = new FontFamily(entry.Value);
+                // Bundled families resolve to the client's own font files (doc 101 section 5); other names pass through to the OS.
+                dictionary[entry.Key] = BazaarFonts.Resolve(entry.Value);
                 break;
             case TokenKind.Length:
             case TokenKind.Number:

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Bazaar.Client.Fonts;
 
 namespace Bazaar.Client.Theme.Avalonia;
 
@@ -134,7 +135,7 @@ internal sealed class FluentResources
         // Shape and type.
         _target["ControlCornerRadius"] = new CornerRadius(N("radius.sm"));
         _target["OverlayCornerRadius"] = new CornerRadius(N("radius.md"));
-        _target["ContentControlThemeFontFamily"] = new FontFamily(_tokens["font.family.ui"]);
+        _target["ContentControlThemeFontFamily"] = BazaarFonts.Resolve(_tokens["font.family.ui"]);
         _target["ControlContentThemeFontSize"] = N("font.size.body");
 
         // Buttons: quiet by default (raised fill, hairline border); the Fluent "accent" class and the Bazaar "primary" class fill

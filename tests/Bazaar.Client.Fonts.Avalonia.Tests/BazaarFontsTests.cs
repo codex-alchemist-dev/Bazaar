@@ -35,8 +35,13 @@ public class BazaarFontsTests
     {
         var family = BazaarFonts.Resolve(requested);
 
-        Assert.Equal(BazaarFonts.CollectionKey, family.Key?.Source);
-        Assert.Equal(canonical, family.Name);
+        // Avalonia keys a family with a fallback list as a composite font over the embedded collection's URI.
+        Assert.NotNull(family.Key);
+        Assert.Contains($"{BazaarFonts.CollectionKey}#{canonical}", family.Key.Source.ToString(), StringComparison.Ordinal);
+        Assert.Equal(canonical, family.FamilyNames.PrimaryFamilyName);
+        // The plain name follows as a fallback, so an app that never registered the collection still lays text out.
+        Assert.True(family.FamilyNames.HasFallbacks);
+        Assert.Equal(canonical, family.FamilyNames[1]);
     }
 
     [Theory]

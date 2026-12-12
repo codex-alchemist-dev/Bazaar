@@ -27,13 +27,15 @@ public static class BazaarFonts
 
     /// <summary>
     /// Turns a theme family name into a font family. The three bundled names resolve to the embedded files; any other name
-    /// passes through unchanged, so imported themes keep working and fall back to what the OS has.
+    /// passes through unchanged, so imported themes keep working and fall back to what the OS has. A bundled family also lists
+    /// its plain name as a fallback: an app that never called <see cref="WithBazaarFonts"/> (a headless test, a new head) gets
+    /// the OS font or the default instead of a text-layout exception.
     /// </summary>
     public static FontFamily Resolve(string familyName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(familyName);
         var bundled = Bundled(familyName);
-        return bundled is null ? new FontFamily(familyName) : new FontFamily($"{CollectionKey}#{bundled}");
+        return bundled is null ? new FontFamily(familyName) : new FontFamily($"{CollectionKey}#{bundled}, {bundled}");
     }
 
     /// <summary>
