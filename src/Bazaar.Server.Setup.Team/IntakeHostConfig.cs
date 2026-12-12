@@ -96,6 +96,14 @@ public static class IntakeHostConfig
                 writer.WriteStringValue(company.ToString("D"));
                 writer.WriteEndArray();
                 writer.WriteEndObject();
+
+                // Peer review of cards in Review (doc 12): a Reviewer-role agent from the roster is asked in the card's GC, so the team does not wait for the owner.
+                writer.WriteStartObject("PeerReview");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteStartArray("ProjectIds");
+                writer.WriteStringValue(company.ToString("D"));
+                writer.WriteEndArray();
+                writer.WriteEndObject();
             }
 
             if (planningParticipants is not null && ryusei && vaultId is not null)

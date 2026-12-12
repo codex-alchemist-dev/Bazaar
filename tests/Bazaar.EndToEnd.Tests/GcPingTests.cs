@@ -101,6 +101,47 @@ public sealed class GcPingTests(GcPingFixture env) : IClassFixture<GcPingFixture
     }
 
     [Fact]
+    public async Task A_reviewer_who_leaves_the_card_in_Review_is_reminded_in_the_same_chat()
+    {
+        env.RequireRunning();
+        var eng = EndToEndFixture.LaneOf("review-eng");
+        var rev = EndToEndFixture.LaneOf("review-rev");
+        var ct = TestContext.Current.CancellationToken;
+        var cardId = Guid.NewGuid();
+        var title = "Quiet card " + cardId.ToString("N")[..8];
+
+        // No tool call is queued for this card: the reviewer talks in the chat but never moves the card, so it stays in Review.
+        var client = NewClient(env);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(_wait);
+        var run = client.RunAsync(cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + eng.GcId.ToString("D"), cts.Token);
+
+        await using (var insert = env.Db.CreateCommand(
+            "INSERT INTO tasks (id, project_id, title, state, owner_agent_id, origin_gc_id, version) VALUES ($1, $2, $3, 'review', $4, $5, 3)"))
+        {
+            insert.Parameters.AddWithValue(cardId);
+            insert.Parameters.AddWithValue(Guid.NewGuid());
+            insert.Parameters.AddWithValue(title);
+            insert.Parameters.AddWithValue(eng.AgentId);
+            insert.Parameters.AddWithValue(eng.GcId);
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+
+        var request = await ReadUntilAsync(client, m => m.Text.Contains(title, StringComparison.Ordinal) && m.Text.Contains("review requested", StringComparison.Ordinal), cts.Token);
+        Assert.Contains("@rvr", request.Text, StringComparison.Ordinal);
+
+        // The reminder is a second message in the same chat that mentions the same reviewer and names the card.
+        var reminder = await ReadUntilAsync(client, m => m.Text.Contains(title, StringComparison.Ordinal) && m.Text.Contains("still waiting for your review", StringComparison.Ordinal), cts.Token);
+        Assert.Contains("@rvr", reminder.Text, StringComparison.Ordinal);
+        Assert.NotEqual(request.Text, reminder.Text);
+        Assert.NotEqual(rev.AgentId, reminder.AuthorId);
+
+        await cts.CancelAsync();
+        try { await run; } catch (OperationCanceledException) { }
+    }
+
+    [Fact]
     public async Task A_mention_for_an_agent_that_cannot_answer_is_handed_to_its_cover_in_the_chat_and_the_cover_answers_there()
     {
         env.RequireRunning();

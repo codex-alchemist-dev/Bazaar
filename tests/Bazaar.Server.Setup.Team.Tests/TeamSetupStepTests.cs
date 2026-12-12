@@ -198,7 +198,7 @@ public sealed class TeamSetupStepTests : IDisposable
         Assert.False(bazaar.TryGetProperty("Planning", out _));
 
         // The work loop also turns on Revive and Dispatch for the company project (doc 45 section 1.15a, doc 12).
-        foreach (var section in new[] { "Revive", "Dispatch" })
+        foreach (var section in new[] { "Revive", "Dispatch", "PeerReview" })
         {
             Assert.True(bazaar.GetProperty(section).GetProperty("Enabled").GetBoolean());
             Assert.Equal(_projects.ProjectId.ToString("D"), bazaar.GetProperty(section).GetProperty("ProjectIds")[0].GetString());

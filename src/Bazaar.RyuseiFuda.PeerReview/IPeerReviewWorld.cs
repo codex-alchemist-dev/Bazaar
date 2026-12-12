@@ -31,4 +31,10 @@ public interface IPeerReviewWorld
     /// name is plain text in the message. Returns true when the message is in the GC (a repeat counts).
     /// </summary>
     Task<bool> PostRequestAsync(ReviewCard card, ReviewerCandidate reviewer, string key, CancellationToken ct);
+
+    /// <summary>
+    /// Posts a follow-up in the card's GC keyed <paramref name="key"/>: a reminder to <paramref name="reviewer"/> (<paramref name="previousReviewerName"/> null), or a
+    /// request to a new reviewer after <paramref name="previousReviewerName"/> did not answer. Joins the reviewer first when it is not a member. True when the message is in the GC.
+    /// </summary>
+    Task<bool> PostFollowUpAsync(ReviewCard card, ReviewerCandidate reviewer, string key, int reminder, string? previousReviewerName, CancellationToken ct);
 }
