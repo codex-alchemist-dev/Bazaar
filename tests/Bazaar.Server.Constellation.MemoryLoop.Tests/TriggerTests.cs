@@ -1,6 +1,6 @@
-using Microsoft.Extensions.Configuration;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.WorkLife;
+using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.Constellation.MemoryLoop.Tests;
 

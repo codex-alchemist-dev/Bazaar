@@ -1,4 +1,4 @@
-api-version: 1.2.0
+api-version: 1.3.0
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Break
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Draining
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Off
@@ -6,6 +6,9 @@ F:Bazaar.Server.WorkLife.AvailabilityMachineState.OnShift
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Vacation
 F:Bazaar.Server.WorkLife.CoverAssignment.Auto
 F:Bazaar.Server.WorkLife.CoverAssignment.OwnerChosen
+F:Bazaar.Server.WorkLife.HomeGcPostOutcome.Failed
+F:Bazaar.Server.WorkLife.HomeGcPostOutcome.Nothing
+F:Bazaar.Server.WorkLife.HomeGcPostOutcome.Posted
 F:Bazaar.Server.WorkLife.PresenceActivityKind.Drafting
 F:Bazaar.Server.WorkLife.PresenceActivityKind.Idle
 F:Bazaar.Server.WorkLife.PresenceActivityKind.ModelCall
@@ -129,6 +132,7 @@ M:Bazaar.Server.WorkLife.EvaluationOptions.ToString()
 M:Bazaar.Server.WorkLife.IAgentAvailabilityReader.GetAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentCapacityStore.BlockAsync(System.Guid,System.DateTimeOffset,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentCapacityStore.ClearAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.WorkLife.IAgentHomeGcPoster.PostAsync(System.Guid,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentOwnAvailability.GetOwnAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentScheduleProvisioner.EnsureScheduleAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAvailabilityOverrides.IsCalledIn(System.Guid)
@@ -221,8 +225,10 @@ T:Bazaar.Server.WorkLife.CalendarEvent
 T:Bazaar.Server.WorkLife.CoverAssignment
 T:Bazaar.Server.WorkLife.CurfewWindow
 T:Bazaar.Server.WorkLife.EvaluationOptions
+T:Bazaar.Server.WorkLife.HomeGcPostOutcome
 T:Bazaar.Server.WorkLife.IAgentAvailabilityReader
 T:Bazaar.Server.WorkLife.IAgentCapacityStore
+T:Bazaar.Server.WorkLife.IAgentHomeGcPoster
 T:Bazaar.Server.WorkLife.IAgentOwnAvailability
 T:Bazaar.Server.WorkLife.IAgentScheduleProvisioner
 T:Bazaar.Server.WorkLife.IAvailabilityOverrides

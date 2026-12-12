@@ -28,7 +28,7 @@ public sealed class MemoryLoopComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["constellation", "constellation-postgres", "memory-tools", "agent-turns", "presence-sources", "work-life-handover", "gc"],
+        SoftDependsOn: ["constellation", "constellation-postgres", "memory-tools", "agent-turns", "presence-sources", "work-life-handover", "gc", "gateway"],
         Provides: ["feature:memory-loop"],
         Description: "Writes an episode note at every turn end, consolidates an agent's memory in its rest window, posts the report in its home GC, and recalls recent memory at shift start.",
         Tags: ["agents", "memory", "work-life"]);
