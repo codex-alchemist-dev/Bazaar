@@ -50,10 +50,13 @@ public static class InboxKind
     /// <summary>A RyuseiFuda attach ping (doc 38, Ping, attach and new-GC). Keyed by the GC line's (gc_id, gc_seq); ranked with scheduled wakes.</summary>
     public const string RyuseiPing = "ryusei_ping";
 
+    /// <summary>A red alert was repeated unacknowledged and calls the agent in, even off shift (doc 09, "Red-alert call-in"). The source ref is <c>alert:&lt;id&gt;</c>.</summary>
+    public const string AlertCallIn = "alert_callin";
+
     /// <summary>Every known kind.</summary>
     public static IReadOnlySet<string> All { get; } = new[]
     {
         Interrupt, Mention, Assignment, VoteRequest, Scheduled, Brainstorm, SkimmerPromoted, GcDigest, Constitution, Handover,
-        RyuseiTimer, RyuseiInterval, RyuseiWatcher, RyuseiEvent, RyuseiPing,
+        RyuseiTimer, RyuseiInterval, RyuseiWatcher, RyuseiEvent, RyuseiPing, AlertCallIn,
     }.ToFrozenSet(StringComparer.Ordinal);
 }
