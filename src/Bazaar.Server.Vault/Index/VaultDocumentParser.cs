@@ -83,7 +83,7 @@ public static class VaultDocumentParser
             frontMatter.Project,
             area,
             frontMatter.Owner,
-            FrontMatterJson(frontMatter),
+            FrontMatterJson(frontMatter, source),
             headCommit,
             updatedAt);
 
@@ -109,7 +109,7 @@ public static class VaultDocumentParser
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-    private static string FrontMatterJson(VaultFrontMatter frontMatter)
+    private static string FrontMatterJson(VaultFrontMatter frontMatter, string source)
     {
         var aliases = new JsonArray();
         foreach (var alias in frontMatter.Aliases)
@@ -129,6 +129,15 @@ public static class VaultDocumentParser
             ["sourceTrust"] = frontMatter.SourceTrust,
             ["tier"] = frontMatter.Tier,
         };
+        // Doc 38: the roadmap view finds objectives and phases by these keys in the stored front matter.
+        if (FrontMatterSplitter.Split(source).Yaml is { } yaml)
+        {
+            foreach (var (key, value) in VaultFrontMatterReader.ReadRoadmapKeys(yaml))
+            {
+                json[key] = value is List<string> items ? new JsonArray([.. items.Select(item => (JsonNode?)JsonValue.Create(item))]) : JsonValue.Create((string?)value);
+            }
+        }
+
         return json.ToJsonString();
     }
 }

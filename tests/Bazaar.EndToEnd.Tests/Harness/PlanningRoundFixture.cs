@@ -7,7 +7,7 @@ namespace Bazaar.EndToEnd.Tests.Harness;
 /// intake board are one project, the planner is the active agent whose role is <c>Architect</c> and the one participant role is <c>Engineer</c>.
 /// Dispatch also serves the board, so a card the planner leaves unassigned is offered to the engineer. Two lanes: <c>planning-a</c> (planner) and <c>planning-b</c> (engineer).
 /// </summary>
-public sealed class PlanningRoundFixture : EndToEndFixture
+public class PlanningRoundFixture : EndToEndFixture
 {
     public const string Objective = "roadmap/objectives/ship-notes.md";
 
@@ -34,13 +34,24 @@ public sealed class PlanningRoundFixture : EndToEndFixture
         { Parameters = { new() { Value = planner.AgentId } } });
         batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent_tool_grant (agent_id, tool, granted_by) VALUES ($1, 'kanban.transition', 'e2e-harness') ON CONFLICT DO NOTHING")
         { Parameters = { new() { Value = worker.AgentId } } });
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("""
-            INSERT INTO vault_docs (vault_id, path, title, type, area, frontmatter) VALUES
-              ($1, 'roadmap/phases/p1.md', 'Phase one', 'plan', 'roadmap', '{"kind":"phase","status":"active"}'::jsonb),
-              ($1, 'roadmap/objectives/ship-notes.md', 'Ship the release notes', 'plan', 'roadmap', '{"kind":"objective","phase":"p1","status":"active","depends_on":[]}'::jsonb)
-            ON CONFLICT DO NOTHING
-            """)
-        { Parameters = { new() { Value = IntakeVaultId } } });
+        if (SeedsObjectiveRows)
+        {
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("""
+                INSERT INTO vault_docs (vault_id, path, title, type, area, frontmatter) VALUES
+                  ($1, 'roadmap/phases/p1.md', 'Phase one', 'plan', 'roadmap', '{"kind":"phase","status":"active"}'::jsonb),
+                  ($1, 'roadmap/objectives/ship-notes.md', 'Ship the release notes', 'plan', 'roadmap', '{"kind":"objective","phase":"p1","status":"active","depends_on":[]}'::jsonb)
+                ON CONFLICT DO NOTHING
+                """)
+            { Parameters = { new() { Value = IntakeVaultId } } });
+        }
+
         await batch.ExecuteNonQueryAsync(ct);
+        await SeedObjectiveAsync(db, ct);
     }
+
+    /// <summary>True when the roadmap rows are inserted by hand (the stand-in of GAPS.md); a subclass that writes the objective for real turns it off.</summary>
+    protected virtual bool SeedsObjectiveRows => true;
+
+    /// <summary>Runs after the lanes are seeded; a subclass writes the roadmap objective here.</summary>
+    protected virtual Task SeedObjectiveAsync(NpgsqlDataSource db, CancellationToken ct) => Task.CompletedTask;
 }
