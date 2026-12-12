@@ -15,6 +15,7 @@ public sealed class DispatchPass(IDispatchWorld world, DispatchOptions options, 
     private readonly Dictionary<Guid, List<DateTimeOffset>> _offersByAgent = [];
     private readonly Dictionary<(Guid Task, Guid Agent), Miss> _pairMisses = [];
     private readonly Dictionary<Guid, Miss> _agentMisses = [];
+    private IReadOnlySet<(Guid TaskId, Guid AgentId)> _excluded = new HashSet<(Guid, Guid)>();
 
     /// <inheritdoc />
     public void Dispose() => _gate.Dispose();
@@ -109,6 +110,7 @@ public sealed class DispatchPass(IDispatchWorld world, DispatchOptions options, 
             return 0;
         }
 
+        _excluded = exclusions is null ? _excluded : await exclusions.ListActiveAsync(now, ct).ConfigureAwait(false);
         var agents = await world.ListActiveAgentsAsync(ct).ConfigureAwait(false);
         var roles = options.EligibleRoles.Count == 0 ? null : options.EligibleRoles.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var pool = agents.Where(a => roles is null || (a.Role is not null && roles.Contains(a.Role))).ToList();
@@ -167,7 +169,7 @@ public sealed class DispatchPass(IDispatchWorld world, DispatchOptions options, 
 
     private bool CanBeOffered(Guid agentId, Guid taskId, DateTimeOffset now)
     {
-        if (exclusions?.IsExcluded(taskId, agentId, now) == true)
+        if (_excluded.Contains((taskId, agentId)))
         {
             return false;
         }
