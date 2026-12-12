@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Break
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Draining
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Off
@@ -129,7 +129,10 @@ M:Bazaar.Server.WorkLife.EvaluationOptions.ToString()
 M:Bazaar.Server.WorkLife.IAgentAvailabilityReader.GetAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentCapacityStore.BlockAsync(System.Guid,System.DateTimeOffset,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentCapacityStore.ClearAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.WorkLife.IAgentOwnAvailability.GetOwnAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentScheduleProvisioner.EnsureScheduleAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.WorkLife.IAvailabilityOverrides.IsCalledIn(System.Guid)
+M:Bazaar.Server.WorkLife.ICoverResolver.ResolveCoverAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.PresenceInput.#ctor(Bazaar.Server.WorkLife.PresenceAvailability,Bazaar.Server.WorkLife.PresenceActivityKind,Bazaar.Server.WorkLife.PresenceToolClass,Bazaar.Server.WorkLife.PresenceGcContext,System.Boolean,System.Boolean,System.Boolean,System.Boolean)
 M:Bazaar.Server.WorkLife.PresenceInput.Deconstruct(Bazaar.Server.WorkLife.PresenceAvailability&,Bazaar.Server.WorkLife.PresenceActivityKind&,Bazaar.Server.WorkLife.PresenceToolClass&,Bazaar.Server.WorkLife.PresenceGcContext&,System.Boolean&,System.Boolean&,System.Boolean&,System.Boolean&)
 M:Bazaar.Server.WorkLife.PresenceInput.Equals(Bazaar.Server.WorkLife.PresenceInput)
@@ -219,7 +222,10 @@ T:Bazaar.Server.WorkLife.CurfewWindow
 T:Bazaar.Server.WorkLife.EvaluationOptions
 T:Bazaar.Server.WorkLife.IAgentAvailabilityReader
 T:Bazaar.Server.WorkLife.IAgentCapacityStore
+T:Bazaar.Server.WorkLife.IAgentOwnAvailability
 T:Bazaar.Server.WorkLife.IAgentScheduleProvisioner
+T:Bazaar.Server.WorkLife.IAvailabilityOverrides
+T:Bazaar.Server.WorkLife.ICoverResolver
 T:Bazaar.Server.WorkLife.PresenceActivityKind
 T:Bazaar.Server.WorkLife.PresenceAvailability
 T:Bazaar.Server.WorkLife.PresenceGcContext
