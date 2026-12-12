@@ -911,6 +911,8 @@
     <Project Path="src/Bazaar.Server.CredentialBroker.Wag.Setup/Bazaar.Server.CredentialBroker.Wag.Setup.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Coding.Abstractions/Bazaar.Server.Setup.Coding.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Coding/Bazaar.Server.Setup.Coding.csproj" />
+    <Project Path="src/Bazaar.Server.Setup.Roadmap.Abstractions/Bazaar.Server.Setup.Roadmap.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Setup.Roadmap/Bazaar.Server.Setup.Roadmap.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Team.Abstractions/Bazaar.Server.Setup.Team.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Team/Bazaar.Server.Setup.Team.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Abstractions/Bazaar.Server.VmEgress.Abstractions.csproj" />
@@ -1782,6 +1784,7 @@
     <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.Postgres.Tests/Bazaar.Server.CredentialBroker.Wag.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.Setup.Tests/Bazaar.Server.CredentialBroker.Wag.Setup.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Coding.Tests/Bazaar.Server.Setup.Coding.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Setup.Roadmap.Tests/Bazaar.Server.Setup.Roadmap.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Team.Tests/Bazaar.Server.Setup.Team.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.FakeAs/Bazaar.Server.CredentialBroker.Wag.FakeAs.csproj" />
     <Project Path="tests/Bazaar.Server.CredentialBroker.Wag.FakeAs.Tests/Bazaar.Server.CredentialBroker.Wag.FakeAs.Tests.csproj" />

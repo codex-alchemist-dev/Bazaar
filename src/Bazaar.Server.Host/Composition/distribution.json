@@ -442,6 +442,7 @@
     { "type": "Bazaar.Server.CredentialBroker.Wag.Setup.WagSetupComponent", "assembly": "Bazaar.Server.CredentialBroker.Wag.Setup" },
     // The optional coding harness and team roster setup steps (doc 45 section 1.15a, PROPOSED); both ship off.
     { "type": "Bazaar.Server.Setup.Coding.CodingSetupComponent", "assembly": "Bazaar.Server.Setup.Coding" },
+    { "type": "Bazaar.Server.Setup.Roadmap.RoadmapSetupComponent", "assembly": "Bazaar.Server.Setup.Roadmap" },
     { "type": "Bazaar.Server.Setup.Team.TeamSetupComponent", "assembly": "Bazaar.Server.Setup.Team" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Postgres.VmEgressPostgresComponent", "assembly": "Bazaar.Server.VmEgress.Postgres" },
