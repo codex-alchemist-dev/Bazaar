@@ -290,6 +290,7 @@
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Dispatch\Bazaar.RyuseiFuda.Dispatch.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Revive\Bazaar.RyuseiFuda.Revive.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Agents.Onboarding\Bazaar.Server.Agents.Onboarding.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.AlertCallIn\Bazaar.Server.WorkLife.AlertCallIn.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Intake\Bazaar.RyuseiFuda.Intake.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Anchor\Bazaar.RyuseiFuda.Anchor.csproj" />

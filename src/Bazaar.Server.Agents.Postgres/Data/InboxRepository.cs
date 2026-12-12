@@ -103,7 +103,7 @@ public sealed class InboxRepository(NpgsqlDataSource dataSource) : IInboxStore
             SELECT i.agent_id, min(i.priority) AS best_priority, min(i.due_at) AS oldest_due_at
             FROM inbox_item AS i
             JOIN agent AS a ON a.agent_id = i.agent_id
-            WHERE i.state = 'pending' AND i.due_at <= now() AND a.state = 'active'
+            WHERE i.state = 'pending' AND i.due_at <= now() AND (a.state = 'active' OR (a.state = 'onboarding' AND i.kind = 'onboarding'))
             GROUP BY i.agent_id
             ORDER BY best_priority, oldest_due_at, i.agent_id
             LIMIT @limit
