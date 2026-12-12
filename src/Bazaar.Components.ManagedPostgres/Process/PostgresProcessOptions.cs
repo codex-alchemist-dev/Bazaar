@@ -41,9 +41,34 @@ public sealed class PostgresProcessOptions
     /// <summary>A child that stays up at least this long resets the consecutive restart count. Default 5 minutes.</summary>
     public TimeSpan RestartResetAfter { get; set; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>
+    /// Extra server settings passed as <c>-c name=value</c> when the host starts the cluster (doc 33, "Live WAL archive" [PROPOSED]). Only the names in
+    /// <see cref="AllowedServerSettings"/> are accepted, so this is not a way to pass arbitrary server arguments. Empty by default.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> ServerSettings { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>The server setting names <see cref="ServerSettings"/> accepts: the write-ahead log archive and nothing else.</summary>
+    public static IReadOnlySet<string> AllowedServerSettings { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "wal_level", "archive_mode", "archive_command", "archive_timeout",
+    };
+
     /// <summary>Throws when a setting cannot work.</summary>
     public void Validate()
     {
+        foreach (var (name, value) in ServerSettings)
+        {
+            if (!AllowedServerSettings.Contains(name))
+            {
+                throw new ArgumentException($"Server setting '{name}' is not allowed; only {string.Join(", ", AllowedServerSettings.Order(StringComparer.Ordinal))} can be set.", nameof(ServerSettings));
+            }
+
+            if (string.IsNullOrWhiteSpace(value) || value.Contains('\n', StringComparison.Ordinal) || value.Contains('\r', StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"Server setting '{name}' needs a one-line value.", nameof(ServerSettings));
+            }
+        }
+
         ArgumentException.ThrowIfNullOrWhiteSpace(BinDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(DataDirectory);
 

@@ -125,7 +125,7 @@ public sealed class Bazaar_Client_Chat_Abstractions_ApiContract : ModuleApiSurfa
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Client.Chat.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Client.Chat.Abstractions");
 }

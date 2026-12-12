@@ -26,6 +26,79 @@ public sealed class OffsiteAndRestoreTests
     }
 
     [Fact]
+    public async Task Restic_creates_a_missing_repository_before_the_first_upload_and_leaves_an_existing_one_alone()
+    {
+        var created = false;
+        var runner = new RepositoryAwareRunner(() => created, () => created = true);
+        using var dir = new TempDir();
+        Directory.CreateDirectory(dir.Path);
+        var target = new ResticBackupTarget(runner, "restic", "/repo", new Dictionary<string, string>());
+
+        await target.PutDirectoryAsync(dir.Path, [], TestContext.Current.CancellationToken);
+        await target.PutDirectoryAsync(dir.Path, [], TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, runner.Inits);
+        Assert.Equal(2, runner.Backups);
+    }
+
+    [Fact]
+    public async Task Restic_does_not_initialise_over_a_repository_that_cannot_be_opened()
+    {
+        var runner = new RepositoryAwareRunner(() => false, () => { }, initFails: true);
+        using var dir = new TempDir();
+        Directory.CreateDirectory(dir.Path);
+        var target = new ResticBackupTarget(runner, "restic", "/repo", new Dictionary<string, string>());
+
+        var ex = await Assert.ThrowsAsync<ProcessFailedException>(() => target.PutDirectoryAsync(dir.Path, [], TestContext.Current.CancellationToken));
+
+        Assert.Contains("restic init", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(0, runner.Backups);
+    }
+
+    [Fact]
+    public async Task Restic_restore_refuses_a_populated_target_and_names_the_restored_folder()
+    {
+        var runner = new FakeProcessRunner((_, args) =>
+        {
+            Directory.CreateDirectory(Path.Combine(args[args.ToList().IndexOf("--target") + 1], "tmp", "bundle"));
+            return new ProcessResult(0, string.Empty, string.Empty);
+        });
+        using var dir = new TempDir();
+        var target = new ResticBackupTarget(runner, "restic", "/repo", new Dictionary<string, string>());
+        var into = Path.Combine(dir.Path, "restored");
+
+        var leaf = await target.RestoreSnapshotAsync("latest", "instance-bundle", into, TestContext.Current.CancellationToken);
+
+        Assert.Equal(Path.Combine(into, "tmp", "bundle"), leaf);
+        Assert.Contains("--tag", Assert.Single(runner.Calls).Args);
+        await Assert.ThrowsAsync<IOException>(() => target.RestoreSnapshotAsync("latest", null, into, TestContext.Current.CancellationToken));
+    }
+
+    private sealed class RepositoryAwareRunner(Func<bool> exists, Action create, bool initFails = false) : IProcessRunner
+    {
+        public int Inits { get; private set; }
+
+        public int Backups { get; private set; }
+
+        public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string>? environment, CancellationToken ct)
+        {
+            if (arguments.Contains("cat"))
+                return Task.FromResult(new ProcessResult(exists() ? 0 : 10, string.Empty, string.Empty));
+            if (arguments.Contains("init"))
+            {
+                Inits++;
+                if (initFails)
+                    return Task.FromResult(new ProcessResult(1, string.Empty, "wrong password"));
+                create();
+                return Task.FromResult(new ProcessResult(0, string.Empty, string.Empty));
+            }
+
+            Backups++;
+            return Task.FromResult(new ProcessResult(0, "{\"snapshot_id\":\"s1\"}\n", string.Empty));
+        }
+    }
+
+    [Fact]
     public async Task Restic_failure_is_an_error_naming_the_tool_only()
     {
         var runner = new FakeProcessRunner((_, _) => new ProcessResult(3, string.Empty, "repository locked"));
@@ -98,6 +171,39 @@ public sealed class OffsiteAndRestoreTests
         var conf = File.ReadAllText(Path.Combine(data, "postgresql.auto.conf"));
         Assert.Contains("restore_command = 'cp /archive/%f ''%p'''", conf);
         Assert.Contains("recovery_target_time = '2026-10-30 12:00:00.000000+00'", conf);
+    }
+
+    [Fact]
+    public async Task Recover_to_the_end_writes_a_restore_command_and_no_target_time()
+    {
+        using var dir = new TempDir();
+        var set = Path.Combine(dir.Path, "set");
+        Directory.CreateDirectory(set);
+        File.WriteAllText(Path.Combine(set, "PG_VERSION"), "18\n");
+        var data = Path.Combine(dir.Path, "data");
+
+        var result = await RestoreRunner.RunAsync(new RestoreRequest(set, data, 18, null, "cp /archive/%f \"%p\"", RecoverToEnd: true), TestContext.Current.CancellationToken);
+
+        Assert.True(result.PointInTime);
+        var conf = File.ReadAllText(Path.Combine(data, "postgresql.auto.conf"));
+        Assert.Contains("restore_command", conf, StringComparison.Ordinal);
+        Assert.DoesNotContain("recovery_target", conf, StringComparison.Ordinal);
+        Assert.Contains("archive_mode = 'off'", conf, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(data, "recovery.signal")));
+    }
+
+    [Fact]
+    public async Task Recover_to_the_end_needs_a_restore_command_and_excludes_a_target_time()
+    {
+        using var dir = new TempDir();
+        var set = Path.Combine(dir.Path, "set");
+        Directory.CreateDirectory(set);
+        File.WriteAllText(Path.Combine(set, "PG_VERSION"), "18\n");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => RestoreRunner.RunAsync(
+            new RestoreRequest(set, Path.Combine(dir.Path, "d1"), 18, null, null, RecoverToEnd: true), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(() => RestoreRunner.RunAsync(
+            new RestoreRequest(set, Path.Combine(dir.Path, "d2"), 18, DateTimeOffset.UtcNow, "cp a b", RecoverToEnd: true), TestContext.Current.CancellationToken));
     }
 
     [Fact]

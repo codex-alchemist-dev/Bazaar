@@ -42,6 +42,12 @@ public sealed class ManagedPostgresOptions
     /// </summary>
     public string ApplicationRoleName { get; set; } = "bazaar_host";
 
+    /// <summary>
+    /// Extra settings for the managed cluster's server (<c>Bazaar:Database:ServerSettings:archive_mode</c> and so on). Only the write-ahead log
+    /// archive names are accepted (doc 33, "Live WAL archive" [PROPOSED]). Empty by default, so a fresh install archives nothing.
+    /// </summary>
+    public Dictionary<string, string> ServerSettings { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>Scheduled logical dumps of the managed cluster.</summary>
     public ManagedPostgresBackupOptions Backup { get; set; } = new();
 

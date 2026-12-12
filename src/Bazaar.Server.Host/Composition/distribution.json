@@ -3,6 +3,8 @@
   "entries": [
     { "type": "Bazaar.Server.Constellation.MemoryGraph.MemoryGraphSubcommand", "assembly": "Bazaar.Server.Constellation.MemoryGraph.Postgres" },
     { "type": "Bazaar.Server.InstanceBundle.InstanceBundleModule", "assembly": "Bazaar.Server.InstanceBundle" },
+    { "type": "Bazaar.Server.InstanceBundle.WalArchive.WalArchiveModule", "assembly": "Bazaar.Server.InstanceBundle.WalArchive" },
+    { "type": "Bazaar.Server.InstanceBundle.Offsite.InstanceOffsiteModule", "assembly": "Bazaar.Server.InstanceBundle.Offsite" },
     { "type": "Bazaar.Host.Database.Postgres.PostgresDatabaseComponent", "assembly": "Bazaar.Host.Database.Postgres" },
     { "type": "Bazaar.Server.Security.Audit.Components.AuditComponent", "assembly": "Bazaar.Server.Security.Postgres" },
     { "type": "Bazaar.Server.Tls.TlsComponent", "assembly": "Bazaar.Server.Tls" },

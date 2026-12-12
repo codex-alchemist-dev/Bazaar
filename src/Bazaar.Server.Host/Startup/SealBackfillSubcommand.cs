@@ -2,6 +2,7 @@ using Bazaar.Distribution;
 using Bazaar.Host.Subcommands;
 using Bazaar.Server.ColumnSeal.Backfill;
 using Bazaar.Server.ColumnSeal.Postgres;
+using Bazaar.Server.DatabaseConnection;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
 
@@ -28,7 +29,7 @@ public static class SealBackfillSubcommand
         {
             var manifest = DistributionManifest.ReadEmbedded(typeof(HostComponents).Assembly, HostComponents.ManifestResource);
             var contributors = DistributionLoader.LoadRole<IColumnBackfillContributor>(manifest, ContributorRole).Select(m => m.Instance).ToList();
-            var dataSource = await new HostSubcommandDatabase(configuration).OpenCurrentAsync(ct);
+            var dataSource = await new HostSubcommandDatabase(configuration, HostConnectionRole.Owner).OpenCurrentAsync(ct);
             await using (dataSource)
             {
                 var kek = KekComponent.OpenExisting(configuration, HostKekProviders.All);
