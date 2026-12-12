@@ -710,7 +710,7 @@ public sealed class Bazaar_Server_Agents_Abstractions_ApiContract : ModuleApiSur
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.Agents.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 3, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 4, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Agents.Abstractions");
 }
@@ -2321,7 +2321,7 @@ public sealed class Bazaar_Server_WorkLife_Abstractions_ApiContract : ModuleApiS
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.WorkLife.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.WorkLife.Abstractions");
 }
