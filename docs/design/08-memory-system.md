@@ -370,7 +370,9 @@ The owner reviews held candidates and orders an erase from the Bazaar clients, n
 7. **Host method gate.** `UseBazaarGetOnly` answers 405 to a POST it does not list, so the decision and erase routes could not be reached on a real host. `/memory/inbox` and `/memory/erase` take GET, HEAD and POST (no PATCH), like the other owner API routes.
 8. **Layout.** Wide: the list on the left, the selected item (or the erase form) on the right. Below 820 pixels (the pane beside the chat): one column, the detail below the list.
 9. **Proof.** Headless Avalonia drives the pane against a real host with a real passkey sign-in: held candidates listed, one read and promoted, one rejected, a stale one shown, and an agent's notes erased after the typed confirmation, with the Vault and the home GC checked.
-10. **Not here.** The dashboard count of pending items (7.4 item 4) and any agent tool for the inbox.
+10. **Keyboard.** The pane is reached by the palette command (mnemonic `memory`); inside it Tab and Shift+Tab walk the controls, Enter presses the focused button and Escape closes the erase form. No Ctrl chords.
+11. **No mark-stale action.** An item becomes stale only when its base note moved at promote time or the expiry sweep ran (7.4 items 2 and 5); the pane shows it and offers no action, because the server has no route to mark one by hand.
+12. **Not here.** The dashboard count of pending items (7.4 item 4) and any agent tool for the inbox.
 
 Docs section this implements: this section 7 (7.4 to 7.6), with sections 3, 4, 5 and 9 as they stand.
 
