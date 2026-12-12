@@ -14,6 +14,9 @@ public sealed record HandoverOptions
     /// <summary>Most cards a note or plan lists before it says "and N more".</summary>
     public const int DefaultMaxCards = 20;
 
+    /// <summary>Default minutes the drain waits for the wrap-up turn.</summary>
+    public const int DefaultWrapUpMaxMinutes = 10;
+
     /// <summary>Drain ticks the note is tried for before the drain completes without it.</summary>
     public const int MaxDrainAttempts = 3;
 
@@ -23,8 +26,14 @@ public sealed record HandoverOptions
     /// <summary>Most cards listed per message. At least 1.</summary>
     public int MaxCards { get; init; } = DefaultMaxCards;
 
-    /// <summary>A GC to use when an agent has cards but the GC of its first card is missing or archived. Null means none.</summary>
-    public Guid? FallbackGcId { get; init; }
+    /// <summary>True (the default) runs one model wrap-up turn before an agent with open cards rests (doc 09, "Home GC and wrap-up turn").</summary>
+    public bool WrapUpEnabled { get; init; } = true;
+
+    /// <summary>Minutes the drain waits for the wrap-up turn before it gives up and completes. At least 1.</summary>
+    public int WrapUpMaxMinutes { get; init; } = DefaultWrapUpMaxMinutes;
+
+    /// <summary>The longest the drain waits for the wrap-up turn.</summary>
+    public TimeSpan WrapUpMax => TimeSpan.FromMinutes(Math.Max(1, WrapUpMaxMinutes));
 
     /// <summary>Reads the options; a bad value falls back to the default.</summary>
     public static HandoverOptions Read(IConfiguration configuration)
@@ -36,7 +45,8 @@ public sealed record HandoverOptions
         {
             Enabled = !bool.TryParse(section["Enabled"], out var enabled) || enabled,
             MaxCards = max,
-            FallbackGcId = Guid.TryParse(section["FallbackGcId"], out var gc) && gc != Guid.Empty ? gc : null,
+            WrapUpEnabled = !bool.TryParse(section["WrapUpEnabled"], out var wrap) || wrap,
+            WrapUpMaxMinutes = int.TryParse(section["WrapUpMaxMinutes"], out var minutes) && minutes >= 1 ? minutes : DefaultWrapUpMaxMinutes,
         };
     }
 }

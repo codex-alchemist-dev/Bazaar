@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.Server.Gc.Create;
 
 namespace Bazaar.Server.WorkLife.Handover.Tests;
 
@@ -8,36 +9,72 @@ public sealed class HandoverPosterTests
     private static readonly Guid _agent = Guid.Parse("00000000-0000-0000-0000-00000000beef");
     private static readonly DateTimeOffset _at = new(2026, 12, 12, 17, 0, 0, TimeSpan.Zero);
 
-    private static (GcHandoverPoster Poster, FakeWriter Writer, FakeCodec Codec) Make(HandoverOptions? options = null, params HandoverCard[] cards)
+    private static (GcHandoverPoster Poster, FakeWriter Writer, FakeCodec Codec, FakeEnsurer Ensurer) Make(Guid? owner = null, params HandoverCard[] cards)
     {
         var writer = new FakeWriter();
         var codec = new FakeCodec();
-        return (new GcHandoverPoster(new FakeCards(cards), writer, codec, new FakeAgents(), options ?? new HandoverOptions()), writer, codec);
+        var ensurer = new FakeEnsurer();
+        return (new GcHandoverPoster(new FakeCards(cards), writer, codec, new FakeAgents(), ensurer, new HandoverOptions(), new FakeOwner(owner)), writer, codec, ensurer);
     }
 
     [Fact]
-    public async Task Note_goes_to_the_origin_gc_of_the_first_card_as_a_system_message_sealed_under_the_agent()
+    public async Task Note_goes_to_the_agents_fixed_home_gc_as_a_system_message_sealed_under_the_agent()
     {
-        var (poster, writer, codec) = Make(null, Cards.Make("later", TaskState.Ready, Cards.Gc2), Cards.Make("now", TaskState.InProgress, Cards.Gc1));
+        var (poster, writer, codec, _) = Make(null, Cards.Make("later", TaskState.Ready, Cards.Gc2), Cards.Make("now", TaskState.InProgress, Cards.Gc1));
         var episode = Guid.NewGuid();
 
-        var outcome = await poster.PostNoteAsync(_agent, episode, _at, CancellationToken.None);
+        var outcome = await poster.PostNoteAsync(_agent, episode, _at, WrapUpOutcome.Ran, CancellationToken.None);
 
         Assert.Equal(HandoverPostOutcome.Posted, outcome);
         var request = Assert.Single(writer.Appended);
-        Assert.Equal(Cards.Gc1, request.GcId);
+        Assert.Equal(HandoverHomeGc.IdFor(_agent), request.GcId);
         Assert.Equal(GcEventKinds.Message, request.Kind);
         Assert.Equal(AuthorKind.System, request.AuthorKind);
         Assert.Equal(Guid.Empty, request.AuthorId);
         Assert.Equal(SourceTrust.System, request.SourceTrust);
         Assert.Equal($"handover:{_agent:D}:{episode:D}", request.ClientMsgId);
-        Assert.Equal(_agent, Assert.Single(codec.Sealed).Author);
+        var sealedText = Assert.Single(codec.Sealed);
+        Assert.Equal(_agent, sealedText.Author);
+        Assert.EndsWith(HandoverText.RanLine, sealedText.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_home_gc_id_is_stable_per_agent_and_differs_between_agents()
+    {
+        Assert.Equal(HandoverHomeGc.IdFor(_agent), HandoverHomeGc.IdFor(_agent));
+        Assert.NotEqual(HandoverHomeGc.IdFor(_agent), HandoverHomeGc.IdFor(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task The_home_gc_is_made_once_with_the_agent_and_the_owner_as_members()
+    {
+        var owner = Guid.NewGuid();
+        var (poster, _, _, ensurer) = Make(owner, Cards.Make("x", TaskState.Ready));
+
+        await poster.PostPlanAsync(_agent, _at, CancellationToken.None);
+        await poster.PostPlanAsync(_agent, _at.AddDays(1), CancellationToken.None);
+
+        var request = Assert.Single(ensurer.Requests);
+        Assert.Equal(HandoverHomeGc.IdFor(_agent), request.GcId);
+        Assert.Equal("Charles: handover", request.Title);
+        Assert.Equal([_agent, owner], request.Members);
+        Assert.Equal(GcCreationRules.TypeKey, request.TypeKey);
+    }
+
+    [Fact]
+    public async Task With_no_owner_the_agent_is_the_only_member()
+    {
+        var (poster, _, _, ensurer) = Make(null);
+
+        await poster.PostPlanAsync(_agent, _at, CancellationToken.None);
+
+        Assert.Equal([_agent], Assert.Single(ensurer.Requests).Members);
     }
 
     [Fact]
     public async Task Plan_key_is_the_agent_and_the_shift_start_instant()
     {
-        var (poster, writer, _) = Make(null, Cards.Make("x", TaskState.Ready));
+        var (poster, writer, _, _) = Make(null, Cards.Make("x", TaskState.Ready));
 
         await poster.PostPlanAsync(_agent, _at, CancellationToken.None);
 
@@ -45,31 +82,31 @@ public sealed class HandoverPosterTests
     }
 
     [Fact]
-    public async Task No_open_card_posts_nothing()
+    public async Task An_agent_with_no_open_card_still_gets_its_plan_in_the_home_gc()
     {
-        var (poster, writer, _) = Make();
+        var (poster, writer, codec, _) = Make();
 
-        Assert.Equal(HandoverPostOutcome.Nothing, await poster.PostPlanAsync(_agent, _at, CancellationToken.None));
+        Assert.Equal(HandoverPostOutcome.Posted, await poster.PostPlanAsync(_agent, _at, CancellationToken.None));
+        Assert.Equal(HandoverHomeGc.IdFor(_agent), Assert.Single(writer.Appended).GcId);
+        Assert.Contains("Open cards: none.", Assert.Single(codec.Sealed).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_refused_home_gc_posts_nothing_and_does_not_throw()
+    {
+        var (poster, writer, _, ensurer) = Make(null, Cards.Make("x", TaskState.Ready));
+        ensurer.Throws = new GcCreateRefusedException("no");
+
+        Assert.Equal(HandoverPostOutcome.Nothing, await poster.PostNoteAsync(_agent, Guid.NewGuid(), _at, WrapUpOutcome.Skipped, CancellationToken.None));
         Assert.Empty(writer.Appended);
     }
 
     [Fact]
-    public async Task A_missing_origin_gc_falls_back_to_the_configured_one()
+    public async Task An_archived_or_missing_home_gc_posts_nothing()
     {
-        var fallback = Guid.NewGuid();
-        var (poster, writer, _) = Make(new HandoverOptions { FallbackGcId = fallback }, Cards.Make("x", TaskState.Ready, Cards.Gc1));
-        writer.MissingGcs.Add(Cards.Gc1);
+        var (poster, writer, _, _) = Make(null, Cards.Make("x", TaskState.Ready));
+        writer.MissingGcs.Add(HandoverHomeGc.IdFor(_agent));
 
-        Assert.Equal(HandoverPostOutcome.Posted, await poster.PostPlanAsync(_agent, _at, CancellationToken.None));
-        Assert.Equal(fallback, Assert.Single(writer.Appended).GcId);
-    }
-
-    [Fact]
-    public async Task A_missing_origin_gc_with_no_fallback_posts_nothing_and_does_not_throw()
-    {
-        var (poster, writer, _) = Make(null, Cards.Make("x", TaskState.Ready, Cards.Gc1));
-        writer.MissingGcs.Add(Cards.Gc1);
-
-        Assert.Equal(HandoverPostOutcome.Nothing, await poster.PostNoteAsync(_agent, Guid.NewGuid(), _at, CancellationToken.None));
+        Assert.Equal(HandoverPostOutcome.Nothing, await poster.PostPlanAsync(_agent, _at, CancellationToken.None));
     }
 }

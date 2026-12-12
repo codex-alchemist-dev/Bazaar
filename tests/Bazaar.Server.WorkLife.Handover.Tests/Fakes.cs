@@ -2,7 +2,9 @@ using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.WorkLife.Handover;
 
 namespace Bazaar.Server.WorkLife.Handover.Tests;
@@ -68,11 +70,14 @@ internal sealed class FakePoster : IHandoverPoster
 
     public bool Throw { get; set; }
 
+    public List<WrapUpOutcome> WrapUps { get; } = [];
+
     public List<(string Kind, Guid Agent, Guid? Episode, DateTimeOffset At)> Calls { get; } = [];
 
-    public Task<HandoverPostOutcome> PostNoteAsync(Guid agentId, Guid episode, DateTimeOffset at, CancellationToken ct)
+    public Task<HandoverPostOutcome> PostNoteAsync(Guid agentId, Guid episode, DateTimeOffset at, WrapUpOutcome wrapUp, CancellationToken ct)
     {
         Calls.Add(("note", agentId, episode, at));
+        WrapUps.Add(wrapUp);
         return Next();
     }
 
@@ -93,4 +98,70 @@ internal static class Cards
 
     public static HandoverCard Make(string title, TaskState state, Guid? gc = null, int ageMinutes = 0, params string[] blockers) =>
         new(Guid.NewGuid(), title, state, gc ?? Gc1, DateTimeOffset.UnixEpoch.AddMinutes(-ageMinutes), blockers);
+}
+
+internal sealed class FakeEnsurer : IGcEnsurer
+{
+    public List<GcCreateRequest> Requests { get; } = [];
+
+    public Exception? Throws { get; set; }
+
+    public Task<bool> EnsureAsync(GcCreateRequest request, CancellationToken ct = default)
+    {
+        if (Throws is not null)
+        {
+            throw Throws;
+        }
+
+        Requests.Add(request);
+        return Task.FromResult(true);
+    }
+}
+
+internal sealed class FakeOwner(Guid? id) : IFirstRunOwner
+{
+    public Task<Guid?> GetOwnerPrincipalIdAsync(CancellationToken cancellationToken = default) => Task.FromResult(id);
+}
+
+internal sealed class FakeInbox : IInboxStore
+{
+    public List<InboxEnqueue> Enqueued { get; } = [];
+
+    public List<InboxRow> Pending { get; } = [];
+
+    public List<Guid> Completed { get; } = [];
+
+    public Task<bool> EnqueueAsync(InboxEnqueue item, CancellationToken ct = default)
+    {
+        Enqueued.Add(item);
+        Pending.Add(new InboxRow(Guid.NewGuid(), item.Kind, item.Priority, item.GcId, item.GcSeq, item.SourceRef));
+        return Task.FromResult(true);
+    }
+
+    public Task<IReadOnlyList<InboxRow>> PeekDueAsync(Guid agentId, int limit, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<InboxRow>>([.. Pending]);
+
+    public Task<IReadOnlyList<DueAgent>> PeekDueAgentsAsync(int limit, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<InboxRow>> ClaimAsync(Guid agentId, string holder, int limit, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<Guid>> ClaimByIdAsync(Guid agentId, string holder, IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>([.. ids.Where(id => Pending.Any(r => r.InboxItemId == id))]);
+
+    public Task<int> CompleteAsync(string holder, IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        Completed.AddRange(ids);
+        Pending.RemoveAll(r => ids.Contains(r.InboxItemId));
+        return Task.FromResult(ids.Count);
+    }
+
+    public Task<int> ReleaseAsync(string holder, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<int> CountAsync(Guid agentId, InboxState state, CancellationToken ct = default) => Task.FromResult(state == InboxState.Pending ? Pending.Count : 0);
+}
+
+internal sealed class FakeClock(DateTimeOffset start) : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = start;
+
+    public override DateTimeOffset GetUtcNow() => Now;
 }

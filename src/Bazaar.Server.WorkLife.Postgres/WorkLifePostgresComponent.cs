@@ -66,10 +66,12 @@ public static class WorkLifePostgresServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IAgentScheduleProvisioner, PgAgentScheduleProvisioner>();
         services.TryAddSingleton<PgAgentAvailabilityReader>();
-        // A module that provides IAvailabilityOverrides (the red-alert call-in) lifts a plain rest for the agents it names; without one the reader is the plain one.
-        services.TryAddSingleton<IAgentAvailabilityReader>(sp => sp.GetService<IAvailabilityOverrides>() is { } overrides
-            ? new OverrideAwareAvailabilityReader(sp.GetRequiredService<PgAgentAvailabilityReader>(), overrides)
-            : sp.GetRequiredService<PgAgentAvailabilityReader>());
+        // A module that provides IAvailabilityOverrides (the red-alert call-in) lifts a plain rest for the agents it names, and one that provides
+        // IDrainWakeAllowance (the handover wrap-up) lets one wake through while an agent drains; without either the reader is the plain one.
+        services.TryAddSingleton<IAgentAvailabilityReader>(sp =>
+            sp.GetService<IAvailabilityOverrides>() is not null || sp.GetService<IDrainWakeAllowance>() is not null
+                ? new OverrideAwareAvailabilityReader(sp.GetRequiredService<PgAgentAvailabilityReader>(), sp.GetService<IAvailabilityOverrides>(), sp.GetService<IDrainWakeAllowance>())
+                : sp.GetRequiredService<PgAgentAvailabilityReader>());
         services.TryAddSingleton<IAgentCapacityStore, PgAgentCapacityStore>();
         // Without the agent store (no agent runtime on this host) there is nobody to cover: the resolver answers null.
         services.TryAddSingleton<ICoverResolver>(sp => sp.GetService<IAgentStore>() is { } agents && sp.GetService<NpgsqlDataSource>() is { } dataSource

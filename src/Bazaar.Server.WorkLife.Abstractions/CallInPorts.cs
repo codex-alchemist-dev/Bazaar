@@ -31,3 +31,14 @@ public interface IAgentOwnAvailability
     /// <summary>The agent's availability from its schedule, breaks, vacation and capacity only.</summary>
     ValueTask<AgentWakeAvailability> GetOwnAsync(Guid agentId, CancellationToken ct);
 }
+
+/// <summary>
+/// Read side of the drain wake allowance (docs/design/09, "Home GC and wrap-up turn"): while an agent is DRAINING it takes no new wake, except
+/// the one wrap-up turn the handover module asks for. The availability reader lifts the draining block for an agent this says yes to. Only
+/// a draining block is lifted: a plain rest, vacation and a provider capacity block are left alone.
+/// </summary>
+public interface IDrainWakeAllowance
+{
+    /// <summary>True while the agent may be woken although it is draining.</summary>
+    bool AllowsDrainWake(Guid agentId);
+}
