@@ -25,7 +25,7 @@ namespace Bazaar.Server.Agents.Turns.Posting;
 /// <remarks>
 /// What applies to an agent post, in order:
 /// <list type="number">
-/// <item>Loop guard (<see cref="ILoopGuard"/>): the post is recorded as an agent message with mention depth 0. On a trip nothing is
+/// <item>Loop guard (<see cref="ILoopGuard"/>): the post is recorded as an agent message with its mention depth. On a trip nothing is
 /// appended and <see cref="AgentPostRefusedException"/> is thrown.</item>
 /// <item>Mentions, when an <see cref="IGcMentionDirectory"/> is registered: "@handle" tokens are parsed against the GC's active
 /// members (<see cref="AgentMentionParser"/>), validated (<see cref="MentionValidator"/>, author = the agent), and the accepted
@@ -41,9 +41,9 @@ namespace Bazaar.Server.Agents.Turns.Posting;
 /// One narrow race is accepted: the Soul is resolved before the append, so a retry of a post whose commit outcome was lost, made after
 /// the agent was retired, is refused as unbound although the original message exists. The turn is then marked refused and its
 /// items are released; the original post stays in the log. A retired agent stops posting at its next wake, not mid-turn.
-/// Not applied here: nested mention depth (<c>GcMessage</c> has no parent field, so the depth is always 0 and the
-/// <c>runtime.guard.mention_depth</c> guard never sees a chain; it needs the wake's depth carried on the inbox row, which doc 06 owns);
-/// the broadcast handles @here and @all are handled by <see cref="BroadcastMentionService"/>: when the policy and the hourly rate allow
+/// Mention depth is tracked by <see cref="MentionDepthLedger"/> (process-local, PROPOSED, doc 06 "Loop guards"): <c>GcMessage</c> has no
+/// parent field, so the sink remembers the depth of the posts it wrote and a turn woken by one of them posts one hop deeper. A restart forgets the
+/// chains (depth restarts at 1), which only loosens the guard. The broadcast handles @here and @all are handled by <see cref="BroadcastMentionService"/>: when the policy and the hourly rate allow
 /// it, every active member except the author becomes a mention target, so the inbox rows are the ordinary mention rows (agents wake,
 /// humans have no inbox row). A broadcast that is not allowed, or whose setting or counter cannot answer, is posted as plain text
 /// with no broadcast mentions and is not refused. Without a <see cref="BroadcastMentionService"/> broadcasts are ignored.
@@ -65,6 +65,7 @@ public sealed class GcAgentPostSink : IAgentPostSink
     private readonly GcAgentPostOptions _options;
     private readonly IGcMessageLimit? _limit;
     private readonly BroadcastMentionService? _broadcast;
+    private readonly MentionDepthLedger _depths = new();
 
     /// <summary>Creates the sink.</summary>
     /// <param name="writer">The GC log writer.</param>
@@ -111,8 +112,14 @@ public sealed class GcAgentPostSink : IAgentPostSink
 
     /// <inheritdoc />
     /// <exception cref="AgentPostRefusedException">A loop guard tripped. Nothing was appended.</exception>
-    public async Task PostAsync(Guid agentId, Guid turnId, string gcId, string text, CancellationToken cancellationToken)
+    public Task PostAsync(Guid agentId, Guid turnId, string gcId, string text, CancellationToken cancellationToken) =>
+        PostAsync(agentId, turnId, gcId, text, new AgentPostOrigin(null, null), cancellationToken);
+
+    /// <inheritdoc />
+    /// <exception cref="AgentPostRefusedException">A loop guard tripped. Nothing was appended.</exception>
+    public async Task PostAsync(Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(origin);
         ArgumentException.ThrowIfNullOrWhiteSpace(gcId);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
         var maxBytes = GcLimits.MaxMessageBytes;
@@ -137,16 +144,19 @@ public sealed class GcAgentPostSink : IAgentPostSink
         if (soul is null && _options.RequireSoulBinding)
             throw new AgentPostUnboundException(agentId);
 
-        // Mention depth is 0: GcMessage has no parent, so the nested chain depth is not tracked yet.
-        var verdict = _loopGuard.Check(new AgentMessage(gcGuid, agentId.ToString("D"), 0));
+        // Mentions are read before the guard because the chain depth needs to know whether this post hands the thread on (read only; nothing is written yet).
+        var mentions = await ResolveMentionsAsync(agentId, gcGuid, text, cancellationToken).ConfigureAwait(false);
+
+        // Mention depth (PROPOSED, doc 06 "Loop guards"): a post that mentions someone other than its author is one hop deeper than the line
+        // that woke the turn. A post with no mention ends the chain (depth 0). GcMessage has no parent, so the depth of earlier lines comes from the ledger.
+        var depth = mentions.Targets.Any(t => t != agentId) ? _depths.DepthOf(origin, gcGuid) + 1 : 0;
+        var verdict = _loopGuard.Check(new AgentMessage(gcGuid, agentId.ToString("D"), depth));
         if (verdict.Tripped)
         {
             var kind = verdict.Kind ?? throw new InvalidOperationException("A tripped verdict has no kind.");
             await RecordTripAsync(gcGuid, kind, verdict, cancellationToken).ConfigureAwait(false);
             throw new AgentPostRefusedException(kind, verdict.Reason);
         }
-
-        var mentions = await ResolveMentionsAsync(agentId, gcGuid, text, cancellationToken).ConfigureAwait(false);
 
         // Seal before the append, under the agent's own key (docs/design/04 Question 2).
         var body = await _bodyCodec.SealAsync(agentId, text, cancellationToken).ConfigureAwait(false);
@@ -164,6 +174,8 @@ public sealed class GcAgentPostSink : IAgentPostSink
             TurnId = turnId,
         };
         var result = await _writer.AppendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (depth > 0)
+            _depths.Record(gcGuid, result.Seq, depth);
 
         if (mentions.Accepted is { } accepted && _inbox is not null)
         {
