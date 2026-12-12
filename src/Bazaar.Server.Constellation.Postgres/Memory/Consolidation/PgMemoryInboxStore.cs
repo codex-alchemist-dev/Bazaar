@@ -1,0 +1,151 @@
+using Bazaar.Server.Constellation.MemoryInbox;
+using Npgsql;
+
+namespace Bazaar.Server.Constellation.Memory;
+
+/// <summary>The durable <see cref="IMemoryInboxStore"/> over <c>constellation_memory_inbox_item</c> (docs/design/08-memory-system.md section 7.4).</summary>
+public sealed class PgMemoryInboxStore(NpgsqlDataSource dataSource) : IMemoryInboxStore
+{
+    private const int _maxPage = 200;
+    private const string _columns = "id, agent_id, op, kind, target_path, base_version, note_text, title, derived_from, tainted, reason, run_id, status, decided_by, decided_at, decision_note, created_at";
+
+    /// <inheritdoc />
+    public async Task AddAsync(IReadOnlyList<InboxItem> items, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        foreach (var item in items)
+        {
+            await using var cmd = dataSource.CreateCommand("""
+                INSERT INTO constellation_memory_inbox_item
+                    (id, agent_id, op, kind, target_path, base_version, note_text, title, derived_from, tainted, reason, run_id, status, created_at)
+                VALUES (@id, @agent, @op, @kind, @path, @base, @text, @title, @derived, @tainted, @reason, @run, 'pending', @at)
+                ON CONFLICT (id) DO NOTHING
+                """);
+            cmd.Parameters.AddWithValue("id", item.Id);
+            cmd.Parameters.AddWithValue("agent", item.AgentId);
+            cmd.Parameters.AddWithValue("op", OpText(item.Op));
+            cmd.Parameters.AddWithValue("kind", item.Kind == InboxKind.Patch ? "patch" : "failure_lesson");
+            cmd.Parameters.AddWithValue("path", item.TargetPath);
+            cmd.Parameters.AddWithValue("base", (object?)item.BaseVersion ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("text", item.NoteText);
+            cmd.Parameters.AddWithValue("title", item.Title);
+            cmd.Parameters.AddWithValue("derived", item.DerivedFrom.ToArray());
+            cmd.Parameters.AddWithValue("tainted", item.Tainted);
+            cmd.Parameters.AddWithValue("reason", item.Reason);
+            cmd.Parameters.AddWithValue("run", item.RunId);
+            cmd.Parameters.AddWithValue("at", item.CreatedAt);
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<InboxItem?> GetAsync(Guid id, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand($"SELECT {_columns} FROM constellation_memory_inbox_item WHERE id = @id");
+        cmd.Parameters.AddWithValue("id", id);
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? Read(reader) : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<InboxItem>> ListAsync(string? agentId, InboxStatus? status, int limit, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand($"""
+            SELECT {_columns} FROM constellation_memory_inbox_item
+             WHERE (@agent::text IS NULL OR agent_id = @agent) AND (@status::text IS NULL OR status = @status)
+             ORDER BY created_at DESC, id LIMIT @limit
+            """);
+        cmd.Parameters.AddWithValue("agent", (object?)agentId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("status", status is { } s ? StatusText(s) : DBNull.Value);
+        cmd.Parameters.AddWithValue("limit", Math.Clamp(limit, 1, _maxPage));
+        var list = new List<InboxItem>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            list.Add(Read(reader));
+        }
+
+        return list;
+    }
+
+    /// <inheritdoc />
+    public async Task<int> CountPendingAsync(string agentId, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand("SELECT count(*) FROM constellation_memory_inbox_item WHERE agent_id = @agent AND status = 'pending'");
+        cmd.Parameters.AddWithValue("agent", agentId);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <inheritdoc />
+    public async Task<DateTimeOffset?> NewestAsync(string agentId, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand("SELECT max(created_at) FROM constellation_memory_inbox_item WHERE agent_id = @agent");
+        cmd.Parameters.AddWithValue("agent", agentId);
+        var value = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+        return value is DateTime at ? new DateTimeOffset(DateTime.SpecifyKind(at, DateTimeKind.Utc)) : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryDecideAsync(Guid id, InboxStatus status, string decidedBy, string? note, DateTimeOffset at, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand("""
+            UPDATE constellation_memory_inbox_item
+               SET status = @status, decided_by = @by, decided_at = @at, decision_note = @note
+             WHERE id = @id AND status = 'pending'
+            """);
+        cmd.Parameters.AddWithValue("id", id);
+        cmd.Parameters.AddWithValue("status", StatusText(status));
+        cmd.Parameters.AddWithValue("by", decidedBy);
+        cmd.Parameters.AddWithValue("at", at);
+        cmd.Parameters.AddWithValue("note", (object?)note ?? DBNull.Value);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ExpireAsync(DateTimeOffset olderThan, DateTimeOffset at, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand("""
+            UPDATE constellation_memory_inbox_item
+               SET status = 'stale', decided_by = 'system', decided_at = @at, decision_note = 'expired'
+             WHERE status = 'pending' AND created_at < @older
+            """);
+        cmd.Parameters.AddWithValue("older", olderThan);
+        cmd.Parameters.AddWithValue("at", at);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> DeleteForAgentAsync(string agentId, IReadOnlyCollection<string>? paths, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand("""
+            DELETE FROM constellation_memory_inbox_item
+             WHERE agent_id = @agent AND (@paths::text[] IS NULL OR target_path = ANY(@paths))
+            """);
+        cmd.Parameters.AddWithValue("agent", agentId);
+        cmd.Parameters.Add(new NpgsqlParameter("paths", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Text) { Value = paths is null ? DBNull.Value : paths.ToArray() });
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    private static string OpText(InboxOp op) => op switch { InboxOp.Create => "create", InboxOp.Rewrite => "rewrite", _ => "deprecate" };
+
+    private static string StatusText(InboxStatus s) => s switch { InboxStatus.Pending => "pending", InboxStatus.Promoted => "promoted", InboxStatus.Rejected => "rejected", _ => "stale" };
+
+    private static InboxItem Read(NpgsqlDataReader r) => new(
+        r.GetGuid(0),
+        r.GetString(1),
+        r.GetString(2) switch { "create" => InboxOp.Create, "rewrite" => InboxOp.Rewrite, _ => InboxOp.Deprecate },
+        r.GetString(3) == "patch" ? InboxKind.Patch : InboxKind.FailureLesson,
+        r.GetString(4),
+        r.IsDBNull(5) ? null : r.GetInt64(5),
+        r.GetString(6),
+        r.GetString(7),
+        r.GetFieldValue<string[]>(8),
+        r.GetBoolean(9),
+        r.GetString(10),
+        r.GetString(11),
+        r.GetString(12) switch { "promoted" => InboxStatus.Promoted, "rejected" => InboxStatus.Rejected, "stale" => InboxStatus.Stale, _ => InboxStatus.Pending },
+        r.IsDBNull(13) ? null : r.GetString(13),
+        r.IsDBNull(14) ? null : r.GetFieldValue<DateTimeOffset>(14),
+        r.IsDBNull(15) ? null : r.GetString(15),
+        r.GetFieldValue<DateTimeOffset>(16));
+}

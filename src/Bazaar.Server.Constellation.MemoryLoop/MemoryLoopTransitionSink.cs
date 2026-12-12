@@ -33,7 +33,7 @@ public sealed class MemoryLoopTransitionSink(
         }
 
         var snapshot = transition.Snapshot;
-        if (options.ConsolidationEnabled
+        if ((options.ConsolidationEnabled || options.DreamingEnabled)
             && snapshot.Reason == DrainCompleteReason
             && snapshot.State is AvailabilityMachineState.Break or AvailabilityMachineState.Off or AvailabilityMachineState.Vacation)
         {

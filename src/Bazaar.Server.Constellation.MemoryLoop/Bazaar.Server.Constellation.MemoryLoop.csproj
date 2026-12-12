@@ -23,5 +23,6 @@
     <ProjectReference Include="..\Bazaar.Vault.Abstractions\Bazaar.Vault.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Constellation.Abstractions\Bazaar.Constellation.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation\Bazaar.Server.Constellation.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Constellation.MemoryInbox.Abstractions\Bazaar.Server.Constellation.MemoryInbox.Abstractions.csproj" />
   </ItemGroup>
 </Project>

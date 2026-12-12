@@ -38,6 +38,7 @@ public static class MemoryGraphProjectionRegistration
         // The consolidation lock and the consumed marker (docs/design/08 section 7.1); the module that runs the pass reads them through the ports.
         services.TryAddSingleton<IConsolidationLock>(sp => new PgConsolidationLock(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IConsolidationCursor>(sp => new PgConsolidationCursor(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<Bazaar.Server.Constellation.MemoryInbox.IMemoryInboxStore>(sp => new PgMemoryInboxStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IMemoryGraphStore>(sp => new PgMemoryGraphStore(sp.GetRequiredService<NpgsqlDataSource>(), vaultId));
 
         // The converged graph (docs/design/constellation-memory-graph.md, "Convergence design"): nodes are Vault docs.

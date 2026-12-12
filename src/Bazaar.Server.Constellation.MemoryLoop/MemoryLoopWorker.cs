@@ -1,5 +1,6 @@
 using Bazaar.Server.Constellation.Memory.Consolidation;
 using Bazaar.Server.Constellation.Memory.Write;
+using Bazaar.Server.Constellation.MemoryInbox;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.WorkLife;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,13 +48,20 @@ public sealed class MemoryLoopWorker(
     {
         try
         {
-            var service = Resolve();
-            if (service is null)
+            if (options.ConsolidationEnabled)
             {
-                return;
+                var service = Resolve();
+                if (service is not null)
+                {
+                    await service.RunAsync(agentId, ct).ConfigureAwait(false);
+                }
             }
 
-            await service.RunAsync(agentId, ct).ConfigureAwait(false);
+            // The dreaming pass (doc 08 section 7.5) runs after consolidation in the same rest window. It writes nothing; it only holds candidates in the inbox.
+            if (options.DreamingEnabled && services.GetService<IMemoryDreamingPass>() is { Enabled: true } dreaming)
+            {
+                await dreaming.RunAsync(agentId, ct).ConfigureAwait(false);
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
