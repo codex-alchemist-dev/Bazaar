@@ -50,8 +50,17 @@ public sealed class CodingTaskWorkspace : ICodingTaskWorkspace
     }
 
     /// <inheritdoc />
-    public async Task<CodingTaskWorktree> OpenAsync(
-        string agentId, string taskId, string? repoId = null, string? gcId = null, bool reopen = false, CancellationToken cancellationToken = default)
+    public Task<CodingTaskWorktree> OpenAsync(
+        string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default) =>
+        OpenCoreAsync(agentId, taskId, repoId, gcId, reopen: false, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<CodingTaskWorktree> ReopenAsync(
+        string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default) =>
+        OpenCoreAsync(agentId, taskId, repoId, gcId, reopen: true, cancellationToken);
+
+    private async Task<CodingTaskWorktree> OpenCoreAsync(
+        string agentId, string taskId, string? repoId, string? gcId, bool reopen, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!SafeSegment.IsValid(agentId))

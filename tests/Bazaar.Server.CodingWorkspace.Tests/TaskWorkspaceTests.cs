@@ -202,7 +202,7 @@ public sealed class TaskWorkspaceTests
         Directory.CreateDirectory(first.Path);
         await s.Workspace.CloseAsync(first.WorktreeKey, TestContext.Current.CancellationToken);
 
-        var again = await s.Workspace.OpenAsync("charles", "t1", reopen: true, cancellationToken: TestContext.Current.CancellationToken);
+        var again = await s.Workspace.ReopenAsync("charles", "t1", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(first.Path, again.Path);
         Assert.NotEqual(first.WorktreeKey, again.WorktreeKey);
@@ -214,7 +214,7 @@ public sealed class TaskWorkspaceTests
         using var s = new Setup();
         await s.Workspace.OpenAsync("charles", "t1", cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(CodingTaskWorkspaceError.AlreadyExists, await ErrorOf(s.Workspace.OpenAsync("charles", "t1", reopen: true)));
+        Assert.Equal(CodingTaskWorkspaceError.AlreadyExists, await ErrorOf(s.Workspace.ReopenAsync("charles", "t1")));
     }
 
     [Fact]

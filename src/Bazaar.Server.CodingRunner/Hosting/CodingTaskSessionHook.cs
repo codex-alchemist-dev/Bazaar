@@ -44,8 +44,8 @@ public sealed class CodingTaskSessionHook(ICodingTaskWorkspace workspace, Coding
                 return;
             }
 
-            var worktree = await _workspace.OpenAsync(
-                start.AgentId.ToString("D"), slug, start.RepoRef, start.GcId?.ToString("D"), reopen: true, cancellationToken).ConfigureAwait(false);
+            var worktree = await _workspace.ReopenAsync(
+                start.AgentId.ToString("D"), slug, start.RepoRef, start.GcId?.ToString("D"), cancellationToken).ConfigureAwait(false);
             _keys.Set(start.SessionId, worktree.WorktreeKey);
             _keyByTask[taskKey] = worktree.WorktreeKey;
         }

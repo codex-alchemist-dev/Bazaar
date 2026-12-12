@@ -27,7 +27,11 @@ public sealed class CodingWorktreeRegistryRegistrar(CodingWorktreeRegistry regis
 internal sealed class UnavailableCodingTaskWorkspace(DegradedPart part) : ICodingTaskWorkspace
 {
     /// <inheritdoc />
-    public Task<CodingTaskWorktree> OpenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, bool reopen = false, CancellationToken cancellationToken = default) =>
+    public Task<CodingTaskWorktree> OpenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default) =>
+        throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public Task<CodingTaskWorktree> ReopenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default) =>
         throw new PartUnavailableException(part);
 
     /// <inheritdoc />

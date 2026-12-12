@@ -75,7 +75,10 @@ public sealed class CodingTaskSessionHookTests
         public string? LastTask;
         public List<string> Closed { get; } = [];
 
-        public Task<CodingTaskWorktree> OpenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, bool reopen = false, CancellationToken cancellationToken = default)
+        public Task<CodingTaskWorktree> OpenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default) =>
+            ReopenAsync(agentId, taskId, repoId, gcId, cancellationToken);
+
+        public Task<CodingTaskWorktree> ReopenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default)
         {
             Opened++;
             LastTask = taskId;
