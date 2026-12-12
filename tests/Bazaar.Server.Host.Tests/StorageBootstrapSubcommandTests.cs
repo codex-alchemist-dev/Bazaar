@@ -261,6 +261,10 @@ public sealed class StorageBootstrapSubcommandTests : IDisposable
             Assert.Equal(0, new DataVolumePreflight().Run(configuration, TextWriter.Null));
             Assert.Contains(services, d => d.ImplementationType == typeof(DataVolumeDevOptOutAudit));
             Assert.DoesNotContain(services, d => d.ServiceType == typeof(IDataVolumeGuard));
+
+            // The apply step is still registered (doc 63 section 10), so a plan with a storage section is not held as unapplied on this host.
+            Assert.Contains(services, d => d.ServiceType == typeof(StorageVolumeStep));
+            Assert.Contains(services, d => d.ServiceType == typeof(ISetupStep));
         }
         finally
         {

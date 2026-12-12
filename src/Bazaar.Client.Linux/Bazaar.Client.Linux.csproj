@@ -16,6 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Client.Linux.Tests" />
+    <InternalsVisibleTo Include="Bazaar.Client.ServerE2E.Tests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
