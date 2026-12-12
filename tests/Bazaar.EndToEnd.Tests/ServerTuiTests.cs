@@ -3,7 +3,13 @@ using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Client.Tui.Dashboard.TerminalGui;
 using Bazaar.Client.Tui.Host;
 using Bazaar.Client.Tui.TerminalGui.Tests;
+using System.Security.Cryptography;
+using System.Text;
 using Bazaar.EndToEnd.Tests.Harness;
+using Bazaar.Roles.Abstractions;
+using Bazaar.Roles.Postgres;
+using Bazaar.Server.WebAdmin;
+using Npgsql;
 using Terminal.Gui.Input;
 using Terminal.Gui.Testing;
 
@@ -51,6 +57,20 @@ internal sealed class RecordingTerminal : ITerminal
     public void EraseLinesAbove(int count)
     {
     }
+}
+
+/// <summary>Answers every confirmation with yes and refuses any other question: an action that asks for more than a confirmation is a failure.</summary>
+internal sealed class YesWidgets : IPromptWidgets
+{
+    public string? TextEntry(string prompt, string? defaultValue) => throw new InvalidOperationException(prompt);
+
+    public string? SecretEntry(string prompt) => throw new InvalidOperationException(prompt);
+
+    public string? PickOne(string prompt, IReadOnlyList<string> options, string? defaultOption) => throw new InvalidOperationException(prompt);
+
+    public IReadOnlyList<string>? PickMany(string prompt, IReadOnlyList<string> options, IReadOnlyList<string> defaults) => throw new InvalidOperationException(prompt);
+
+    public bool? YesNo(string prompt, bool defaultYes) => true;
 }
 
 /// <summary>
@@ -162,5 +182,82 @@ public sealed class ServerTuiTests(ServerTuiFixture env) : IClassFixture<ServerT
         var frame = string.Join('\n', terminal.Lines);
         Assert.Equal(TuiHostCommandLine.Ok, exit);
         Assert.Contains("not reporting", frame, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task<long> AuditCountAsync(string kind, string actor, CancellationToken ct)
+    {
+        await using var command = env.Db.CreateCommand("SELECT count(*) FROM audit_log WHERE kind = $1 AND actor = $2");
+        command.Parameters.AddWithValue(kind);
+        command.Parameters.AddWithValue(actor);
+        return (long)(await command.ExecuteScalarAsync(ct))!;
+    }
+
+    [Fact]
+    public async Task An_owner_action_is_audited_and_a_non_owner_with_only_the_members_capability_is_refused_and_the_refusal_audited()
+    {
+        env.RequireRunning();
+        var ct = TestContext.Current.CancellationToken;
+        await using var wiring = await new ServerTuiWiring().OpenOpsAsync(Variables(), ct) ?? throw new InvalidOperationException("The TUI could not open the database.");
+        var actions = wiring.ActionsFor(new YesWidgets()) ?? throw new InvalidOperationException("The write actions are not wired: no audit writer.");
+        Assert.NotNull(wiring.Permissions);
+
+        // The owner on the box starts a rebuild: not refused, and the audit chain has the entry under the owner's id.
+        var owner = await wiring.SignIn.SignInOwnerAsync(ct) ?? throw new InvalidOperationException("The owner's local gate is closed.");
+        var ownerId = owner.Identity.PrincipalId.ToString("D");
+        var started = await actions.StartRebuildAsync(owner, ct);
+        Assert.NotEqual(OpsActionStatus.Forbidden, started.Status);
+        Assert.NotEqual(OpsActionStatus.SessionEnded, started.Status);
+        Assert.True(await AuditCountAsync(AdminAuditKinds.RebuildStart, ownerId, ct) >= 1, "no rebuild audit entry for the owner: " + started.Message);
+
+        // A second person holds one role that grants only admin.members, so the admin-code door lets them in (some admin right) but not to rebuild.
+        var other = Guid.CreateVersion7();
+        var roleId = Guid.CreateVersion7();
+        await using (var human = env.Db.CreateCommand("INSERT INTO human (id, display_name, role, status) VALUES ($1, 'Members admin', 'coworker', 'active')"))
+        {
+            human.Parameters.AddWithValue(other);
+            await human.ExecuteNonQueryAsync(ct);
+        }
+
+        var roles = new PostgresRoleStore(env.Db);
+        var now = DateTimeOffset.UtcNow;
+        Assert.True(await roles.CreateAsync(new Role(roleId, "tui-members-only", "test", null, false, [new Grant(Capabilities.AdminMembers, Scope.Instance)], now, now), ct));
+        Assert.True(await roles.AssignAsync(new RoleAssignment(other, PrincipalKind.Human, roleId, owner.Identity.PrincipalId, now), ct));
+
+        const string code = "TUI-E2E-ADMIN-CODE-0001";
+        await using (var insert = env.Db.CreateCommand(
+            "INSERT INTO handoff_code (code_hash, principal_id, principal_kind, device_id, audience, created_at, expires_at) VALUES ($1, $2, 'Human', $3, 'admin', now(), now() + interval '60 seconds')"))
+        {
+            insert.Parameters.AddWithValue(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code))));
+            insert.Parameters.AddWithValue(other);
+            insert.Parameters.AddWithValue(Guid.CreateVersion7());
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+
+        var admin = await wiring.SignIn.SignInWithCodeAsync(code, ct) ?? throw new InvalidOperationException("The admin code was refused.");
+        var refused = await actions.StartRebuildAsync(admin, ct);
+
+        Assert.Equal(OpsActionStatus.Forbidden, refused.Status);
+        Assert.True(await AuditCountAsync(AdminAuditKinds.Denied, other.ToString("D"), ct) >= 1, "the refusal was not audited");
+        Assert.Equal(0, await AuditCountAsync(AdminAuditKinds.RebuildStart, other.ToString("D"), ct));
+
+        // A person with no admin right at all gets no session from the same door.
+        var nobody = Guid.CreateVersion7();
+        await using (var human = env.Db.CreateCommand("INSERT INTO human (id, display_name, role, status) VALUES ($1, 'No rights', 'coworker', 'active')"))
+        {
+            human.Parameters.AddWithValue(nobody);
+            await human.ExecuteNonQueryAsync(ct);
+        }
+
+        const string code2 = "TUI-E2E-ADMIN-CODE-0002";
+        await using (var insert = env.Db.CreateCommand(
+            "INSERT INTO handoff_code (code_hash, principal_id, principal_kind, device_id, audience, created_at, expires_at) VALUES ($1, $2, 'Human', $3, 'admin', now(), now() + interval '60 seconds')"))
+        {
+            insert.Parameters.AddWithValue(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code2))));
+            insert.Parameters.AddWithValue(nobody);
+            insert.Parameters.AddWithValue(Guid.CreateVersion7());
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+
+        Assert.Null(await wiring.SignIn.SignInWithCodeAsync(code2, ct));
     }
 }
