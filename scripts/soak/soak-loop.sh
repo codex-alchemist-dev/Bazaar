@@ -70,6 +70,7 @@ start_host() { # owner id, then extra args
   READY=timeout; return 1
 }
 
+pkill -9 -f Bazaar.LoopSoak.dll 2>/dev/null; pkill -9 -f Bazaar.InstallProof.dll 2>/dev/null
 log "building the drivers"
 dotnet build "$ROOT/tests/Bazaar.LoopSoak" -c Release -o "$OUT/loop" -v:q -nologo -clp:ErrorsOnly > "$OUT/build-loop.log" 2>&1 || { tail "$OUT/build-loop.log"; die "LoopSoak build failed"; }
 dotnet build "$ROOT/tests/Bazaar.InstallProof" -c Release -o "$OUT/proof" -v:q -nologo -clp:ErrorsOnly > "$OUT/build-proof.log" 2>&1 || { tail "$OUT/build-proof.log"; die "InstallProof build failed"; }

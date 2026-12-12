@@ -49,9 +49,8 @@ public static class Seed
             cmd.Parameters.AddWithValue(id);
             cmd.Parameters.AddWithValue(shifts);
             await cmd.ExecuteNonQueryAsync(ct);
-            await using var activate = db.CreateCommand("UPDATE agent SET state = 'active', updated_at = now() WHERE agent_id = $1 AND state IN ('created', 'resting')");
-            activate.Parameters.AddWithValue(id);
-            await activate.ExecuteNonQueryAsync(ct);
+            // Hires reach Active through onboarding (doc 06): one tool-less wake, then the onboarding pass. Wait for it; on a build without onboarding a 'created' hire is set Active (named stand-in).
+            await WaitActiveAsync(db, id, name, ct);
             if (Array.IndexOf(Coders, name) is var coder and >= 0)
             {
                 await using var vm = db.CreateBatch();
@@ -76,6 +75,34 @@ public static class Seed
         }
 
         await batch.ExecuteNonQueryAsync(ct);
+    }
+
+    private static async Task WaitActiveAsync(NpgsqlDataSource db, Guid id, string name, CancellationToken ct)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddMinutes(8);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            await using var cmd = db.CreateCommand("SELECT state FROM agent WHERE agent_id = $1");
+            cmd.Parameters.AddWithValue(id);
+            var state = await cmd.ExecuteScalarAsync(ct) as string;
+            if (state is "active" or "resting")
+            {
+                return;
+            }
+
+            if (state == "created" && DateTimeOffset.UtcNow > deadline.AddMinutes(-7))
+            {
+                await using var force = db.CreateCommand("UPDATE agent SET state = 'active', updated_at = now() WHERE agent_id = $1 AND state = 'created'");
+                force.Parameters.AddWithValue(id);
+                await force.ExecuteNonQueryAsync(ct);
+                Console.WriteLine($"stand-in: {name} was still Created after a minute, set Active");
+                return;
+            }
+
+            await Task.Delay(2000, ct);
+        }
+
+        Console.WriteLine($"{name} did not reach Active within 8 minutes");
     }
 
     /// <summary>The work windows of one day: every <paramref name="cycle"/> minutes a window of <paramref name="work"/> minutes, shifted by <paramref name="offset"/>; a window that crosses midnight is split.</summary>
