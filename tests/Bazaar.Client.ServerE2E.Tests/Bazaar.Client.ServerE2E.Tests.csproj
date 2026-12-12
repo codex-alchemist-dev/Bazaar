@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.CompanySetup\Bazaar.Client.CompanySetup.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.CompanySetup.Avalonia\Bazaar.Client.CompanySetup.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.CompanyGrowth.Avalonia\Bazaar.Client.CompanyGrowth.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Team\Bazaar.Server.Setup.Team.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat\Bazaar.Client.Chat.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.RyuseiFuda\Bazaar.Client.RyuseiFuda.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
