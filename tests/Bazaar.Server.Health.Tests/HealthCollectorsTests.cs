@@ -78,6 +78,20 @@ public class HealthCollectorsTests
     }
 
     [Fact]
+    public void Loop_guard_trips_count_per_day_and_a_repeated_event_counts_once()
+    {
+        var at = new DateTimeOffset(2026, 11, 22, 1, 0, 0, TimeSpan.Zero);
+        var trips = HealthCollectors.LoopGuardTrips("p", [new("g1", at), new("g1", at), new("g2", at), new("g3", at.AddDays(-1))]);
+
+        Assert.All(trips, t => Assert.Equal(HealthMetricNames.LoopGuardTrips, t.Metric));
+        Assert.Equal([1d, 2d], trips.OrderBy(t => t.Bucket).Select(t => t.Value));
+        Assert.Empty(HealthCollectors.LoopGuardTrips("p", []));
+        Assert.Equal("loop.guard_trips", HealthMetricNames.LoopGuardTrips);
+        Assert.Equal(HealthMetricNames.LoopGuardTrips, MoraleSignals.MetricFor(MoraleSignals.LoopGuardTrips));
+        Assert.True(HealthMetricNames.IsCount(HealthMetricNames.LoopGuardTrips));
+    }
+
+    [Fact]
     public void Blocked_share_is_a_ratio_and_an_empty_board_is_a_gap()
     {
         Assert.Equal(0.25, HealthCollectors.BlockedShare("p", _day, 1, 4)!.Value);
