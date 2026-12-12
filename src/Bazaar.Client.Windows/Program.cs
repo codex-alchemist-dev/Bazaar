@@ -28,6 +28,7 @@ using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Dashboard;
 using Bazaar.Client.DeviceApproval;
 using Bazaar.Client.Engines;
+using Bazaar.Client.Focus;
 using Bazaar.Client.Fonts;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitGui;
@@ -37,6 +38,7 @@ using Bazaar.Client.GitSolarSystem.Panes;
 using Bazaar.Client.Hive;
 using Bazaar.Client.Interrupts;
 using Bazaar.Client.Launcher;
+using Bazaar.Client.LayoutHost;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
@@ -301,10 +303,32 @@ internal static class Program
             // Mica or acrylic on the window chrome and a flat desktop posture; the chat and panes are content and stay opaque (doc 93).
             // The person's theme, materials, density and motion level come from the client settings file; the OS reduced-motion flag
             // and the frame-budget monitor feed the same state (doc 93, Settings and Behaviour).
-            var settings = new ClientSettingsStore(VisualSettings.Definitions, SettingsPath(), Console.Error.WriteLine);
+            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], SettingsPath(), Console.Error.WriteLine);
             var motion = new MotionSettings(MotionPlatform.Desktop);
             var materials = new WindowsMaterialEnvironmentSource();
-            var visuals = ShellVisuals.Install(window, chatView, paneView, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion);
+            // The desktop shell of doc 100 section 2, shared with Linux: the GC rail, the chat it has open and the pane area side by side
+            // when wide, one at a time when compact, over the status bar. The key layer writes the status bar model and moves the region
+            // map. A first-run screen fills the window with no shell around it.
+            var statusBar = new StatusBarModel();
+            var regions = new RegionMap();
+            // The pane area: the layout's tabs, the panes a flag chose, or the pane a command opens (OpenKindAsync).
+            var paneArea = new ContentControl { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
+            ShellVisuals visuals;
+            if (firstRun is null)
+            {
+                // The views the window shows now leave it first: a control has one parent.
+                window.Content = null;
+                paneArea.Content = paneView;
+                var conversation = GcPaneView.Conversation(gcList, ChatViews(sharedWire.Requester, projectId));
+                var columns = new ShellColumns(GcPaneView.Rail(gcList), conversation, paneArea, statusBar, regions);
+                columns.Follow(settings, action => Dispatcher.UIThread.Post(action));
+                visuals = ShellVisuals.InstallColumns(window, columns, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion);
+            }
+            else
+            {
+                visuals = ShellVisuals.Install(window, firstRun, null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None);
+            }
+
             var reducedMotion = WindowsReducedMotion.Create();
             var binder = VisualSettingsBinder.Start(settings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
             window.Activated += (_, _) => reducedMotion.Refresh();
@@ -316,7 +340,20 @@ internal static class Program
                 var descriptor = await Task.Run(
                     () => paneFeeds.ResolveOrFallbackAsync(kind, kind, PaneEmptyModels.For(kind), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
                     cancellationToken);
-                await Dispatcher.UIThread.InvokeAsync(() => window.ShowPanes([descriptor], registry));
+                await Dispatcher.UIThread.InvokeAsync(() => ShowPane(descriptor));
+            }
+
+            // A pane opens in its tab when the layout has one, otherwise in the pane area, so the rail, chat and status bar stay.
+            void ShowPane(PaneDescriptor descriptor)
+            {
+                if (firstRun is not null)
+                {
+                    window.ShowPanes([descriptor], registry);
+                }
+                else if (paneArea.Content is not Control layout || !LayoutRenderer.TrySelect(layout, descriptor.Kind))
+                {
+                    paneArea.Content = new ScrollViewer { Content = PaneHost.Build([descriptor], registry) };
+                }
             }
 
             paneSurface.Bind(registry.Contains, OpenKindAsync);
@@ -448,13 +485,15 @@ internal static class Program
         }
     }
 
+    /// <summary>Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).</summary>
+    private static Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory ChatViews(Bazaar.Client.Abstractions.Wire.IWireRequester requests, Guid? projectId) =>
+        Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
+            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, requests, projectId);
+
     /// <summary>Adds the GC list and the chat the head runs to the pane services, so the GC pane shows them (docs/design/28, GC pane).</summary>
     private static PaneModuleContext WithGcList(PaneModuleContext context, GcListViewModel list, IChatViewModel? chat, Bazaar.Client.Abstractions.Wire.IWireRequester requests, Guid? projectId)
     {
-        // Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).
-        var chats = Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
-            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, requests, projectId);
-        var withList = context.With<IChatViewFactory>(chats).With(list);
+        var withList = context.With<IChatViewFactory>(ChatViews(requests, projectId)).With(list);
         return chat is null ? withList : withList.With<IChatViewModel>(chat);
     }
 
