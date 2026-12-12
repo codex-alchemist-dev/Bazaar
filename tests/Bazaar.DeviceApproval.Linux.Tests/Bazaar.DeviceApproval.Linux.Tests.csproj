@@ -14,5 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.DeviceApproval.Linux\Bazaar.DeviceApproval.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.DeviceEnrolment.Tpm\Bazaar.Server.DeviceEnrolment.Tpm.csproj" />
   </ItemGroup>
 </Project>

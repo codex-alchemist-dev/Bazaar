@@ -8,10 +8,11 @@ namespace Bazaar.Server.DeviceEnrolment.Tpm;
 /// verified on hardware). The list is <c>[certInfo, pubArea, signature, AIK certificate, intermediates...]</c>. Every check fails closed
 /// and answers "not verified"; hostile input never throws. With no trust roots every attestation is refused. Only Windows devices pass.
 /// </summary>
-public sealed class TpmApprovalKeyAttestor(IReadOnlyList<X509Certificate2> trustRoots, TimeProvider? time = null) : IApprovalKeyAttestor
+public sealed class TpmApprovalKeyAttestor(IReadOnlyList<X509Certificate2> trustRoots, TimeProvider? time = null, IReadOnlyList<X509Certificate2>? linuxTrustRoots = null) : IApprovalKeyAttestor
 {
     private const string _aikEku = "2.23.133.8.3";
     private const int _maxChain = 8;
+    private static readonly byte[] _tpm2ToolsQualifier = [0x00, 0xFF, 0x55, 0xAA];
     private static readonly ApprovalKeyAttestationResult _refused = new(Verified: false, HardwareBacked: false, UserAuthPerUse: false);
     private static readonly ApprovalKeyAttestationResult _ok = new(Verified: true, HardwareBacked: true, UserAuthPerUse: false);
     private readonly TimeProvider _time = time ?? TimeProvider.System;
@@ -31,7 +32,13 @@ public sealed class TpmApprovalKeyAttestor(IReadOnlyList<X509Certificate2> trust
 
     private bool Verify(DeviceClass deviceClass, byte[]? spki, IReadOnlyList<byte[]>? attestation)
     {
-        if (deviceClass != DeviceClass.Windows || trustRoots.Count == 0 || spki is not { Length: > 0 }
+        var roots = deviceClass switch
+        {
+            DeviceClass.Windows => trustRoots,
+            DeviceClass.Linux => linuxTrustRoots ?? [],
+            _ => [],
+        };
+        if (roots.Count == 0 || spki is not { Length: > 0 }
             || attestation is not { Count: >= 4 and <= _maxChain } || attestation.Any(a => a is null))
         {
             return false;
@@ -46,7 +53,10 @@ public sealed class TpmApprovalKeyAttestor(IReadOnlyList<X509Certificate2> trust
         }
 
         // extraData binds the statement to this key; the enrolment nonce is bound by the credential challenge (doc 32 5b step 2).
-        if (!CryptographicOperations.FixedTimeEquals(certInfo.ExtraData, SHA256.HashData(spki)))
+        // tpm2-tools 5.6 `tpm2_certify` cannot set the qualifying data and always writes 00 FF 55 AA, so a Linux statement may carry that
+        // constant instead; the attested name above already binds the statement to this exact key.
+        if (!CryptographicOperations.FixedTimeEquals(certInfo.ExtraData, SHA256.HashData(spki))
+            && !(deviceClass == DeviceClass.Linux && CryptographicOperations.FixedTimeEquals(certInfo.ExtraData, _tpm2ToolsQualifier)))
         {
             return false;
         }
@@ -61,7 +71,7 @@ public sealed class TpmApprovalKeyAttestor(IReadOnlyList<X509Certificate2> trust
         }
 
         using var aik = X509CertificateLoader.LoadCertificate(attestation[3]);
-        return AikOk(aik) && SignatureOk(aik, attestation[0], attestation[2]) && ChainOk(aik, attestation.Skip(4));
+        return AikOk(aik) && SignatureOk(aik, attestation[0], attestation[2]) && ChainOk(aik, attestation.Skip(4), roots);
     }
 
     private static bool KeyMatches(TpmPublicArea pub, byte[] spki)
@@ -97,13 +107,13 @@ public sealed class TpmApprovalKeyAttestor(IReadOnlyList<X509Certificate2> trust
         return aik.GetECDsaPublicKey() is { } ec && ec.VerifyData(certInfo, signature, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
     }
 
-    private bool ChainOk(X509Certificate2 aik, IEnumerable<byte[]> intermediates)
+    private bool ChainOk(X509Certificate2 aik, IEnumerable<byte[]> intermediates, IReadOnlyList<X509Certificate2> roots)
     {
         using var chain = new X509Chain();
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
         chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
         chain.ChainPolicy.VerificationTime = _time.GetUtcNow().UtcDateTime;
-        foreach (var root in trustRoots)
+        foreach (var root in roots)
         {
             chain.ChainPolicy.CustomTrustStore.Add(root);
         }

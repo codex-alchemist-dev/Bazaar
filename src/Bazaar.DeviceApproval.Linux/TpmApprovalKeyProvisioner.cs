@@ -5,7 +5,7 @@ namespace Bazaar.DeviceApproval.Linux;
 /// evicts or replaces one: an occupied handle that is not a valid approval key is a refusal, not an overwrite. The attestation list is
 /// empty, because no Linux attestor exists yet; the server then refuses the key rather than trusting a faked statement.
 /// </summary>
-public sealed class TpmApprovalKeyProvisioner(ITpmToolRunner runner, TpmApprovalOptions? options = null) : IApprovalKeyProvisioner
+public sealed class TpmApprovalKeyProvisioner(ITpmToolRunner runner, TpmApprovalOptions? options = null, IApprovalKeyAttestationSource? attestation = null) : IApprovalKeyProvisioner
 {
     private const string _attributes = "fixedtpm|fixedparent|sensitivedataorigin|userwithauth|sign";
     private readonly TpmApprovalOptions _options = options ?? new TpmApprovalOptions();
@@ -15,7 +15,7 @@ public sealed class TpmApprovalKeyProvisioner(ITpmToolRunner runner, TpmApproval
     {
         if (await TpmApprovalKey.ReadAsync(runner, _options, cancellationToken).ConfigureAwait(false) is { } existing)
         {
-            return new ProvisionedApprovalKey(existing, [], _options.Handle);
+            return new ProvisionedApprovalKey(existing, await AttestAsync(keyName, nonce, cancellationToken).ConfigureAwait(false), _options.Handle);
         }
 
         using var temp = new PrivateTempDirectory();
@@ -44,8 +44,11 @@ public sealed class TpmApprovalKeyProvisioner(ITpmToolRunner runner, TpmApproval
 
         var spki = await TpmApprovalKey.ReadAsync(runner, _options, cancellationToken).ConfigureAwait(false)
             ?? throw new ApprovalRefusedException(ApprovalRefusal.NoTpm, "The TPM did not keep the new approval key.");
-        return new ProvisionedApprovalKey(spki, [], _options.Handle);
+        return new ProvisionedApprovalKey(spki, await AttestAsync(keyName, nonce, cancellationToken).ConfigureAwait(false), _options.Handle);
     }
+
+    private async ValueTask<IReadOnlyList<byte[]>> AttestAsync(string keyName, ReadOnlyMemory<byte> nonce, CancellationToken cancellationToken) =>
+        attestation is null ? [] : await attestation.AttestAsync(keyName, nonce, cancellationToken).ConfigureAwait(false);
 
     private async Task RunAsync(string tool, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {

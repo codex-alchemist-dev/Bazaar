@@ -18,17 +18,33 @@ public static partial class SkillDigest
     public static string Compute(IEnumerable<SkillFile> files)
     {
         ArgumentNullException.ThrowIfNull(files);
+        return FromFileHashes(files.Select(f => new KeyValuePair<string, string>(f.Path, Convert.ToHexStringLower(SHA256.HashData(f.Content)))));
+    }
+
+    /// <summary>
+    /// The same digest from each file's path and lower-case hex SHA-256, for a reader that holds the hashes but not every byte (the owner's client
+    /// checks that the files it was served hash to the digest it signs, doc 99 section 3.8).
+    /// </summary>
+    /// <exception cref="ArgumentException">A path is not safe or repeats, or a hash is not 64 lower-case hex characters.</exception>
+    public static string FromFileHashes(IEnumerable<KeyValuePair<string, string>> fileHashes)
+    {
+        ArgumentNullException.ThrowIfNull(fileHashes);
         var lines = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        foreach (var file in files)
+        foreach (var (path, sha) in fileHashes)
         {
-            if (!IsSafePath(file.Path))
+            if (!IsSafePath(path))
             {
-                throw new ArgumentException($"Skill file path '{file.Path}' is not a safe relative path.", nameof(files));
+                throw new ArgumentException($"Skill file path '{path}' is not a safe relative path.", nameof(fileHashes));
             }
 
-            if (!lines.TryAdd(file.Path, Convert.ToHexStringLower(SHA256.HashData(file.Content))))
+            if (sha is not { Length: 64 } || !sha.All(c => char.IsAsciiDigit(c) || c is >= 'a' and <= 'f'))
             {
-                throw new ArgumentException($"Skill file path '{file.Path}' appears twice.", nameof(files));
+                throw new ArgumentException($"The hash of '{path}' is not 64 lower-case hex characters.", nameof(fileHashes));
+            }
+
+            if (!lines.TryAdd(path, sha))
+            {
+                throw new ArgumentException($"Skill file path '{path}' appears twice.", nameof(fileHashes));
             }
         }
 

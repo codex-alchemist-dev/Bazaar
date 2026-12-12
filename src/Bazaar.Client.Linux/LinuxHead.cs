@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Bazaar.Accessibility;
-using Bazaar.Client.Linux.Approvals;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.Abstractions.Wire;
@@ -16,6 +15,7 @@ using Bazaar.Client.Chat;
 using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Client.Chat.Avalonia;
 using Bazaar.Client.ColdArchive;
+using Bazaar.Client.CompanyGrowth.Avalonia;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Client.Core;
@@ -27,6 +27,7 @@ using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.Hive;
 using Bazaar.Client.LayoutHost;
+using Bazaar.Client.Linux.Approvals;
 using Bazaar.Client.Linux.Constellation;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Modules;
@@ -46,7 +47,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
-using Bazaar.Client.CompanyGrowth.Avalonia;
+using Bazaar.Client.Skills.Avalonia;
 using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
@@ -200,6 +201,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithSoulProfiles(ClientServer.Current)
             .WithCompanyGrowth(ClientServer.Current)
             .WithOwnerApproval(ClientServer.Current, LinuxClientSessions.Store, () => Window, log)
+            .WithSkills(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(_gcList);
         if (_gcChats.Current is { } running)

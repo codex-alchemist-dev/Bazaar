@@ -153,6 +153,8 @@
     <Project Path="src/Bazaar.Client.Studio.Abstractions/Bazaar.Client.Studio.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.CompanyGrowth/Bazaar.Client.CompanyGrowth.csproj" />
     <Project Path="src/Bazaar.Client.CompanyGrowth.Avalonia/Bazaar.Client.CompanyGrowth.Avalonia.csproj" />
+    <Project Path="src/Bazaar.Client.Skills/Bazaar.Client.Skills.csproj" />
+    <Project Path="src/Bazaar.Client.Skills.Avalonia/Bazaar.Client.Skills.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.TalentPool/Bazaar.Client.TalentPool.csproj" />
     <Project Path="src/Bazaar.Client.Council/Bazaar.Client.Council.csproj" />
     <Project Path="src/Bazaar.Client.Council.Avalonia/Bazaar.Client.Council.Avalonia.csproj" />
@@ -1308,6 +1310,7 @@
     <Project Path="tests/Bazaar.RyuseiFuda.Anchor.Tests/Bazaar.RyuseiFuda.Anchor.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TeamChat.Tests/Bazaar.Server.TeamChat.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Revive.Tests/Bazaar.RyuseiFuda.Revive.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CodingReview.Reviewer.Tests/Bazaar.Server.CodingReview.Reviewer.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.PeerReview.Tests/Bazaar.RyuseiFuda.PeerReview.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GcPing.Tests/Bazaar.Server.GcPing.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Cover.Tests/Bazaar.Server.WorkLife.Cover.Tests.csproj" />
@@ -1388,6 +1391,7 @@
     <Project Path="tests/Bazaar.Client.Preferences.Tests/Bazaar.Client.Preferences.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Council.Tests/Bazaar.Client.Council.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.CompanyGrowth.Tests/Bazaar.Client.CompanyGrowth.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Skills.Tests/Bazaar.Client.Skills.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.TalentPool.Http.Tests/Bazaar.Client.TalentPool.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.TalentPool.Tests/Bazaar.Client.TalentPool.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.ServerE2E.Tests/Bazaar.Client.ServerE2E.Tests.csproj" />

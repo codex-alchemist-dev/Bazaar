@@ -277,6 +277,24 @@ public sealed class StatusEndpointsTests
     }
 
     [Fact]
+    public async Task Skills_routes_take_post_put_and_delete_but_not_patch()
+    {
+        var (app, client, _) = await StartAsync();
+        await using (app)
+        {
+            // No Skills route is mapped in this test app, so a method the gate lets through reaches routing (404), not the gate's 405.
+            var ct = TestContext.Current.CancellationToken;
+            var digest = new string('a', 64);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.PostAsync("/skills/alpha/register", new StringContent("{}"), ct)).StatusCode);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.PostAsync($"/skills/alpha/versions/{digest}/approve", new StringContent("{}"), ct)).StatusCode);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.PutAsync($"/skills/alpha/grants/{Guid.NewGuid()}", null, ct)).StatusCode);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.DeleteAsync($"/skills/alpha/grants/{Guid.NewGuid()}", ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.PatchAsync("/skills/alpha/register", new StringContent("{}"), ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.PostAsync("/skillsx", new StringContent("{}"), ct)).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Walkthrough_prefs_path_accepts_get_and_put_only()
     {
         var (app, client, _) = await StartAsync();
