@@ -45,12 +45,21 @@ public sealed class StubModelServer : IAsyncDisposable
     /// <summary>Queues one tool call. With <paramref name="whenPromptContains"/> only a request whose last user message holds that text takes it, so tests that run in parallel on their own agents never take each other's call.</summary>
     public void QueueToolCall(string name, string argumentsJson, string? whenPromptContains = null) => _toolCalls.Enqueue((name, argumentsJson, whenPromptContains));
 
-    private bool TryTakeToolCall(string lastUser, out (string Name, string ArgumentsJson, string? WhenPromptContains) call)
+    private const char _bodyMarkerPrefix = '\u0001';
+
+    /// <summary>Queues one tool call for the request whose whole body (every message, not only the last user one) holds <paramref name="whenRequestContains"/>; for a context section that is not in the last message.</summary>
+    public void QueueToolCallWhenRequestContains(string name, string argumentsJson, string whenRequestContains) =>
+        _toolCalls.Enqueue((name, argumentsJson, _bodyMarkerPrefix + whenRequestContains));
+
+    private bool TryTakeToolCall(string lastUser, string body, out (string Name, string ArgumentsJson, string? WhenPromptContains) call)
     {
         lock (_toolGate)
         {
             var all = _toolCalls.ToArray();
-            var index = Array.FindIndex(all, c => c.WhenPromptContains is null || lastUser.Contains(c.WhenPromptContains, StringComparison.Ordinal));
+            var index = Array.FindIndex(all, c => c.WhenPromptContains is null
+                || (c.WhenPromptContains[0] == _bodyMarkerPrefix
+                    ? body.Contains(c.WhenPromptContains[1..], StringComparison.Ordinal)
+                    : lastUser.Contains(c.WhenPromptContains, StringComparison.Ordinal)));
             if (index < 0)
             {
                 call = default;
@@ -105,8 +114,9 @@ public sealed class StubModelServer : IAsyncDisposable
             }
 
             holder[0]._requests.Enqueue(new StubRequest(http.Request.Headers.Authorization.ToString(), doc.RootElement.GetRawText(), lastUser));
+            var body = doc.RootElement.GetRawText();
             var offeredTools = doc.RootElement.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.Array && tools.GetArrayLength() > 0;
-            if (offeredTools && holder[0].TryTakeToolCall(lastUser, out var call))
+            if (offeredTools && holder[0].TryTakeToolCall(lastUser, body, out var call))
             {
                 http.Response.ContentType = "text/event-stream";
                 await WriteAsync(http, new { model = Model, choices = new[] { new { delta = new { tool_calls = new[] { new { index = 0, id = "call_stub_1", type = "function", function = new { name = call.Name, arguments = call.ArgumentsJson } } } }, finish_reason = (string?)null } } });

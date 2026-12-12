@@ -115,7 +115,7 @@ public sealed class TeamSetupStep(
 
             try
             {
-                _intakeByPlanHash.TryAdd(context.PlanHash, IntakeHostConfig.Write(dataRoot(), IntakeHostConfig.Render(projectId, vaultId, ryusei: workLoop)));
+                _intakeByPlanHash.TryAdd(context.PlanHash, IntakeHostConfig.Write(dataRoot(), IntakeHostConfig.Render(projectId, vaultId, ryusei: workLoop, planningParticipants: intake && workLoop ? [.. entries.Select(e => e.Name).Where(n => !string.Equals(n, TeamRosterTemplates.PlannerRole, StringComparison.OrdinalIgnoreCase))] : null)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
