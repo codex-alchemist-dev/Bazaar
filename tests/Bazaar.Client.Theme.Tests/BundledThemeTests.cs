@@ -16,12 +16,13 @@ public class BundledThemeTests
 
     [Theory]
     [MemberData(nameof(Themes))]
-    public void Bundled_theme_passes_the_validator_as_schema_version_2(string name)
+    public void Bundled_theme_passes_the_validator_as_schema_version_3(string name)
     {
         ThemeLoadResult result = ThemeValidator.Validate(BundledThemes.ReadJson(name));
 
         Assert.True(result.IsValid, string.Join("; ", result.Issues.Select(i => $"{i.Path} {i.Code} {i.Message}")));
-        Assert.Equal(2, result.Definition!.SchemaVersion);
+        Assert.Equal(3, result.Definition!.SchemaVersion);
+        Assert.Contains("\"schemaVersion\": 3", BundledThemes.ReadJson(name), StringComparison.Ordinal); // written as v3, not migrated
         Assert.Equal(ThemeTokens.Required.Count, result.Definition.Tokens.Count);
         Assert.Equal("auto", result.Definition.Tokens["material.mode"]);
     }
@@ -57,7 +58,7 @@ public class BundledThemeTests
 
     [Theory]
     [MemberData(nameof(Themes))]
-    public void Avalonia_output_carries_every_v2_token_kind(string name)
+    public void Avalonia_output_carries_every_v2_and_v3_token_kind(string name)
     {
         string xaml = AvaloniaThemeGenerator.Generate(BundledThemes.Load(name));
 
@@ -65,7 +66,10 @@ public class BundledThemeTests
         Assert.Contains("<x:String x:Key=\"Bazaar.material.mode\">auto</x:String>", xaml, StringComparison.Ordinal);
         Assert.Contains("<x:Double x:Key=\"Bazaar.motion.duration.sheet\">420</x:Double>", xaml, StringComparison.Ordinal);
         Assert.Contains("<x:Double x:Key=\"Bazaar.motion.spring.damping\">0.86</x:Double>", xaml, StringComparison.Ordinal);
-        Assert.Contains("schemaVersion 2", xaml, StringComparison.Ordinal);
+        Assert.Contains("<SolidColorBrush x:Key=\"Bazaar.brush.color.surface.raised\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<FontFamily x:Key=\"Bazaar.font.family.heading\">Space Grotesk</FontFamily>", xaml, StringComparison.Ordinal);
+        Assert.Contains("<x:Double x:Key=\"Bazaar.layout.listrow.height\">44</x:Double>", xaml, StringComparison.Ordinal);
+        Assert.Contains("schemaVersion 3", xaml, StringComparison.Ordinal);
     }
 
     [Theory]

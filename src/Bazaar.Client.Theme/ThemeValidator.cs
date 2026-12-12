@@ -7,9 +7,11 @@ namespace Bazaar.Client.Theme;
 
 /// <summary>
 /// Parses and validates a theme file. Pure: no Avalonia types and no I/O.
-/// Rules: schemaVersion 1 (migrated to 2 by filling defaults) or 2; known top-level fields only; every required token present with the right kind and
-/// no unknown tokens; contrast pairs (<see cref="ThemeTokens.ContrastPairs"/>) opaque and at least 4.5:1;
-/// no URL, markup, script or remote-font content in any string (names and keys included).
+/// Rules: schemaVersion 1, 2 or 3 (an older file is migrated to 3 by <see cref="ThemeDefaults"/>); known top-level fields only;
+/// every token of the file's version present with the right kind and no unknown tokens; text contrast pairs
+/// (<see cref="ThemeTokens.ContrastPairs"/>) opaque and at least 4.5:1, graphic pairs (<see cref="ThemeTokens.GraphicContrastPairs"/>)
+/// opaque and at least 3:1, both checked after migration; no URL, markup, script or remote-font content in any string (names
+/// and keys included).
 /// </summary>
 public static partial class ThemeValidator
 {
@@ -71,12 +73,13 @@ public static partial class ThemeValidator
             string? name = CheckName(root, issues);
             ThemeBase? polarity = CheckBase(root, issues);
             Dictionary<string, string> values = CheckTokens(root, version ?? ThemeTokens.SchemaVersion, issues);
-            if (version == 1 && polarity is not null && issues.Count == 0)
+            if (version is int from && from < ThemeTokens.SchemaVersion && polarity is not null && issues.Count == 0)
             {
-                ThemeDefaults.Fill(values, polarity.Value); // migration: a version 1 file gains the version 2 tokens
+                ThemeDefaults.Fill(values, polarity.Value, from); // migration: an older file gains the newer tokens
             }
 
-            CheckContrast(values, issues);
+            CheckContrast(values, ThemeTokens.ContrastPairs, ThemeTokens.MinimumContrastRatio, issues);
+            CheckContrast(values, ThemeTokens.GraphicContrastPairs, ThemeTokens.MinimumGraphicContrastRatio, issues);
             CheckHues(values, issues);
             CheckMaterial(values, issues);
             CheckMotionFloor(values, issues);
@@ -272,9 +275,9 @@ public static partial class ThemeValidator
         _ => "Unexpected value.",
     };
 
-    private static void CheckContrast(Dictionary<string, string> colours, List<ThemeIssue> issues)
+    private static void CheckContrast(Dictionary<string, string> colours, IReadOnlyList<ContrastPair> pairs, double minimum, List<ThemeIssue> issues)
     {
-        foreach (ContrastPair pair in ThemeTokens.ContrastPairs)
+        foreach (ContrastPair pair in pairs)
         {
             if (!colours.TryGetValue(pair.Foreground, out string? foreground) || !colours.TryGetValue(pair.Background, out string? background))
             {
@@ -289,12 +292,12 @@ public static partial class ThemeValidator
             }
 
             double ratio = ContrastRatio(foreground, background);
-            if (ratio < ThemeTokens.MinimumContrastRatio)
+            if (ratio < minimum)
             {
                 issues.Add(new ThemeIssue(
                     "/tokens/" + pair.Foreground,
                     "contrast",
-                    $"Contrast {ratio.ToString("F2", CultureInfo.InvariantCulture)}:1 against {pair.Background} is below {ThemeTokens.MinimumContrastRatio.ToString("F1", CultureInfo.InvariantCulture)}:1."));
+                    $"Contrast {ratio.ToString("F2", CultureInfo.InvariantCulture)}:1 against {pair.Background} is below {minimum.ToString("F1", CultureInfo.InvariantCulture)}:1."));
             }
         }
     }

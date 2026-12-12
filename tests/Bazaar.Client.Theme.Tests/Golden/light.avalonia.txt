@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Generated from a Bazaar theme (schemaVersion 2, base light). Do not edit; regenerate from the theme file. -->
+  <!-- Generated from a Bazaar theme (schemaVersion 3, base light). Do not edit; regenerate from the theme file. -->
   <Color x:Key="Bazaar.color.background.base">#F5F5F7</Color>
   <SolidColorBrush x:Key="Bazaar.brush.color.background.base" Color="{StaticResource Bazaar.color.background.base}" />
   <Color x:Key="Bazaar.color.background.surface">#FFFFFF</Color>
@@ -133,4 +133,58 @@
   <x:Double x:Key="Bazaar.layout.sheet.side.width">384</x:Double>
   <x:Double x:Key="Bazaar.material.scrim.opacity">0.4</x:Double>
   <x:Double x:Key="Bazaar.gesture.sheet.dismiss.fraction">0.3</x:Double>
+  <Color x:Key="Bazaar.color.surface.sunken">#EAEAEC</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.surface.sunken" Color="{StaticResource Bazaar.color.surface.sunken}" />
+  <Color x:Key="Bazaar.color.surface.raised">#FFFFFF</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.surface.raised" Color="{StaticResource Bazaar.color.surface.raised}" />
+  <Color x:Key="Bazaar.color.surface.overlay">#FFFFFF</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.surface.overlay" Color="{StaticResource Bazaar.color.surface.overlay}" />
+  <Color x:Key="Bazaar.color.border.subtle">#E4E4E8</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.border.subtle" Color="{StaticResource Bazaar.color.border.subtle}" />
+  <Color x:Key="Bazaar.color.border.strong">#94949B</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.border.strong" Color="{StaticResource Bazaar.color.border.strong}" />
+  <Color x:Key="Bazaar.color.text.muted">#6C6C75</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.text.muted" Color="{StaticResource Bazaar.color.text.muted}" />
+  <Color x:Key="Bazaar.color.text.disabled">#A5A5AA</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.text.disabled" Color="{StaticResource Bazaar.color.text.disabled}" />
+  <Color x:Key="Bazaar.color.text.danger">#AF3C3A</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.text.danger" Color="{StaticResource Bazaar.color.text.danger}" />
+  <Color x:Key="Bazaar.color.text.on.accent">#F5F5F7</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.text.on.accent" Color="{StaticResource Bazaar.color.text.on.accent}" />
+  <Color x:Key="Bazaar.color.accent.hover">#1B54A8</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.accent.hover" Color="{StaticResource Bazaar.color.accent.hover}" />
+  <Color x:Key="Bazaar.color.accent.pressed">#184891</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.accent.pressed" Color="{StaticResource Bazaar.color.accent.pressed}" />
+  <Color x:Key="Bazaar.color.accent.subtle">#E4ECF7</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.accent.subtle" Color="{StaticResource Bazaar.color.accent.subtle}" />
+  <Color x:Key="Bazaar.color.state.hover">#F6F6F6</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.state.hover" Color="{StaticResource Bazaar.color.state.hover}" />
+  <Color x:Key="Bazaar.color.state.pressed">#EDEDED</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.state.pressed" Color="{StaticResource Bazaar.color.state.pressed}" />
+  <Color x:Key="Bazaar.color.state.selected">#E9EFF9</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.state.selected" Color="{StaticResource Bazaar.color.state.selected}" />
+  <Color x:Key="Bazaar.color.focus.ring">#1F5FBF</Color>
+  <SolidColorBrush x:Key="Bazaar.brush.color.focus.ring" Color="{StaticResource Bazaar.color.focus.ring}" />
+  <x:Double x:Key="Bazaar.focus.ring.width">2</x:Double>
+  <x:Double x:Key="Bazaar.focus.ring.offset">2</x:Double>
+  <x:Double x:Key="Bazaar.elevation.raised.y">1</x:Double>
+  <x:Double x:Key="Bazaar.elevation.raised.blur">3</x:Double>
+  <x:Double x:Key="Bazaar.elevation.raised.opacity">0.08</x:Double>
+  <x:Double x:Key="Bazaar.elevation.overlay.y">8</x:Double>
+  <x:Double x:Key="Bazaar.elevation.overlay.blur">24</x:Double>
+  <x:Double x:Key="Bazaar.elevation.overlay.opacity">0.16</x:Double>
+  <FontFamily x:Key="Bazaar.font.family.heading">Space Grotesk</FontFamily>
+  <x:Double x:Key="Bazaar.font.size.caption">11</x:Double>
+  <x:Double x:Key="Bazaar.font.size.label">12</x:Double>
+  <x:Double x:Key="Bazaar.font.size.heading">16</x:Double>
+  <x:Double x:Key="Bazaar.font.size.title">22</x:Double>
+  <x:Double x:Key="Bazaar.font.size.display">28</x:Double>
+  <x:Double x:Key="Bazaar.font.size.mono">13</x:Double>
+  <x:Double x:Key="Bazaar.space.xl">24</x:Double>
+  <x:Double x:Key="Bazaar.space.xxl">32</x:Double>
+  <x:Double x:Key="Bazaar.radius.lg">14</x:Double>
+  <x:Double x:Key="Bazaar.layout.row.height">32</x:Double>
+  <x:Double x:Key="Bazaar.layout.listrow.height">44</x:Double>
+  <x:Double x:Key="Bazaar.layout.tabstrip.height">40</x:Double>
+  <x:Double x:Key="Bazaar.layout.statusbar.height">28</x:Double>
 </ResourceDictionary>
