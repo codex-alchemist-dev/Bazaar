@@ -119,16 +119,14 @@ public sealed class RyuseiGuardTripTests
     }
 
     [Fact]
-    public void A_deep_trigger_whose_targets_are_all_resting_is_skipped_not_tripped()
+    public void A_deep_trigger_whose_targets_are_all_resting_waits_not_tripped()
     {
         var fireAt = _anchor.AddHours(1);
         var resting = new[] { new RyuseiFireTarget(_agent, RyuseiFireTargetStatus.Resting) };
 
         var decision = Decide(Input(Timer(fireAt, chainDepth: 3), resting), fireAt, _limits with { MaxChainDepth = 1 });
 
-        Assert.NotNull(decision);
-        Assert.Equal(RyuseiFireOutcome.SkippedResting, decision.Outcome);
-        Assert.False(decision.IsTrip);
+        Assert.Null(decision);
     }
 
     // Cooldown.
