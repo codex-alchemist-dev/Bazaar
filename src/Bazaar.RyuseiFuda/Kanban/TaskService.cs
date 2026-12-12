@@ -260,7 +260,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
         return created;
     }
 
-    private const int MaxOwnedCardsRead = 500;
+    private const int _maxOwnedCardsRead = 500;
 
     /// <inheritdoc cref="IAgentCardReader.ListOpenAsync"/>
     public async Task<IReadOnlyList<AgentCard>> ListOpenAsync(Guid agentId, int limit, CancellationToken ct = default)
@@ -271,7 +271,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
         }
 
         // Read a bounded set (an agent owning more than this is a board problem), then order by the shared display order before the cut, so the cut keeps the right cards. Ordering is the shared display order, applied before the cut so the cut keeps the right cards.
-        var rows = await _store.ListOpenByOwnerAsync(agentId, MaxOwnedCardsRead, ct).ConfigureAwait(false);
+        var rows = await _store.ListOpenByOwnerAsync(agentId, _maxOwnedCardsRead, ct).ConfigureAwait(false);
         return [.. AgentCardsText.Order(rows.Select(r => new AgentCard(r.Id, r.Title, r.State, r.ProjectId, r.OriginGcId, r.Version, r.UpdatedAt))).Take(limit)];
     }
 
