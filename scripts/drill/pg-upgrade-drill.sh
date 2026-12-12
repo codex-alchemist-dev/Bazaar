@@ -2,7 +2,7 @@
 # PostgreSQL 18 to 19 upgrade drill on a clean managed Linux install (doc 33 "Upgrading to PostgreSQL 19" [PROPOSED]; doc 42 section 6 Q6; runbook docs/runbooks/pg-upgrade-drill.md).
 # This is the release gate for the major upgrade path: it installs a clean managed instance on PostgreSQL 18 with both bundles linked, writes real state (a chat
 # message, a board card, a Vault note, a pgvector probe with an HNSW index), runs `db upgrade --to 19` through the host's own command (verified
-# pg_dump restore point, `pg_upgrade --check`, copy-mode `pg_upgrade`), proves the PostgreSQL 18 directory is untouched (the rollback), starts the host on 19, checks every
+# pg_dump restore point, `pg_upgrade --check`, copy-mode `pg_upgrade`), proves the PostgreSQL 18 directory is untouched, then rolls back with `db rollback`, starts the host on 19, checks every
 # piece of state against the fingerprint taken before, restarts the host twice, and takes the first `db backup` on 19 (doc 33 step 5: the first backup on 19 verifies).
 # Exit 0 = every check passed; non-zero = the first failed step (the log says which). Linux only: the Windows 19 bundle is not published yet (docs/FORWARD-FACING.md).
 #
@@ -201,12 +201,47 @@ grep -iE "ERROR|exception" "$HOST_LOG" | grep -v "registered no health contract"
 ok
 
 step "the first backup on PostgreSQL $NEW_MAJOR verifies (doc 33 step 5)"
-# `db backup` is the verified pg_dump of the managed cluster (the owner role, doc 42 section 6.8). `instance backup` (physical, pg_basebackup) is not used here: it connects
-# as the application role, which has no REPLICATION right, so it is refused on any major (found by this drill, see the runbook). Re-enable it here when that is fixed.
+# `db backup` is the verified pg_dump of the managed cluster. `instance backup` (physical, pg_basebackup) is drilled next: it runs on the owner connection
+# (doc 42 section 6.8), because the application role has no REPLICATION right.
 host db backup --keep 3 > "$WORK/backup.out" 2>&1; rc=$?; cat "$WORK/backup.out" | tee -a "$LOG"
 [ "$rc" -eq 0 ] || die "db backup failed on PostgreSQL $NEW_MAJOR"
 grep -q "Backup written: .*bazaar-pg$NEW_MAJOR-" "$WORK/backup.out" || die "the backup is not a PostgreSQL $NEW_MAJOR dump"
 for _ in $(seq 1 30); do pgrep -u "$SVC_USER" -x postgres >/dev/null || break; sleep 1; done
+ok
+
+step "instance backup on PostgreSQL $NEW_MAJOR runs on the owner connection (doc 42 section 6.8)"
+rm -rf "$WORK/bundle19"
+host instance backup --to "$WORK/bundle19" > "$WORK/ibackup.out" 2>&1; rc=$?; cat "$WORK/ibackup.out" | tee -a "$LOG"
+[ "$rc" -eq 0 ] || die "instance backup failed on PostgreSQL $NEW_MAJOR (exit $rc)"
+[ -s "$WORK/bundle19/manifest.json" ] || die "instance backup wrote no manifest"
+for _ in $(seq 1 30); do pgrep -u "$SVC_USER" -x postgres >/dev/null || break; sleep 1; done
+ok
+
+step "db rollback to PostgreSQL $OLD_MAJOR: refused without --confirm, dumps the $NEW_MAJOR cluster, moves the marker back, the host starts on $OLD_MAJOR"
+pg_open "$NEW_MAJOR" || die "could not open the upgraded cluster"
+sql -c "create table rollback_probe(note text); insert into rollback_probe values ('written on $NEW_MAJOR after the upgrade')" >/dev/null || die "could not write the probe row on $NEW_MAJOR"
+pg_close
+out="$(host db rollback --to $OLD_MAJOR 2>&1)"; echo "$out" | tee -a "$LOG"
+grep -q "Add --confirm" <<<"$out" || die "a rollback without --confirm was not refused"
+host db rollback --to 17 --confirm > "$WORK/rollback17.out" 2>&1; cat "$WORK/rollback17.out" | tee -a "$LOG"
+grep -q "one major at a time" "$WORK/rollback17.out" || die "a rollback of two majors was not refused"
+start_host || die "the host did not start on PostgreSQL $NEW_MAJOR before the rollback"
+out="$(host db rollback --to $OLD_MAJOR --confirm 2>&1)"; echo "$out" | tee -a "$LOG"
+grep -q "is running" <<<"$out" || die "a rollback while the host runs was not refused"
+stop_host
+host db rollback --to "$OLD_MAJOR" --confirm > "$WORK/rollback.out" 2>&1; rc=$?; cat "$WORK/rollback.out" | tee -a "$LOG"
+[ "$rc" -eq 0 ] || die "db rollback failed (exit $rc)"
+grep -q "Rolled back PostgreSQL $NEW_MAJOR to $OLD_MAJOR" "$WORK/rollback.out" || die "db rollback did not report the rollback"
+RDUMP="$(sed -n 's/.*Dump of the [0-9]* cluster: \(.*\.dump\)\..*/\1/p' "$WORK/rollback.out")"; log "rollback dump: $RDUMP"
+[ -s "$RDUMP" ] || die "no dump of the $NEW_MAJOR cluster at '$RDUMP'"
+TOC="$("$BUNDLE_ROOT/$NEW_MAJOR/bin/pg_restore" -l "$RDUMP")"; grep -q rollback_probe <<<"$TOC" || die "the rollback dump does not hold the row written on $NEW_MAJOR"
+for _ in $(seq 1 30); do pgrep -u "$SVC_USER" -x postgres >/dev/null || break; sleep 1; done
+CUR_MAJOR=$OLD_MAJOR
+start_host || die "the host did not start on PostgreSQL $OLD_MAJOR after the rollback"
+curl -sS -m 5 "$STATUS/health/ready" | tee -a "$LOG"; echo | tee -a "$LOG"
+stop_host; pg_open "$OLD_MAJOR" || die "could not open the rolled-back cluster"
+fingerprint | sort > "$WORK/fingerprint.rollback"; pg_close
+diff "$WORK/fingerprint.before" "$WORK/fingerprint.rollback" | tee -a "$LOG"; [ "${PIPESTATUS[0]}" -eq 0 ] || die "state differs after the rollback"
 ok
 
 log "=== SUMMARY: PostgreSQL $OLD_MAJOR to $NEW_MAJOR upgrade drill passed in ${SECONDS}s; log $LOG; work folder $WORK"

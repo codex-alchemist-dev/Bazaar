@@ -1,4 +1,19 @@
-api-version: 1.0.0
+api-version: 1.1.0
+F:Bazaar.Server.GcPing.AgentPingStatus.InvalidMessage
+F:Bazaar.Server.GcPing.AgentPingStatus.NoHandle
+F:Bazaar.Server.GcPing.AgentPingStatus.NotAMember
+F:Bazaar.Server.GcPing.AgentPingStatus.Posted
+F:Bazaar.Server.GcPing.AgentPingStatus.Refused
+F:Bazaar.Server.GcPing.AgentPingStatus.TargetNotAMember
+F:Bazaar.Server.GcPing.AgentPingStatus.Unavailable
+M:Bazaar.Server.GcPing.AgentPingOutcome.#ctor(Bazaar.Server.GcPing.AgentPingStatus,System.Int64,System.Collections.Generic.IReadOnlyList`1[System.String])
+M:Bazaar.Server.GcPing.AgentPingOutcome.Deconstruct(Bazaar.Server.GcPing.AgentPingStatus&,System.Int64&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
+M:Bazaar.Server.GcPing.AgentPingOutcome.Equals(Bazaar.Server.GcPing.AgentPingOutcome)
+M:Bazaar.Server.GcPing.AgentPingOutcome.Equals(System.Object)
+M:Bazaar.Server.GcPing.AgentPingOutcome.GetHashCode()
+M:Bazaar.Server.GcPing.AgentPingOutcome.ToString()
+M:Bazaar.Server.GcPing.IAgentPinger.CheckAsync(System.Guid,System.Guid,System.Collections.Generic.IReadOnlyList`1[System.Guid],System.Threading.CancellationToken)
+M:Bazaar.Server.GcPing.IAgentPinger.PostAsync(System.Guid,System.Guid,System.Guid,System.Collections.Generic.IReadOnlyList`1[System.Guid],System.String,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Agents.Turns.AgentPostRef],Bazaar.Server.Agents.Turns.AgentPostOrigin,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Server.GcPing.IGcPinger.JoinAsync(System.Guid,System.Guid,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.GcPing.IGcPinger.MembersAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.GcPing.IGcPinger.PostAsync(System.Guid,System.Guid,System.String,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.GcPing.PingPart],System.Threading.CancellationToken)
@@ -28,6 +43,9 @@ M:Bazaar.Server.GcPing.TextPart.Equals(Bazaar.Server.GcPing.TextPart)
 M:Bazaar.Server.GcPing.TextPart.Equals(System.Object)
 M:Bazaar.Server.GcPing.TextPart.GetHashCode()
 M:Bazaar.Server.GcPing.TextPart.ToString()
+P:Bazaar.Server.GcPing.AgentPingOutcome.Handles
+P:Bazaar.Server.GcPing.AgentPingOutcome.Seq
+P:Bazaar.Server.GcPing.AgentPingOutcome.Status
 P:Bazaar.Server.GcPing.MentionPart.FallbackName
 P:Bazaar.Server.GcPing.MentionPart.PrincipalId
 P:Bazaar.Server.GcPing.PingResult.Duplicate
@@ -36,6 +54,9 @@ P:Bazaar.Server.GcPing.PingResult.NotMentioned
 P:Bazaar.Server.GcPing.PingResult.Posted
 P:Bazaar.Server.GcPing.PingResult.Seq
 P:Bazaar.Server.GcPing.TextPart.Value
+T:Bazaar.Server.GcPing.AgentPingOutcome
+T:Bazaar.Server.GcPing.AgentPingStatus
+T:Bazaar.Server.GcPing.IAgentPinger
 T:Bazaar.Server.GcPing.IGcPinger
 T:Bazaar.Server.GcPing.MentionPart
 T:Bazaar.Server.GcPing.PingPart

@@ -387,6 +387,8 @@
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Dispatch/Bazaar.RyuseiFuda.Dispatch.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Anchor/Bazaar.RyuseiFuda.Anchor.csproj" />
+    <Project Path="src/Bazaar.Server.TeamChat/Bazaar.Server.TeamChat.csproj" />
+    <Project Path="src/Bazaar.Server.TeamChat.Abstractions/Bazaar.Server.TeamChat.Abstractions.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Revive/Bazaar.RyuseiFuda.Revive.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.PeerReview/Bazaar.RyuseiFuda.PeerReview.csproj" />
     <Project Path="src/Bazaar.Server.GcPing.Abstractions/Bazaar.Server.GcPing.Abstractions.csproj" />
@@ -1027,6 +1029,7 @@
     <Project Path="src/Bazaar.Server.RateLimits.Abstractions/Bazaar.Server.RateLimits.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Constellation/Bazaar.Server.Constellation.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.AgentContext/Bazaar.Server.Constellation.AgentContext.csproj" />
+    <Project Path="src/Bazaar.Server.Constellation.MemoryLoop/Bazaar.Server.Constellation.MemoryLoop.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.MemoryTools/Bazaar.Server.Constellation.MemoryTools.csproj" />
     <Project Path="src/Bazaar.CodeGraph.Abstractions/Bazaar.CodeGraph.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CodeGraph/Bazaar.Server.CodeGraph.csproj" />
@@ -1129,6 +1132,7 @@
     <Project Path="src/Bazaar.Client.Tui.Installer/Bazaar.Client.Tui.Installer.csproj" />
     <Project Path="src/Bazaar.Client.Tui.TerminalGui/Bazaar.Client.Tui.TerminalGui.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Dashboard.TerminalGui/Bazaar.Client.Tui.Dashboard.TerminalGui.csproj" />
+    <Project Path="src/Bazaar.Client.Tui.Approvals/Bazaar.Client.Tui.Approvals.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Host/Bazaar.Client.Tui.Host.csproj" />
     <Project Path="src/Bazaar.Client.Tui.InstallerHost/Bazaar.Client.Tui.InstallerHost.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Host.Wiring/Bazaar.Client.Tui.Host.Wiring.csproj" />
@@ -1213,6 +1217,7 @@
     <Project Path="tests/Bazaar.Client.Tui.Installer.Tests/Bazaar.Client.Tui.Installer.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.TerminalGui.Tests/Bazaar.Client.Tui.TerminalGui.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.Dashboard.TerminalGui.Tests/Bazaar.Client.Tui.Dashboard.TerminalGui.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Tui.Approvals.Tests/Bazaar.Client.Tui.Approvals.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.Host.Tests/Bazaar.Client.Tui.Host.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.InstallerHost.Tests/Bazaar.Client.Tui.InstallerHost.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OpsFeed.Tests/Bazaar.Server.OpsFeed.Tests.csproj" />
@@ -1293,6 +1298,7 @@
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Dispatch.Tests/Bazaar.RyuseiFuda.Dispatch.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Anchor.Tests/Bazaar.RyuseiFuda.Anchor.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.TeamChat.Tests/Bazaar.Server.TeamChat.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Revive.Tests/Bazaar.RyuseiFuda.Revive.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.PeerReview.Tests/Bazaar.RyuseiFuda.PeerReview.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GcPing.Tests/Bazaar.Server.GcPing.Tests.csproj" />
@@ -1578,6 +1584,7 @@
     <Project Path="tests/Bazaar.Server.WhatIf.Harness.Tests/Bazaar.Server.WhatIf.Harness.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WhatIf.Push.Tests/Bazaar.Server.WhatIf.Push.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constellation.AgentContext.Tests/Bazaar.Server.Constellation.AgentContext.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Constellation.MemoryLoop.Tests/Bazaar.Server.Constellation.MemoryLoop.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constellation.Tests/Bazaar.Server.Constellation.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GraphRetrieval.Tests/Bazaar.Server.GraphRetrieval.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Tests/Bazaar.Server.WorkLife.Tests.csproj" />

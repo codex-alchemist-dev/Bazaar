@@ -305,6 +305,7 @@
     <ProjectReference Include="..\Bazaar.Skills.Http\Bazaar.Skills.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Skills.Postgres\Bazaar.Skills.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Anchor\Bazaar.RyuseiFuda.Anchor.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.TeamChat\Bazaar.Server.TeamChat.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.OwnCards\Bazaar.RyuseiFuda.OwnCards.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.PlanningRound\Bazaar.RyuseiFuda.PlanningRound.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.CardLinks\Bazaar.RyuseiFuda.CardLinks.csproj" />
@@ -504,6 +505,7 @@
     <ProjectReference Include="..\Bazaar.Server.SealedVault\Bazaar.Server.SealedVault.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation\Bazaar.Server.Constellation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.AgentContext\Bazaar.Server.Constellation.AgentContext.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Constellation.MemoryLoop\Bazaar.Server.Constellation.MemoryLoop.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.MemoryTools\Bazaar.Server.Constellation.MemoryTools.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GitSolarSystem\Bazaar.Server.GitSolarSystem.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodeGraph\Bazaar.Server.CodeGraph.csproj" />

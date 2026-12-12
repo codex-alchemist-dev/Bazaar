@@ -29,6 +29,20 @@ public sealed class CallInRegistry : IAvailabilityOverrides
 
     internal IReadOnlyList<KeyValuePair<Guid, Guid>> Snapshot() => [.. _byAlert.Select(kv => KeyValuePair.Create(kv.Key, kv.Value.AgentId))];
 
+    private readonly ConcurrentDictionary<Guid, byte> _skipNoted = new(); // alerts whose "nobody to call" note is already written
+
+    /// <summary>True the first time it is asked for an alert, so the skipped note is written once per alert (doc 09).</summary>
+    internal bool FirstSkip(Guid alertId) => _skipNoted.TryAdd(alertId, 0);
+
+    /// <summary>Forgets the skip marker of every alert not in <paramref name="openAlerts"/>.</summary>
+    internal void PruneSkips(IReadOnlySet<Guid> openAlerts)
+    {
+        foreach (var id in _skipNoted.Keys.Where(id => !openAlerts.Contains(id)))
+        {
+            _skipNoted.TryRemove(id, out _);
+        }
+    }
+
     internal bool Has(Guid alertId) => _byAlert.ContainsKey(alertId);
 
     private sealed class Entry(Guid agentId)

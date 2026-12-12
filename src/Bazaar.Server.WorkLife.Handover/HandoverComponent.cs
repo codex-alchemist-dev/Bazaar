@@ -86,6 +86,8 @@ public static class HandoverServiceCollectionExtensions
                 sp.GetService<IInboxStore>(),
                 sp.GetService<ILogger<GcHandoverPoster>>()),
             _ => new NoPoster());
+        // The same poster, offered to other modules as the way to say something in the home GC (doc 08 section 7.1); a stand-in posts nothing.
+        services.TryAddSingleton<IAgentHomeGcPoster>(sp => sp.GetRequiredService<IHandoverPoster>() as IAgentHomeGcPoster ?? new NoHomePoster());
         services.TryAddSingleton<WrapUpRegistry>();
         services.TryAddSingleton<IDrainWakeAllowance>(sp => sp.GetRequiredService<WrapUpRegistry>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IContextSource, WrapUpContextSource>());
@@ -139,4 +141,10 @@ internal sealed class NoPoster : IHandoverPoster
     public Task<HandoverPostOutcome> PostNoteAsync(Guid agentId, Guid episode, DateTimeOffset at, WrapUpOutcome wrapUp, CancellationToken ct) => Task.FromResult(HandoverPostOutcome.Nothing);
 
     public Task<HandoverPostOutcome> PostPlanAsync(Guid agentId, DateTimeOffset at, CancellationToken ct) => Task.FromResult(HandoverPostOutcome.Nothing);
+}
+
+/// <summary>Stand-in when the home GC poster is not there: nothing is posted.</summary>
+internal sealed class NoHomePoster : IAgentHomeGcPoster
+{
+    public Task<HomeGcPostOutcome> PostAsync(Guid agentId, string clientMessageId, string text, CancellationToken ct) => Task.FromResult(HomeGcPostOutcome.Nothing);
 }
