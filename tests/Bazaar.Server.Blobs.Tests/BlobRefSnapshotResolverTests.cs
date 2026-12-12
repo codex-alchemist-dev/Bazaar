@@ -88,4 +88,19 @@ public sealed class BlobRefSnapshotResolverTests : IDisposable
         Assert.Equal("text/plain", BlobRefSnapshotResolver.Sniff(cut, complete: false));
         Assert.Equal("application/octet-stream", BlobRefSnapshotResolver.Sniff(cut, complete: true));
     }
+
+    [Theory]
+    [InlineData("report.pdf", "report.pdf")]
+    [InlineData("C:\\Users\\me\\shot.png", "shot.png")]
+    [InlineData("../../etc/passwd", "passwd")]
+    [InlineData("a\nb\tc.txt", "abc.txt")]
+    [InlineData("dir/", null)]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public void CleanName_keeps_only_a_plain_display_name(string? raw, string? expected) =>
+        Assert.Equal(expected, BlobRefSnapshotResolver.CleanName(raw));
+
+    [Fact]
+    public void CleanName_cuts_a_long_name() =>
+        Assert.Equal(BlobRefSnapshotResolver.MaxNameChars, BlobRefSnapshotResolver.CleanName(new string('n', 500))!.Length);
 }

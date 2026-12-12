@@ -55,6 +55,14 @@ public class ChatAttachmentDisplayTests
     }
 
     [Fact]
+    public void A_file_chip_shows_the_file_name_from_the_snapshot_with_type_and_size()
+    {
+        var file = ChatAttachmentDisplay.Describe(new ChatAttachment("blob", "ef", """{"mediaType":"application/pdf","size":1300000,"name":"budget.pdf"}"""));
+
+        Assert.Equal(("File", "budget.pdf", "PDF · 1.2 MB"), (file.Caption, file.Title, file.Detail));
+    }
+
+    [Fact]
     public void A_bad_snapshot_or_an_unknown_kind_still_gets_a_chip()
     {
         var broken = ChatAttachmentDisplay.Describe(new ChatAttachment("task", "6f0c1e7a-1111", "not json"));

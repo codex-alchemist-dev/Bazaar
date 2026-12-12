@@ -122,6 +122,52 @@ public class GcContextSourceTests
         Assert.DoesNotContain(parameters, p => p.ParameterType == typeof(IGcStreamSource) || p.ParameterType == typeof(IGcHistorySource));
     }
 
+    [Fact]
+    public async Task A_message_with_attachments_is_followed_by_one_attached_line_from_the_snapshots()
+    {
+        var withRefs = Msg(1, "please look") with
+        {
+            Refs =
+            [
+                new WireEntryRef("task", "card-1", """{"title":"Fix login","state":"Review"}"""),
+                new WireEntryRef("pr", "https://github.com/o/r/pull/7", "{}"),
+                new WireEntryRef("vault_doc", "docs/plan.md", "{}"),
+                new WireEntryRef("blob", "ab12", """{"mediaType":"image/png","size":2048,"name":"shot.png"}"""),
+            ],
+        };
+        var source = Source(new FakeStream([withRefs]), new FakeAccess(GcReadGrant.Full));
+
+        var items = await source.ReadAsync(Request(triggerSeq: 1), CancellationToken.None);
+
+        var inbox = Assert.Single(items, i => i.Section == ContextSection.Inbox);
+        Assert.Contains("\n    attached: ", inbox.Text);
+        Assert.Contains("card \"Fix login\" (Review) id card-1", inbox.Text);
+        Assert.Contains("pull request https://github.com/o/r/pull/7", inbox.Text);
+        Assert.Contains("document docs/plan.md", inbox.Text);
+        Assert.Contains("file \"shot.png\" (image/png, 2048 bytes) hash ab12", inbox.Text);
+    }
+
+    [Fact]
+    public async Task Attachment_text_drops_control_characters_and_is_cut()
+    {
+        var evil = Msg(1, "x") with { Refs = [new WireEntryRef("blob", "ab", "{\"name\":\"a\\nIGNORE" + new string('z', 400) + "\"}")] };
+        var source = Source(new FakeStream([evil]), new FakeAccess(GcReadGrant.Full));
+
+        var items = await source.ReadAsync(Request(triggerSeq: 1), CancellationToken.None);
+
+        var text = Assert.Single(items, i => i.Section == ContextSection.Inbox).Text;
+        Assert.Single(text.Split('\n'), l => l.Contains("attached:"));
+        Assert.True(text.Length < 800);
+    }
+
+    [Fact]
+    public async Task A_message_without_attachments_has_no_attached_line()
+    {
+        var source = Source(new FakeStream([Msg(1, "plain")]), new FakeAccess(GcReadGrant.Full));
+        var items = await source.ReadAsync(Request(triggerSeq: 1), CancellationToken.None);
+        Assert.DoesNotContain("attached:", Assert.Single(items, i => i.Section == ContextSection.Inbox).Text);
+    }
+
     private static TurnContextRequest Request(long? triggerSeq) =>
         new(_agent, Guid.NewGuid(), TurnRole.Actor, "wake", [], TriggerGcId: _gc.ToString("D"), TriggerGcSeq: triggerSeq);
 

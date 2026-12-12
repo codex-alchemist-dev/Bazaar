@@ -102,7 +102,7 @@ public sealed class GcChatSession : IAsyncDisposable
         // A typed @name that names a member becomes a structured span (docs/design/01 "Mentions"); text that names nobody is sent plain.
         var spans = ChatMentions.Compose(text, Roster.Members());
         List<WirePostRef>? refs = attachments is { Count: > 0 }
-            ? [.. attachments.Select(a => new WirePostRef(a.Kind, a.Id, a.MediaType))]
+            ? [.. attachments.Select(a => new WirePostRef(a.Kind, a.Id, a.MediaType, a.Kind == "blob" ? a.Label : null))]
             : null;
         var sent = await _client.RequestAsync<GcSend, GcSendResult>(
             WireTypes.GcSend, new GcSend(_settings.GcId, text, null, null, spans.Count > 0 ? spans : null, refs), cancellationToken);

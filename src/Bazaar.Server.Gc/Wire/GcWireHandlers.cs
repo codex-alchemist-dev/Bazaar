@@ -216,7 +216,7 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
             if (byKind.TryGetValue(r.Kind, out var resolverForKind))
             {
                 // Null means the target is missing or the poster may not see it: refuse, and say no more than that.
-                snapshot = await resolverForKind.ResolveAsync(r.Id, posterId, r.MediaType, ct).ConfigureAwait(false) ?? string.Empty;
+                snapshot = await resolverForKind.ResolveAsync(r.Id, posterId, r.MediaType, r.Name, ct).ConfigureAwait(false) ?? string.Empty;
                 if (snapshot.Length == 0)
                     return ([], "An attachment could not be found.");
             }
