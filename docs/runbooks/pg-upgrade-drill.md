@@ -1,6 +1,6 @@
 # PostgreSQL 18 to 19 upgrade drill and gate (runbook)
 
-Source: `docs/design/33-backup-dr-and-export.md`, "Upgrading to PostgreSQL 19" [PROPOSED]; `docs/design/42-deps-as-modules.md`, section 6 and Q6 (`pg_upgrade` with a dump as the fallback); `docs/ROADMAP-TECHNICAL.md`, T2. Run it after a change to the managed PostgreSQL layer, the backup engine, the install script or a PostgreSQL minor bump, and before every release.
+Source: `docs/design/33-backup-dr-and-export.md`, "PostgreSQL major upgrade, 18 to 19" [PROPOSED]; `docs/design/42-deps-as-modules.md`, section 18 Q6 (OPEN; `pg_upgrade` with a dump as the fallback) (`pg_upgrade` with a dump as the fallback); `docs/ROADMAP-TECHNICAL.md`, T2. Run it after a change to the managed PostgreSQL layer, the backup engine, the install script or a PostgreSQL minor bump, and before every release.
 
 CI is off on purpose, so both scripts are run by hand. They stand in for the `build-test-pg19` leg of `.github/workflows/ci.yml` and for the upgrade check of `postgres-bundle.yml`.
 
