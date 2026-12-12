@@ -90,11 +90,12 @@ public sealed class StubModelServer : IAsyncDisposable
     /// </summary>
     public void AddScript(string marker, string reply) => _scripts[marker] = reply;
 
-    public static async Task<StubModelServer> StartAsync()
+    /// <summary>Starts the stub. <paramref name="port"/> 0 takes a free port; the fresh-install proof (tests/Bazaar.InstallProof) fixes it because the installed host is configured before the stub runs.</summary>
+    public static async Task<StubModelServer> StartAsync(int port = 0)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
         var app = builder.Build();
         var holder = new StubModelServer[1];
 

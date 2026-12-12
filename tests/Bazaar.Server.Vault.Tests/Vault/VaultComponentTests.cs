@@ -76,6 +76,23 @@ public class VaultComponentTests
     }
 
     [Fact]
+    public async Task With_no_vault_configured_the_page_writer_resolves_and_refuses_only_when_it_writes()
+    {
+        // Before setup writes the default Vault there is no VaultWriter. An optional setup step (team roster) resolves the Talent Pool, which resolves the Souls charter
+        // writer, which takes the page writer, at host start; resolving must not throw (doc 45 section 1.15a, doc 18).
+        var services = new ServiceCollection();
+        services.AddSingleton<Bazaar.Server.Git.IGitProvider>(new Bazaar.Server.Vault.Git.LibGit2GitProvider());
+        services.AddCdaxModules(Config(), [new VaultComponent()]);
+        using var provider = services.BuildServiceProvider();
+
+        var writer = provider.GetRequiredService<Bazaar.Server.Vault.Writes.IVaultPageWriter>();
+
+        Assert.NotNull(writer);
+        Assert.Null(provider.GetService<Bazaar.Server.Vault.Writes.VaultWriter>());
+        await Assert.ThrowsAnyAsync<Exception>(() => writer.CreateOrUpdatePageAsync(null!, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void Enabled_vault_slot_is_invoked_by_the_kernel()
     {
         var services = new ServiceCollection();

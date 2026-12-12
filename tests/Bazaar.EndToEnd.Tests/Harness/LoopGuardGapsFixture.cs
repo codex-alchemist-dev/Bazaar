@@ -26,6 +26,7 @@ public sealed class LoopGuardGapsFixture : EndToEndFixture
         var a = LaneOf("loop-a");
         var b = LaneOf("loop-b");
         var tool = LaneOf("loop-tool");
+        var poll = LaneOf("loop-poll");
         await using var batch = db.CreateBatch();
         batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0)")
         {
@@ -40,10 +41,14 @@ public sealed class LoopGuardGapsFixture : EndToEndFixture
             });
         }
 
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent_tool_grant (agent_id, tool, granted_by) VALUES ($1, 'kanban.transition', 'e2e-harness') ON CONFLICT DO NOTHING")
+        foreach (var granted in new[] { tool, poll })
         {
-            Parameters = { new() { Value = tool.AgentId } },
-        });
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent_tool_grant (agent_id, tool, granted_by) VALUES ($1, 'kanban.transition', 'e2e-harness') ON CONFLICT DO NOTHING")
+            {
+                Parameters = { new() { Value = granted.AgentId } },
+            });
+        }
+
         await batch.ExecuteNonQueryAsync(ct);
     }
 }

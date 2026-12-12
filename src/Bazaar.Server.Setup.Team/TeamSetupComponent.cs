@@ -11,6 +11,7 @@ using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Setup.Team;
 
@@ -57,9 +58,15 @@ public sealed class TeamSetupComponent : ICdaxModule
             var owner = sp.GetService<IFirstRunOwner>();
             var routes = sp.GetService<IDefaultAgentRoutes>();
             Func<string> dataRoot = () => configuration["Bazaar:Host:DataRoot"] ?? throw new InvalidOperationException("Bazaar:Host:DataRoot is not set.");
+            var log = sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()?.CreateLogger("Bazaar.Server.Setup.Team");
+            if (log is not null && (pool is null || owner is null || routes is null))
+            {
+                TeamSetupLog.MissingPorts(log, string.Join(", ", new[] { pool is null ? "ITalentPool" : null, owner is null ? "IFirstRunOwner" : null, routes is null ? "IDefaultAgentRoutes" : null }.Where(n => n is not null)));
+            }
+
             return pool is null || owner is null || routes is null
                 ? new UnavailableTeamSetupStep()
-                : new TeamSetupStep(pool, owner, routes, new TeamRosterState(dataRoot), sp.GetService<ITalentToolGrantApproval>(), sp.GetService<IProjectStore>(), dataRoot, key => configuration[key] ?? DefaultVaultHostConfig.ReadValue(configuration["Bazaar:Host:DataRoot"] ?? string.Empty, key), sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>());
+                : new TeamSetupStep(pool, owner, routes, new TeamRosterState(dataRoot), sp.GetService<ITalentToolGrantApproval>(), sp.GetService<IProjectStore>(), dataRoot, key => configuration[key] ?? DefaultVaultHostConfig.ReadValue(configuration["Bazaar:Host:DataRoot"] ?? string.Empty, key), sp.GetService<IAuditLog>(), sp.GetService<TimeProvider>(), log);
         });
     }
 }

@@ -28,6 +28,29 @@ public sealed class CodingTaskSessionHookTests
     }
 
     [Fact]
+    public async Task ALaterSessionOnTheSameTaskGetsTheHeldWorktreeAndAfterEndOpensAgain()
+    {
+        var ws = new FakeWorkspace();
+        var keys = new CodingSessionWorktreeKeys();
+        var hook = new CodingTaskSessionHook(ws, keys);
+        var agent = Guid.NewGuid();
+        var first = new TaskSessionStart(Guid.NewGuid(), agent, null, "fix-bug", null, null);
+        var retry = new TaskSessionStart(Guid.NewGuid(), agent, null, "fix-bug", null, null);
+        var other = new TaskSessionStart(Guid.NewGuid(), Guid.NewGuid(), null, "fix-bug", null, null);
+
+        await hook.StartAsync(first, _ct);
+        await hook.StartAsync(retry, _ct);
+        await hook.StartAsync(other, _ct);
+        Assert.Equal(2, ws.Opened);
+        Assert.Equal("key1", keys.KeyFor(retry.SessionId));
+        Assert.Equal("key2", keys.KeyFor(other.SessionId));
+
+        await hook.EndAsync(retry.SessionId, _ct);
+        await hook.StartAsync(new TaskSessionStart(Guid.NewGuid(), agent, null, "fix-bug", null, null), _ct);
+        Assert.Equal(3, ws.Opened);
+    }
+
+    [Fact]
     public async Task NoTaskOpensNothing()
     {
         var ws = new FakeWorkspace();
