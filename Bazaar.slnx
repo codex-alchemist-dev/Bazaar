@@ -72,6 +72,8 @@
     <Project Path="src/Bazaar.Server.AccountApproval.OwnerQueue/Bazaar.Server.AccountApproval.OwnerQueue.csproj" />
     <Project Path="src/Bazaar.Server.AccountApproval.Postgres/Bazaar.Server.AccountApproval.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.CompanyBuild/Bazaar.Server.CompanyBuild.csproj" />
+    <Project Path="src/Bazaar.Server.CompanyGrowth.Abstractions/Bazaar.Server.CompanyGrowth.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.CompanyGrowth/Bazaar.Server.CompanyGrowth.csproj" />
     <Project Path="src/Bazaar.Server.CompanyBuild.Abstractions/Bazaar.Server.CompanyBuild.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CompanyBuild.Postgres/Bazaar.Server.CompanyBuild.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.GcReactions/Bazaar.Server.GcReactions.csproj" />
@@ -1633,6 +1635,7 @@
     <Project Path="tests/Bazaar.Client.Presence.Tests/Bazaar.Client.Presence.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.Catalogue.Tests/Bazaar.Server.Gateway.Catalogue.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.Catalogue.Postgres.Tests/Bazaar.Server.Gateway.Catalogue.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CompanyGrowth.Tests/Bazaar.Server.CompanyGrowth.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TalentPool.Http.Tests/Bazaar.Server.TalentPool.Http.Tests.csproj" />
 
     <Project Path="tests/Bazaar.Server.SchemaIdentity.Tests/Bazaar.Server.SchemaIdentity.Tests.csproj" />

@@ -976,6 +976,15 @@ public sealed class Bazaar_Server_CompanyBuild_Abstractions_ApiContract : Module
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.CompanyBuild.Abstractions");
 }
 
+public sealed class Bazaar_Server_CompanyGrowth_Abstractions_ApiContract : ModuleApiSurfaceContractTests
+{
+    protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.CompanyGrowth.Abstractions");
+
+    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+
+    protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.CompanyGrowth.Abstractions");
+}
+
 public sealed class Bazaar_Server_CompanyMemory_Abstractions_ApiContract : ModuleApiSurfaceContractTests
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.CompanyMemory.Abstractions");
