@@ -40,7 +40,38 @@ public sealed class InboxAgentSchedulerTests
         _time,
         NullLogger<InboxAgentScheduler>.Instance,
         availability: availability,
-        asyncGates: gates);
+        asyncGates: gates,
+        trips: _trips);
+
+    private Bazaar.LoopGuard.Abstractions.ILoopTripHandler? _trips;
+
+    private sealed class RecordingTrips : Bazaar.LoopGuard.Abstractions.ILoopTripHandler
+    {
+        public List<Bazaar.LoopGuard.Abstractions.LoopTrip> Trips { get; } = [];
+
+        public Task HandleAsync(Bazaar.LoopGuard.Abstractions.LoopTrip trip, CancellationToken cancellationToken)
+        {
+            Trips.Add(trip);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task A_wake_trip_is_recorded_with_no_gc_and_still_holds_the_agent()
+    {
+        var agent = Guid.CreateVersion7();
+        _guard.Tripped.Add(agent);
+        var trips = new RecordingTrips();
+        _trips = trips;
+
+        await Scheduler(new FakeDueAgentReader(agent)).RunOnceAsync(Ct);
+
+        var trip = Assert.Single(trips.Trips);
+        Assert.False(trip.HasGc);
+        Assert.Equal("wakes_per_hour", trip.Kind);
+        Assert.Equal([agent], trip.AgentIds);
+        Assert.Empty(_runner.Requests);
+    }
 
     private sealed class FakeAvailability : IAgentAvailabilityReader
     {
