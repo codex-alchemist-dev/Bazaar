@@ -1,0 +1,28 @@
+# Fresh-install card proof (runbook)
+
+Source: `docs/design/34-testing-strategy.md`, "Fresh-install proof"; `docs/design/12-kanban-and-dependencies.md`, "Commit links"; `docs/design/16-vms-and-sandboxing.md`, process guest; `docs/design/17-coding-agent-harness.md`. Run it after a change to setup, the Talent Pool hire, dispatch, the coding harness or the board.
+
+## What it does
+
+`scripts/proof/card-to-merge.sh` wipes `/opt/bazaar`, installs a clean managed instance (`scripts/install/install-linux.sh --development`) with `Setup.Coding` and `Setup.Team` on and the Claude lane pointed at a scripted model, and takes a card from Ready to Review:
+
+1. The owner's software device key signs the `work-loop` tool bundle once (`tests/Bazaar.InstallProof grant`); the team step hires the Architect, Backend Engineer, Reviewer and Test Engineer.
+2. A sample repo with one wrong function, the guest agent and the work-share mount point are created.
+3. `seed` writes the named stand-ins (`tests/Bazaar.InstallProof/Seed.cs`, listed in `tests/Bazaar.EndToEnd.Tests/GAPS.md` row 13).
+4. The host restarts with the coding harness and the process guest. `run` sends a GC message, pins it as a card, moves it to Ready; dispatch assigns it; the scripted engineer turn moves it, reads, patches, runs checks, commits, schedules a follow-up and moves it to Review.
+
+## Run
+
+```
+sudo scripts/proof/card-to-merge.sh --timeout-seconds 300
+```
+
+Options: `--out DIR` (default `/tmp/bazaar-card-to-merge`: driver build, install log, `run.out`, the device key), `--skip-install` (reuse the install, only for repeating the last steps), `--timeout-seconds N`. It needs the .NET SDK on `PATH` (or `DOTNET_ROOT`), root, and ports 7390 (host), 7391 (scripted model) and 54320 (managed Postgres) free. Do not run it on a machine that holds a real install.
+
+## Reading the result
+
+The driver prints one line per change of the card (state, version, assignee, the tool calls with their status) and ends with the agent branches, the `check_runs` rows and the follow-up trigger. Exit 0 means the card reached Review. The host log is `/opt/bazaar/host.log` (earlier starts in `host.history.log`). Typical failures and their causes are in the PR that added the script.
+
+## Not covered
+
+Push, draft pull request, owner-signed merge and the move to Done (no GitHub App; doc 21 has no setting for a push host other than github.com), a real model and a real VM.

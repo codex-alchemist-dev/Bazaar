@@ -629,6 +629,39 @@ public sealed class CodingToolHandlersTests
         Assert.Equal("agent-1", commit.Trailers.AgentId);
     }
 
+    [Fact]
+    public async Task Git_commit_tells_each_commit_observer_and_a_failing_observer_does_not_fail_the_tool()
+    {
+        using var h = new Harness();
+        await using var worktree = await h.OpenWorktreeAsync();
+        h.Engine.StageChange(worktree.Path, "src/a.cs", "+line");
+        var seen = new List<(string Agent, string Branch, string Sha)>();
+        var handler = new GitCommitToolHandler(h.Git, h.Host, [new ThrowingCommitObserver(), new RecordingCommitObserver(seen)]);
+        var call = new CodingToolCall("agent-1", "s1", GitCommitToolHandler.ToolName, System.Text.Json.JsonElement.Parse("""{"subject":"Fix"}"""), WorktreeKey: _wt);
+
+        var output = await handler.ExecuteAsync(call, CancellationToken.None);
+
+        Assert.Equal(0, output.Outcome.ExitCode);
+        var (agent, branch, sha) = Assert.Single(seen);
+        Assert.Equal("agent-1", agent);
+        Assert.Equal(worktree.Branch.Value, branch);
+        Assert.Equal(Root(output.Output).GetProperty("sha").GetString(), sha);
+    }
+
+    private sealed class ThrowingCommitObserver : ICommitObserver
+    {
+        public Task OnCommitAsync(string agentId, string branch, string sha, CancellationToken cancellationToken) => throw new InvalidOperationException("boom");
+    }
+
+    private sealed class RecordingCommitObserver(List<(string Agent, string Branch, string Sha)> seen) : ICommitObserver
+    {
+        public Task OnCommitAsync(string agentId, string branch, string sha, CancellationToken cancellationToken)
+        {
+            seen.Add((agentId, branch, sha));
+            return Task.CompletedTask;
+        }
+    }
+
     [Theory]
     [InlineData("""{"body":"no subject"}""")]
     [InlineData("""{"subject":""}""")]

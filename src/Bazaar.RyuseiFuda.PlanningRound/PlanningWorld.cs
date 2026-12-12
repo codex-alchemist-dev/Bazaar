@@ -44,7 +44,9 @@ public sealed class PlanningWorld(
     {
         Guid[] ids = [plannerId, .. participantIds];
         var lookup = await directory.ResolveAsync(plannerId, ids, ct).ConfigureAwait(false);
-        if (lookup.Caller is not { ProjectId: { } projectId } caller || lookup.TargetsFor(ids) is not { } targets)
+        if (lookup.Caller is not { ProjectId: { } projectId } caller
+            || lookup.TargetsFor([plannerId]) is not { } targets
+            || lookup.TargetsFor([.. participantIds]) is not { } members)
         {
             return false;
         }
@@ -56,7 +58,7 @@ public sealed class PlanningWorld(
 
         var result = await service.CreateAsync(
             caller, projectId, targets, RyuseiTriggerKind.Interval, new RyuseiIntervalTriggerSpec(every, now), purpose,
-            taskId: null, attachGcId: null, RyuseiPingMode.NewGc, chainDepth: 0, now, coworker: coworker, ct: ct).ConfigureAwait(false);
+            taskId: null, attachGcId: null, RyuseiPingMode.NewGc, chainDepth: 0, now, coworker: coworker, members: members, ct: ct).ConfigureAwait(false);
         return result.IsOk;
     }
 }

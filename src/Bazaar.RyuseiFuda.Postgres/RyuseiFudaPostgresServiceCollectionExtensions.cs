@@ -38,11 +38,17 @@ public static class RyuseiFudaPostgresServiceCollectionExtensions
         services.TryAddSingleton<IBoardDirectoryReader>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
         services.TryAddSingleton<IBoardDirectoryWriter>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
 
+        // Revive's resume ledger and Dispatch's offer exclusions (doc 12, "Resume of stalled In progress cards"). Replace, so the in-memory fallbacks a module may have added first lose.
+        services.Replace(ServiceDescriptor.Singleton<IReviveLedger>(sp => new PgReviveLedger(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.Replace(ServiceDescriptor.Singleton<ICardOfferExclusions>(sp => new PgCardOfferExclusions(sp.GetRequiredService<NpgsqlDataSource>())));
+
         // Kanban's part of the Constellation graph (doc 19): task and pr nodes, depends_on and implements edges.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor, KanbanGraphContributor>());
 
         // The card a turn woken by an assignment shows the model (doc 12, Assignment wake). Without it that turn has no context.
         services.AddSingleton<IContextSource>(sp => new AssignmentContextSource(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The purpose of the trigger that woke a turn, marked untrusted (doc 38, PROPOSED; owner answer 2026-12-12).
+        services.AddSingleton<IContextSource>(sp => new RyuseiPurposeContextSource(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddSingleton<ITurnReplyTarget>(sp => new AssignmentReplyTarget(sp.GetRequiredService<NpgsqlDataSource>()));
 
         // RyuseiFuda schedule (doc 38, Layer 2).

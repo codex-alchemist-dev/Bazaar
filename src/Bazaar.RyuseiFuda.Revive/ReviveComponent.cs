@@ -58,7 +58,6 @@ public sealed class ReviveComponent : ICdaxModule
         services.TryAddSingleton(options);
         services.AddSingleton(new ReviveGuardNotice(clamped, options.MaxResumesPerAgentPerHour));
 
-        services.TryAddSingleton<ICardOfferExclusions, CardOfferExclusions>();
         services.AddSingleton<IContextSource>(sp => new ReviveContextSource(sp.GetRequiredService<TaskService>(), TimeProvider.System));
         services.TryAddSingleton<IReviveWorld>(sp => new ReviveWorld(
             sp.GetRequiredService<TaskService>(),
@@ -66,10 +65,10 @@ public sealed class ReviveComponent : ICdaxModule
             sp.GetRequiredService<IAgentStore>(),
             sp.GetRequiredService<IInboxStore>(),
             sp.GetService<IAgentWakeGate>()));
-        services.TryAddSingleton(sp => new RevivePass(sp.GetRequiredService<IReviveWorld>(), sp.GetRequiredService<ReviveOptions>(), TimeProvider.System, sp.GetService<ICardOfferExclusions>()));
+        services.TryAddSingleton(sp => new RevivePass(sp.GetRequiredService<IReviveWorld>(), sp.GetRequiredService<ReviveOptions>(), TimeProvider.System, sp.GetRequiredService<IReviveLedger>(), sp.GetService<ICardOfferExclusions>()));
         services.AddHostedServiceOrIdle(
             "ryusei-resume", "pass",
-            [typeof(TaskService), typeof(IBoardDirectoryReader), typeof(IAgentStore), typeof(IInboxStore)],
+            [typeof(TaskService), typeof(IBoardDirectoryReader), typeof(IAgentStore), typeof(IInboxStore), typeof(IReviveLedger)],
             sp => new ReviveService(sp.GetRequiredService<RevivePass>(), sp.GetRequiredService<ReviveOptions>(), sp.GetRequiredService<ILogger<ReviveService>>(), sp.GetRequiredService<ReviveGuardNotice>()));
     }
 }
