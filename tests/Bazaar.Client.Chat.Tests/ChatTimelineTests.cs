@@ -33,6 +33,17 @@ public class ChatTimelineTests
     }
 
     [Fact]
+    public void System_posts_show_a_readable_label_not_the_nil_id()
+    {
+        var timeline = NewTimeline();
+        timeline.Apply(Msg(1, 1, ChatTimeline.SystemAuthorId, "@Charles review card 12"));
+
+        var line = Assert.Single(timeline.Lines());
+        Assert.Equal("System", line.Author);
+        Assert.Equal("System", timeline.NameOf(ChatTimeline.SystemAuthorId));
+    }
+
+    [Fact]
     public void Lines_come_out_in_sequence_order()
     {
         var timeline = NewTimeline();

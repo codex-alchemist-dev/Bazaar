@@ -1,4 +1,4 @@
-api-version: 1.7.0
+api-version: 1.8.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -281,6 +281,7 @@ M:Bazaar.Server.Agents.Recovery.LeaseRecoveryReport.GetHashCode()
 M:Bazaar.Server.Agents.Recovery.LeaseRecoveryReport.ToString()
 M:Bazaar.Server.Agents.Scheduling.AgentSchedulerOptions.#ctor()
 M:Bazaar.Server.Agents.Scheduling.AgentSchedulerOptions.Validate()
+M:Bazaar.Server.Agents.Scheduling.IAgentLastGcSource.LastGcAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Scheduling.IAgentWakeGate.Check(System.Guid)
 M:Bazaar.Server.Agents.Scheduling.IAsyncAgentWakeGate.CheckAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Scheduling.WakeGateDecision.#ctor(System.Boolean,System.String)
@@ -864,6 +865,7 @@ T:Bazaar.Server.Agents.Recovery.ILeaseRecoveryRunner
 T:Bazaar.Server.Agents.Recovery.IShutdownCheckpointParticipant
 T:Bazaar.Server.Agents.Recovery.LeaseRecoveryReport
 T:Bazaar.Server.Agents.Scheduling.AgentSchedulerOptions
+T:Bazaar.Server.Agents.Scheduling.IAgentLastGcSource
 T:Bazaar.Server.Agents.Scheduling.IAgentWakeGate
 T:Bazaar.Server.Agents.Scheduling.IAsyncAgentWakeGate
 T:Bazaar.Server.Agents.Scheduling.WakeGateDecision
