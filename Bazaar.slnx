@@ -1029,6 +1029,7 @@
     <Project Path="src/Bazaar.Server.RateLimits.Abstractions/Bazaar.Server.RateLimits.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Constellation/Bazaar.Server.Constellation.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.AgentContext/Bazaar.Server.Constellation.AgentContext.csproj" />
+    <Project Path="src/Bazaar.Server.Constellation.MemoryLoop/Bazaar.Server.Constellation.MemoryLoop.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.MemoryTools/Bazaar.Server.Constellation.MemoryTools.csproj" />
     <Project Path="src/Bazaar.CodeGraph.Abstractions/Bazaar.CodeGraph.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CodeGraph/Bazaar.Server.CodeGraph.csproj" />
@@ -1581,6 +1582,7 @@
     <Project Path="tests/Bazaar.Server.WhatIf.Harness.Tests/Bazaar.Server.WhatIf.Harness.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WhatIf.Push.Tests/Bazaar.Server.WhatIf.Push.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constellation.AgentContext.Tests/Bazaar.Server.Constellation.AgentContext.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Constellation.MemoryLoop.Tests/Bazaar.Server.Constellation.MemoryLoop.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constellation.Tests/Bazaar.Server.Constellation.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GraphRetrieval.Tests/Bazaar.Server.GraphRetrieval.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WorkLife.Tests/Bazaar.Server.WorkLife.Tests.csproj" />

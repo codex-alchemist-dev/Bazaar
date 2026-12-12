@@ -113,6 +113,86 @@ public sealed class ManagedPostgresMaintenance(
         return result;
     }
 
+    /// <summary>
+    /// Goes back from the configured major to <paramref name="toMajor"/> after a <see cref="UpgradeAsync"/> (doc 42 section 10.3 rollback, PROPOSED).
+    /// <c>pg_upgrade</c> copies, so the older data directory is untouched and still opens; what stops the host is the data volume marker, which
+    /// <c>db upgrade</c> moved to the newer cluster. Rollback never changes either directory. It first takes a verified dump of the newer cluster (the
+    /// only copy of what was written after the upgrade, which the older directory does not hold), then moves the marker back, and only when the
+    /// marker records the newer cluster (or none), through the same callback the upgrade uses. Refused while a cluster runs on the port, when the older
+    /// directory is missing, and unless the rollback goes exactly one major back. After this returns set Bazaar:Database:Major to <paramref name="toMajor"/>.
+    /// </summary>
+    public async Task<PgUpgradeResult> RollbackAsync(int toMajor, int keep, CancellationToken cancellationToken)
+    {
+        var settings = RequireManaged();
+        var from = settings.Major;
+        if (toMajor != from - 1)
+        {
+            throw new PgMaintenanceException($"Rollback moves one major at a time. Roll back {from} to {from - 1}, then continue.");
+        }
+
+        if (await PgUpgradeRunner.IsListeningAsync(settings.Port, cancellationToken))
+        {
+            throw new PgMaintenanceException($"The PostgreSQL cluster on port {settings.Port} is running. Stop the Bazaar host first, so the rollback stops only the cluster it owns.");
+        }
+
+        var layout = new BundleLayout(settings.BundleRoot, settings.DataRoot);
+        MajorPaths older, newer;
+        try
+        {
+            older = layout.Resolve(toMajor);
+            newer = layout.Resolve(from);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            throw new PgMaintenanceException($"There is no supported PostgreSQL line below {from} to go back to.");
+        }
+
+        if (!File.Exists(Path.Combine(older.DataDirectory, "PG_VERSION")))
+        {
+            throw new PgMaintenanceException($"There is no PostgreSQL {toMajor} data directory to go back to. Restore the dump from before the upgrade instead.");
+        }
+
+        if (!File.Exists(Path.Combine(newer.DataDirectory, "PG_VERSION")))
+        {
+            throw new PgMaintenanceException($"There is no PostgreSQL {from} data directory, so there is nothing to roll back from.");
+        }
+
+        var password = await RequirePasswordAsync(cancellationToken);
+        var directory = ManagedPostgresBackupService.BackupDirectory(settings);
+
+        // The newer cluster holds what was written since the upgrade. Dump it first, and stop on any failure so the operator loses nothing.
+        PgDumpBackup dump;
+        await using (var cluster = new PostgresProcessController(ProcessOptions(settings, from), runner, dataDirectoryAccess))
+        {
+            await cluster.StartAsync(cancellationToken);
+            try
+            {
+                dump = await new PgDumpBackupJob(runner, layout, time).RunAsync(Connection(from, settings.Port, settings.SuperuserName, password), directory, keep, cancellationToken);
+            }
+            finally
+            {
+                await cluster.StopAsync(CancellationToken.None);
+            }
+        }
+
+        if (recordClusterIdentity is not null)
+        {
+            var newerIdentifier = await PgControlData.ReadSystemIdentifierAsync(runner, newer.Bin, newer.DataDirectory, cancellationToken);
+            var olderIdentifier = await PgControlData.ReadSystemIdentifierAsync(runner, older.Bin, older.DataDirectory, cancellationToken);
+            try
+            {
+                await recordClusterIdentity(new ClusterIdentityChange(newerIdentifier, olderIdentifier), cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                throw new PgMaintenanceException(
+                    $"The data volume marker could not follow the PostgreSQL {toMajor} cluster: {ex.Message} Nothing was changed: keep Bazaar:Database:Major at {from}. Dump of the PostgreSQL {from} cluster: {dump.DumpPath}.");
+            }
+        }
+
+        return new PgUpgradeResult(dump, from, toMajor);
+    }
+
     private ManagedPostgresOptions RequireManaged()
     {
         var settings = options.Value;
