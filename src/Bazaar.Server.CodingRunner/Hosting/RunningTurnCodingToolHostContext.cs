@@ -244,10 +244,24 @@ public static class CodingToolHostContextExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-        var models = ConfiguredCodingAgentModels.FromConfiguration(configuration);
+        var configured = ConfiguredCodingAgentModels.FromConfiguration(configuration);
+        var creditEmail = configuration[PolicyBackedCodingAgentModels.CreditEmailKey]?.Trim();
+        if (!string.IsNullOrEmpty(creditEmail) && !GitIdentityText.IsSafeEmail(creditEmail))
+        {
+            throw new InvalidOperationException($"{PolicyBackedCodingAgentModels.CreditEmailKey} is not a plain address.");
+        }
+
         services.TryAddSingleton<CodingWorktreeRegistry>();
         services.TryAddSingleton<ICodingWorktreeDirectory>(sp => sp.GetRequiredService<CodingWorktreeRegistry>());
-        services.TryAddSingleton<ICodingAgentModels>(models);
+        // An entry in Coding:Harness:Models always wins. A hired agent has none, so when the host binds the policy lookup and the operator set
+        // the credit email, the record is derived from the agent's stored model policy (written at hire from the manifest's whitelist).
+        services.TryAddSingleton<ICodingAgentModels>(sp =>
+        {
+            var lookup = sp.GetService<IAgentModelPolicyLookup>();
+            return lookup is null || string.IsNullOrEmpty(creditEmail)
+                ? configured
+                : new PolicyBackedCodingAgentModels(configured, lookup, creditEmail, sp.GetService<TimeProvider>() ?? TimeProvider.System);
+        });
         // The work-share layout belongs to another module. Without it no worktree files are reachable (fail closed), so read and list find nothing.
         services.TryAddSingletonOrUnavailable<IWorktreeFilesSource>(
             "coding-runner",

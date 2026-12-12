@@ -2,6 +2,7 @@ using Bazaar.Server.CodingGit.GitHub;
 using Bazaar.Server.CodingPermissions.Git;
 using Bazaar.Server.CodingRunner;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -24,7 +25,26 @@ public static class CodingHarnessAgentPorts
 
         services.AddBazaarCodingGitIdentity(configuration);
         services.AddBazaarCodingPushSessions(configuration);
+        services.TryAddSingleton<IAgentModelPolicyLookup>(sp => sp.GetService<Bazaar.Server.Gateway.Policy.IAgentPolicyStore>() is { } store
+            ? new GatewayAgentModelPolicyLookup(store)
+            : new NoAgentModelPolicyLookup());
         services.AddBazaarCodingToolHostContext(configuration);
         return services;
     }
+}
+
+/// <summary>Reads an agent's model policy for the coding harness's derived model record (doc 17, "Model record of a hired agent").</summary>
+internal sealed class GatewayAgentModelPolicyLookup(Bazaar.Server.Gateway.Policy.IAgentPolicyStore policies) : IAgentModelPolicyLookup
+{
+    public async Task<AgentModelPolicyFacts?> GetAsync(string agentId, CancellationToken cancellationToken)
+    {
+        var policy = await policies.GetAsync(agentId, cancellationToken).ConfigureAwait(false);
+        return policy is null ? null : new AgentModelPolicyFacts(policy.DefaultRoute, policy.Entries);
+    }
+}
+
+/// <summary>The lookup when the gateway's policy store is not installed: no agent has a stored policy, so no record is derived.</summary>
+internal sealed class NoAgentModelPolicyLookup : IAgentModelPolicyLookup
+{
+    public Task<AgentModelPolicyFacts?> GetAsync(string agentId, CancellationToken cancellationToken) => Task.FromResult<AgentModelPolicyFacts?>(null);
 }
