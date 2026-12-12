@@ -108,10 +108,10 @@ public static class RyuseiTickRules
 {
     /// <summary>
     /// The kinds the tick fires. A watcher is tickable, but only once an event has armed it: the event bridge (WP-R6) sets its
-    /// <c>next_fire_at</c> to the debounce deadline, and an idle watcher has none. An event trigger is never tickable; it fires
-    /// on its first match in the bridge.
+    /// <c>next_fire_at</c> to the debounce deadline, and an idle watcher has none. An event trigger fires on its first match in the
+    /// bridge; it is tickable only while a match is held for the next shift (its <c>next_fire_at</c> is set, doc 38).
     /// </summary>
-    public static bool IsTickable(RyuseiTriggerKind kind) => kind is RyuseiTriggerKind.Timer or RyuseiTriggerKind.Interval or RyuseiTriggerKind.Watcher;
+    public static bool IsTickable(RyuseiTriggerKind kind) => kind is RyuseiTriggerKind.Timer or RyuseiTriggerKind.Interval or RyuseiTriggerKind.Watcher or RyuseiTriggerKind.Event;
 
     /// <summary>The inbox wake kind for a trigger kind (doc 38, Wake reasons).</summary>
     public static string WakeReason(RyuseiTriggerKind kind) => kind switch
@@ -179,7 +179,7 @@ public static class RyuseiTickRules
             return Malformed(trigger, "The stored spec is for a different trigger kind.");
         }
 
-        var isTimer = trigger.Kind == RyuseiTriggerKind.Timer;
+        var isTimer = trigger.Kind is RyuseiTriggerKind.Timer or RyuseiTriggerKind.Event;
         DateTimeOffset scheduledFor;
         DateTimeOffset? nextRunAt = null;
         long missedCount = 0;
@@ -187,6 +187,11 @@ public static class RyuseiTickRules
         {
             case RyuseiTimerTriggerSpec timer:
                 scheduledFor = timer.FireAt;
+                break;
+
+            case RyuseiEventTriggerSpec:
+                // A match held for the next shift (doc 38): next_fire_at is the first held match. The event fires once, like a timer.
+                scheduledFor = nextFireAt;
                 break;
 
             case RyuseiWatcherTriggerSpec:
@@ -241,6 +246,14 @@ public static class RyuseiTickRules
         // The fire moves the schedule on whatever happens to it. A one-shot timer is used up once it has fired or been skipped.
         var onwardState = isTimer ? RyuseiTriggerState.Fired : RyuseiTriggerState.Active;
         var onwardFireAt = isTimer ? null : nextRunAt;
+
+        // A fire whose targets are all off shift waits for the next shift (doc 38, owner 2026-12-12): nothing is written, the trigger
+        // stays due, and the first tick after the agent is Active again fires it once. The missed occurrences coalesce into that one fire
+        // (interval) or the timer fires once, so nothing bursts. A target that is only retired or missing is still skipped and expires.
+        if (wakeable.Length == 0 && skipped.Any(t => t.Status == RyuseiFireTargetStatus.Resting))
+        {
+            return null;
+        }
 
         if (wakeable.Length == 0)
         {

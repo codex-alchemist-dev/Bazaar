@@ -118,6 +118,9 @@ host_env=(
   # Setup writes the default Vault path (config/vault.json, doc 45 step 13a), and a start with a Vault and no sealed Vault is refused (doc 61).
   # The dev-plain volume has no sealed mount, so --development takes the Development-only opt-out, or the host could not restart after setup.
   "Bazaar__Host__DataVolume__DevOptOut=true"
+  # A development volume's host config carries no sign-in section (only a production volume gets the loopback default, doc 32 section 4),
+  # so the install names the same loopback pair itself. The bootstrap principal is not named: the host takes the owner row setup creates.
+  "signin__enabled=true" "signin__rpId=localhost" "signin__webauthn__origins=http://localhost:$STATUS_PORT"
 )
 as_svc() { runuser -u "$SVC_USER" -- env "${host_env[@]}" "$@"; }
 
@@ -223,6 +226,24 @@ ok
 step "restart after setup (the configuration setup wrote must start again)"
 # Setup writes configuration files (the default Vault, the custody references). A host that only started before them proves nothing about a restart.
 stop_host; start_host
+ok
+
+step "owner sign-in bootstrap (doc 32 section 4: the code is for the owner row setup made)"
+# After setup the host resolves the owner row itself (no signin:webauthn:bootstrapPrincipalId is written) and prints a one-time passkey code.
+if [ "$SETUP_RESULT" = "skipped" ]; then
+  log "setup skipped, so there is no owner row; sign-in bootstrap check skipped"
+else
+  SIGNIN_CODE="$(grep -A1 'sign-in bootstrap: one-time code' "$HOST_LOG" | tail -1 | tr -d ' \r')"
+  [ -n "$SIGNIN_CODE" ] || die "the host printed no sign-in bootstrap code after setup created the owner"
+  SECRET_VALUES+=("$SIGNIN_CODE")
+  SIGNIN_PRINCIPAL="$(grep -o 'for principal [0-9a-f-]*' "$HOST_LOG" | head -1 | awk '{print $3}')"
+  log "sign-in bootstrap code printed for principal $SIGNIN_PRINCIPAL"
+  SIGNIN_HTTP="$(curl -sS -m 10 -o "$PREFIX/signin.out" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H "Origin: http://localhost:$STATUS_PORT" \
+    --data "{\"bootstrapCode\":\"$SIGNIN_CODE\",\"label\":\"install check\"}" "$STATUS/signin/register/begin")"
+  log "POST /signin/register/begin -> HTTP $SIGNIN_HTTP $(head -c 160 "$PREFIX/signin.out" | tr '\n' ' ')"
+  [ "$SIGNIN_HTTP" = "200" ] || die "the owner's bootstrap code was refused (HTTP $SIGNIN_HTTP); passkey sign-in cannot start on this install"
+  grep -q "\"id\":\"$SIGNIN_PRINCIPAL\"\|$SIGNIN_PRINCIPAL" "$PREFIX/signin.out" 2>/dev/null || log "NOTE: creation options do not echo the principal id (expected: the user handle is opaque)"
+fi
 ok
 
 step "smoke checks"

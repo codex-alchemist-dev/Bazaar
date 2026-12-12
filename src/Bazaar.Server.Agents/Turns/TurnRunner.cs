@@ -805,7 +805,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         await ReportAsync(run, TurnActivityKind.Drafting, null, ct).ConfigureAwait(false);
         try
         {
-            await _posts.PostAsync(run.Request.AgentId, run.TurnId, gcId, text, ct).ConfigureAwait(false);
+            await _posts.PostAsync(run.Request.AgentId, run.TurnId, gcId, text, new AgentPostOrigin(Guid.TryParse(run.Request.TriggerGcId, out var triggerGc) ? triggerGc : null, run.Request.TriggerGcSeq), ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is AgentPostRefusedException or AgentPostUnboundException)
         {

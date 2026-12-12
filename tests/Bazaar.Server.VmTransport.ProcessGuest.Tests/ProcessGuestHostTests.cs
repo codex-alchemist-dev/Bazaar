@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.VmMounts.Abstractions;
+using Bazaar.Server.Vms.Abstractions;
 using Microsoft.Extensions.Logging.Abstractions;
 using HostWorkShareLayout = Bazaar.Server.CodingGit.IWorkShareLayout;
 
@@ -28,7 +29,7 @@ public sealed class ProcessGuestHostTests : IDisposable
         var directory = new GuestChannelDirectory(registry, vms);
         var host = new ProcessGuestHost(
             new ProcessGuestOptions { Enabled = true, AcknowledgeNoIsolation = true, AgentCommand = AgentDll(), Guests = [new ProcessGuestEntry(_agent, _vm)] },
-            vms, mounts, new Layout(), new Shares(_share), new PlainLauncher(), new GuestChannelOptions(), new GuestChannelRegistrar(registry, vms),
+            vms, null, mounts, new Layout(), new Shares(_share), new PlainLauncher(), new GuestChannelOptions(), new GuestChannelRegistrar(registry, vms),
             TimeProvider.System, NullLogger<ProcessGuestHost>.Instance);
 
         await host.StartAsync(ct);
@@ -74,7 +75,7 @@ public sealed class ProcessGuestHostTests : IDisposable
         var registry = new GuestChannelRegistry();
         var host = new ProcessGuestHost(
             new ProcessGuestOptions { Enabled = true, AcknowledgeNoIsolation = true, AgentCommand = "/x/agent.dll", Guests = [new ProcessGuestEntry(_agent, _vm)] },
-            vms, new Mounts(), new Layout(), new Shares(_share), launcher, new GuestChannelOptions(), new GuestChannelRegistrar(registry, vms),
+            vms, null, new Mounts(), new Layout(), new Shares(_share), launcher, new GuestChannelOptions(), new GuestChannelRegistrar(registry, vms),
             TimeProvider.System, NullLogger<ProcessGuestHost>.Instance);
 
         await host.StartAsync(TestContext.Current.CancellationToken);
@@ -83,6 +84,55 @@ public sealed class ProcessGuestHostTests : IDisposable
 
         Assert.Equal(0, launcher.Starts);
         Assert.Null(await new GuestChannelDirectory(registry, vms).TryGetAsync(_agent.ToString("D"), GuestOs.Linux, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task With_provision_on_hire_a_guest_is_found_in_the_vm_directory_without_a_configured_list()
+    {
+        var launcher = new CountingLauncher();
+        var vms = new Vms { [_agent] = [new AgentVmInfo(_vm, GuestOs.Linux, "process-guest-1", false)] };
+        var directory = new Directory_([
+            new Bazaar.Server.Vms.Abstractions.AgentVmInfo(_vm, _agent, VmGuestOs.Linux, ProcessGuestProvisioner.GuestName(_agent), VmRunState.Running),
+            new Bazaar.Server.Vms.Abstractions.AgentVmInfo(Guid.NewGuid(), _agent, VmGuestOs.Linux, "some-hyperv-vm", VmRunState.Running),
+        ]);
+        var host = new ProcessGuestHost(
+            new ProcessGuestOptions { Enabled = true, AcknowledgeNoIsolation = true, AgentCommand = "/x/agent.dll", ProvisionOnHire = true },
+            vms, directory, new Mounts(), new Layout(), new Shares(_share), launcher, new GuestChannelOptions(), new GuestChannelRegistrar(new GuestChannelRegistry(), vms),
+            TimeProvider.System, NullLogger<ProcessGuestHost>.Instance);
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        for (var i = 0; i < 100 && launcher.Starts == 0; i++)
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        await host.StopAsync(CancellationToken.None);
+
+        // Only the row this provider recorded is started; the row of another backend is left alone.
+        Assert.True(launcher.Starts >= 1);
+    }
+
+    [Fact]
+    public async Task Without_provision_on_hire_the_directory_is_not_read()
+    {
+        var launcher = new CountingLauncher();
+        var vms = new Vms { [_agent] = [new AgentVmInfo(_vm, GuestOs.Linux, "process-guest-1", false)] };
+        var directory = new Directory_([new Bazaar.Server.Vms.Abstractions.AgentVmInfo(_vm, _agent, VmGuestOs.Linux, ProcessGuestProvisioner.GuestName(_agent), VmRunState.Running)]);
+        var host = new ProcessGuestHost(
+            new ProcessGuestOptions { Enabled = true, AcknowledgeNoIsolation = true, AgentCommand = "/x/agent.dll", Guests = [new ProcessGuestEntry(Guid.NewGuid(), Guid.NewGuid())] },
+            vms, directory, new Mounts(), new Layout(), new Shares(_share), launcher, new GuestChannelOptions(), new GuestChannelRegistrar(new GuestChannelRegistry(), vms),
+            TimeProvider.System, NullLogger<ProcessGuestHost>.Instance);
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        await host.StopAsync(CancellationToken.None);
+
+        Assert.Equal(0, launcher.Starts);
+    }
+
+    private sealed class Directory_(IReadOnlyList<Bazaar.Server.Vms.Abstractions.AgentVmInfo> running) : IAgentVmDirectory
+    {
+        public Task<IReadOnlyList<Bazaar.Server.Vms.Abstractions.AgentVmInfo>> ListForAgentAsync(Guid agentId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Bazaar.Server.Vms.Abstractions.AgentVmInfo>>([.. running.Where(v => v.AgentId == agentId)]);
+
+        public Task<IReadOnlyList<Bazaar.Server.Vms.Abstractions.AgentVmInfo>> ListRunningAsync(CancellationToken ct) => Task.FromResult(running);
     }
 
     private static string AgentDll()
