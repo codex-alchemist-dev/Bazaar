@@ -94,6 +94,8 @@ public sealed class CodingProofTests(CodingEndToEndFixture env) : IClassFixture<
             var message = await SampleRepo.GitAsync(repo.MainPath, ["log", "-1", "--format=%an%n%B", branch], ct);
             Assert.StartsWith("Smoke coding\n", message, StringComparison.Ordinal); // the agent row's own name, no override
             Assert.Contains("Fix add so it adds", message, StringComparison.Ordinal);
+            // The credited model comes from the agent's stored model policy (no Coding:Harness:Models entry), with the operator's credit email.
+            Assert.Contains("<stub-coder@bazaar.invalid>", message, StringComparison.Ordinal);
             Assert.DoesNotContain("Signed-off-by", message, StringComparison.Ordinal);
 
             // The trace: every call went through the gate and was recorded; the failing baseline run is a failure, the rest succeeded.
