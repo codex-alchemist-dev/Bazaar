@@ -25,8 +25,8 @@ public sealed partial class ProcessGuestComponent : ICdaxModule
         Id: "vm-transport-process-guest",
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
-        DependsOn: [],
-        SoftDependsOn: ["vm-transport", "vm-mounts", "vms", "coding-git"],
+        DependsOn: ["vms"],
+        SoftDependsOn: ["vm-transport", "vm-mounts", "coding-git"],
         Provides: ["feature:vm-transport-process-guest"],
         Description: "Dev and test guest transport that runs the guest agent as a server child process, with no isolation; off unless acknowledged.",
         Tags: ["vm", "infrastructure", "dev"]);
@@ -68,18 +68,27 @@ public sealed partial class ProcessGuestComponent : ICdaxModule
                 sp.GetService<IGuestVmRegistrar>() is { } registrar ? new ProcessGuestProvisioner(inner, registrar) : inner);
         }
 
+        if (options.ProvisionSandboxes)
+        {
+            // The sandbox port (What If, Playtest) gets the same treatment: with no backend, the sandbox id's Linux row is recorded and a guest started for it.
+            Decorate<ISandboxVmProvisioner>(services, (sp, inner) =>
+                sp.GetService<IGuestVmRegistrar>() is { } registrar && VmMountsWorkShareLayout.Resolve(sp) is { } layout
+                    ? new ProcessGuestSandboxProvisioner(inner, registrar, sp.GetService<IAgentVmDirectory>(), layout)
+                    : inner);
+        }
+
         // Built only when the ports other modules supply are registered; otherwise it idles and health says what is missing (order-free: checked at start).
         services.AddHostedServiceOrIdle(
             Manifest.Id,
             "process-guest",
-            [typeof(IAgentVmLookup), typeof(IScopedMountStore), typeof(IGuestMountLayoutProvider), typeof(HostWorkShareLayout), typeof(GuestChannelRegistrar), typeof(GuestChannelOptions)],
+            [typeof(IAgentVmLookup), typeof(IScopedMountStore), typeof(IGuestMountLayoutProvider), typeof(Bazaar.Server.VmMounts.Abstractions.IWorkShareLayout), typeof(GuestChannelRegistrar), typeof(GuestChannelOptions)],
             sp => new ProcessGuestHost(
                 sp.GetRequiredService<ProcessGuestOptions>(),
                 sp.GetRequiredService<IAgentVmLookup>(),
                 sp.GetService<IAgentVmDirectory>(),
                 sp.GetRequiredService<IScopedMountStore>(),
                 sp.GetRequiredService<IGuestMountLayoutProvider>(),
-                sp.GetRequiredService<HostWorkShareLayout>(),
+                VmMountsWorkShareLayout.Resolve(sp)!,
                 sp.GetRequiredService<IGuestProcessLauncher>(),
                 sp.GetRequiredService<GuestChannelOptions>(),
                 sp.GetRequiredService<GuestChannelRegistrar>(),
