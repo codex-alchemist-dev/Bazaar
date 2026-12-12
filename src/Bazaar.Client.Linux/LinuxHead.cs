@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Bazaar.Accessibility;
+using Bazaar.Client.Linux.Approvals;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.Abstractions.Wire;
@@ -198,6 +199,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)
             .WithCompanyGrowth(ClientServer.Current)
+            .WithOwnerApproval(ClientServer.Current, LinuxClientSessions.Store, () => Window, log)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(_gcList);
         if (_gcChats.Current is { } running)
