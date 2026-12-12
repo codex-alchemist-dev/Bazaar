@@ -14,6 +14,6 @@ public interface IPlanningWorld
     /// <summary>The states of the agent's triggers that carry <paramref name="purpose"/>, whatever their state.</summary>
     Task<IReadOnlyList<RyuseiTriggerState>> TriggerStatesAsync(Guid agentId, string purpose, CancellationToken ct);
 
-    /// <summary>Creates the interval, new-GC trigger with the planner as creator and first target, then the participants. Returns true when it was created.</summary>
+    /// <summary>Creates the interval, new-GC trigger with the planner as creator and only target; the participants join the new GC as member agents and are not woken. Returns true when it was created.</summary>
     Task<bool> CreateAsync(Guid plannerId, IReadOnlyList<Guid> participantIds, TimeSpan every, string purpose, DateTimeOffset now, CancellationToken ct);
 }

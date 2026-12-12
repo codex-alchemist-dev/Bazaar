@@ -33,7 +33,8 @@ public sealed record NewRyuseiTrigger(
     DateTimeOffset? NextFireAt,
     long? MaxFires,
     DateTimeOffset? ExpiresAt,
-    int ChainDepth);
+    int ChainDepth,
+    IReadOnlyList<Guid>? MemberAgentIds = null);
 
 /// <summary>One <c>ryusei_trigger</c> row, every column in its stored form.</summary>
 public sealed record RyuseiTriggerRecord(
@@ -56,7 +57,8 @@ public sealed record RyuseiTriggerRecord(
     int ChainDepth,
     long Version,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<Guid>? MemberAgentIds = null);
 
 /// <summary>Maps the trigger enums to the text the 0001 CHECK constraints accept. Unknown text is an error, never a default.</summary>
 public static class RyuseiText
