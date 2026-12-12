@@ -1,6 +1,6 @@
 using Bazaar.Server.Agents.Turns.Posting;
 
-namespace Bazaar.Server.TeamChat;
+namespace Bazaar.Server.GcPing;
 
 /// <summary>One piece of a visible ping: plain text, or a mention of one principal.</summary>
 public abstract record PingPart
@@ -44,4 +44,10 @@ public interface IGcPinger
     /// <paramref name="sealAsAgentId"/> names the agent whose key seals the body.
     /// </summary>
     Task<PingResult> PostAsync(Guid gcId, Guid sealAsAgentId, string key, IReadOnlyList<PingPart> parts, CancellationToken ct);
+
+    /// <summary>
+    /// Adds <paramref name="principalId"/> to the GC as a member with a system event (<c>member_added</c>) in the log, so everyone in the chat sees who joined.
+    /// <paramref name="key"/> is the idempotency key. False when the GC is archived or missing; a repeat counts as joined.
+    /// </summary>
+    Task<bool> JoinAsync(Guid gcId, Guid principalId, string key, CancellationToken ct);
 }

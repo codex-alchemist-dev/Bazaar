@@ -1,5 +1,5 @@
 using System.Globalization;
-using Bazaar.Server.TeamChat;
+using Bazaar.Server.GcPing;
 
 namespace Bazaar.RyuseiFuda.PeerReview;
 

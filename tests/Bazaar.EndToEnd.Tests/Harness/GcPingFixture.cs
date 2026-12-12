@@ -7,7 +7,7 @@ namespace Bazaar.EndToEnd.Tests.Harness;
 /// "Cover takes mentions in the open", both [PROPOSED]). Four lanes: <c>review-eng</c> (the engineer, its chat holds the card), <c>review-rev</c> (role
 /// Reviewer, a member of that chat), <c>cover-primary</c> (retired, its schedule names the cover) and <c>cover-cover</c> (a member of the primary's chat).
 /// </summary>
-public sealed class TeamChatFixture : EndToEndFixture
+public sealed class GcPingFixture : EndToEndFixture
 {
     protected override IEnumerable<string> ExtraKeys() =>
     [
@@ -35,8 +35,7 @@ public sealed class TeamChatFixture : EndToEndFixture
             batch.BatchCommands.Add(cmd);
         }
 
-        // The reviewer reads the engineer's chat; the cover reads the primary's chat. Roles and handles are what a hire writes.
-        Sql("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0)", eng.GcId, rev.AgentId);
+        // The reviewer is NOT seeded into the engineer's chat: hiring adds nobody to a chat, so the module adds it in the open. The cover reads the primary's chat. Roles and handles are what a hire writes.
         Sql("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0)", primary.GcId, cover.AgentId);
         foreach (var (agent, role, handle) in new[]
         {

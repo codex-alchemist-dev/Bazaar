@@ -2,7 +2,7 @@ using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
-using Bazaar.Server.TeamChat;
+using Bazaar.Server.GcPing;
 using Bazaar.Server.WorkLife;
 
 namespace Bazaar.RyuseiFuda.PeerReview;
@@ -50,22 +50,29 @@ public sealed class PeerReviewWorld(
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ReviewerCandidate>> ReviewersAsync(ReviewCard card, IReadOnlyCollection<string> roles, CancellationToken ct)
+    public async Task<IReadOnlyList<ReviewerCandidate>> ReviewersAsync(ReviewCard card, IReadOnlyCollection<string> roles, bool addToChat, CancellationToken ct)
     {
         var roster = await pinger.MembersAsync(card.OriginGcId, ct).ConfigureAwait(false);
-        var result = new List<ReviewerCandidate>();
-        foreach (var member in roster.ActiveMembers.Where(m => m.PrincipalId != card.AssigneeId).DistinctBy(m => m.PrincipalId))
+        var members = roster.ActiveMembers.Where(m => m.PrincipalId != card.AssigneeId).Select(m => m.PrincipalId).ToHashSet();
+        var candidates = members.AsEnumerable();
+        if (addToChat)
         {
-            if (await agents.GetListingAsync(member.PrincipalId, ct).ConfigureAwait(false) is not { Role: { Length: > 0 } role } listing
+            candidates = candidates.Concat((await agents.ListActiveAgentsAsync(ct).ConfigureAwait(false)).Select(a => a.AgentId).Where(id => id != card.AssigneeId)).Distinct();
+        }
+
+        var result = new List<ReviewerCandidate>();
+        foreach (var id in candidates)
+        {
+            if (await agents.GetListingAsync(id, ct).ConfigureAwait(false) is not { Role: { Length: > 0 } role } listing
                 || !roles.Contains(role, StringComparer.OrdinalIgnoreCase)
-                || await agents.GetAsync(member.PrincipalId, ct).ConfigureAwait(false) is not { State: not AgentState.Retired and not AgentState.Created })
+                || await agents.GetAsync(id, ct).ConfigureAwait(false) is not { State: not AgentState.Retired and not AgentState.Created })
             {
                 continue;
             }
 
-            var canWake = availability is null || (await availability.GetAsync(member.PrincipalId, ct).ConfigureAwait(false)).CanWake;
-            var pending = await inbox.CountAsync(member.PrincipalId, InboxState.Pending, ct).ConfigureAwait(false);
-            result.Add(new ReviewerCandidate(member.PrincipalId, listing.Name, canWake, pending));
+            var canWake = availability is null || (await availability.GetAsync(id, ct).ConfigureAwait(false)).CanWake;
+            var pending = await inbox.CountAsync(id, InboxState.Pending, ct).ConfigureAwait(false);
+            result.Add(new ReviewerCandidate(id, listing.Name, canWake, pending, members.Contains(id)));
         }
 
         return result;
@@ -79,6 +86,11 @@ public sealed class PeerReviewWorld(
         {
             name = (await agents.GetListingAsync(assignee, ct).ConfigureAwait(false))?.Name;
             handle = (await pinger.MembersAsync(card.OriginGcId, ct).ConfigureAwait(false)).ActiveMembers.FirstOrDefault(m => m.PrincipalId == assignee)?.Handle;
+        }
+
+        if (!reviewer.IsMember && !await pinger.JoinAsync(card.OriginGcId, reviewer.AgentId, "peer-review-join:" + card.OriginGcId.ToString("D") + ":" + reviewer.AgentId.ToString("D"), ct).ConfigureAwait(false))
+        {
+            return false;
         }
 
         var result = await pinger.PostAsync(card.OriginGcId, reviewer.AgentId, key, PeerReviewText.Request(card, reviewer, name, handle), ct).ConfigureAwait(false);

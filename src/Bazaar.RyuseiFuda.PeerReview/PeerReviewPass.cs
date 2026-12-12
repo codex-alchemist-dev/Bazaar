@@ -42,7 +42,7 @@ public sealed class PeerReviewPass(IPeerReviewWorld world, PeerReviewOptions opt
                     break;
                 }
 
-                var reviewer = ReviewerChoice.Pick(await world.ReviewersAsync(card, options.ReviewerRoles, ct).ConfigureAwait(false));
+                var reviewer = ReviewerChoice.Pick(await world.ReviewersAsync(card, options.ReviewerRoles, options.AddReviewerToChat, ct).ConfigureAwait(false));
                 if (reviewer is null)
                 {
                     none++;

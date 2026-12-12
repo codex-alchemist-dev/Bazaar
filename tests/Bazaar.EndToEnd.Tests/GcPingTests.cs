@@ -12,11 +12,11 @@ namespace Bazaar.EndToEnd.Tests;
 /// card. Cover (docs/design/09, "Cover takes mentions in the open" [PROPOSED]): a mention for an agent that cannot answer is handed to its cover by a message in the
 /// same chat, and the cover answers there. Every step is read back from the chat over the wire, so the test fails if the words are not in the GC.
 /// </summary>
-public sealed class TeamChatTests(TeamChatFixture env) : IClassFixture<TeamChatFixture>
+public sealed class GcPingTests(GcPingFixture env) : IClassFixture<GcPingFixture>
 {
     private static readonly TimeSpan _wait = TimeSpan.FromSeconds(90);
 
-    private static WireClient NewClient(TeamChatFixture env) => new(
+    private static WireClient NewClient(GcPingFixture env) => new(
         new WebSocketWireTransportFactory(env.Host.WireUri),
         new JsonWireCodec(),
         new InMemoryCursorStore(),
@@ -68,6 +68,14 @@ public sealed class TeamChatTests(TeamChatFixture env) : IClassFixture<TeamChatF
         Assert.Contains("Edie", request.Text, StringComparison.Ordinal);
         Assert.NotEqual(rev.AgentId, request.AuthorId);
         Assert.NotEqual(eng.AgentId, request.AuthorId);
+
+        // The reviewer was not in the chat: it was added in the open, by a member_added line in the log.
+        await using (var member = env.Db.CreateCommand("SELECT count(*) FROM gc_member WHERE gc_id = $1 AND principal_id = $2 AND left_seq IS NULL"))
+        {
+            member.Parameters.AddWithValue(eng.GcId);
+            member.Parameters.AddWithValue(rev.AgentId);
+            Assert.Equal(1L, await member.ExecuteScalarAsync(ct));
+        }
 
         // The reply: the reviewer speaks in the same chat.
         var reply = await ReadUntilAsync(client, m => m.AuthorId == rev.AgentId, cts.Token);

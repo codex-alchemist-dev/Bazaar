@@ -21,6 +21,12 @@ public sealed class PeerReviewOptions
     /// <summary>Roles (case-insensitive) that may review. A reviewer must also be an active member of the card's GC.</summary>
     public List<string> ReviewerRoles { get; set; } = ["Reviewer"];
 
+    /// <summary>
+    /// When no member of the card's GC has a reviewer role, add a reviewer-role agent to the GC (a visible member_added line) and ask it there. Hiring adds nobody
+    /// to a chat, so without this a fresh team never gets a review. Default true.
+    /// </summary>
+    public bool AddReviewerToChat { get; set; } = true;
+
     /// <summary>Most requests one pass posts.</summary>
     public int MaxRequestsPerPass { get; set; } = 5;
 

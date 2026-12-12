@@ -137,8 +137,8 @@ public sealed class CoverPassTests
 
         var parts = CoverText.HandOver(item, cover, "Cora");
 
-        Assert.Equal(cover, Assert.IsType<Bazaar.Server.TeamChat.MentionPart>(parts[0]).PrincipalId);
-        var text = Assert.IsType<Bazaar.Server.TeamChat.TextPart>(parts[1]).Value;
+        Assert.Equal(cover, Assert.IsType<Bazaar.Server.GcPing.MentionPart>(parts[0]).PrincipalId);
+        var text = Assert.IsType<Bazaar.Server.GcPing.TextPart>(parts[1]).Value;
         Assert.Contains("covering for Eli (on vacation)", text, StringComparison.Ordinal);
         Assert.Contains("line 12", text, StringComparison.Ordinal);
         Assert.Contains("\"Covering for Eli:\"", text, StringComparison.Ordinal);

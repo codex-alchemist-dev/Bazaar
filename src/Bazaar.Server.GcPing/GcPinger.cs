@@ -1,12 +1,13 @@
 using System.Text;
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Agents.Turns.Posting;
+using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Mentions;
 using Bazaar.Server.Gc.Model;
 using Bazaar.Server.Gc.Write;
 
-namespace Bazaar.Server.TeamChat;
+namespace Bazaar.Server.GcPing;
 
 /// <summary>
 /// The production <see cref="IGcPinger"/>. It builds the text and the mention spans from the parts (so no handle is parsed out of free
@@ -48,6 +49,33 @@ public sealed class GcPinger(IGcLogWriter writer, IGcBodyCodec codec, IGcMention
 
         var notMentioned = skipped.Concat(validation.Rejected.Select(r => r.Span.PrincipalId)).Distinct().ToList();
         return new PingResult(true, result.Duplicate, result.Seq, [.. rows.Select(r => r.PrincipalId)], notMentioned);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> JoinAsync(Guid gcId, Guid principalId, string key, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        var payload = new System.Text.Json.Nodes.JsonObject
+        {
+            ["action"] = "member_added",
+            ["actor"] = SystemAuthorId.ToString("D"),
+            ["principal"] = principalId.ToString("D"),
+            ["role"] = "member",
+        };
+        var request = new AppendRequest(gcId, GcEventKinds.System, AuthorKind.System, SystemAuthorId, SourceTrust.System, key)
+        {
+            Membership = new MembershipChange(principalId, "member", false),
+            PayloadJson = payload.ToJsonString(),
+        };
+        try
+        {
+            await writer.AppendAsync(request, ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex) when (ex is GcNotFoundException or GcArchivedException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Renders the parts: <c>@handle</c> and a span for each mentioned member with a handle, the fallback name for the rest.</summary>

@@ -45,6 +45,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
+using Bazaar.Client.CompanyGrowth.Avalonia;
 using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
@@ -194,6 +195,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<Bazaar.Client.RyuseiFuda.Board.IKanbanCriteriaClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanCriteriaClient(_sharedWire.Requester))
             .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)
+            .WithCompanyGrowth(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(_gcList);
         if (_gcChats.Current is { } running)

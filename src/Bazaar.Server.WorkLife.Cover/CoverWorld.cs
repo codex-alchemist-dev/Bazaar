@@ -2,7 +2,7 @@ using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Agents.Scheduling;
-using Bazaar.Server.TeamChat;
+using Bazaar.Server.GcPing;
 
 namespace Bazaar.Server.WorkLife.Cover;
 

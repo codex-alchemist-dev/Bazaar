@@ -63,7 +63,7 @@ public sealed class ReviewContextSourcesTests
         var gc = Guid.NewGuid();
         var msg = Guid.NewGuid();
         var sources = Make(new ServiceCollection()
-            .AddSingleton<IReviewCardLookup>(new Lookup(new ReviewCard("Fix add", gc, msg)))
+            .AddSingleton<IReviewCardLookup>(new Lookup(new ReviewCard(Guid.NewGuid(), "Fix add", gc, msg)))
             .AddSingleton<IGcAgentContextReader>(new Tail([Message(gc, msg, "Please fix add", "Dom"), Message(gc, Guid.NewGuid(), "Done", null)])));
         var card = await sources.GetTaskCardAsync(_pr, _ct);
         Assert.Equal("Fix add", card!.Title.Text);

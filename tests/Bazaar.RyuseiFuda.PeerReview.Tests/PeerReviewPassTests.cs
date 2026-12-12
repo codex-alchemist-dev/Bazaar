@@ -13,7 +13,7 @@ public sealed class PeerReviewPassTests
         public Task<IReadOnlyList<ReviewCard>> ReadReviewCardsAsync(IReadOnlyCollection<Guid> projectIds, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<ReviewCard>>([.. Cards]);
 
-        public Task<IReadOnlyList<ReviewerCandidate>> ReviewersAsync(ReviewCard card, IReadOnlyCollection<string> roles, CancellationToken ct)
+        public Task<IReadOnlyList<ReviewerCandidate>> ReviewersAsync(ReviewCard card, IReadOnlyCollection<string> roles, bool addToChat, CancellationToken ct)
         {
             RolesAsked = roles;
             return Task.FromResult<IReadOnlyList<ReviewerCandidate>>(Reviewers.TryGetValue(card.TaskId, out var l) ? [.. l] : []);
@@ -109,6 +109,15 @@ public sealed class PeerReviewPassTests
     }
 
     [Fact]
+    public void A_member_of_the_chat_is_preferred_to_an_agent_that_would_have_to_be_added()
+    {
+        var outsider = new ReviewerCandidate(Guid.Parse("00000000-0000-0000-0000-000000000001"), "Out", true, 0, IsMember: false);
+        var member = new ReviewerCandidate(Guid.Parse("00000000-0000-0000-0000-000000000009"), "In", false, 3);
+        Assert.Equal(member, ReviewerChoice.Pick([outsider, member]));
+        Assert.Equal(outsider, ReviewerChoice.Pick([outsider]));
+    }
+
+    [Fact]
     public void The_reviewer_that_can_wake_now_with_the_fewest_pending_items_wins()
     {
         var idle = new ReviewerCandidate(Guid.Parse("00000000-0000-0000-0000-000000000009"), "Idle", true, 0);
@@ -128,10 +137,10 @@ public sealed class PeerReviewPassTests
 
         var parts = PeerReviewText.Request(card, reviewer, "Eli", "eli");
 
-        var mention = Assert.IsType<Bazaar.Server.TeamChat.MentionPart>(parts[0]);
+        var mention = Assert.IsType<Bazaar.Server.GcPing.MentionPart>(parts[0]);
         Assert.Equal(reviewer.AgentId, mention.PrincipalId);
-        Assert.Single(parts.OfType<Bazaar.Server.TeamChat.MentionPart>());
-        var text = Assert.IsType<Bazaar.Server.TeamChat.TextPart>(parts[1]).Value;
+        Assert.Single(parts.OfType<Bazaar.Server.GcPing.MentionPart>());
+        var text = Assert.IsType<Bazaar.Server.GcPing.TextPart>(parts[1]).Value;
         Assert.Contains("\"Add parser\"", text, StringComparison.Ordinal);
         Assert.Contains("version 4", text, StringComparison.Ordinal);
         Assert.Contains("assignee Eli (handle eli)", text, StringComparison.Ordinal);

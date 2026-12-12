@@ -2,7 +2,7 @@ using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Modules.Health;
-using Bazaar.Server.TeamChat;
+using Bazaar.Server.GcPing;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -26,7 +26,7 @@ public sealed class CoverComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["work-life-scheduler"],
         Provides: ["feature:work-life-cover"],
-        SoftDependsOn: ["agent-turns", "gc", "team-chat"],
+        SoftDependsOn: ["agent-turns", "gc", "gc-ping"],
         Description: "Pings the cover in the GC when an agent that is retired, on vacation or over its token quota is mentioned.",
         Tags: ["work-life", "agents"]);
 

@@ -10,6 +10,7 @@
     { "type": "Bazaar.Server.ReadAudit.Npgsql.ReadAuditComponent", "assembly": "Bazaar.Server.ReadAudit.Npgsql" },
     { "type": "Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent", "assembly": "Bazaar.Server.ReadAudit.Npgsql" },
     { "type": "Bazaar.Server.ProgramLogs.ProgramLogsComponent", "assembly": "Bazaar.Server.ProgramLogs" },
+    { "type": "Bazaar.Server.OpsFeed.OpsFeedComponent", "assembly": "Bazaar.Server.OpsFeed" },
     { "type": "Bazaar.Server.Settings.Component.SettingsComponent", "assembly": "Bazaar.Server.Settings.Component" },
     { "type": "Bazaar.Server.IssueFiler.IssueFilerComponent", "assembly": "Bazaar.Server.IssueFiler" },
     { "type": "Bazaar.Server.IssueFiler.Http.IssueFilerHttpComponent", "assembly": "Bazaar.Server.IssueFiler.Http" },
@@ -86,6 +87,7 @@
     { "type": "Bazaar.Server.Coding.GuestHost.CodingGuestHostComponent", "assembly": "Bazaar.Server.Coding.GuestHost" },
     { "type": "Bazaar.Server.CodingReview.Sources.CodingReviewSourcesComponent", "assembly": "Bazaar.Server.CodingReview.Sources" },
     { "type": "Bazaar.Server.CodingReview.Sources.Postgres.CodingReviewSourcesPostgresComponent", "assembly": "Bazaar.Server.CodingReview.Sources.Postgres" },
+    { "type": "Bazaar.Server.CodingReview.Reviewer.CodingReviewReviewerComponent", "assembly": "Bazaar.Server.CodingReview.Reviewer" },
     { "type": "Bazaar.Server.CodingPermissions.Git.CodingPermissionsGitComponent", "assembly": "Bazaar.Server.CodingPermissions.Git" },
     { "type": "Bazaar.Server.CodingPermissions.Postgres.CodingPermissionsPostgresComponent", "assembly": "Bazaar.Server.CodingPermissions.Postgres" },
     // Server-side PR verification (doc 17). Runs nothing until a confined command runner is supplied or Bazaar:Verification:AllowUnconfinedRunner is set.
@@ -103,7 +105,7 @@
     { "type": "Bazaar.RyuseiFuda.Roadmap.RoadmapComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Dispatch.DispatchComponent", "assembly": "Bazaar.RyuseiFuda.Dispatch" },
     { "type": "Bazaar.RyuseiFuda.Revive.ReviveComponent", "assembly": "Bazaar.RyuseiFuda.Revive" },
-    { "type": "Bazaar.Server.TeamChat.TeamChatComponent", "assembly": "Bazaar.Server.TeamChat" },
+    { "type": "Bazaar.Server.GcPing.GcPingComponent", "assembly": "Bazaar.Server.GcPing" },
     { "type": "Bazaar.RyuseiFuda.PeerReview.PeerReviewComponent", "assembly": "Bazaar.RyuseiFuda.PeerReview" },
     { "type": "Bazaar.Server.WorkLife.Cover.CoverComponent", "assembly": "Bazaar.Server.WorkLife.Cover" },
     { "type": "Bazaar.Server.Agents.Onboarding.OnboardingComponent", "assembly": "Bazaar.Server.Agents.Onboarding" },
@@ -268,6 +270,7 @@
     { "type": "Bazaar.Server.TalentPool.Component.TalentPoolComponent", "assembly": "Bazaar.Server.TalentPool.Component" },
     { "type": "Bazaar.Server.LoopGuard.LoopGuardComponent", "assembly": "Bazaar.Server.LoopGuard" },
     { "type": "Bazaar.Server.LoopGuard.Postgres.LoopGuardPostgresComponent", "assembly": "Bazaar.Server.LoopGuard.Postgres" },
+    { "type": "Bazaar.Server.LoopGuard.Health.Postgres.LoopGuardHealthComponent", "assembly": "Bazaar.Server.LoopGuard.Health.Postgres" },
     { "type": "Bazaar.Server.OutcomeLedger.OutcomeLedgerComponent", "assembly": "Bazaar.Server.OutcomeLedger" },
     { "type": "Bazaar.Server.OutcomeLedger.Postgres.OutcomeLedgerPostgresComponent", "assembly": "Bazaar.Server.OutcomeLedger.Postgres" },
     { "type": "Bazaar.Server.OutcomeLedger.GitHub.OutcomeLedgerGitHubComponent", "assembly": "Bazaar.Server.OutcomeLedger.GitHub" },
@@ -556,6 +559,7 @@
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxComponent", "assembly": "Bazaar.Server.Portability.Sandbox" },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxLinuxComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Linux", "os": ["linux"] },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Windows", "os": ["windows"] },
-    { "type": "Bazaar.Server.Identity.Kek.Generations.KekGenerationsComponent", "assembly": "Bazaar.Server.Identity.Kek.Generations" }
+    { "type": "Bazaar.Server.Identity.Kek.Generations.KekGenerationsComponent", "assembly": "Bazaar.Server.Identity.Kek.Generations" },
+    { "type": "Bazaar.Server.OpsPorts.OpsPortsComponent", "assembly": "Bazaar.Server.OpsPorts" }
   ]
 }

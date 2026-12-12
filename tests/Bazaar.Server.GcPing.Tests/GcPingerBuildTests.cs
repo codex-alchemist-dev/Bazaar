@@ -1,4 +1,4 @@
-namespace Bazaar.Server.TeamChat.Tests;
+namespace Bazaar.Server.GcPing.Tests;
 
 public sealed class GcPingerBuildTests
 {

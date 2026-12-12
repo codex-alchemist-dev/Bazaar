@@ -9,21 +9,21 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.TeamChat;
+namespace Bazaar.Server.GcPing;
 
 /// <summary>
 /// Visible pings between agents (docs/design/06, "Visible pings" [PROPOSED, 2026-12-12]): one port, <see cref="IGcPinger"/>, that posts a
 /// system message into a GC mentioning other members. It holds no table, tool, route or setting.
 /// </summary>
-public sealed class TeamChatComponent : ICdaxModule
+public sealed class GcPingComponent : ICdaxModule
 {
     /// <summary>The manifest.</summary>
     public static ComponentManifest ManifestDefinition { get; } = new(
-        Id: "team-chat",
+        Id: "gc-ping",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:team-chat"],
+        Provides: ["feature:gc-ping"],
         SoftDependsOn: ["gc", "agent-turns"],
         Description: "Posts a system message into a GC that mentions other members, so agents ask each other in the open.",
         Tags: ["agents"]);
@@ -38,7 +38,7 @@ public sealed class TeamChatComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);
         services.TryAddSingletonOrUnavailable<IGcPinger>(
-            "team-chat",
+            "gc-ping",
             "pinger",
             [typeof(IGcLogWriter), typeof(IGcBodyCodec), typeof(IGcMentionDirectory), typeof(IInboxRowWriter)],
             sp => new GcPinger(
@@ -55,5 +55,7 @@ public sealed class TeamChatComponent : ICdaxModule
 
         public Task<PingResult> PostAsync(Guid gcId, Guid sealAsAgentId, string key, IReadOnlyList<PingPart> parts, CancellationToken ct) =>
             Task.FromResult(new PingResult(false, false, null, [], []));
+
+        public Task<bool> JoinAsync(Guid gcId, Guid principalId, string key, CancellationToken ct) => Task.FromResult(false);
     }
 }

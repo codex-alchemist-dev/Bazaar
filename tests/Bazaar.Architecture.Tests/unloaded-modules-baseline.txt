@@ -6,7 +6,6 @@ Bazaar.Server.CodingBench
 Bazaar.Server.DevSandbox.Linux.Helper
 Bazaar.Server.DevSandbox.Vm
 Bazaar.Server.Embeddings.Fake
-Bazaar.Server.OpsPorts
 Bazaar.Server.OpsPorts.Postgres
 Bazaar.Server.Portability.Verifier
 Bazaar.Server.Portability.Withdrawal

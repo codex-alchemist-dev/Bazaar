@@ -2,7 +2,7 @@ using Bazaar.Degradation;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Modules.Health;
-using Bazaar.Server.TeamChat;
+using Bazaar.Server.GcPing;
 using Bazaar.Server.WorkLife;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -27,7 +27,7 @@ public sealed class PeerReviewComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["kanban"],
         Provides: ["feature:ryusei-peer-review"],
-        SoftDependsOn: ["agent-turns", "gc", "team-chat"],
+        SoftDependsOn: ["agent-turns", "gc", "gc-ping"],
         Description: "Pings a reviewer agent in the card's GC when a card reaches Review; the reviewer answers there and moves the card.",
         Tags: ["company"]);
 
