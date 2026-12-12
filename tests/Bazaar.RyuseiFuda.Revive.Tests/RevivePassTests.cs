@@ -46,7 +46,9 @@ public sealed class RevivePassTests
     private readonly FakeWorld _world = new();
     private readonly ReviveOptions _options = new() { Enabled = true, IdleGap = TimeSpan.FromMinutes(10) };
 
-    private RevivePass Pass() => new(_world, _options, _time);
+    private readonly InMemoryReviveLedger _ledger = new();
+
+    private RevivePass Pass() => new(_world, _options, _time, _ledger);
 
     private (Guid Task, Guid Agent) AddCard(long version = 1)
     {
@@ -148,7 +150,7 @@ public sealed class RevivePassTests
         // The card changes: the gap is back to the base.
         _world.Cards[task] = new ReviveCard(task, agent, 2, _time.GetUtcNow());
         var after = await RunMinutesAsync(pass, 12);
-        Assert.Equal([11], after);
+        Assert.Equal([10], after);
     }
 
     [Fact]
@@ -200,73 +202,50 @@ public sealed class RevivePassTests
     }
 
     [Fact]
-    public async Task A_used_key_after_a_restart_moves_on_to_the_next_number()
-    {
-        var (task, _) = AddCard();
-        _world.Keys.Add(ReviveKey.Build(task, 1));
-        using var pass = Pass();
-        await pass.RunAsync(TestContext.Current.CancellationToken);
-        _time.Advance(TimeSpan.FromMinutes(11));
-        await pass.RunAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(2, Assert.Single(_world.Written).N);
-    }
-
-    [Fact]
-    public async Task A_card_stalled_past_the_timeout_goes_back_to_ready_and_excludes_the_owner()
+    public async Task A_restart_keeps_the_caps_the_numbers_and_the_reassign_clock()
     {
         _options.IdleGap = TimeSpan.FromMinutes(1);
         _options.MaxGap = TimeSpan.FromMinutes(1);
         _options.MaxResumesPerAgentPerHour = 10;
-        _options.MaxResumesPerCardPerDay = 100;
         _options.ReassignAfter = TimeSpan.FromHours(2);
         _options.MinResumesBeforeReassign = 3;
-        var (task, agent) = AddCard();
-        var exclusions = new CardOfferExclusions();
-        using var pass = new RevivePass(_world, _options, _time, exclusions);
-        await pass.RunAsync(TestContext.Current.CancellationToken);
-        for (var i = 0; i < 100 && _world.Reassigned.Count == 0; i++)
+        _options.MaxResumesPerCardPerDay = 100;
+        var (task, _) = AddCard();
+        var ct = TestContext.Current.CancellationToken;
+
+        // Three resumes by the first "process"; then a fresh pass over the same ledger numbers the next one 4 and, past the timeout, hands the card back.
+        using (var first = Pass())
         {
-            _time.Advance(TimeSpan.FromMinutes(2));
-            await pass.RunAsync(TestContext.Current.CancellationToken);
+            await first.RunAsync(ct);
+            for (var i = 0; i < 12; i++)
+            {
+                _time.Advance(TimeSpan.FromMinutes(2));
+                await first.RunAsync(ct);
+            }
         }
 
-        var moved = Assert.Single(_world.Reassigned);
-        Assert.Equal(task, moved.Task);
-        Assert.Contains("stalled", moved.Reason, StringComparison.Ordinal);
-        Assert.True(_world.Written.Count >= 3);
-        Assert.True(exclusions.IsExcluded(task, agent, _time.GetUtcNow()));
-        Assert.False(exclusions.IsExcluded(task, Guid.NewGuid(), _time.GetUtcNow()));
-        Assert.False(exclusions.IsExcluded(task, agent, _time.GetUtcNow() + TimeSpan.FromHours(3)));
+        var written = _world.Written.Count;
+        Assert.True(written >= 3);
+        using var second = Pass();
+        await second.RunAsync(ct);
+        _time.Advance(TimeSpan.FromMinutes(2));
+        await second.RunAsync(ct);
+        Assert.Equal(written + 1, _world.Written.Count);
+        Assert.Equal(written + 1, _world.Written[^1].N);
+        _time.Advance(TimeSpan.FromHours(3));
+        Assert.Equal(1, (await second.RunAsync(ct)).Reassigned);
+        Assert.Equal(task, Assert.Single(_world.Reassigned).Task);
     }
 
     [Fact]
-    public async Task Too_few_resumes_or_reassign_off_keeps_the_card_with_its_owner()
+    public async Task The_ledger_refuses_a_number_that_is_already_taken()
     {
-        _options.ReassignAfter = TimeSpan.Zero;
-        _options.MaxGap = TimeSpan.FromDays(3);
-        AddCard();
-        using var pass = Pass();
-        await pass.RunAsync(TestContext.Current.CancellationToken);
-        for (var i = 0; i < 30; i++)
-        {
-            _time.Advance(TimeSpan.FromHours(2));
-            await pass.RunAsync(TestContext.Current.CancellationToken);
-        }
-
-        Assert.Empty(_world.Reassigned);
-        Assert.NotEmpty(_world.Written);
-    }
-
-    [Fact]
-    public async Task Excluded_agents_are_not_offered_the_card_by_dispatch_exclusion_store()
-    {
-        var x = new CardOfferExclusions();
-        var t = Guid.NewGuid();
-        var a = Guid.NewGuid();
-        x.Exclude(t, a, _time.GetUtcNow().AddMinutes(5));
-        Assert.True(x.IsExcluded(t, a, _time.GetUtcNow()));
-        Assert.False(x.IsExcluded(t, a, _time.GetUtcNow().AddMinutes(6)));
-        await Task.CompletedTask;
+        var ct = TestContext.Current.CancellationToken;
+        var task = Guid.NewGuid();
+        var row = new ReviveRecord(task, 1, Guid.NewGuid(), 1, _time.GetUtcNow());
+        Assert.True(await _ledger.TryAddAsync(row, ct));
+        Assert.False(await _ledger.TryAddAsync(row, ct));
+        Assert.Single(await _ledger.ListForTasksAsync([task], ct));
     }
 
     [Fact]

@@ -33,8 +33,12 @@ public static class IntakeHostConfig
                 writer.WriteString("ProjectId", projectId.ToString("D"));
                 writer.WriteString("VaultId", vault.ToString("D"));
                 writer.WriteEndObject();
+            }
 
+            if (vaultId is not null || ryusei)
+            {
                 // Dispatch of unassigned Ready cards (doc 12) for the company project only; an environment value above this file turns it off.
+                // The work loop needs it too: a card the revive module hands back to Ready is offered to another agent by Dispatch.
                 writer.WriteStartObject("Dispatch");
                 writer.WriteBoolean("Enabled", true);
                 writer.WriteStartArray("ProjectIds");
@@ -60,6 +64,14 @@ public static class IntakeHostConfig
                 // The ryusei.* tools are offered only when this key is set (doc 38, scheduling tools at hire).
                 writer.WriteStartObject("Ryusei");
                 writer.WriteString("ProjectId", projectId.ToString("D"));
+                writer.WriteEndObject();
+
+                // Re-wake stalled In progress cards, then hand them back to Ready (doc 12, "Resume of stalled In progress cards"; doc 45 section 1.15a).
+                writer.WriteStartObject("Revive");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteStartArray("ProjectIds");
+                writer.WriteStringValue(projectId.ToString("D"));
+                writer.WriteEndArray();
                 writer.WriteEndObject();
             }
 

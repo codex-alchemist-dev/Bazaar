@@ -35,6 +35,9 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         var wakes = await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct);
         Assert.True(wakes == "1", await DiagnosticsAsync("Expected exactly one resume wake, saw " + wakes, ct));
 
+        // The ledger row is in Postgres (migration ryusei/0005), so the caps and the reassign clock survive a restart.
+        Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM revive_resume WHERE task_id = $1 AND n = 1 AND card_version = 3", cardId, null, ct));
+
         // A card that moved on is left alone: no further wake after it reached Review.
         await Task.Delay(TimeSpan.FromSeconds(8), ct);
         Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct));
@@ -73,6 +76,7 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
 
         Assert.True(owner == b.AgentId.ToString("D"), await DiagnosticsAsync("Dispatch did not offer the handed-back card to the other agent (owner " + owner + ").", ct));
         Assert.Equal("0", await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:assign:' || $2::text || ':%'", a.AgentId, cardId, ct));
+        Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM card_offer_exclusion WHERE task_id = $1", cardId, null, ct));
     }
 
     private async Task GrantAsync(Guid agentId, CancellationToken ct)
