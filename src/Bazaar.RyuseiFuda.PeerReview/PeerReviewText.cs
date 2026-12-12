@@ -29,5 +29,16 @@ public static class PeerReviewText
         ];
     }
 
+    /// <summary>A reminder to the same reviewer, or (with <paramref name="previousReviewerName"/>) a new request after that reviewer stayed silent.</summary>
+    public static IReadOnlyList<PingPart> FollowUp(ReviewCard card, ReviewerCandidate reviewer, int reminder, string? previousReviewerName)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(reviewer);
+        var text = previousReviewerName is null
+            ? string.Create(CultureInfo.InvariantCulture, $", still waiting for your review of card \"{card.Title}\" (card {card.TaskId:D}, version {card.Version}); this is reminder {reminder}. Reply here with your review and move the card, or say plainly that you cannot take it.")
+            : string.Create(CultureInfo.InvariantCulture, $", {previousReviewerName} did not answer the review request for card \"{card.Title}\" (card {card.TaskId:D}, version {card.Version}), so it is yours now. Read the change, reply here with your review, then move the card with kanban.transition (or, for a pull request card, say plainly whether you approve).");
+        return [PingPart.Mention(reviewer.AgentId, reviewer.Name), PingPart.Text(text)];
+    }
+
     private static string Short(string sha) => sha.Length > 12 ? sha[..12] : sha;
 }

@@ -30,12 +30,31 @@ public sealed class PeerReviewOptions
     /// <summary>Most requests one pass posts.</summary>
     public int MaxRequestsPerPass { get; set; } = 5;
 
+    /// <summary>
+    /// How long a request may stay unanswered (the card still in Review at the same version) before the reviewer is asked again in the same GC, and again
+    /// before the card goes to another reviewer. Zero turns re-asking and reassigning off. Default 30 minutes. The clock is process-local: a restart starts it again.
+    /// </summary>
+    public TimeSpan ReAskAfter { get; set; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>Reminders to the same reviewer before the card is given to another one. Default 1; zero reassigns at the first timeout.</summary>
+    public int MaxReAsks { get; set; } = 1;
+
     /// <summary>Checks the values. Throws <see cref="ArgumentException"/> for one that cannot work.</summary>
     public void Validate()
     {
         if (PassInterval <= TimeSpan.Zero)
         {
             throw new ArgumentException("PassInterval must be positive.", nameof(PassInterval));
+        }
+
+        if (ReAskAfter < TimeSpan.Zero)
+        {
+            throw new ArgumentException("ReAskAfter must not be negative.", nameof(ReAskAfter));
+        }
+
+        if (MaxReAsks < 0)
+        {
+            throw new ArgumentException("MaxReAsks must not be negative.", nameof(MaxReAsks));
         }
 
         if (MaxRequestsPerPass < 1)

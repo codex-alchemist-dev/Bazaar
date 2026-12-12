@@ -13,6 +13,7 @@ public sealed class GcPingFixture : EndToEndFixture
     [
         "--Bazaar:PeerReview:Enabled=true",
         "--Bazaar:PeerReview:PassInterval=00:00:01",
+        "--Bazaar:PeerReview:ReAskAfter=00:00:08",
         "--Bazaar:WorkLife:CoverMentions:Enabled=true",
         "--Bazaar:WorkLife:CoverMentions:PassInterval=00:00:01",
     ];
