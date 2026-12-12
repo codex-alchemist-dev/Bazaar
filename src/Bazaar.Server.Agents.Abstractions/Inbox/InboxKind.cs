@@ -53,10 +53,13 @@ public static class InboxKind
     /// <summary>A red alert was repeated unacknowledged and calls the agent in, even off shift (doc 09, "Red-alert call-in"). The source ref is <c>alert:&lt;id&gt;</c>.</summary>
     public const string AlertCallIn = "alert_callin";
 
+    /// <summary>A shift is ending and the agent has open cards: push work in progress and move its own cards before it rests (doc 09, "Home GC and wrap-up turn"). The source ref is <c>wrapup:&lt;episode&gt;</c>.</summary>
+    public const string WrapUp = "wrap_up";
+
     /// <summary>Every known kind.</summary>
     public static IReadOnlySet<string> All { get; } = new[]
     {
         Interrupt, Mention, Assignment, VoteRequest, Scheduled, Brainstorm, SkimmerPromoted, GcDigest, Constitution, Handover,
-        RyuseiTimer, RyuseiInterval, RyuseiWatcher, RyuseiEvent, RyuseiPing, AlertCallIn,
+        RyuseiTimer, RyuseiInterval, RyuseiWatcher, RyuseiEvent, RyuseiPing, AlertCallIn, WrapUp,
     }.ToFrozenSet(StringComparer.Ordinal);
 }
