@@ -91,4 +91,30 @@ public sealed class ObservatoryPaneViewHeadlessTests
         Assert.Equal(["nav.observatory"], ObservatoryPaneModule.Commands.Select(c => c.Id));
         Assert.Contains(PaneKinds.Observatory, module.Manifest.PaneKinds);
     }
+
+    [AvaloniaFact]
+    public async Task Sections_are_raised_cards_that_follow_a_theme_change()
+    {
+        const string key = "Bazaar.brush.color.surface.raised";
+        var first = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#102030"));
+        global::Avalonia.Application.Current!.Resources[key] = first;
+        try
+        {
+            var pane = new ObservatoryPaneViewModel(new Feed(_card));
+            var window = Show(ObservatoryPaneView.Create(pane));
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+            Pump(window);
+            var card = Assert.IsType<Border>(window.GetVisualDescendants().OfType<StackPanel>().First(p => p.Name?.StartsWith("Section_", StringComparison.Ordinal) == true).Parent);
+            Assert.Same(first, card.Background);
+
+            var next = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#304050"));
+            global::Avalonia.Application.Current.Resources[key] = next;
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Same(next, card.Background);
+        }
+        finally
+        {
+            global::Avalonia.Application.Current!.Resources.Remove(key);
+        }
+    }
 }

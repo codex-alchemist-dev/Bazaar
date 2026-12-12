@@ -253,4 +253,28 @@ public sealed class SleepWakePaneTests
         Assert.True(registry.TryBuildView(pane, out var view));
         Assert.IsAssignableFrom<Control>(view);
     }
+
+    [AvaloniaFact]
+    public async Task Rows_are_raised_cards_that_follow_a_theme_change()
+    {
+        const string key = "Bazaar.brush.color.surface.raised";
+        var first = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#102030"));
+        global::Avalonia.Application.Current!.Resources[key] = first;
+        try
+        {
+            var (pane, _) = await Ready();
+            var window = Show(SleepWakePaneView.Create(pane));
+            var row = Find<Border>(window, "Row_engine-bridge");
+            Assert.Same(first, row.Background);
+
+            var next = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#304050"));
+            global::Avalonia.Application.Current.Resources[key] = next;
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Same(next, row.Background);
+        }
+        finally
+        {
+            global::Avalonia.Application.Current!.Resources.Remove(key);
+        }
+    }
 }

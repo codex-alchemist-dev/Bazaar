@@ -25,10 +25,10 @@ public class TwinPaneHeadlessTests
         var view = PaneRegistry.Compose(TwinPanes.Modules).CreateView(pane);
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
 
-        Assert.Contains("STALE", texts);
+        Assert.Contains("Stale", texts);
         Assert.Contains("owner: Pane = charles", texts);
         Assert.Contains("confidence 0.5 · trust agent · origin agent", texts);
-        Assert.Equal(2, texts.Count(t => t == "missing source"));
+        Assert.Equal(2, texts.Count(t => t == "Missing source"));
         Assert.Contains("Unsourced line.", texts);
     }
 }

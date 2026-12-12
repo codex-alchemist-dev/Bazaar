@@ -4,8 +4,10 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Themes.Fluent;
 using Avalonia.VisualTree;
 using Bazaar.Client.Abstractions.Panes;
+using Bazaar.Client.Fonts;
 using Bazaar.Client.Org.Panes;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
@@ -15,11 +17,18 @@ using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Org.Tests;
 
-/// <summary>Builds the Avalonia application for headless tests: no display server is needed.</summary>
+/// <summary>
+/// Builds the Avalonia application for headless tests: no display server is needed. Skia, the bundled fonts and the Fluent theme
+/// are loaded as every head loads them, so the themed frames render real text and controls.
+/// </summary>
 public static class TestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        AppBuilder.Configure<Application>()
+            .UseSkia()
+            .WithBazaarFonts()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            .AfterSetup(_ => Application.Current!.Styles.Add(new FluentTheme()));
 }
 
 public class OrgPaneTests
@@ -122,7 +131,7 @@ public class OrgPaneTests
 
         Assert.Equal("p1", pane.SelectedLens.ProjectId);
         Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Ben");
-        Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text!.EndsWith("ended", StringComparison.Ordinal));
+        Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.EndsWith("ended", StringComparison.Ordinal) == true);
         window.Close();
     }
 

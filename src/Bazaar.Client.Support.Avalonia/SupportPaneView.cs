@@ -4,35 +4,61 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Support;
 
-/// <summary>Theme lookups for the support views. Colours come from theme tokens only (one theme file drives every head); words always show too.</summary>
-internal static class SupportBrushes
+/// <summary>
+/// Theme bindings for the support views. Colours, spacing and radii come from theme tokens only (one theme file drives every head) and
+/// follow a live theme switch; words always show too.
+/// </summary>
+internal static class SupportVisuals
 {
-    internal static IBrush Border() => First("Bazaar.brush.color.border.default");
+    internal static TextBlock Secondary(TextBlock block) => Colour(block, "color.text.secondary");
 
-    internal static IBrush Secondary() => First("Bazaar.brush.color.text.secondary");
+    internal static TextBlock Danger(TextBlock block) => Colour(block, "color.text.danger");
 
-    internal static IBrush Danger() => First("Bazaar.brush.color.text.danger", "Bazaar.brush.color.text.secondary");
-
-    private static IBrush First(params string[] keys)
+    /// <summary>A raised card: the raised surface, a hairline, the card radius and the medium padding.</summary>
+    internal static Border Card(Control child, string name)
     {
-        var app = Application.Current;
-        if (app is null)
-        {
-            return Brushes.Transparent;
-        }
+        var card = new Border { Name = name, BorderThickness = new Thickness(1), Child = child };
+        ThemeBinding.BindBrush(card, Border.BackgroundProperty, "color.surface.raised");
+        ThemeBinding.BindBrush(card, Border.BorderBrushProperty, "color.border.default");
+        ThemeBinding.BindRadius(card, "radius.md");
+        ThemeBinding.BindPadding(card, "space.md", "space.md");
+        return card;
+    }
 
-        foreach (var key in keys)
-        {
-            if (app.TryGetResource(key, app.ActualThemeVariant, out var value) && value is IBrush brush)
-            {
-                return brush;
-            }
-        }
+    /// <summary>A link chip: a pill with a strong hairline, so it reads as something to act on.</summary>
+    internal static Border Chip(Control child)
+    {
+        var chip = new Border { Name = "LinkChip", BorderThickness = new Thickness(1), Child = child, HorizontalAlignment = HorizontalAlignment.Left };
+        ThemeBinding.BindBrush(chip, Border.BorderBrushProperty, "color.border.strong");
+        ThemeBinding.BindPadding(chip, "space.sm", "space.xs");
+        chip.SizeChanged += (_, e) => chip.CornerRadius = new CornerRadius(e.NewSize.Height / 2);
+        return chip;
+    }
 
-        return Brushes.Transparent;
+    /// <summary>Binds a panel's spacing to a spacing token.</summary>
+    internal static T Spaced<T>(T panel, string token)
+        where T : StackPanel
+    {
+        ThemeBinding.BindLength(panel, token, space => panel.Spacing = space);
+        return panel;
+    }
+
+    /// <summary>Gives <paramref name="control"/> a right margin of the small spacing token, for buttons in a row.</summary>
+    internal static T Trailing<T>(T control)
+        where T : Control
+    {
+        ThemeBinding.BindLength(control, "space.sm", space => control.Margin = new Thickness(0, 0, space, 0));
+        return control;
+    }
+
+    private static TextBlock Colour(TextBlock block, string token)
+    {
+        ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, token);
+        return block;
     }
 }
 
@@ -47,7 +73,8 @@ public static class SupportPaneView
     {
         ArgumentNullException.ThrowIfNull(pane);
 
-        var content = new StackPanel { Spacing = 8, Margin = new Thickness(16) };
+        var content = SupportVisuals.Spaced(new StackPanel(), "space.sm");
+        ThemeBinding.BindLength(content, "space.lg", inset => content.Margin = new Thickness(inset));
         var root = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
 
         void Rebuild()
@@ -122,7 +149,7 @@ public static class SupportPaneView
         var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Name = name };
         if (secondary)
         {
-            block.Foreground = SupportBrushes.Secondary();
+            SupportVisuals.Secondary(block);
         }
 
         AutomationProperties.SetName(block, text);
@@ -131,7 +158,7 @@ public static class SupportPaneView
 
     private static Button Action(string text, string name, string accessible, Func<Task> run)
     {
-        var button = new Button { Content = text, Name = name, Margin = new Thickness(0, 0, 8, 0) };
+        var button = SupportVisuals.Trailing(new Button { Content = text, Name = name });
         AutomationProperties.SetName(button, accessible);
         button.Click += async (_, _) => await run();
         return button;
@@ -163,7 +190,7 @@ public static class SupportPaneView
 
     private static StackPanel Table(SupportPaneViewModel pane)
     {
-        var list = new StackPanel { Spacing = 6, Name = "TicketList" };
+        var list = SupportVisuals.Spaced(new StackPanel { Name = "TicketList" }, "space.sm");
         if (pane.Section == SupportSection.Queue)
         {
             list.Children.Add(QueueFilterRow(pane));
@@ -172,16 +199,16 @@ public static class SupportPaneView
         foreach (var ticket in pane.VisibleTickets)
         {
             var line = $"{ticket.Id}: {ticket.Subject}";
-            var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+            var head = SupportVisuals.Spaced(new StackPanel { Orientation = Orientation.Horizontal }, "space.md");
             head.Children.Add(new TextBlock { Text = SupportWords.Status(ticket.Status), FontWeight = FontWeight.SemiBold, Name = "TicketStatus" });
-            head.Children.Add(new TextBlock { Text = SupportWords.Category(ticket.Category), Foreground = SupportBrushes.Secondary() });
-            head.Children.Add(new TextBlock { Text = ticket.AssignedTo is null ? "Unassigned" : "Held by " + ticket.AssignedTo, Foreground = SupportBrushes.Secondary(), Name = "TicketHolder" });
+            head.Children.Add(SupportVisuals.Secondary(new TextBlock { Text = SupportWords.Category(ticket.Category) }));
+            head.Children.Add(SupportVisuals.Secondary(new TextBlock { Text = ticket.AssignedTo is null ? "Unassigned" : "Held by " + ticket.AssignedTo, Name = "TicketHolder" }));
             if (ticket.AgentOrigin)
             {
-                head.Children.Add(new TextBlock { Text = "Filed by an agent", Foreground = SupportBrushes.Secondary(), Name = "AgentOriginTag" });
+                head.Children.Add(SupportVisuals.Secondary(new TextBlock { Text = "Filed by an agent", Name = "AgentOriginTag" }));
             }
 
-            var body = new StackPanel { Spacing = 4 };
+            var body = SupportVisuals.Spaced(new StackPanel(), "space.sm");
             body.Children.Add(head);
             body.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, Name = "TicketLine" });
             var buttons = new WrapPanel { Orientation = Orientation.Horizontal };
@@ -206,15 +233,7 @@ public static class SupportPaneView
             }
 
             body.Children.Add(buttons);
-            var row = new Border
-            {
-                Name = $"TicketRow_{ticket.Id}",
-                Padding = new Thickness(10),
-                BorderThickness = new Thickness(1),
-                BorderBrush = SupportBrushes.Border(),
-                CornerRadius = new CornerRadius(6),
-                Child = body,
-            };
+            var row = SupportVisuals.Card(body, $"TicketRow_{ticket.Id}");
             AutomationProperties.SetName(row, $"{SupportWords.Status(ticket.Status)}. {line}");
             list.Children.Add(row);
         }
@@ -249,11 +268,11 @@ public static class SupportPaneView
 
     private static StackPanel Thread(SupportPaneViewModel pane)
     {
-        var box = new StackPanel { Spacing = 6, Name = "TicketThread" };
+        var box = SupportVisuals.Spaced(new StackPanel { Name = "TicketThread" }, "space.sm");
         switch (pane.Thread)
         {
             case ThreadState.Denied:
-                box.Children.Add(new TextBlock { Text = "You may not read this ticket.", Foreground = SupportBrushes.Danger(), Name = "ThreadDenied" });
+                box.Children.Add(SupportVisuals.Danger(new TextBlock { Text = "You may not read this ticket.", Name = "ThreadDenied" }));
                 return box;
             case ThreadState.NotFound:
                 box.Children.Add(Text("That ticket is gone.", "ThreadNotFound"));
@@ -279,17 +298,22 @@ public static class SupportPaneView
 
         foreach (var chip in open.Links)
         {
-            var label = new TextBlock { Text = $"{chip.Kind}: {chip.Label}", TextWrapping = TextWrapping.Wrap, Foreground = chip.CanOpen ? null : SupportBrushes.Secondary() };
+            var label = new TextBlock { Text = $"{chip.Kind}: {chip.Label}", TextWrapping = TextWrapping.Wrap };
+            if (!chip.CanOpen)
+            {
+                SupportVisuals.Secondary(label);
+            }
+
             AutomationProperties.SetName(label, $"Link, {chip.Kind}: {chip.Label}");
-            box.Children.Add(new Border { Name = "LinkChip", Padding = new Thickness(8, 2), BorderThickness = new Thickness(1), BorderBrush = SupportBrushes.Border(), CornerRadius = new CornerRadius(10), Child = label });
+            box.Children.Add(SupportVisuals.Chip(label));
         }
 
         foreach (var message in open.Messages.OrderBy(m => m.Seq))
         {
             var who = message.Internal ? $"{message.Author} (internal note, staff only)" : message.Author;
             var edited = message.Edited ? " (edited)" : string.Empty;
-            var item = new StackPanel { Spacing = 2, Name = $"Message_{message.Seq}" };
-            item.Children.Add(new TextBlock { Text = who + edited, Foreground = SupportBrushes.Secondary() });
+            var item = SupportVisuals.Spaced(new StackPanel { Name = $"Message_{message.Seq}" }, "space.xs");
+            item.Children.Add(SupportVisuals.Secondary(new TextBlock { Text = who + edited }));
             item.Children.Add(new TextBlock { Text = message.Body, TextWrapping = TextWrapping.Wrap, Name = "MessageBody" });
             box.Children.Add(item);
         }
@@ -318,8 +342,8 @@ public static class SupportPaneView
 
     private static StackPanel Report(SupportPaneViewModel pane)
     {
-        var form = new StackPanel { Spacing = 8, Name = "ReportForm" };
-        var incidents = new StackPanel { Spacing = 2, Name = "KnownIncidents" };
+        var form = SupportVisuals.Spaced(new StackPanel { Name = "ReportForm" }, "space.sm");
+        var incidents = SupportVisuals.Spaced(new StackPanel { Name = "KnownIncidents" }, "space.xs");
         incidents.Children.Add(new TextBlock { Text = "Open public incidents", FontWeight = FontWeight.SemiBold });
         if (pane.KnownIncidents is null)
         {
@@ -365,16 +389,18 @@ public static class SupportPaneView
                 pane.RemoveDraftLink(link);
                 return Task.CompletedTask;
             });
-            form.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Name = "DraftLink", Children = { new TextBlock { Text = $"{link.Kind}: {link.Reference}", VerticalAlignment = VerticalAlignment.Center }, remove } });
+            form.Children.Add(SupportVisuals.Spaced(new StackPanel { Orientation = Orientation.Horizontal, Name = "DraftLink", Children = { new TextBlock { Text = $"{link.Kind}: {link.Reference}", VerticalAlignment = VerticalAlignment.Center }, remove } }, "space.sm"));
         }
 
-        form.Children.Add(Action("Send", "SubmitButton", "Send report", () => pane.SubmitAsync()));
+        var send = Action("Send", "SubmitButton", "Send report", () => pane.SubmitAsync());
+        send.Classes.Add("primary");
+        form.Children.Add(send);
         return form;
     }
 
     private static StackPanel Unsent(SupportPaneViewModel pane)
     {
-        var box = new StackPanel { Spacing = 4, Name = "UnsentList" };
+        var box = SupportVisuals.Spaced(new StackPanel { Name = "UnsentList" }, "space.xs");
         box.Children.Add(new TextBlock { Text = "Waiting to send", FontWeight = FontWeight.SemiBold });
         foreach (var held in pane.Unsent)
         {
