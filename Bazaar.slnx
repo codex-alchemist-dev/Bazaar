@@ -305,6 +305,7 @@
     <Project Path="src/Bazaar.Server.TimeMachine.Wire/Bazaar.Server.TimeMachine.Wire.csproj" />
     <Project Path="src/Bazaar.Server.Souls.Postgres/Bazaar.Server.Souls.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.LoopGuard.Postgres/Bazaar.Server.LoopGuard.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.LoopGuard.Health.Postgres/Bazaar.Server.LoopGuard.Health.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.PsychWard.Postgres/Bazaar.Server.PsychWard.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Mirror.Postgres/Bazaar.Server.Mirror.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Mentions.Postgres/Bazaar.Server.Mentions.Postgres.csproj" />
