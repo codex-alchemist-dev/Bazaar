@@ -65,7 +65,6 @@ public sealed class GcAgentPostSink : IAgentRefPostSink
     private readonly GcAgentPostOptions _options;
     private readonly IGcMessageLimit? _limit;
     private readonly BroadcastMentionService? _broadcast;
-    private readonly IAgentPostRefWriter? _refs;
     private readonly Microsoft.Extensions.Logging.ILogger? _log;
     private readonly MentionDepthLedger _depths = new();
 
@@ -80,8 +79,8 @@ public sealed class GcAgentPostSink : IAgentRefPostSink
     /// <param name="options">Post settings. Null uses the defaults (Soul binding required).</param>
     /// <param name="limit">The message size cap (<c>gc.message_max_bytes</c>). Null uses <see cref="GcLimits.MaxMessageBytes"/>.</param>
     /// <param name="broadcast">Decides @here and @all. Null ignores broadcasts.</param>
-    /// <param name="refs">Writes the attachments of <see cref="PostWithRefsAsync"/>. Null attaches nothing.</param>
-    /// <param name="log">Logs an attachment that could not be written.</param>
+    /// <param name="refs">Kept for compatibility; the attachments of <see cref="PostWithRefsAsync"/> now travel in the <see cref="AppendRequest"/> and this is not called.</param>
+    /// <param name="log">Logs an attachment the sink dropped before the append.</param>
     /// <exception cref="ArgumentException">A directory is given without an inbox writer.</exception>
     public GcAgentPostSink(
         IGcLogWriter writer,
@@ -114,7 +113,6 @@ public sealed class GcAgentPostSink : IAgentRefPostSink
         _options = options ?? new GcAgentPostOptions();
         _limit = limit;
         _broadcast = broadcast;
-        _refs = refs;
         _log = log;
     }
 
@@ -126,7 +124,7 @@ public sealed class GcAgentPostSink : IAgentRefPostSink
     /// <inheritdoc />
     /// <exception cref="AgentPostRefusedException">A loop guard tripped. Nothing was appended.</exception>
     public async Task PostAsync(Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, CancellationToken cancellationToken) =>
-        await PostCoreAsync(agentId, turnId, gcId, text, origin, cancellationToken).ConfigureAwait(false);
+        await PostCoreAsync(agentId, turnId, gcId, text, origin, [], cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     /// <exception cref="AgentPostRefusedException">A loop guard tripped. Nothing was appended.</exception>
@@ -134,29 +132,33 @@ public sealed class GcAgentPostSink : IAgentRefPostSink
         Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, IReadOnlyList<AgentPostRef> refs, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(refs);
-        var result = await PostCoreAsync(agentId, turnId, gcId, text, origin, cancellationToken).ConfigureAwait(false);
-        if (_refs is null || refs.Count == 0)
-            return new AgentPostResult(result.Seq, result.Duplicate);
-
-        var gcGuid = Guid.Parse(gcId);
-        foreach (var r in refs.DistinctBy(x => (x.Kind, x.Id)))
-        {
-            try
-            {
-                await _refs.WriteAsync(gcGuid, result.Seq, r, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // The message is already in the log and its text names what it attached; an attachment that fails is logged, not undone.
-                if (_log is not null)
-                    GcAgentPostSinkLog.RefFailed(_log, ex, gcGuid, result.Seq);
-            }
-        }
-
+        // The attachments ride in the append (doc 01 "References in one transaction"): the message and its refs are written or not at all.
+        var result = await PostCoreAsync(agentId, turnId, gcId, text, origin, PlanRefs(refs, gcId), cancellationToken).ConfigureAwait(false);
         return new AgentPostResult(result.Seq, result.Duplicate);
     }
 
-    private async Task<AppendResult> PostCoreAsync(Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, CancellationToken cancellationToken)
+    // Drops what the writer can never accept (unknown kind, blob, empty or too long id), keeps the first of each (kind, id), caps the count.
+    private List<AppendRef> PlanRefs(IReadOnlyList<AgentPostRef> refs, string gcId)
+    {
+        var planned = new List<AppendRef>();
+        foreach (var r in refs.DistinctBy(x => (x.Kind, x.Id)))
+        {
+            var droppable = r.Kind is null || !AppendRef.Kinds.Contains(r.Kind) || r.Kind == "blob"
+                || string.IsNullOrWhiteSpace(r.Id) || r.Id.Length > AppendRef.MaxIdLength;
+            if (droppable || planned.Count >= AppendRef.MaxPerMessage)
+            {
+                if (_log is not null)
+                    GcAgentPostSinkLog.RefDropped(_log, gcId, r.Kind ?? string.Empty);
+                continue;
+            }
+
+            planned.Add(new AppendRef(r.Kind!, r.Id, string.IsNullOrWhiteSpace(r.SnapshotJson) ? "{}" : r.SnapshotJson));
+        }
+
+        return planned;
+    }
+
+    private async Task<AppendResult> PostCoreAsync(Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, IReadOnlyList<AppendRef> refs, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(origin);
         ArgumentException.ThrowIfNullOrWhiteSpace(gcId);
@@ -211,6 +213,7 @@ public sealed class GcAgentPostSink : IAgentRefPostSink
             Mentions = mentions.Targets,
             Soul = soul,
             TurnId = turnId,
+            Refs = refs,
         };
         var result = await _writer.AppendAsync(request, cancellationToken).ConfigureAwait(false);
         if (depth > 0)
@@ -289,6 +292,6 @@ public sealed class GcAgentPostSink : IAgentRefPostSink
 
 internal static partial class GcAgentPostSinkLog
 {
-    [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Warning, Message = "An attachment of the agent post at {GcId} seq {Seq} could not be written; the message stands.")]
-    public static partial void RefFailed(Microsoft.Extensions.Logging.ILogger logger, Exception exception, Guid gcId, long seq);
+    [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Warning, Message = "An attachment of kind '{Kind}' for the agent post in {GcId} cannot be written (unknown kind, blob, bad id or over the cap) and was dropped.")]
+    public static partial void RefDropped(Microsoft.Extensions.Logging.ILogger logger, string gcId, string kind);
 }

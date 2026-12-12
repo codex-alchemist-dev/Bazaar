@@ -85,6 +85,30 @@ public static class GcSettings
         }
     }
 
+    /// <summary>Setting <c>gc.refs_max_per_message</c> (doc 01, PROPOSED). The most attachments one message may carry; it may only tighten the ceiling of 20.</summary>
+    public static readonly SettingKey<int> RefsMaxPerMessageKey = new(
+        "gc.refs_max_per_message", RefsMaxPerMessageCeiling, SettingScope.Install, SettingRole.Operator,
+        "The most attachments one message may carry (20 by default; the setting may tighten it, never loosen it).",
+        validate: count => count < 1 ? "must be at least 1" : count > RefsMaxPerMessageCeiling ? "must be at most 20 (the setting may tighten the cap, never loosen it)" : null);
+
+    /// <summary>Ceiling of <c>gc.refs_max_per_message</c>: the most a message carries, whatever the setting says.</summary>
+    public const int RefsMaxPerMessageCeiling = 20;
+
+    /// <summary>The current <c>gc.refs_max_per_message</c>; with no settings store or when it cannot answer, 20.</summary>
+    public static async ValueTask<int> RefsMaxPerMessageAsync(ISettingStore? store, CancellationToken ct)
+    {
+        if (store is null)
+            return RefsMaxPerMessageCeiling;
+        try
+        {
+            return Math.Clamp(await store.GetAsync(RefsMaxPerMessageKey, cancellationToken: ct).ConfigureAwait(false), 1, RefsMaxPerMessageCeiling);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return RefsMaxPerMessageCeiling;
+        }
+    }
+
     /// <summary>Setting <c>gc.blob_max_bytes</c>. The largest accepted blob upload, in bytes.</summary>
     public static readonly SettingKey<int> BlobMaxBytesKey = new(
         "gc.blob_max_bytes", 26214400, SettingScope.Install, SettingRole.Operator,
@@ -105,6 +129,6 @@ public static class GcSettings
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
         InvitePolicyKey, EditWindowHoursKey, UnarchivePolicyKey, DefaultGcRuleKey,DmAccessApproversKey, BroadcastMentionsKey,
-        BroadcastMentionRatePerHourKey, VaultEmbedPinKey, MessageMaxBytesKey, BlobMaxBytesKey, OwnerDmReadMarkerKey,
+        BroadcastMentionRatePerHourKey, VaultEmbedPinKey, MessageMaxBytesKey, RefsMaxPerMessageKey, BlobMaxBytesKey, OwnerDmReadMarkerKey,
     ];
 }

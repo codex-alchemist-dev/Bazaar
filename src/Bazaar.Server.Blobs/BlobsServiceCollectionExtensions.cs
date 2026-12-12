@@ -22,6 +22,8 @@ public static class BlobsServiceCollectionExtensions
         services.TryAddSingleton<IBlobGcLinks, NoBlobGcLinks>();
         services.AddHostedService<BlobStoreProviderCheck>();
         services.TryAddSingleton<IBlobReadAccess>(sp => new BlobReadAccess(sp.GetRequiredService<IBlobStore>(), sp.GetRequiredService<IBlobGcLinks>(), sp.GetService<IGcReadAccess>()));
+        // The snapshot of a blob attachment on gc.send (doc 01, snapshot resolvers); the GC module never references this project.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Bazaar.Server.Gc.Refs.IEntryRefSnapshotResolver, BlobRefSnapshotResolver>());
         return services;
     }
 }

@@ -60,6 +60,10 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<IGcMessageCostSource>(sp => new ObservatoryGcMessageCostSource(
             sp.GetRequiredService<IGcMessageTurnSource>(), sp.GetService<Bazaar.Server.Observatory.IObservatoryService>()));
         services.TryAddSingleton<IGcAuthorBadgeSource>(sp => new AgentGcAuthorBadgeSource(sp.GetService<Bazaar.Server.Agents.Data.IAgentStore>(), sp.GetService<Npgsql.NpgsqlDataSource>()));
+        // Wire 1.6 attachments on every read (doc 02). Without a column sealer the snapshots cannot be opened, so the reads carry none.
+        services.TryAddSingleton<Bazaar.Server.Gc.Refs.IGcMessageRefSource>(sp => sp.GetService<Bazaar.Server.ColumnSeal.IColumnSealer>() is { } sealer
+            ? new EntryRefStore(sp.GetRequiredService<Npgsql.NpgsqlDataSource>(), sealer)
+            : new NoGcMessageRefSource());
         services.TryAddSingleton<PgGcStreamSource>();
         services.TryAddSingleton<IGcStreamSource>(sp => sp.GetRequiredService<PgGcStreamSource>());
         services.TryAddSingleton<IGcHistorySource>(sp => sp.GetRequiredService<PgGcStreamSource>());
