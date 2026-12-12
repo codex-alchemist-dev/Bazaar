@@ -185,6 +185,14 @@ public class EndToEndFixture : IAsyncLifetime
             "--Bazaar:TeamChat:Enabled=true",
             // Health collection every minute (the floor), so a test sees seeded guard trips and cards in the health report.
             "--Bazaar:Health:CollectIntervalMinutes=1",
+            // Ward and quota signals are opt-in twice: the attribution rule (default None) and the signal list (doc 25, PROPOSED).
+            "--Bazaar:Health:WardAttribution=OpenCards",
+            "--Bazaar:Health:MoraleSignals:0=blocked_share",
+            "--Bazaar:Health:MoraleSignals:1=reopened_tasks",
+            "--Bazaar:Health:MoraleSignals:2=vote_reversals",
+            "--Bazaar:Health:MoraleSignals:3=loop_guard_trips",
+            "--Bazaar:Health:MoraleSignals:4=ward_admissions",
+            "--Bazaar:Health:MoraleSignals:5=quota_stops",
             "--Bazaar:Dispatch:Enabled=true",
             $"--Bazaar:Dispatch:ProjectIds:0={DispatchProjectId}",
             $"--Bazaar:Dispatch:ProjectIds:1={ReviveProjectId}",

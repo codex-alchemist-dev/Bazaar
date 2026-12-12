@@ -194,6 +194,10 @@ public sealed class TeamSetupStepTests : IDisposable
         using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(IntakeHostConfig.PathFor(_root)));
         var bazaar = json.RootElement.GetProperty("Bazaar");
         Assert.Equal(_projects.ProjectId.ToString("D"), bazaar.GetProperty("Ryusei").GetProperty("ProjectId").GetString());
+
+        // The chat tools of the bundle are held by every role and the module that offers them is switched on (doc 93 section 10).
+        Assert.True(bazaar.GetProperty("TeamChat").GetProperty("Enabled").GetBoolean());
+        Assert.All(_pool.Templates, t => Assert.Subset(t.Manifest.ToolAllowlist.ToHashSet(), new HashSet<string> { "gc.start", "gc.ping", "kanban.hand_off" }));
         Assert.False(bazaar.TryGetProperty("Intake", out _));
         Assert.False(bazaar.TryGetProperty("Planning", out _));
 
