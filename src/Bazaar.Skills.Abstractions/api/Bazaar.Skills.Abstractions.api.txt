@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Skills.SkillAuditActions.Approve
 F:Bazaar.Skills.SkillAuditActions.Grant
 F:Bazaar.Skills.SkillAuditActions.Load
@@ -42,6 +42,7 @@ M:Bazaar.Skills.SkillCeilings.GetHashCode()
 M:Bazaar.Skills.SkillCeilings.ToString()
 M:Bazaar.Skills.SkillCeilings.Violation(System.Collections.Generic.IReadOnlyList`1[Bazaar.Skills.SkillFile])
 M:Bazaar.Skills.SkillDigest.Compute(System.Collections.Generic.IEnumerable`1[Bazaar.Skills.SkillFile])
+M:Bazaar.Skills.SkillDigest.FromFileHashes(System.Collections.Generic.IEnumerable`1[System.Collections.Generic.KeyValuePair`2[System.String,System.String]])
 M:Bazaar.Skills.SkillDigest.IsSafePath(System.String)
 M:Bazaar.Skills.SkillDigest.IsValidName(System.String)
 M:Bazaar.Skills.SkillFile.#ctor(System.String,System.Byte[])

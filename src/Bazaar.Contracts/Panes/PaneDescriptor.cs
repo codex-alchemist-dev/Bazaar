@@ -116,6 +116,9 @@ public static class PaneKinds
     /// <summary>Company growth: the owner hires an agent and opens a chat at run time (doc 45 section 1.15b, Client screens, PROPOSED).</summary>
     public const string CompanyGrowth = "bazaar.company-growth";
 
+    /// <summary>Skills: the owner reviews, approves (device-signed), grants and revokes digest-bound skills (doc 99 section 3.8, PROPOSED).</summary>
+    public const string Skills = "bazaar.skills";
+
     /// <summary>Souls: an agent's profile card and version history from the read-only profile route (doc 07, Read-only profile route).</summary>
     public const string Souls = "bazaar.souls";
 

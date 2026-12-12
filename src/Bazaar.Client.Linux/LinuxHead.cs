@@ -46,6 +46,7 @@ using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
 using Bazaar.Client.CompanyGrowth.Avalonia;
+using Bazaar.Client.Skills.Avalonia;
 using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
@@ -196,6 +197,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)
             .WithCompanyGrowth(ClientServer.Current)
+            .WithSkills(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(_gcList);
         if (_gcChats.Current is { } running)
