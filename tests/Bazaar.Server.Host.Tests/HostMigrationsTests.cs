@@ -207,7 +207,7 @@ public sealed class HostMigrationsTests
     }
 
     [Fact]
-    public void Constellation_namespace_holds_0001_from_the_server_and_0002_to_0005_from_the_constellation_module()
+    public void Constellation_namespace_holds_0001_from_the_server_and_0002_to_0006_from_the_constellation_module()
     {
         var files = HostMigrations.Source().Load("constellation");
 
@@ -216,7 +216,8 @@ public sealed class HostMigrationsTests
         Assert.Contains(files, f => f.Version == 3 && f.Name == "memory_read_log");
         Assert.Contains(files, f => f.Version == 4 && f.Name == "memory_spool");
         Assert.Contains(files, f => f.Version == 5 && f.Name == "memory_spool_seal");
-        Assert.Equal(5, files.Count);
+        Assert.Contains(files, f => f.Version == 6 && f.Name == "memory_consolidation_cursor");
+        Assert.Equal(6, files.Count);
     }
 
     [Fact]
