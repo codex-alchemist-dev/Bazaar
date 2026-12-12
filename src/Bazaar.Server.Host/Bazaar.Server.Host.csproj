@@ -300,6 +300,7 @@
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Cover\Bazaar.Server.WorkLife.Cover.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Agents.Onboarding\Bazaar.Server.Agents.Onboarding.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.AlertCallIn\Bazaar.Server.WorkLife.AlertCallIn.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WorkLife.Emergency\Bazaar.Server.WorkLife.Emergency.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Intake\Bazaar.RyuseiFuda.Intake.csproj" />
     <ProjectReference Include="..\Bazaar.Skills\Bazaar.Skills.csproj" />
     <ProjectReference Include="..\Bazaar.Skills.Http\Bazaar.Skills.Http.csproj" />
@@ -579,6 +580,7 @@
     <ProjectReference Include="..\Bazaar.Server.Dashboard.Gc\Bazaar.Server.Dashboard.Gc.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Dashboard.AwaitingYou\Bazaar.Server.Dashboard.AwaitingYou.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Dashboard.AgentsKanban\Bazaar.Server.Dashboard.AgentsKanban.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Dashboard.WorkLoop\Bazaar.Server.Dashboard.WorkLoop.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Dashboard.BuildUsage\Bazaar.Server.Dashboard.BuildUsage.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Dashboard.Postgres\Bazaar.Server.Dashboard.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReadAudit.Npgsql\Bazaar.Server.ReadAudit.Npgsql.csproj" />

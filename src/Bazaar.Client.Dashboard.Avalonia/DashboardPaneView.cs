@@ -25,7 +25,7 @@ public static class DashboardPaneView
         {
             // Doc 28 start screen: say what will appear, and why it is empty, instead of drawing nothing.
             var empty = ThemeVisuals.Heading("Nothing since you were last here.");
-            var hint = ThemeVisuals.Muted("Unread chats and mentions, decisions waiting for you, agents and the board, and build health and usage appear here as the server reports them.");
+            var hint = ThemeVisuals.Muted("Unread chats and mentions, decisions waiting for you, agents and the board, the team's work loop, and build health and usage appear here as the server reports them.");
             hint.MaxWidth = 520;
             hint.HorizontalAlignment = HorizontalAlignment.Left;
             sections.Children.Add(empty);

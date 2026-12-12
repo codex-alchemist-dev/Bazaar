@@ -2375,7 +2375,7 @@ public sealed class Bazaar_Server_WorkLife_Scheduler_Abstractions_ApiContract : 
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.WorkLife.Scheduler.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.WorkLife.Scheduler.Abstractions");
 }
