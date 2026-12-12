@@ -230,6 +230,8 @@ Layer 2 adds these wake kinds: `ryusei_timer`, `ryusei_interval`, `ryusei_watche
 
 [PROPOSED, owner's name pending] `ryusei.poll_seconds` and `ryusei.debounce_seconds` are the defaults a watcher spec gets when it leaves `pollSeconds` or `debounceSeconds` out. A value the spec sets always wins. The floor of 1 second suggested by the coordinator is not adopted here: the table above keeps the doc's floor of 10 for poll until the owner decides.
 
+**Scheduling tools at hire [PROPOSED, 2026-12-12].** The four `ryusei.*` tools are offered only when `Bazaar:Ryusei:ProjectId` is set. The team setup step (doc 45 section 1.15a, plan setting `team.work_loop`) writes that key (the company project) and puts the scheduling tools in the `work-loop` bundle the owner approves once with a device signature, so a hired engineer can schedule its own follow-ups. The trigger limits above (`ryusei.max_triggers_per_agent`, minimum interval, fires per day, chain depth) still bound it.
+
 Settings may tighten a floor. They cannot remove the single-flight rule, the audit of fires, or the rule that a trigger has no authority of its own.
 
 ## Migration and rename plan
