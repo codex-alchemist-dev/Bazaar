@@ -10,6 +10,7 @@
     { "type": "Bazaar.Server.ReadAudit.Npgsql.ReadAuditComponent", "assembly": "Bazaar.Server.ReadAudit.Npgsql" },
     { "type": "Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent", "assembly": "Bazaar.Server.ReadAudit.Npgsql" },
     { "type": "Bazaar.Server.ProgramLogs.ProgramLogsComponent", "assembly": "Bazaar.Server.ProgramLogs" },
+    { "type": "Bazaar.Server.OpsFeed.OpsFeedComponent", "assembly": "Bazaar.Server.OpsFeed" },
     { "type": "Bazaar.Server.Settings.Component.SettingsComponent", "assembly": "Bazaar.Server.Settings.Component" },
     { "type": "Bazaar.Server.IssueFiler.IssueFilerComponent", "assembly": "Bazaar.Server.IssueFiler" },
     { "type": "Bazaar.Server.IssueFiler.Http.IssueFilerHttpComponent", "assembly": "Bazaar.Server.IssueFiler.Http" },
@@ -554,6 +555,7 @@
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxComponent", "assembly": "Bazaar.Server.Portability.Sandbox" },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxLinuxComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Linux", "os": ["linux"] },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Windows", "os": ["windows"] },
-    { "type": "Bazaar.Server.Identity.Kek.Generations.KekGenerationsComponent", "assembly": "Bazaar.Server.Identity.Kek.Generations" }
+    { "type": "Bazaar.Server.Identity.Kek.Generations.KekGenerationsComponent", "assembly": "Bazaar.Server.Identity.Kek.Generations" },
+    { "type": "Bazaar.Server.OpsPorts.OpsPortsComponent", "assembly": "Bazaar.Server.OpsPorts" }
   ]
 }

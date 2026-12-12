@@ -1,0 +1,17 @@
+api-version: 1.0.0
+F:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.DefaultKodoPollSeconds
+F:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.EnabledKey
+F:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.KodoPollSecondsKey
+F:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.LogMinimumLevelKey
+F:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.MaxKodoPollSeconds
+F:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.MinKodoPollSeconds
+M:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.#ctor(System.Boolean,Bazaar.Client.Tui.Dashboard.OpsLogLevel,System.Int32)
+M:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.Deconstruct(System.Boolean&,Bazaar.Client.Tui.Dashboard.OpsLogLevel&,System.Int32&)
+M:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.Equals(Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions)
+M:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.Equals(System.Object)
+M:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.GetHashCode()
+M:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.ToString()
+P:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.Enabled
+P:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.KodoPollSeconds
+P:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions.LogMinimumLevel
+T:Bazaar.Server.OpsFeed.Abstractions.OpsFeedOptions

@@ -46,6 +46,15 @@ public sealed class TerminalGuiHost : IDisposable
     /// <summary>Builds the shell for <paramref name="menus"/>, such as <see cref="DefaultMenus.Create"/>.</summary>
     public TuiShell CreateShell(IReadOnlyList<MenuModel> menus, ShellOptions? options = null) => new(_application, menus, options);
 
+    /// <summary>Builds the shell over a menu state the caller also holds (see <see cref="TuiShell(Terminal.Gui.App.IApplication, MenuBarState, ShellOptions?)"/>).</summary>
+    public TuiShell CreateShell(MenuBarState menu, ShellOptions? options = null) => new(_application, menu, options);
+
+    /// <summary>
+    /// The widget port for a worker thread: each question is handed to the loop thread and the call waits for the answer, and ends with
+    /// <see cref="OperationCanceledException"/> once <paramref name="closed"/> is cancelled (the screen went away).
+    /// </summary>
+    public IPromptWidgets CreateLoopWidgets(CancellationToken closed) => new LoopThreadWidgets(new LoopMarshal(_application, closed), Widgets);
+
     /// <summary>Builds the full-screen installer surface (question dialogs over a log and progress line) for the wizard.</summary>
     public InstallerScreen CreateInstallerScreen(string title = "Bazaar server installer") => new(_application, title);
 

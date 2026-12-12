@@ -45,6 +45,9 @@ public class EndToEndFixture : IAsyncLifetime
             new Guid($"0e2e0000-0000-4000-8000-0000000002{index:00}"));
     }
 
+    /// <summary>The connection string of the fixture's own database, for a test that opens it as another program would (the server TUI).</summary>
+    public string ConnectionString { get; private set; } = "";
+
     private string _database = "";
     private string _admin = "";
     private string _dataRoot = "";
@@ -144,6 +147,7 @@ public class EndToEndFixture : IAsyncLifetime
         }
 
         var connectionString = source.ConnectionStringFor(_database);
+        ConnectionString = connectionString;
         _dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-e2e-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dataRoot);
         Model = await StubModelServer.StartAsync();

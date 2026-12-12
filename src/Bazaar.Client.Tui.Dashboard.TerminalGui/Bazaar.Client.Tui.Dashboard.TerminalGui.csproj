@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bazaar.Client.Tui.Dashboard.TerminalGui.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Tui.Abstractions\Bazaar.Client.Tui.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Tui\Bazaar.Client.Tui.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Tui.Dashboard\Bazaar.Client.Tui.Dashboard.csproj" />
+    <!-- Terminal.Gui is reached only through this project (doc 58 work package 1). -->
+    <ProjectReference Include="..\Bazaar.Client.Tui.TerminalGui\Bazaar.Client.Tui.TerminalGui.csproj" />
+  </ItemGroup>
+</Project>
