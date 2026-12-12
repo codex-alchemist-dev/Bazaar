@@ -103,6 +103,13 @@ public interface IGitProvider
     Task<IReadOnlyList<WorkingTreeChange>> DiffWorkingTreeAsync(string checkoutPath, string baseRef, CancellationToken ct) =>
         throw new NotSupportedException($"{GetType().Name} does not diff working trees.");
 
+    /// <summary>
+    /// Lists the files that differ between two commits of a repository (a PR's base and head), with a unified patch per file, ordinal-sorted by
+    /// path. Throws <see cref="GitOperationException"/> when either commit does not exist. Engines that cannot diff commits throw <see cref="NotSupportedException"/>.
+    /// </summary>
+    Task<IReadOnlyList<WorkingTreeChange>> DiffCommitsAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
+        throw new NotSupportedException($"{GetType().Name} does not diff commits.");
+
     /// <summary>Returns the URL of a named remote of the checkout, or null when the remote is not configured.</summary>
     Task<string?> GetRemoteUrlAsync(string checkoutPath, string remoteName, CancellationToken ct) =>
         throw new NotSupportedException($"{GetType().Name} does not read remotes.");

@@ -26,6 +26,8 @@ public static class AgentPostServiceCollectionExtensions
         services.TryAddSingleton<IGcMentionDirectory, SqlGcMentionDirectory>();
         services.TryAddSingleton<IInboxRowWriter, InboxRowWriter>();
         services.TryAddSingleton(sp => GcAgentPostOptions.From(sp.GetService<IConfiguration>()));
+        services.TryAddSingleton<Bazaar.Server.Gc.Refs.IEntryRefStore, EntryRefStore>();
+        services.TryAddSingleton<IAgentPostRefWriter, EntryRefAgentPostWriter>();
         services.TryAddSingleton<IAgentPostSink, GcAgentPostSink>();
         return services;
     }

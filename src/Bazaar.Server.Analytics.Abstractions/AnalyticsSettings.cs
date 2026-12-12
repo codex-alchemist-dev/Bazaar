@@ -16,6 +16,9 @@ public enum MoraleSignal
     BlockedShare,
     ReopenedTasks,
     VoteReversals,
+    LoopGuardTrips,
+    WardAdmissions,
+    QuotaStops,
 }
 
 /// <summary>The analytics keys of doc 25. The Analytics module owns them; the host's registry concatenates <see cref="All"/>.</summary>
@@ -27,7 +30,7 @@ public static class AnalyticsSettings
         ApprovalTier.Tier2, requiresApprovalFor: value => value == AgentMetricsVisibility.Peers);
 
     public static readonly SettingKey<IReadOnlyList<MoraleSignal>> MoraleSignalsKey = new(
-        "analytics.morale_signals", [MoraleSignal.BlockedShare, MoraleSignal.ReopenedTasks, MoraleSignal.VoteReversals],
+        "analytics.morale_signals", [MoraleSignal.BlockedShare, MoraleSignal.ReopenedTasks, MoraleSignal.VoteReversals, MoraleSignal.LoopGuardTrips],
         SettingScope.Install, SettingRole.Operator,
         "Project-level signals shown as morale. Each is a count or share from recorded facts.");
 

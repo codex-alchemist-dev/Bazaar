@@ -19,18 +19,41 @@ public static class IntakeHostConfig
         return Path.Combine(dataRoot, "config", "intake.json");
     }
 
+    /// <summary>The component the owner's device needs to approve tool grants (doc 25, doc 45 section 1.15a "Tool grant routes"). Optional in general, so setup turns it on with the team.</summary>
+    public const string GrantRoutesComponent = "talent-pool-http";
+
+    /// <summary>The file body for a team step with neither <c>team.intake</c> nor <c>team.work_loop</c>: only the grant routes switch.</summary>
+    public static byte[] RenderGrantRoutesOnly() => Render(null, null);
+
     /// <summary>The file body.</summary>
-    public static byte[] Render(Guid projectId, Guid? vaultId, bool ryusei = false, IReadOnlyList<string>? planningParticipants = null)
+    public static byte[] Render(Guid? projectId, Guid? vaultId, bool ryusei = false, IReadOnlyList<string>? planningParticipants = null)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
         {
             writer.WriteStartObject();
+
+            // The grant list and grant routes are an optional component (off by default). A team with tools needs the owner to sign, so it is on with the team.
+            writer.WriteStartObject("Cdax");
+            writer.WriteStartObject("Modules");
+            writer.WriteStartObject(GrantRoutesComponent);
+            writer.WriteBoolean("Enabled", true);
+            writer.WriteEndObject();
+            writer.WriteEndObject();
+            writer.WriteEndObject();
+
+            if (projectId is not { } company)
+            {
+                writer.WriteEndObject();
+                writer.Flush();
+                return [.. stream.ToArray(), .. Encoding.UTF8.GetBytes("\n")];
+            }
+
             writer.WriteStartObject("Bazaar");
             if (vaultId is { } vault)
             {
                 writer.WriteStartObject("Intake");
-                writer.WriteString("ProjectId", projectId.ToString("D"));
+                writer.WriteString("ProjectId", company.ToString("D"));
                 writer.WriteString("VaultId", vault.ToString("D"));
                 writer.WriteEndObject();
             }
@@ -42,7 +65,7 @@ public static class IntakeHostConfig
                 writer.WriteStartObject("Dispatch");
                 writer.WriteBoolean("Enabled", true);
                 writer.WriteStartArray("ProjectIds");
-                writer.WriteStringValue(projectId.ToString("D"));
+                writer.WriteStringValue(company.ToString("D"));
                 writer.WriteEndArray();
 
                 // With a planning round the planner plans and the others build (doc 38 "Planning round"): only the participant roles are offered cards.
@@ -63,15 +86,32 @@ public static class IntakeHostConfig
             {
                 // The ryusei.* tools are offered only when this key is set (doc 38, scheduling tools at hire).
                 writer.WriteStartObject("Ryusei");
-                writer.WriteString("ProjectId", projectId.ToString("D"));
+                writer.WriteString("ProjectId", company.ToString("D"));
                 writer.WriteEndObject();
 
                 // Re-wake stalled In progress cards, then hand them back to Ready (doc 12, "Resume of stalled In progress cards"; doc 45 section 1.15a).
                 writer.WriteStartObject("Revive");
                 writer.WriteBoolean("Enabled", true);
                 writer.WriteStartArray("ProjectIds");
-                writer.WriteStringValue(projectId.ToString("D"));
+                writer.WriteStringValue(company.ToString("D"));
                 writer.WriteEndArray();
+                writer.WriteEndObject();
+
+                // Peer review of cards in Review (doc 12): a Reviewer-role agent from the roster is asked in the card's GC, so the team does not wait for the owner.
+                writer.WriteStartObject("PeerReview");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteStartArray("ProjectIds");
+                writer.WriteStringValue(company.ToString("D"));
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+            }
+
+            if (ryusei)
+            {
+                // Agents start chats, ping teammates and hand cards over as visible GC messages (doc 93 section 10): the work-loop bundle grants the three tools,
+                // so the module is switched on with it. Mode stays the shipped default (a started chat names a roadmap objective).
+                writer.WriteStartObject("TeamChat");
+                writer.WriteBoolean("Enabled", true);
                 writer.WriteEndObject();
             }
 

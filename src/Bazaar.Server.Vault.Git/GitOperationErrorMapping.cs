@@ -45,6 +45,9 @@ public sealed class GitOperationErrorMapping(LibGit2GitProvider inner) : IGitPro
     public Task<IReadOnlyList<WorkingTreeChange>> DiffWorkingTreeAsync(string checkoutPath, string baseRef, CancellationToken ct) =>
         Map(() => inner.DiffWorkingTreeAsync(checkoutPath, baseRef, ct));
 
+    public Task<IReadOnlyList<WorkingTreeChange>> DiffCommitsAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
+        Map(() => inner.DiffCommitsAsync(repoPath, oldSha, newSha, ct));
+
     public Task<string?> GetRemoteUrlAsync(string checkoutPath, string remoteName, CancellationToken ct) =>
         Map(() => inner.GetRemoteUrlAsync(checkoutPath, remoteName, ct));
 

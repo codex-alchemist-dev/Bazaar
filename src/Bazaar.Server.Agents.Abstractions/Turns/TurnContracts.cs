@@ -110,6 +110,36 @@ public interface IAgentPostSink
         PostAsync(agentId, turnId, gcId, text, cancellationToken);
 }
 
+/// <summary>An attachment of an agent's message: a pointer to a card, Vault document, PR, GC or decision (doc 01, "Posting attachments and references").</summary>
+/// <param name="Kind">One of <c>pr</c>, <c>task</c>, <c>vault_doc</c>, <c>gc</c>, <c>decision</c>.</param>
+/// <param name="Id">The target's id within its kind.</param>
+/// <param name="SnapshotJson">The target's state at post time as a JSON object, or <c>{}</c>.</param>
+public sealed record AgentPostRef(string Kind, string Id, string SnapshotJson = "{}");
+
+/// <summary>Records the attachments of an agent post as <c>entry_ref</c> rows (implemented where the GC store is). Kinds it does not know are skipped.</summary>
+public interface IAgentPostRefWriter
+{
+    /// <summary>Writes one attachment of the message at <paramref name="seq"/> in <paramref name="gcId"/>. Idempotent. False when the kind is not an attachable one.</summary>
+    Task<bool> WriteAsync(Guid gcId, long seq, AgentPostRef reference, CancellationToken cancellationToken);
+}
+
+/// <summary>Where an agent post landed.</summary>
+/// <param name="Seq">The message's sequence in its GC.</param>
+/// <param name="Duplicate">True when the same post had been written before and this is the original.</param>
+public sealed record AgentPostResult(long Seq, bool Duplicate);
+
+/// <summary>
+/// An <see cref="IAgentPostSink"/> that can attach references to the message it posts and says where it landed (PROPOSED, doc 93 section 10).
+/// It posts exactly as <see cref="IAgentPostSink.PostAsync(Guid, Guid, string, string, CancellationToken)"/> does, then records the
+/// references against the message. A reference that cannot be written does not undo the post.
+/// </summary>
+public interface IAgentRefPostSink : IAgentPostSink
+{
+    /// <summary>Posts <paramref name="text"/> with <paramref name="refs"/> attached.</summary>
+    Task<AgentPostResult> PostWithRefsAsync(
+        Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, IReadOnlyList<AgentPostRef> refs, CancellationToken cancellationToken);
+}
+
 /// <summary>The GC line that woke a turn, when there was one.</summary>
 /// <param name="TriggerGcId">The trigger GC, or null for a wake with no GC line.</param>
 /// <param name="TriggerGcSeq">The trigger line's sequence in that GC, or null.</param>

@@ -135,6 +135,8 @@ public sealed class LayoutRenderer
                 Padding = new Avalonia.Thickness(12, 8, 12, 0),
                 Focusable = true,
                 Name = TabName,
+                // The pane kind, so a head can bring this tab forward when a command asks for the pane (TrySelect).
+                Tag = child.PaneKind,
             };
             AutomationProperties.SetName(button, title);
             int index = tabs.Count;
@@ -151,6 +153,27 @@ public sealed class LayoutRenderer
         }
 
         return root;
+    }
+
+    /// <summary>
+    /// Brings forward the tab that shows <paramref name="paneKind"/> in a layout this renderer built under <paramref name="root"/>, as if
+    /// the person had clicked it, so a head that opens a pane from a command keeps the tab strip instead of replacing the layout.
+    /// Returns false when no tab shows that kind.
+    /// </summary>
+    public static bool TrySelect(Control root, string paneKind)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(paneKind);
+        var tab = Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root)
+            .OfType<Button>()
+            .FirstOrDefault(button => button.Name == TabName && string.Equals(button.Tag as string, paneKind, StringComparison.Ordinal));
+        if (tab is null)
+        {
+            return false;
+        }
+
+        tab.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        return true;
     }
 
     private Control Pane(PlacedNode node)

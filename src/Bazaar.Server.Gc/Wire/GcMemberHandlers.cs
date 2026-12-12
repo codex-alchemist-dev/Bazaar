@@ -234,3 +234,50 @@ public sealed class GcListHandler(IGcMemberListSource source, ISettingStore sett
         return WireReply.Ok(context.Connection.Codec, new GcListReply(items, listed.Count > request.Limit, defaultGc));
     }
 }
+
+/// <summary>
+/// <c>gc.members</c> [PROPOSED, wire 1.5, docs/design/02 "GC members"]: the active members of one GC with a display name, so a head can
+/// resolve a typed <c>@name</c> to a principal id for a mention span (docs/design/01 "Mentions"). Only a caller with full read access
+/// gets an answer; a missing GC, a stranger and a former member all get <c>not_found</c>. Names come from the optional badge source;
+/// a member it does not know has a null name.
+/// </summary>
+public sealed class GcMembersHandler(IGcMembershipSource source, IGcReadAccess access, IGcAuthorBadgeSource? badges = null) : IWireRequestHandler
+{
+    /// <inheritdoc />
+    public string Type => WireTypes.GcMembers;
+
+    /// <inheritdoc />
+    public async ValueTask<WireReply> HandleAsync(WireRequestContext context, CancellationToken cancellationToken)
+    {
+        var request = context.Payload<GcMembersRequest>();
+        var grant = await access.GetGrantAsync(request.GcId, GcWirePrincipals.PrincipalOf(context.Connection.Principal), cancellationToken)
+            .ConfigureAwait(false);
+        if (!grant.IsFull)
+            return WireReply.Fail(WireErrorCodes.NotFound);
+
+        var snapshot = await source.LoadAsync(request.GcId, cancellationToken).ConfigureAwait(false);
+        if (snapshot is null)
+            return WireReply.Fail(WireErrorCodes.NotFound);
+
+        var active = snapshot.Members.Where(m => m.LeftSeq is null).ToList();
+        IReadOnlyDictionary<Guid, GcAuthorBadge> known = new Dictionary<Guid, GcAuthorBadge>();
+        if (badges is not null && active.Count > 0)
+        {
+            var authors = active
+                .Select(m => new GcBadgeAuthor(m.PrincipalId, m.Kind == PrincipalKind.Agent ? "agent" : "human"))
+                .ToArray();
+            known = await badges.GetBadgesAsync(authors, cancellationToken).ConfigureAwait(false);
+        }
+
+        var items = active
+            .Select(m => new GcMemberItem(
+                m.PrincipalId,
+                known.TryGetValue(m.PrincipalId, out var badge) && !string.IsNullOrWhiteSpace(badge.Name) ? badge.Name : null,
+                m.Kind == PrincipalKind.Agent ? "agent" : "human",
+                m.Role == GcMemberRole.Observer ? "observer" : "member"))
+            .OrderBy(i => i.Name ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(i => i.PrincipalId)
+            .ToList();
+        return WireReply.Ok(context.Connection.Codec, new GcMembersReply(items));
+    }
+}

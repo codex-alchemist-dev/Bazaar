@@ -139,7 +139,7 @@ public sealed class OffsiteCompositionTests
     {
         using var dir = new TempDir();
         var settings = _s3 with { CredentialsRef = "env:OFFSITE" };
-        var (job, _, restic, _) = Build(dir.Path, settings, credentials: new FixedCredentials("# c\nRESTIC_PASSWORD=pw-value\nAWS_ACCESS_KEY_ID=key-id\n"));
+        var (job, _, restic, _) = Build(dir.Path, settings, credentials: new FixedCredentials("# c\nRESTIC_PASSWORD=pw-value\nAWS_ACCESS_KEY_ID=key-id\nAWS_SECRET_ACCESS_KEY=secret-value\n"));
 
         await job.RunAsync(TestContext.Current.CancellationToken);
 

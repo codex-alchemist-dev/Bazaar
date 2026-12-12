@@ -22,8 +22,11 @@ public static class ToolBundleCatalog
     /// <summary>Coding tools that change the worktree or push a draft PR. <c>shell</c>, <c>review</c> and <c>subagent_spawn</c> are not in the bundle.</summary>
     public static IReadOnlyList<string> WorkLoopCodeWriteTools { get; } = ["edit", "patch", "run_checks", "git_commit", "git_push_draft_pr"];
 
+    /// <summary>Chat tools: start a chat, ping teammates in a chat, hand a card over with a visible message (doc 93 section 10). Each posts an ordinary GC message.</summary>
+    public static IReadOnlyList<string> WorkLoopChatTools { get; } = ["gc.start", "gc.ping", "kanban.hand_off"];
+
     private static readonly IReadOnlyList<string> _workLoop =
-        [.. WorkLoopBoardTools, .. WorkLoopSchedulingTools, .. WorkLoopCodeReadTools, .. WorkLoopCodeWriteTools];
+        [.. WorkLoopBoardTools, .. WorkLoopChatTools, .. WorkLoopSchedulingTools, .. WorkLoopCodeReadTools, .. WorkLoopCodeWriteTools];
 
     /// <summary>The tools of a bundle, or null for an unknown id.</summary>
     public static IReadOnlyList<string>? ToolsOf(string bundleId) => string.Equals(bundleId, WorkLoop, StringComparison.Ordinal) ? _workLoop : null;

@@ -9,7 +9,7 @@ namespace Bazaar.EndToEnd.Tests.Harness;
 /// the default agent. The host is then started the way an operator starts it after setup, with no bootstrap principal named: it resolves
 /// the owner row itself (doc 32 section 4) and prints the one-time code that enrols the owner's first passkey.
 /// </summary>
-public sealed class SetupSignInFixture : SignInEndToEndFixture
+public class SetupSignInFixture : SignInEndToEndFixture
 {
     public const string CompanyName = "E2E Setup Co";
 

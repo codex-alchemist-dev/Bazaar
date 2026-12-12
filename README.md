@@ -475,7 +475,7 @@ The headline milestone is **T1, the managed database**. Bazaar packages PostgreS
 
 The server starts the database, stores its password in a managed store, runs migrations, schedules backups and refuses a major-version mismatch. The Windows smoke run on the owner's PC is the one open part of T1.
 
-Bazaar supports PostgreSQL 18 and 19 at the same time, from the same code. This is the dual-version forward-facing rule: both versions are supported equally, and the pinned version is only the default. Installers and company owners can move to the other version. The 18.7 and 0.8.2 pins are the current defaults. The next pgvector bump to 0.8.7 is tracked in [`docs/FORWARD-FACING.md`](docs/FORWARD-FACING.md). PostgreSQL 19 runs in a report-only CI job, and its bundle and gated upgrade path are planned.
+Bazaar supports PostgreSQL 18 and 19 at the same time, from the same code. This is the dual-version forward-facing rule: both versions are supported equally, and the pinned version is only the default. Installers and company owners can move to the other version. The 18.7 and 0.8.2 pins are the current defaults. The next pgvector bump to 0.8.7 is tracked in [`docs/FORWARD-FACING.md`](docs/FORWARD-FACING.md). PostgreSQL 19 runs in a report-only CI job. The 18 to 19 upgrade path runs on Linux, with rollback after a major upgrade (#2758, #2770). The Windows 19 bundle is still planned.
 
 ![PostgreSQL 18 and 19 dual-version support](docs/assets/roadmap-dual-version.svg)
 

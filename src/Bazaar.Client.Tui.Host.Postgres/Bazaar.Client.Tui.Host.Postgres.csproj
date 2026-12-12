@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.Tui.Host.Wiring\Bazaar.Client.Tui.Host.Wiring.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Tui.Approvals\Bazaar.Client.Tui.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Tui.Dashboard\Bazaar.Client.Tui.Dashboard.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn.Postgres\Bazaar.Server.SignIn.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyBuild.Postgres\Bazaar.Server.CompanyBuild.Postgres.csproj" />

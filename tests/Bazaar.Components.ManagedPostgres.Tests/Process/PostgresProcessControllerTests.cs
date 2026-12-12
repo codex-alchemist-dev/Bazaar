@@ -125,6 +125,50 @@ public sealed class PostgresProcessControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Start_passes_the_configured_archive_settings_as_server_arguments()
+    {
+        ProcessTestSupport.MarkAsCluster(_dataDirectory);
+        var runner = new FakePostgresCommandRunner();
+        var options = ProcessTestSupport.OptionsFor(_dataDirectory, ProcessTestSupport.FreePort());
+        options.StartupTimeout = TimeSpan.FromMilliseconds(300);
+        options.ServerSettings = new Dictionary<string, string> { ["archive_mode"] = "on", ["archive_command"] = "dotnet host.dll wal-archive --source \"%p\" --name \"%f\" --to /a b" };
+        var controller = new PostgresProcessController(options, runner, ProcessTestSupport.Restrictor);
+
+        await Assert.ThrowsAsync<PostgresProcessException>(() => controller.StartAsync(TestContext.Current.CancellationToken));
+
+        var arguments = Assert.Single(runner.StartArguments);
+        Assert.Contains("archive_mode=on", arguments);
+        Assert.Contains("archive_command=dotnet host.dll wal-archive --source \"%p\" --name \"%f\" --to /a b", arguments);
+    }
+
+    [Fact]
+    public async Task Start_passes_no_server_settings_by_default()
+    {
+        ProcessTestSupport.MarkAsCluster(_dataDirectory);
+        var runner = new FakePostgresCommandRunner();
+        var options = ProcessTestSupport.OptionsFor(_dataDirectory, ProcessTestSupport.FreePort());
+        options.StartupTimeout = TimeSpan.FromMilliseconds(300);
+        var controller = new PostgresProcessController(options, runner, ProcessTestSupport.Restrictor);
+
+        await Assert.ThrowsAsync<PostgresProcessException>(() => controller.StartAsync(TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain(Assert.Single(runner.StartArguments), argument => argument.StartsWith("archive", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("shared_preload_libraries", "x")]
+    [InlineData("listen_addresses", "*")]
+    [InlineData("archive_mode", "")]
+    [InlineData("archive_command", "a\nb")]
+    public void Server_settings_outside_the_archive_names_or_with_a_bad_value_are_refused(string name, string value)
+    {
+        var options = ProcessTestSupport.OptionsFor(_dataDirectory, 54999);
+        options.ServerSettings = new Dictionary<string, string> { [name] = value };
+
+        Assert.Throws<ArgumentException>(options.Validate);
+    }
+
+    [Fact]
     public async Task Start_waits_while_postgres_answers_that_it_is_starting_up()
     {
         // A restored base backup replays WAL after the port is open; the server answers SQLSTATE 57P03 until recovery is done.

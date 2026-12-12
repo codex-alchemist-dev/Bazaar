@@ -34,8 +34,14 @@ public sealed record ProcessGuestOptions
     /// </summary>
     public bool ProvisionOnHire { get; init; }
 
+    /// <summary>
+    /// True when a sandbox VM request (What If, Playtest) on a host with no VM backend also gets a Linux row and a process guest (doc 16 "Sandbox rows for
+    /// the process guest"). Off by default.
+    /// </summary>
+    public bool ProvisionSandboxes { get; init; }
+
     /// <summary>True when the provider should run: switched on, acknowledged and complete.</summary>
-    public bool IsActive => Enabled && AcknowledgeNoIsolation && AgentCommand.Length > 0 && (Guests.Count > 0 || ProvisionOnHire);
+    public bool IsActive => Enabled && AcknowledgeNoIsolation && AgentCommand.Length > 0 && (Guests.Count > 0 || ProvisionOnHire || ProvisionSandboxes);
 
     /// <summary>Reads the settings. A malformed id or a relative agent path throws, naming the key.</summary>
     public static ProcessGuestOptions From(IConfiguration configuration)
@@ -45,6 +51,7 @@ public sealed record ProcessGuestOptions
         var enabled = bool.TryParse(section["Enabled"], out var e) && e;
         var ack = bool.TryParse(section["AcknowledgeNoIsolation"], out var a) && a;
         var provision = bool.TryParse(section["ProvisionOnHire"], out var p) && p;
+        var sandboxes = bool.TryParse(section["ProvisionSandboxes"], out var sb) && sb;
         var command = section["AgentCommand"] ?? "";
         if (command.Length > 0 && !Path.IsPathRooted(command))
         {
@@ -67,6 +74,6 @@ public sealed record ProcessGuestOptions
             guests.Add(new ProcessGuestEntry(agent, vm));
         }
 
-        return new ProcessGuestOptions { Enabled = enabled, AcknowledgeNoIsolation = ack, AgentCommand = command, Guests = guests, ProvisionOnHire = provision };
+        return new ProcessGuestOptions { Enabled = enabled, AcknowledgeNoIsolation = ack, AgentCommand = command, Guests = guests, ProvisionOnHire = provision, ProvisionSandboxes = sandboxes };
     }
 }

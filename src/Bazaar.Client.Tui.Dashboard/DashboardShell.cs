@@ -10,7 +10,8 @@ public sealed record DashboardFrame(IReadOnlyList<string> Lines, bool Bell);
 /// and type-to-search with <c>/</c>). The default screen is the health overview. Alerts follow <see cref="AlertCenter"/>.
 /// <para>Keys beyond the menu bar: <c>Tab</c> acknowledges the alert banner and dismisses the green banner; on the Logs screen
 /// <c>[</c> and <c>]</c> lower and raise the level filter and <c>f</c> sets the module filter; Ctrl+C leaves. Data is read again on
-/// every key; a timed refresh waits for the Terminal.Gui shell.</para>
+/// every key; the Terminal.Gui head (<c>Bazaar.Client.Tui.Dashboard.TerminalGui</c>) adds the timed refresh and draws only the body, through
+/// <see cref="RenderBodyAsync"/>, since its own shell draws the menu bar, the banner and the status line.</para>
 /// <para>With an <see cref="OpsActions"/> the screens that have write actions take one key each (see <see cref="OpsActions.KeyFor"/>); without
 /// one the shell stays read-only.</para>
 /// </summary>
@@ -26,6 +27,7 @@ public sealed class DashboardShell
     private readonly TimeZoneInfo _zone;
     private readonly int _rows;
     private readonly OpsActions? _actions;
+    private readonly IPromptWidgets _widgets;
     private int _lastDrawn;
 
     public DashboardShell(
@@ -36,7 +38,9 @@ public sealed class DashboardShell
         TimeProvider? clock = null,
         TimeZoneInfo? zone = null,
         int rows = DefaultRows,
-        OpsActions? actions = null)
+        OpsActions? actions = null,
+        IPromptWidgets? widgets = null,
+        MenuBarState? menu = null)
     {
         _terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
         _ports = ports ?? throw new ArgumentNullException(nameof(ports));
@@ -46,11 +50,13 @@ public sealed class DashboardShell
         _zone = zone ?? TimeZoneInfo.Local;
         _rows = Math.Max(10, rows);
         _actions = actions;
+        _widgets = widgets ?? new TerminalPromptWidgets(terminal);
+        Menu = menu ?? new MenuBarState(DefaultMenus.Create());
     }
 
     private const int _openAlertLimit = 50;
 
-    public MenuBarState Menu { get; } = new(DefaultMenus.Create());
+    public MenuBarState Menu { get; }
 
     public AlertCenter Alerts { get; } = new();
 
@@ -65,33 +71,18 @@ public sealed class DashboardShell
     /// <summary>Reads the ports, updates the alerts and draws one frame.</summary>
     public async Task<DashboardFrame> RenderAsync(CancellationToken ct = default)
     {
-        var now = _clock.GetUtcNow();
         var width = Math.Max(40, _terminal.Width);
-        var provisional = new ScreenContext(width, _rows, _style, _zone, now);
-
-        var status = await SoftPort.TryAsync(_ports.Status, (source, token) => source.GetAsync(token), ct).ConfigureAwait(false);
-        var kodo = await SoftPort.TryAsync(_ports.Kodo, (source, token) => source.GetAsync(token), ct).ConfigureAwait(false);
-        var events = await OpsScreens.ReadEventsAsync(_ports, _rows, ct).ConfigureAwait(false) ?? [];
-        var openAlerts = await SoftPort.TryAsync(_ports.OpenAlerts, (source, token) => source.ReadOpenAsync(_openAlertLimit, token), ct).ConfigureAwait(false);
-        var overview = HealthOverviewBuilder.Build(status, kodo, events, now, _zone, openAlerts);
-        var bell = Alerts.Observe(overview.SeriousItems);
-        Alerts.ObserveWins(events);
+        var (overview, bell) = await ObserveAsync(ct).ConfigureAwait(false);
+        var provisional = new ScreenContext(width, _rows, _style, _zone, _clock.GetUtcNow());
 
         var top = MenuLines(provisional);
         top.AddRange(BannerLines(provisional));
         var footer = FooterLine(width);
         var actionRow = StatusLine(width);
         var bodyRows = Math.Max(1, _rows - top.Count - 1 - (actionRow is null ? 0 : 1));
-        var context = provisional with { Rows = bodyRows };
-
-        // An open menu with items (Admin) previews its highlighted item, so the body does not keep an older screen under it.
-        var shown = Menu.HighlightedItemId ?? CurrentScreen;
-        IReadOnlyList<string> body = shown == DefaultMenus.Health
-            ? HealthOverviewRenderer.Render(overview, context)
-            : await OpsScreens.LoadAsync(shown, _ports, context, LogsFilter, ct).ConfigureAwait(false);
 
         var lines = new List<string>(top);
-        lines.AddRange(body.Take(bodyRows));
+        lines.AddRange(await BodyAsync(overview, provisional with { Rows = bodyRows }, ct).ConfigureAwait(false));
         if (actionRow is not null)
         {
             lines.Add(actionRow);
@@ -100,6 +91,51 @@ public sealed class DashboardShell
         lines.Add(footer);
         return new DashboardFrame(lines.Take(_rows).ToList(), bell);
     }
+
+    /// <summary>
+    /// Reads the ports, updates the alerts and draws the body of the current screen only: no menu lines, banner, status row or footer,
+    /// for a head whose own shell draws those (the Terminal.Gui head). The frame's bell is the alert center's, as for
+    /// <see cref="RenderAsync"/>. The lines never exceed <paramref name="rows"/>.
+    /// </summary>
+    public async Task<DashboardFrame> RenderBodyAsync(int width, int rows, CancellationToken ct = default)
+    {
+        var (overview, bell) = await ObserveAsync(ct).ConfigureAwait(false);
+        var context = new ScreenContext(Math.Max(40, width), Math.Max(1, rows), _style, _zone, _clock.GetUtcNow());
+        var body = await BodyAsync(overview, context, ct).ConfigureAwait(false);
+        return new DashboardFrame(body.Take(context.Rows).ToList(), bell);
+    }
+
+    private async Task<(HealthOverview Overview, bool Bell)> ObserveAsync(CancellationToken ct)
+    {
+        var now = _clock.GetUtcNow();
+        var status = await SoftPort.TryAsync(_ports.Status, (source, token) => source.GetAsync(token), ct).ConfigureAwait(false);
+        var kodo = await SoftPort.TryAsync(_ports.Kodo, (source, token) => source.GetAsync(token), ct).ConfigureAwait(false);
+        var events = await OpsScreens.ReadEventsAsync(_ports, _rows, ct).ConfigureAwait(false) ?? [];
+        var openAlerts = await SoftPort.TryAsync(_ports.OpenAlerts, (source, token) => source.ReadOpenAsync(_openAlertLimit, token), ct).ConfigureAwait(false);
+        var overview = HealthOverviewBuilder.Build(status, kodo, events, now, _zone, openAlerts);
+        var bell = Alerts.Observe(overview.SeriousItems);
+        Alerts.ObserveWins(events);
+        return (overview, bell);
+    }
+
+    private async Task<IReadOnlyList<string>> BodyAsync(HealthOverview overview, ScreenContext context, CancellationToken ct)
+    {
+        // An open menu with items (Admin) previews its highlighted item, so the body does not keep an older screen under it.
+        var shown = Menu.HighlightedItemId ?? CurrentScreen;
+        return shown == DefaultMenus.Health
+            ? HealthOverviewRenderer.Render(overview, context)
+            : await OpsScreens.LoadAsync(shown, _ports, context, LogsFilter, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Shows a screen by its menu id, as choosing it in the menu bar or the search box does. For a head whose own shell owns the menu bar.</summary>
+    public void Show(string screenId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(screenId);
+        CurrentScreen = screenId;
+    }
+
+    /// <summary>Forgets the last action's outcome, as the next key does.</summary>
+    public void ClearLastAction() => LastAction = null;
 
     /// <summary>Handles one key. Returns false when the user chose to leave.</summary>
     public bool HandleKey(TerminalKey key)
@@ -117,7 +153,7 @@ public sealed class DashboardShell
 
         if (key is { Kind: TerminalKeyKind.Character, Value: '/' })
         {
-            var query = new TerminalPromptWidgets(_terminal).TextEntry("Go to", null);
+            var query = _widgets.TextEntry("Go to", null);
             var match = query is null ? [] : Menu.Search(query);
             if (match.Count > 0)
             {
@@ -138,7 +174,7 @@ public sealed class DashboardShell
                     LogsFilter.Raise();
                     return true;
                 case 'f' or 'F':
-                    LogsFilter.Module = new TerminalPromptWidgets(_terminal).TextEntry("Module filter (empty for all)", LogsFilter.Module);
+                    LogsFilter.Module = _widgets.TextEntry("Module filter (empty for all)", LogsFilter.Module);
                     return true;
             }
         }
@@ -220,9 +256,18 @@ public sealed class DashboardShell
         return 0;
     }
 
-    private async Task<OpsSession?> SignInLoopAsync(CancellationToken ct)
+    private Task<OpsSession?> SignInLoopAsync(CancellationToken ct) =>
+        SignInAsync(_widgets, _terminal.WriteLine, ct);
+
+    /// <summary>
+    /// The sign-in flow shared by every head (doc 58 section 5): the owner on the box through the local gate, or an admin code redeemed
+    /// for a session. The questions go through <paramref name="widgets"/>; <paramref name="notify"/> gets the "refused" line. The code is
+    /// read without echo and only handed to the redeemer. Returns null when the operator abandons it.
+    /// </summary>
+    public async Task<OpsSession?> SignInAsync(IPromptWidgets widgets, Action<string> notify, CancellationToken ct = default)
     {
-        var widgets = new TerminalPromptWidgets(_terminal);
+        ArgumentNullException.ThrowIfNull(widgets);
+        ArgumentNullException.ThrowIfNull(notify);
         const string owner = "Owner on this box";
         const string code = "Admin code";
         while (!ct.IsCancellationRequested)
@@ -255,7 +300,7 @@ public sealed class DashboardShell
                 return session;
             }
 
-            _terminal.WriteLine("Sign-in refused.");
+            notify("Sign-in refused.");
         }
 
         return null;

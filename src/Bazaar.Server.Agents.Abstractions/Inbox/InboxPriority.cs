@@ -9,7 +9,7 @@ public static class InboxPriority
     {
         InboxKind.Interrupt => 0,
         // A red-alert call-in and a shift wrap-up outrank ordinary work; they rank with a mention (PROPOSED order, doc 09).
-        InboxKind.Mention or InboxKind.AlertCallIn or InboxKind.WrapUp => 1,
+        InboxKind.Mention or InboxKind.AlertCallIn or InboxKind.WrapUp or InboxKind.Onboarding => 1,
         InboxKind.Assignment => 2,
         InboxKind.VoteRequest => 3,
         // RyuseiFuda wakes are scheduled wakes (doc 38 says the normal wake priority applies); the doc 06 order is PROPOSED.

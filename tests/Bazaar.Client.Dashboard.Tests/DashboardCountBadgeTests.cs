@@ -40,7 +40,7 @@ public class DashboardCountBadgeTests
         var pane = Pane();
         var (window, body) = Show(pane);
 
-        var zero = body.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == DashboardPaneView.ZeroName && t.Parent is StackPanel row && row.Children.OfType<TextBlock>().Any(l => l.Text == "Unread GCs"));
+        var zero = body.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == DashboardPaneView.ZeroName && t.Parent is Grid row && row.Children.OfType<TextBlock>().Any(l => l.Text == "Unread GCs"));
         Assert.True(zero.IsVisible);
 
         pane.Update("While you were away", "Unread GCs", "3");
@@ -113,7 +113,9 @@ public class DashboardCountBadgeTests
         var mentions = Badge(body, "Mentions");
         Assert.True(mentions.IsVisible);
         Assert.Equal("2", mentions.Text);
-        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Build: green");
+        // A figure that is not a count sits on the right of its own label.
+        var build = body.GetVisualDescendants().OfType<Grid>().Single(g => g.Children.OfType<TextBlock>().Any(t => t.Text == "Build"));
+        Assert.Contains(build.Children.OfType<TextBlock>(), t => t.Text == "green" && Grid.GetColumn(t) == 1);
     }
 
     [AvaloniaFact]

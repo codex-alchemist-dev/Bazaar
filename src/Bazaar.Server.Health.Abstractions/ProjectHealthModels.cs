@@ -50,6 +50,19 @@ public sealed record TechDebtReading(MetricTrend? AnalyzerWarnings, MetricTrend?
 /// <summary>One enabled morale signal (doc 25 <c>analytics.morale_signals</c>), with its trend when data exists.</summary>
 public sealed record MoraleReading(string Signal, MetricTrend? Trend, double? WindowTotal);
 
+/// <summary>
+/// The work loop's readings for a project (doc 25, PROPOSED): cards finished, mean hours from first In progress to Done, and cards handed back
+/// from a stall. Each is null when no day was recorded (a gap, never a zero). Totals are over the window; <see cref="CycleTimeHoursMean"/> is
+/// the mean of the daily means.
+/// </summary>
+public sealed record WorkLoopReading(
+    MetricTrend? Throughput,
+    double? ThroughputTotal,
+    MetricTrend? CycleTimeHours,
+    double? CycleTimeHoursMean,
+    MetricTrend? StalledCards,
+    double? StalledTotal);
+
 /// <summary>One alert. <see cref="Kind"/> is for code (<c>coverage_drop</c>, <c>build_failure_streak</c>); <see cref="Message"/> is for people.</summary>
 public sealed record HealthAlert(string Kind, string Message);
 
@@ -63,7 +76,8 @@ public sealed record ProjectHealthReport(
     IReadOnlyList<CoverageReading> Coverage,
     BuildReading Build,
     TechDebtReading TechDebt,
-    IReadOnlyList<MoraleReading> Morale);
+    IReadOnlyList<MoraleReading> Morale,
+    WorkLoopReading? WorkLoop = null);
 
 /// <summary>
 /// Per-project health settings (doc 25: <c>health.coverage_drop_points</c>, <c>health.build_failure_streak</c>,

@@ -48,7 +48,7 @@ public static class HostConfigFiles
     /// <summary>The optional coding harness settings file (<c>Coding:Harness:Enabled</c>, <c>Repo</c>, <c>Git:AppNoreplyEmail</c>), written only by the optional coding setup step (doc 45 section 1.15a). Absent unless that step ran.</summary>
     public static string CodingFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "coding.json");
 
-    /// <summary>The optional intake settings file (<c>Bazaar:Intake:ProjectId</c> and <c>VaultId</c>), written only by the optional team setup step with <c>team.intake</c> on (doc 45 section 1.15a). Absent unless that step ran.</summary>
+    /// <summary>The optional intake settings file (<c>Bazaar:Intake:ProjectId</c> and <c>VaultId</c>, and the grant routes switch), written only by the optional team setup step (doc 45 section 1.15a). Absent unless that step ran.</summary>
     public static string IntakeFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "intake.json");
     /// <summary>The default Vault file (<c>Memory:Vault:*</c>, <c>Constellation:VaultId</c>), written by the default Vault setup step (doc 45 step 13a, PROPOSED). Absent when the operator brings their own Vault.</summary>
     public static string VaultFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "vault.json");

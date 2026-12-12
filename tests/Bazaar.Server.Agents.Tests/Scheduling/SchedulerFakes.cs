@@ -24,9 +24,12 @@ internal sealed class FakeDueInboxReader : IDueInboxReader
 {
     public HashSet<Guid> NothingDue { get; } = [];
 
+    /// <summary>Rows a test names for one agent; any other agent gets one mention.</summary>
+    public Dictionary<Guid, InboxRow[]> Items { get; } = [];
+
     public Task<IReadOnlyList<InboxRow>> PeekDueAsync(Guid agentId, int limit, CancellationToken ct)
     {
-        IReadOnlyList<InboxRow> rows = NothingDue.Contains(agentId)
+        IReadOnlyList<InboxRow> rows = Items.TryGetValue(agentId, out var named) ? named : NothingDue.Contains(agentId)
             ? []
             : [new InboxRow(Guid.CreateVersion7(), "mention", 1, null, null, null)];
         return Task.FromResult(rows);

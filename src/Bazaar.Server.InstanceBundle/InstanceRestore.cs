@@ -13,9 +13,17 @@ namespace Bazaar.Server.InstanceBundle;
 /// </summary>
 internal sealed class InstanceRestore(IProcessRunner processes, TimeProvider time, TextWriter output)
 {
-    public async Task RunAsync(InstancePaths paths, string from, string kekFolder, CancellationToken ct)
+    /// <summary>The WAL archive a restore may replay: an operator's archive folder (<c>--wal</c>), and an optional UTC target time (<c>--target-time</c>).</summary>
+    public sealed record WalOptions(string? ArchiveFolder, DateTimeOffset? TargetTime);
+
+    public async Task RunAsync(InstancePaths paths, string from, string kekFolder, WalOptions? wal, CancellationToken ct)
     {
         var source = Path.GetFullPath(from);
+        if (wal?.ArchiveFolder is { } given && !Directory.Exists(given))
+        {
+            throw new InstanceBundleException("--wal must name an existing WAL archive folder.");
+        }
+
         var manifest = await VerifyAsync(source, paths, ct).ConfigureAwait(false);
         var keys = Path.GetFullPath(kekFolder);
         if (!Directory.Exists(keys) || !Directory.EnumerateFiles(keys).Any())
@@ -66,12 +74,26 @@ internal sealed class InstanceRestore(IProcessRunner processes, TimeProvider tim
 
             await Step(log, restoreId, "keys", "KEK files installed from the escrowed copy", ct).ConfigureAwait(false);
 
-            await RestoreRunner.RunAsync(
-                new RestoreRequest(Path.Combine(source, InstanceBundleFormat.PostgresFolder), paths.PgData, paths.Major, null, null, BaseOnly: true),
-                ct).ConfigureAwait(false);
+            // A bundle taken by `instance export` carries its WAL tail; an operator's archive (--wal) replaces it. Neither: base only.
+            var walFolder = wal?.ArchiveFolder is { } own ? Path.GetFullPath(own) : null;
+            var bundled = Path.Combine(source, ExportLayout.WalFolder);
+            if (walFolder is null && Directory.Exists(bundled))
+            {
+                // Copied beside the cluster, because the bundle folder need not be there when the host first starts.
+                walFolder = Path.Combine(paths.DataRoot, "pg", paths.Major.ToString(CultureInfo.InvariantCulture), "wal-restore");
+                BundleFiles.CopyTree(bundled, walFolder, [], ct);
+            }
+
+            var baseSet = Path.Combine(source, InstanceBundleFormat.PostgresFolder);
+            var request = walFolder is null
+                ? new RestoreRequest(baseSet, paths.PgData, paths.Major, null, null, BaseOnly: true)
+                : new RestoreRequest(baseSet, paths.PgData, paths.Major, wal?.TargetTime, RestoreCommandFor(walFolder), RecoverToEnd: wal?.TargetTime is null);
+            await RestoreRunner.RunAsync(request, ct).ConfigureAwait(false);
             // PostgreSQL refuses a data directory that others can read.
             LockDownTree(Path.Combine(paths.DataRoot, "pg"));
-            await Step(log, restoreId, "database", "base set restored (base only; no WAL archive to replay)", ct).ConfigureAwait(false);
+            var databaseDetail = walFolder is null ? "base set restored (base only; no WAL archive to replay)" : wal?.TargetTime is null ? "base set restored; WAL replays to the end of the archive on first start" : "base set restored; WAL replays to the target time on first start";
+            await Step(log, restoreId, "database", databaseDetail, ct).ConfigureAwait(false);
+            await output.WriteLineAsync(($"instance restore {restoreId}: {databaseDetail}.").AsMemory(), ct).ConfigureAwait(false);
 
             await RestoreVaultAsync(paths, source, restoreId, log, ct).ConfigureAwait(false);
             await Step(log, restoreId, "done", "restored; start the host to continue (the data volume guard runs first)", ct).ConfigureAwait(false);
@@ -83,6 +105,12 @@ internal sealed class InstanceRestore(IProcessRunner processes, TimeProvider tim
             throw;
         }
     }
+
+    /// <summary>The <c>restore_command</c> that fetches one segment from <paramref name="folder"/>, quoted for the platform's shell.</summary>
+    internal static string RestoreCommandFor(string folder) =>
+        OperatingSystem.IsWindows()
+            ? $"copy \"{Path.Combine(folder, "%f")}\" \"%p\""
+            : $"cp '{folder.Replace("'", "'\\''", StringComparison.Ordinal)}/%f' \"%p\"";
 
     private async Task<InstanceBundleManifest> VerifyAsync(string source, InstancePaths paths, CancellationToken ct)
     {

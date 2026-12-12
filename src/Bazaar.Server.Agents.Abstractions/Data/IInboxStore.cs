@@ -14,7 +14,7 @@ public interface IInboxStore
 
     /// <summary>
     /// Reads up to <paramref name="limit"/> agents that have at least one due pending item and whose agent state allows waking
-    /// (only <c>active</c>; resting, onboarding, created and retired agents do not wake, doc 06 "Lifecycle"). Ordered by each
+    /// (<c>active</c>; an <c>onboarding</c> agent only for a due <c>onboarding</c> item, doc 06 "Onboarding of hired agents"; resting, created and retired agents do not wake, doc 06 "Lifecycle"). Ordered by each
     /// agent's best due priority, then its oldest due time. Read only: no lock and no claim.
     /// </summary>
     Task<IReadOnlyList<DueAgent>> PeekDueAgentsAsync(int limit, CancellationToken ct = default);

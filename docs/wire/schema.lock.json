@@ -1,6 +1,6 @@
 {
-  "protocol": { "major": 1, "minor": 4 },
-  "hash": "sha256:020178ff89be4850a11a79de315cbc108e145e415659026a9fc30b02bf1de414",
+  "protocol": { "major": 1, "minor": 5 },
+  "hash": "sha256:0b30f8838b610ea52a9c6e45c018a4f673d1feb2381bc06dc6e5e3ec99a0c56b",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -24,6 +24,7 @@
     { "type": "gc.list", "payload": "Bazaar.Contracts.Wire.GcListRequest" },
     { "type": "gc.member.add", "payload": "Bazaar.Contracts.Wire.GcMemberAdd" },
     { "type": "gc.member.remove", "payload": "Bazaar.Contracts.Wire.GcMemberRemove" },
+    { "type": "gc.members", "payload": "Bazaar.Contracts.Wire.GcMembersRequest" },
     { "type": "gc.message", "payload": "Bazaar.Contracts.Wire.WireGcMessage" },
     { "type": "gc.react", "payload": "Bazaar.Contracts.Wire.GcReact" },
     { "type": "gc.reaction", "payload": "Bazaar.Contracts.Wire.WireGcReaction" },
@@ -1295,12 +1296,39 @@
       ]
     },
     {
+      "name": "Bazaar.Contracts.Wire.GcMemberItem",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "principalId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "name", "type": "string", "nullable": true, "default": false },
+        { "n": 3, "name": "kind", "type": "string", "nullable": false, "default": false },
+        { "n": 4, "name": "role", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
       "name": "Bazaar.Contracts.Wire.GcMemberRemove",
       "kind": "record",
       "payload": true,
       "fields": [
         { "n": 1, "name": "gcId", "type": "guid", "nullable": false, "default": false },
         { "n": 2, "name": "principalId", "type": "guid", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.GcMembersReply",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "items", "type": "list<ref:Bazaar.Contracts.Wire.GcMemberItem>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.GcMembersRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "gcId", "type": "guid", "nullable": false, "default": false }
       ]
     },
     {

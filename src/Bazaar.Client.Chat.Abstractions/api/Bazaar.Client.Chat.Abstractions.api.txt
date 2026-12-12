@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 E:Bazaar.Client.Chat.Abstractions.IChatReactionSource.Changed
 E:Bazaar.Client.Chat.Abstractions.IChatTypingSource.Changed
 F:Bazaar.Client.Chat.Abstractions.ChatLine.HueCount
@@ -20,6 +20,17 @@ M:Bazaar.Client.Chat.Abstractions.ChatReaction.Equals(Bazaar.Client.Chat.Abstrac
 M:Bazaar.Client.Chat.Abstractions.ChatReaction.Equals(System.Object)
 M:Bazaar.Client.Chat.Abstractions.ChatReaction.GetHashCode()
 M:Bazaar.Client.Chat.Abstractions.ChatReaction.ToString()
+M:Bazaar.Client.Chat.Abstractions.ChatTextRuns.#ctor(System.Collections.Generic.IReadOnlyList`1[Bazaar.Client.Chat.Abstractions.ChatTextSegment])
+M:Bazaar.Client.Chat.Abstractions.ChatTextRuns.Equals(Bazaar.Client.Chat.Abstractions.ChatTextRuns)
+M:Bazaar.Client.Chat.Abstractions.ChatTextRuns.Equals(System.Object)
+M:Bazaar.Client.Chat.Abstractions.ChatTextRuns.GetEnumerator()
+M:Bazaar.Client.Chat.Abstractions.ChatTextRuns.GetHashCode()
+M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.#ctor(System.String,System.Boolean)
+M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.Deconstruct(System.String&,System.Boolean&)
+M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.Equals(Bazaar.Client.Chat.Abstractions.ChatTextSegment)
+M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.Equals(System.Object)
+M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.GetHashCode()
+M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.ToString()
 M:Bazaar.Client.Chat.Abstractions.IChatReactionSource.Reactions(System.Int64)
 M:Bazaar.Client.Chat.Abstractions.IChatViewModel.Refresh()
 M:Bazaar.Client.Chat.Abstractions.IChatViewModel.SendDraftAsync(System.Threading.CancellationToken)
@@ -55,6 +66,7 @@ P:Bazaar.Client.Chat.Abstractions.ChatLine.PresenceHue
 P:Bazaar.Client.Chat.Abstractions.ChatLine.Reactions
 P:Bazaar.Client.Chat.Abstractions.ChatLine.Role
 P:Bazaar.Client.Chat.Abstractions.ChatLine.RoleKind
+P:Bazaar.Client.Chat.Abstractions.ChatLine.Segments
 P:Bazaar.Client.Chat.Abstractions.ChatLine.Text
 P:Bazaar.Client.Chat.Abstractions.ChatLine.Time
 P:Bazaar.Client.Chat.Abstractions.ChatLine.TimeLabel
@@ -64,6 +76,10 @@ P:Bazaar.Client.Chat.Abstractions.ChatMember.Name
 P:Bazaar.Client.Chat.Abstractions.ChatReaction.Count
 P:Bazaar.Client.Chat.Abstractions.ChatReaction.Emoji
 P:Bazaar.Client.Chat.Abstractions.ChatReaction.Mine
+P:Bazaar.Client.Chat.Abstractions.ChatTextRuns.Count
+P:Bazaar.Client.Chat.Abstractions.ChatTextRuns.Item
+P:Bazaar.Client.Chat.Abstractions.ChatTextSegment.IsMention
+P:Bazaar.Client.Chat.Abstractions.ChatTextSegment.Text
 P:Bazaar.Client.Chat.Abstractions.IChatTypingSource.Typers
 P:Bazaar.Client.Chat.Abstractions.IChatViewModel.Draft
 P:Bazaar.Client.Chat.Abstractions.IChatViewModel.Lines
@@ -79,6 +95,8 @@ P:Bazaar.Client.Chat.Abstractions.MessageVersion.VersionNo
 T:Bazaar.Client.Chat.Abstractions.ChatLine
 T:Bazaar.Client.Chat.Abstractions.ChatMember
 T:Bazaar.Client.Chat.Abstractions.ChatReaction
+T:Bazaar.Client.Chat.Abstractions.ChatTextRuns
+T:Bazaar.Client.Chat.Abstractions.ChatTextSegment
 T:Bazaar.Client.Chat.Abstractions.IChatReactionSource
 T:Bazaar.Client.Chat.Abstractions.IChatTypingSource
 T:Bazaar.Client.Chat.Abstractions.IChatViewModel

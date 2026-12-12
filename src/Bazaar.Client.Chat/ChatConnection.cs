@@ -34,7 +34,8 @@ public static class ChatConnection
             },
             TimeProvider.System);
 
-        var timeline = new ChatTimeline(new Dictionary<Guid, ChatMember>(), settings.Name, TimeZoneInfo.Local);
-        return new GcChatSession(client, settings, timeline);
+        var roster = new ChatRosterDictionary();
+        var timeline = new ChatTimeline(roster, settings.Name, TimeZoneInfo.Local);
+        return new GcChatSession(client, settings, timeline, roster);
     }
 }

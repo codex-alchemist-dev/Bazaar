@@ -151,3 +151,39 @@ internal sealed class ListOverlayView : View
         return true;
     }
 }
+
+/// <summary>The body of a head that renders text: lines of plain monospace text in the fixed look, cut at the right edge and at the last row.</summary>
+internal sealed class BodyTextView : View
+{
+    private string[] _lines = [];
+
+    public BodyTextView()
+    {
+        X = 0;
+        Y = 0;
+        Width = Dim.Fill();
+        Height = Dim.Fill();
+        CanFocus = false;
+        SetScheme(FixedLook.Body);
+    }
+
+    public void SetLines(string[] lines)
+    {
+        _lines = lines;
+        SetNeedsDraw();
+    }
+
+    protected override bool OnDrawingContent(DrawContext? context)
+    {
+        SetAttribute(GetAttributeForRole(VisualRole.Normal));
+        FillRect(Viewport, new Rune(' '));
+        for (var row = 0; row < _lines.Length && row < Viewport.Height; row++)
+        {
+            var line = _lines[row];
+            Move(0, row);
+            AddStr(line.Length > Viewport.Width ? line[..Viewport.Width] : line);
+        }
+
+        return true;
+    }
+}

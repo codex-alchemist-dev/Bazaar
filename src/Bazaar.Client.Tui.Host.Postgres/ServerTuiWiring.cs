@@ -11,6 +11,7 @@ using Bazaar.Server.OpsPorts.Postgres;
 using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Remote.Postgres;
 using Bazaar.Server.Security;
+using Bazaar.Client.Tui.Approvals;
 using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Approvals.Db;
 using Bazaar.Server.Security.Audit;
@@ -124,22 +125,27 @@ public sealed class ServerTuiWiring : ITuiHostWiring
             Approvals: provider.GetService<IAdminApprovalSource>(),
             Modules: provider.GetService<IAdminModuleSelection>(),
             OpenAlerts: provider.GetService<IOpsAlertSource>());
-        // Writes with an owning operation: device revoke, suspend and unsuspend a person (identity, doc 32), and module selection
-        // (doc 37 section 4a). Not wired, and why: IOpsApprovalDecider (a decision needs a signed owner approval and the step-up proof
-        // format is undefined) and IOpsStepUp (needs an approval-key device, so approving from the terminal tells the operator to use
-        // the owner device). See doc 58 4a.
+        // Writes with an owning operation: device revoke, suspend and unsuspend a person (identity, doc 32), module selection
+        // (doc 37 section 4a), and the approval decision and step-up (doc 58 section 4a, PROPOSED): the terminal signs nothing, it waits
+        // for an approval-key device to record its signed decision on the pending row and reports it.
+        var approvalStore = provider.GetRequiredService<IApprovalStore>();
+        var stepUpOptions = TuiStepUpOptions.From(configuration);
         var writes = new OpsWritePorts(
             Members: provider.GetService<IOpsMemberRevoker>(),
             Modules: provider.GetService<IAdminModuleSelection>(),
             Devices: provider.GetService<IOpsDeviceRevoker>(),
-            Restorer: provider.GetService<IOpsMemberRestorer>());
+            Restorer: provider.GetService<IOpsMemberRestorer>(),
+            Approvals: new DeviceApprovalDecider(approvalStore, clock, stepUpOptions),
+            StepUp: new DeviceStepUp(approvalStore, clock, stepUpOptions));
         return new OpsWiring(
             ports,
             signIn,
             provider.GetRequiredService<IOpsCrashJournal>(),
             gate.OwnerExistsAsync,
             new Disposables(provider, owner),
-            writes);
+            writes,
+            provider.GetService<IPermissionChecker>(),
+            provider.GetRequiredService<IAdminAudit>());
     }
 
     /// <summary>The process variables as configuration: <c>Bazaar__Ops__LogFile</c> (or its uppercase form) becomes <c>Bazaar:Ops:LogFile</c>.</summary>

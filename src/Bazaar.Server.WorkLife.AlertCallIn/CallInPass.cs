@@ -18,7 +18,9 @@ public sealed class CallInPass(ICallInWorld world, CallInRegistry registry, Call
         int calledIn = 0, skipped = 0;
         var now = time.GetUtcNow();
         var since = now - TimeSpan.FromMinutes(options.WindowMinutes);
-        foreach (var alert in await world.ListRedAlertsAsync(ct).ConfigureAwait(false))
+        var alerts = await world.ListRedAlertsAsync(ct).ConfigureAwait(false);
+        registry.PruneSkips(alerts.Where(a => a.Open).Select(a => a.AlertId).ToHashSet());
+        foreach (var alert in alerts)
         {
             if (!alert.Open || registry.Has(alert.AlertId) || Excluded(alert.Kind)
                 || alert.RaiseTimes.Count(t => t >= since) < options.Repeats)
@@ -51,7 +53,12 @@ public sealed class CallInPass(ICallInWorld world, CallInRegistry registry, Call
         var target = await ChooseAsync(primary.Value, ct).ConfigureAwait(false);
         if (target is null)
         {
-            await world.RecordAsync(new CallInNote("skipped", alert.AlertId, primary, "no_agent"), ct).ConfigureAwait(false);
+            // Once per alert: the pass runs every 30 s and the alert may stay open for hours (doc 09).
+            if (registry.FirstSkip(alert.AlertId))
+            {
+                await world.RecordAsync(new CallInNote("skipped", alert.AlertId, primary, "no_agent"), ct).ConfigureAwait(false);
+            }
+
             return 0;
         }
 

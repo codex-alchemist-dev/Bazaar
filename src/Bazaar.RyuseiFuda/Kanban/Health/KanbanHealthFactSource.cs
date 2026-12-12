@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Health;
+using Bazaar.Server.Projects;
 
 namespace Bazaar.RyuseiFuda.Kanban.Health;
 
@@ -42,15 +43,28 @@ public static class KanbanHealthFacts
 }
 
 /// <summary>
-/// The Kanban module's health feeder. The health project id is the board's project id (a GUID); any other id is a gap. Column moves
+/// The Kanban module's health feeder. The health project id is the project's slug (doc 93, doc 25; the one id every source reports under); a board
+/// project id (a GUID) is also accepted, which is how a board that has no project row is still read. Column moves
 /// are read for the UTC day. The board snapshot is a "now" fact, so it is only reported for today: a past day gets no board share.
 /// </summary>
-public sealed class KanbanHealthFactSource(IKanbanTaskStore store, TimeProvider timeProvider) : IHealthFactSource
+public sealed class KanbanHealthFactSource(IKanbanTaskStore store, TimeProvider timeProvider, IProjectStore? projects = null) : IHealthFactSource
 {
     public async Task<HealthFacts> ReadAsync(string projectId, DateOnly day, CancellationToken cancellationToken = default)
     {
-        if (!Guid.TryParse(projectId, out var project))
+        Guid project;
+        if (Guid.TryParse(projectId, out var id))
+        {
+            project = id;
+        }
+        else if (projects is not null && ProjectSlug.IsValid(projectId)
+            && await projects.GetAsync(projectId, cancellationToken).ConfigureAwait(false) is { } row)
+        {
+            project = row.Id;
+        }
+        else
+        {
             return HealthFacts.Empty;
+        }
 
         var start = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
@@ -65,9 +79,21 @@ public sealed class KanbanHealthFactSource(IKanbanTaskStore store, TimeProvider 
     }
 }
 
-/// <summary>Every project that has a task is a health project, by its project id.</summary>
-public sealed class KanbanHealthProjectSource(IKanbanTaskStore store) : IHealthProjectSource
+/// <summary>
+/// Every project that has a task is a health project, by its slug when the project has a row (doc 93), else by its board project id.
+/// </summary>
+public sealed class KanbanHealthProjectSource(IKanbanTaskStore store, IProjectStore? projects = null) : IHealthProjectSource
 {
-    public async Task<IReadOnlyList<string>> ListProjectsAsync(CancellationToken cancellationToken = default) =>
-        [.. (await store.ListProjectIdsAsync(cancellationToken).ConfigureAwait(false)).Select(id => id.ToString("D"))];
+    public async Task<IReadOnlyList<string>> ListProjectsAsync(CancellationToken cancellationToken = default)
+    {
+        var ids = await store.ListProjectIdsAsync(cancellationToken).ConfigureAwait(false);
+        var keys = new List<string>(ids.Count);
+        foreach (var id in ids)
+        {
+            var row = projects is null ? null : await projects.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+            keys.Add(row?.Slug ?? id.ToString("D"));
+        }
+
+        return keys;
+    }
 }

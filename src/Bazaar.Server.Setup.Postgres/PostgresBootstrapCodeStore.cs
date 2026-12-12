@@ -60,6 +60,15 @@ public sealed class PostgresBootstrapCodeStore(NpgsqlDataSource dataSource)
         return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
     }
 
+    /// <summary>Checks <paramref name="presentedCode"/> against the unused code in constant time and changes nothing, so the apply can still use it.</summary>
+    public async Task<bool> VerifyAsync(string presentedCode, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(presentedCode);
+        await using var read = dataSource.CreateCommand(_active);
+        var stored = (byte[]?)await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return stored is not null && CryptographicOperations.FixedTimeEquals(stored, Digest(presentedCode));
+    }
+
     /// <summary>Removes the code, if any. Used when the owner exists, so no code outlives it.</summary>
     public async Task RevokeAsync(CancellationToken cancellationToken = default)
     {

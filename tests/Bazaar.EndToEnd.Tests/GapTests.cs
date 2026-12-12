@@ -14,7 +14,7 @@ public sealed class GapTests
     private static string SourceFile([CallerFilePath] string path = "") => path;
 
     [Fact]
-    public void Gap1_a_clean_install_starts_with_bundled_postgres() => AssertTracked(1, "first-run install");
+    public void Gap1_a_clean_install_starts_with_bundled_postgres() => AssertTracked(1, "scripts/install/install-linux.sh");
 
     [Fact]
     public void Gap2_the_owner_creates_a_company_with_an_agent() => AssertTracked(2, "nothing creates a second agent");

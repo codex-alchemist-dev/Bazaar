@@ -48,6 +48,8 @@ public sealed class VmSandboxVmHost : ISandboxVmHost
         try
         {
             var channel = await WaitForChannelAsync(sandboxId, ct).ConfigureAwait(false);
+            // The harness owns the guest workspace: it puts the repository checkout at RepoPath before the base commit is read.
+            await _harness.PrepareWorkspaceAsync(new SandboxHarnessRequest(spec.RunId, spec.Branch, sandboxId, string.Empty), ct).ConfigureAwait(false);
             var head = await GuestCommands.RunAsync(channel, _settings.RepoPath, ["git", "rev-parse", "HEAD"], _settings.GitTimeout, 256, ct).ConfigureAwait(false);
             if (!head.Succeeded || head.Stdout.Trim() is not { Length: >= 7 } baseCommit)
                 throw new InvalidOperationException("The sandbox guest has no repository checkout at the repo path.");

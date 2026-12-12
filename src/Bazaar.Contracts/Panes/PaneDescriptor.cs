@@ -113,6 +113,9 @@ public static class PaneKinds
     /// <summary>Talent Pool: template versions whose tool grants wait for the owner's approval (doc 25, Talent Pool; doc 32 section 5a).</summary>
     public const string TalentPool = "bazaar.talent-pool";
 
+    /// <summary>Company growth: the owner hires an agent and opens a chat at run time (doc 45 section 1.15b, Client screens, PROPOSED).</summary>
+    public const string CompanyGrowth = "bazaar.company-growth";
+
     /// <summary>Souls: an agent's profile card and version history from the read-only profile route (doc 07, Read-only profile route).</summary>
     public const string Souls = "bazaar.souls";
 

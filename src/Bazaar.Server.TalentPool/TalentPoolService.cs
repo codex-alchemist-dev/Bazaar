@@ -99,13 +99,13 @@ public sealed class TalentPoolService(
         {
             if (!await whitelist.IsAllowedAsync(model, ct))
             {
-                throw new InstantiationRefusedException($"Model '{model}' is no longer on the install whitelist.");
+                throw new InstantiationRefusedException($"Model '{model}' is no longer on the install whitelist.", InstantiationRefusal.ModelNotAllowed);
             }
         }
 
         if (t.Manifest.ToolAllowlist.Count > 0 && !await toolApproval.IsApprovedAsync(t.HireKey, t.Manifest.ToolAllowlist, ct))
         {
-            throw new InstantiationRefusedException($"{t.HireKey} asks for tools and has no Tier 2 approval. A hire vote does not grant tools.");
+            throw new InstantiationRefusedException($"{t.HireKey} asks for tools and has no Tier 2 approval. A hire vote does not grant tools.", InstantiationRefusal.ToolsNotApproved);
         }
 
         return await instantiator.CreateAgentAsync(t, actorId, ct);

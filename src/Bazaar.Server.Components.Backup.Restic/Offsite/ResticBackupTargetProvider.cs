@@ -24,9 +24,12 @@ public sealed class ResticBackupTargetProvider(OffsiteTargetKind kind, IProcessR
         if (string.IsNullOrWhiteSpace(settings.ResticPath))
             throw new InvalidOperationException("backup.offsite_restic_path is empty.");
 
+        OffsiteRepositoryRules.ValidateRepository(Kind, settings.Repository);
         IReadOnlyDictionary<string, string> environment = string.IsNullOrWhiteSpace(settings.CredentialsRef)
             ? new Dictionary<string, string>()
             : OffsiteCredentialParser.Parse(await credentials.ReadAsync(settings.CredentialsRef, ct).ConfigureAwait(false));
+        if (!string.IsNullOrWhiteSpace(settings.CredentialsRef))
+            OffsiteRepositoryRules.ValidateCredentials(Kind, settings.Repository, environment);
         var name = Kind == OffsiteTargetKind.ResticS3 ? "restic-s3" : "restic-b2";
         return new ResticBackupTarget(runner, settings.ResticPath, settings.Repository, environment, name, settings.IncludeCookieProfiles);
     }

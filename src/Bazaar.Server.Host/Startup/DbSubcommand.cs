@@ -2,6 +2,7 @@ using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Maintenance;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Server.DatabaseConnection;
+using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Providers.Windows;
@@ -11,13 +12,13 @@ using Microsoft.Extensions.Options;
 namespace Bazaar.Server.Host.Startup;
 
 /// <summary>
-/// <c>Bazaar.Server.Host db backup [--keep N]</c> and <c>Bazaar.Server.Host db upgrade --to N [--keep N]</c>. The commands read the
+/// <c>Bazaar.Server.Host db backup [--keep N]</c>, <c>db upgrade --to N [--keep N]</c> and <c>db rollback --to N --confirm [--keep N]</c> (doc 63 and doc 42, PROPOSED). The commands read the
 /// same configuration as the service. They refuse while the host runs the cluster (see <see cref="ManagedPostgresMaintenance"/>).
 /// Returns 0 on success and 1 when refused or failed.
 /// </summary>
 public static class DbSubcommand
 {
-    private const string _usage = "usage: db backup [--keep N] | db upgrade --to N [--keep N]";
+    private const string _usage = "usage: db backup [--keep N] | db upgrade --to N [--keep N] | db rollback --to N --confirm [--keep N]";
 
     public static async Task<int> RunAsync(string[] args, TextWriter output, IConfiguration? configuration = null, CancellationToken ct = default)
     {
@@ -40,7 +41,8 @@ public static class DbSubcommand
                 new ProcessPostgresCommandRunner(),
                 new SelectedManagedPasswordStore(platform.GetServices<IManagedPasswordStore>().ToList()),
                 TimeProvider.System,
-                platform.GetService<IDataDirectoryAccessRestrictor>());
+                platform.GetService<IDataDirectoryAccessRestrictor>(),
+                UpgradeMarkerRecorder(configuration, platform, output));
 
             switch (args[0].ToLowerInvariant())
             {
@@ -64,6 +66,24 @@ public static class DbSubcommand
                         return 0;
                     }
 
+                case "rollback":
+                    {
+                        var to = IntOption(args[1..], "--to") ?? throw new PgMaintenanceException("db rollback needs --to <major>.");
+                        if (!args.Skip(1).Any(a => a.Equals("--confirm", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            throw new PgMaintenanceException(
+                                $"db rollback discards what was written to the PostgreSQL {settings.Major} cluster since the upgrade (a verified dump of it is taken first). Add --confirm to go on.");
+                        }
+
+                        var keep = IntOption(args[1..], "--keep") ?? settings.Backup.KeepDumps;
+                        var result = await maintenance.RollbackAsync(to, keep, ct);
+                        await output.WriteLineAsync(
+                            $"Rolled back PostgreSQL {result.FromMajor} to {result.ToMajor}. Dump of the {result.FromMajor} cluster: {result.Backup.DumpPath}. " +
+                            $"Set Bazaar:Database:Major to {result.ToMajor}, then start the host.",
+                            ct);
+                        return 0;
+                    }
+
                 default:
                     await output.WriteLineAsync(_usage, ct);
                     return 1;
@@ -74,6 +94,30 @@ public static class DbSubcommand
             await output.WriteLineAsync($"db {args[0]} refused: {ex.Message}", ct);
             return 1;
         }
+    }
+
+    /// <summary>
+    /// With a data volume (a boot root is configured) the marker records the cluster's system identifier, and <c>pg_upgrade</c> gives the new cluster another one,
+    /// so the upgrade moves it (doc 63, "A major upgrade moves the recorded system identifier" [PROPOSED]). Without a volume there is no marker to move.
+    /// </summary>
+    private static Func<ClusterIdentityChange, CancellationToken, ValueTask>? UpgradeMarkerRecorder(IConfiguration configuration, IServiceProvider platform, TextWriter output)
+    {
+        if (!DataVolumePreflight.HasBootRoot(configuration))
+        {
+            return null;
+        }
+
+        var options = DataVolumeComponent.ReadOptions(configuration);
+        return async (change, ct) =>
+        {
+            var moved = await DataVolumeInitializer.ReplacePostgresSystemIdentifierAsync(
+                options, change.OldIdentifier, change.NewIdentifier, platform.GetRequiredService<IKekProvider>(), ct);
+            await output.WriteLineAsync(
+                moved
+                    ? $"Data volume marker now records cluster {change.NewIdentifier} (was {change.OldIdentifier})."
+                    : $"Data volume marker already records cluster {change.NewIdentifier}.",
+                ct);
+        };
     }
 
     /// <summary>

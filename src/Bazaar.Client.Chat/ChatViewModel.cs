@@ -23,6 +23,9 @@ public sealed class ChatViewModel : IChatViewModel
     private readonly IAgentPresenceView? _presence;
     private readonly Dictionary<long, ReactionList> _reactionLists = [];
     private string _typingLabel = string.Empty;
+    private int _mentionStart = -1;
+    private int _selectedMention = -1;
+    private DateTimeOffset _rosterAskedAt = DateTimeOffset.MinValue;
 
     /// <param name="session">The group chat to show.</param>
     /// <param name="dispatch">Runs an action on the UI thread. Defaults to running it inline.</param>
@@ -58,10 +61,89 @@ public sealed class ChatViewModel : IChatViewModel
         {
             if (_draft == value) return;
             SetProperty(ref _draft, value);
+            UpdateMentionSuggestions();
 
             // Typing is a hint to the other members: a non-empty draft is a start or refresh (the session throttles it), an empty one a stop.
             _ = _session.NotifyTypingAsync(value.Trim().Length > 0);
         }
+    }
+
+    /// <summary>
+    /// The names offered for the <c>@</c> being typed at the end of the draft (docs/design/01 "Mentions"); empty when none is being typed.
+    /// </summary>
+    public ObservableCollection<MentionSuggestion> MentionSuggestions { get; } = [];
+
+    /// <summary>True while <see cref="MentionSuggestions"/> has names, so the view shows the list.</summary>
+    public bool HasMentionSuggestions => MentionSuggestions.Count > 0;
+
+    /// <summary>Index into <see cref="MentionSuggestions"/> that Enter or Tab would accept; -1 when none is offered.</summary>
+    public int SelectedMentionIndex
+    {
+        get => _selectedMention;
+        set
+        {
+            SetProperty(ref _selectedMention, value);
+            for (int i = 0; i < MentionSuggestions.Count; i++) MentionSuggestions[i].IsSelected = i == value;
+        }
+    }
+
+    /// <summary>Moves the highlighted suggestion by <paramref name="delta"/>, wrapping at both ends.</summary>
+    public void MoveMentionSelection(int delta)
+    {
+        if (MentionSuggestions.Count == 0) return;
+        SelectedMentionIndex = (((_selectedMention + delta) % MentionSuggestions.Count) + MentionSuggestions.Count) % MentionSuggestions.Count;
+    }
+
+    /// <summary>
+    /// Puts the chosen name into the draft in place of the <c>@prefix</c> being typed, then closes the list. With no pick, takes the
+    /// highlighted one. Returns false when nothing is offered.
+    /// </summary>
+    public bool AcceptMention(MentionSuggestion? pick = null)
+    {
+        if (_mentionStart < 0 || MentionSuggestions.Count == 0) return false;
+        pick ??= MentionSuggestions[Math.Clamp(_selectedMention, 0, MentionSuggestions.Count - 1)];
+        Draft = ChatMentions.Accept(_draft, _mentionStart, pick);
+        return true;
+    }
+
+    /// <summary>Closes the suggestion list without changing the draft.</summary>
+    public void DismissMentions()
+    {
+        _mentionStart = -1;
+        ClearSuggestions();
+    }
+
+    private void UpdateMentionSuggestions()
+    {
+        var (start, matches) = ChatMentions.Suggest(_draft, _session.Roster.Members());
+        if (start < 0)
+        {
+            // A just-typed @ the roster cannot answer yet may be a member the roster has not seen (hired a moment ago): ask again, at most
+            // every few seconds, and the next keystroke sees the answer.
+            if (_draft.EndsWith('@') && DateTimeOffset.UtcNow - _rosterAskedAt > TimeSpan.FromSeconds(5))
+            {
+                _rosterAskedAt = DateTimeOffset.UtcNow;
+                _ = _session.RefreshRosterAsync();
+            }
+
+            DismissMentions();
+            return;
+        }
+
+        _mentionStart = start;
+        if (MentionSuggestions.Select(m => m.PrincipalId).SequenceEqual(matches.Select(m => m.PrincipalId))) return;
+        MentionSuggestions.Clear();
+        foreach (MentionSuggestion match in matches) MentionSuggestions.Add(match);
+        SelectedMentionIndex = 0;
+        OnPropertyChanged(nameof(HasMentionSuggestions));
+    }
+
+    private void ClearSuggestions()
+    {
+        if (MentionSuggestions.Count == 0) return;
+        MentionSuggestions.Clear();
+        SelectedMentionIndex = -1;
+        OnPropertyChanged(nameof(HasMentionSuggestions));
     }
 
     /// <summary>The session status line.</summary>

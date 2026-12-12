@@ -26,6 +26,7 @@ public class HealthSampleBuilderTests
             Reverts = [new("abc", _at)],
             Reopens = [new("c1", _at)],
             VoteReversals = [new("v1", _at)],
+            GuardTrips = [new("g1", _at)],
             Board = new(1, 4),
         };
         var metrics = HealthSampleBuilder.Build("p", _day, facts).Select(s => s.Metric).Order(StringComparer.Ordinal).ToArray();
@@ -35,7 +36,7 @@ public class HealthSampleBuilderTests
             {
                 MetricNames.CiRunsTotal, MetricNames.CiRunsPassed, MetricNames.CoverageLinePercent,
                 HealthMetricNames.AnalyzerWarnings, HealthMetricNames.PackageVulnerabilities, HealthMetricNames.Reverts,
-                HealthMetricNames.ReopenedTasks, HealthMetricNames.VoteReversals, HealthMetricNames.BlockedShare,
+                HealthMetricNames.ReopenedTasks, HealthMetricNames.VoteReversals, HealthMetricNames.LoopGuardTrips, HealthMetricNames.BlockedShare,
             }.Order(StringComparer.Ordinal),
             metrics);
     }

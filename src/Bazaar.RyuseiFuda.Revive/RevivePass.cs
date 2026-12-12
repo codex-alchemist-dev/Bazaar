@@ -120,7 +120,7 @@ public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimePr
             return Outcome.None;
         }
 
-        var today = history.Count(r => r.AgentId == card.OwnerAgentId && now - r.At < TimeSpan.FromDays(1));
+        var today = history.Count(r => now - r.At < TimeSpan.FromDays(1));
         if (today >= options.MaxResumesPerCardPerDay
             || (perAgentHour.TryGetValue(card.OwnerAgentId, out var hour) && hour >= options.MaxResumesPerAgentPerHour))
         {

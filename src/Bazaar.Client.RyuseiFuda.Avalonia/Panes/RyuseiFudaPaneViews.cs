@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.RyuseiFuda.Orrery;
 
 namespace Bazaar.Client.RyuseiFuda.Panes;
@@ -13,45 +14,93 @@ internal static class RyuseiFudaPaneViews
 {
     // Theme tokens (one theme file drives every head). Views bind to these, never to a fixed colour.
     private const string _borderToken = "Bazaar.brush.color.border.default";
-    private const double _minColumnWidth = 116;
     private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
+
+    // The minimum lane width: a card title of a few words fits on two lines, and five lanes fit a 1280 px window beside the chat.
+    private const double _minLaneWidth = 200;
+
+    // One hue per lane (doc 93 "Colour": the hue family colours Kanban columns), picked so neighbours differ: Backlog blue, Ready cyan,
+    // In progress amber, Review violet, Done green. A board with more lanes wraps around the list.
+    private static readonly int[] _laneHues = [7, 4, 3, 2, 1];
 
     internal static ScrollViewer KanbanBoard(KanbanPaneViewModel kanban)
     {
-        // Every column shares the pane's width equally and none is narrower than _minColumnWidth, so Backlog, Ready, In progress, Review and
+        // Every lane shares the pane's width equally and none is narrower than _minLaneWidth, so Backlog, Ready, In progress, Review and
         // Done are all on screen when the pane is wide enough, and scroll sideways (with a scroll bar that takes its own row) when it is not.
-        var board = new UniformGrid { Rows = 1, MinWidth = _minColumnWidth * Math.Max(1, kanban.Columns.Count), Margin = new Thickness(0, 0, 0, 12) };
-        foreach (var column in kanban.Columns)
+        var board = new UniformGrid { Rows = 1, MinWidth = _minLaneWidth * Math.Max(1, kanban.Columns.Count), Margin = new Thickness(0, 0, 0, 12) };
+        for (var index = 0; index < kanban.Columns.Count; index++)
         {
-            var cards = new StackPanel { Spacing = 6 };
-            cards.Children.Add(new TextBlock { Text = $"{column.Name} ({column.Cards.Count})", FontWeight = FontWeight.SemiBold });
-            foreach (var card in column.Cards)
-            {
-                var label = card.IsBlocked ? $"{card.Title} [Blocked]" : card.Title;
-                var content = new StackPanel { Spacing = 4 };
-                content.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap });
-                foreach (var chip in kanban.ChipsFor(card.Id))
-                {
-                    content.Children.Add(TriggerChip(chip));
-                }
-
-                var cardBorder = new Border
-                {
-                    Padding = new Thickness(8),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(4),
-                    Child = content,
-                };
-                SetThemeBrush(cardBorder, Border.BorderBrushProperty, _borderToken);
-                cards.Children.Add(cardBorder);
-            }
-
-            board.Children.Add(new Border { Margin = new Thickness(0, 0, 12, 0), Child = cards });
+            board.Children.Add(Lane(kanban, kanban.Columns[index], _laneHues[index % _laneHues.Length]));
         }
 
         var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = board };
         scroll.AllowAutoHide = false;
         return scroll;
+    }
+
+    // A lane: a hue stripe on top, the column name and its count, then the cards, on the base colour so cards on the surface colour
+    // stand out from it. An empty lane says so in words.
+    private static Border Lane(KanbanPaneViewModel kanban, KanbanColumn column, int hue)
+    {
+        var name = new TextBlock { Text = column.Name, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var count = ThemeVisuals.Muted(column.Cards.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        count.VerticalAlignment = VerticalAlignment.Center;
+        count.TextWrapping = TextWrapping.NoWrap;
+        var header = new StackPanel { Orientation = Orientation.Horizontal, Children = { name, count } };
+        ThemeBinding.BindLength(header, "space.sm", gap => header.Spacing = gap);
+        AutomationProperties.SetName(header, $"{column.Name}, {column.Cards.Count} cards");
+
+        var cards = new StackPanel();
+        ThemeBinding.BindLength(cards, "space.sm", gap => cards.Spacing = gap);
+        cards.Children.Add(header);
+        if (column.Cards.Count == 0)
+        {
+            cards.Children.Add(ThemeVisuals.Muted("No cards", small: true));
+        }
+
+        foreach (var card in column.Cards)
+        {
+            cards.Children.Add(Card(kanban, card));
+        }
+
+        var stripe = new Border { Height = 3, VerticalAlignment = VerticalAlignment.Top };
+        ThemeBinding.BindBrush(stripe, Border.BackgroundProperty, "color.hue." + hue.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        ThemeBinding.BindLength(stripe, "radius.sm", r => stripe.CornerRadius = new CornerRadius(r, r, 0, 0));
+        var body = new Border { Child = cards };
+        ThemeBinding.BindLength(body, "space.md", pad => body.Padding = new Thickness(pad));
+        var lane = new Border { Child = new StackPanel { Children = { stripe, body } }, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top };
+        ThemeBinding.BindBrush(lane, Border.BackgroundProperty, "color.background.base");
+        ThemeBinding.BindBrush(lane, Border.BorderBrushProperty, "color.border.default");
+        ThemeBinding.BindRadius(lane, "radius.md");
+        ThemeBinding.BindLength(lane, "space.sm", gap => lane.Margin = new Thickness(0, 0, gap, 0));
+        lane.ClipToBounds = true;
+        return lane;
+    }
+
+    // A card: its title, a Blocked pill when an unfinished blocker holds it (the word carries the meaning, the colour repeats it), then
+    // its trigger chips. The automation name says the same as the pill, for a screen reader.
+    private static Border Card(KanbanPaneViewModel kanban, KanbanCard card)
+    {
+        var content = new StackPanel();
+        ThemeBinding.BindLength(content, "space.xs", gap => content.Spacing = gap);
+        content.Children.Add(new TextBlock { Text = card.Title, TextWrapping = TextWrapping.Wrap });
+        if (card.IsBlocked)
+        {
+            content.Children.Add(ThemeVisuals.Pill("Blocked", "color.health.failing"));
+        }
+
+        foreach (var chip in kanban.ChipsFor(card.Id))
+        {
+            content.Children.Add(TriggerChip(chip));
+        }
+
+        var cardBorder = new Border { BorderThickness = new Thickness(1), Child = content };
+        ThemeBinding.BindBrush(cardBorder, Border.BackgroundProperty, "color.background.surface");
+        ThemeBinding.BindBrush(cardBorder, Border.BorderBrushProperty, "color.border.default");
+        ThemeBinding.BindRadius(cardBorder, "radius.sm");
+        ThemeBinding.BindPadding(cardBorder, "space.md", "space.sm");
+        AutomationProperties.SetName(cardBorder, card.IsBlocked ? $"{card.Title}, blocked" : card.Title);
+        return cardBorder;
     }
 
     /// <summary>

@@ -79,6 +79,7 @@ public sealed class ManagedPostgresHostedService(
                     Port = settings.Port,
                     ListenAddress = settings.ListenAddress,
                     SuperuserName = settings.SuperuserName,
+                    ServerSettings = settings.ServerSettings,
                 },
                 runner,
                 dataDirectoryAccess);

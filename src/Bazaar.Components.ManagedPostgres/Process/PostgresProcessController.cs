@@ -459,6 +459,11 @@ public sealed class PostgresProcessController : IAsyncDisposable
             arguments.AddRange(["-c", "unix_socket_directories="]);
         }
 
+        foreach (var (name, value) in _options.ServerSettings.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            arguments.AddRange(["-c", name + "=" + value]);
+        }
+
         var child = _runner.Start(ToolPath("postgres"), arguments);
         try
         {

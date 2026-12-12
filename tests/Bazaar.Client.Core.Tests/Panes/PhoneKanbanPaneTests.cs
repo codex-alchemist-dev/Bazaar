@@ -35,8 +35,10 @@ public class PhoneKanbanPaneTests
 
         var texts = ShownText(window);
         Assert.Contains("RyuseiFuda · Board", texts);
-        Assert.Contains("Backlog (0)", texts);
-        Assert.Contains("Done (0)", texts);
+        // Each lane names its column; an empty lane says so in words.
+        Assert.Contains("Backlog", texts);
+        Assert.Contains("Done", texts);
+        Assert.Contains("No cards", texts);
         // The chat-name strip and peek edges label every page by its kind, so the placeholder check reads only the pager body.
         Assert.DoesNotContain(PaneKinds.Kanban, BodyText(shell));
     }
@@ -54,8 +56,9 @@ public class PhoneKanbanPaneTests
         window.Show();
 
         var texts = ShownText(window);
-        Assert.Contains("Ready (1)", texts);
-        Assert.Contains("Schema [Blocked]", texts);
+        Assert.Contains("Ready", texts);
+        Assert.Contains("Schema", texts);
+        Assert.Contains("Blocked", texts);
     }
 
     [AvaloniaFact]
@@ -67,7 +70,7 @@ public class PhoneKanbanPaneTests
         var window = new Window { Content = shell, Width = 360, Height = 740 };
         window.Show();
 
-        Assert.DoesNotContain("Backlog (0)", ShownText(window));
+        Assert.DoesNotContain("Backlog", ShownText(window));
     }
 
     [Fact]

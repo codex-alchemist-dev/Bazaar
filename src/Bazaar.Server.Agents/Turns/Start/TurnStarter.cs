@@ -59,6 +59,10 @@ public sealed class TurnStarter(
             ChainDepth: depth,
             InboxRefs: due.Select(item => new InboxItemRef(item.Kind, item.SourceRef, item.GcId, item.GcSeq)).ToList());
 
+        // An onboarding wake offers no tool: the agent only introduces itself (doc 06, "Onboarding of hired agents", read-only floor).
+        if (due.Any(item => item.Kind == InboxKind.Onboarding))
+            turn = turn with { ToolAllowlist = [] };
+
         // A task wake (a card assignment whose source is the card id) starts the task session hooks before the first turn.
         var task = due.FirstOrDefault(IsTaskItem);
         if (task is not null)

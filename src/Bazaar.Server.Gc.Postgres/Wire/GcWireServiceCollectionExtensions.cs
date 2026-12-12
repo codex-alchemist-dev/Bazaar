@@ -88,6 +88,7 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<Bazaar.Server.Gc.Members.IGcMemberListSource>(sp => new PgGcMemberListSource(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
         services.AddSingleton<IWireRequestHandler, GcListHandler>();
+        services.AddSingleton<IWireRequestHandler, GcMembersHandler>();
         return services;
     }
 

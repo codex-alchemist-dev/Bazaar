@@ -204,6 +204,103 @@ public sealed class TuiHostCommandLineTests : IDisposable
         Assert.Equal([AdminAuditKinds.SignIn, AdminAuditKinds.SignOut], audit.Entries.Select(e => e.Kind));
     }
 
+    private static TuiHostEnvironment HostWithFactory(
+        ITerminal terminal, FakeWiring wiring, TerminalEnvironment environment, FullScreenDashboardFactory? factory, IReadOnlyDictionary<string, string?>? variables = null) =>
+        new(terminal, new StringReader(""), new StringWriter(), new StringWriter(), environment, variables ?? _noVariables, wiring, Clock: new FixedClock(FakeWiring.Now), FullScreenDashboardFactory: factory);
+
+    [Fact]
+    public async Task A_full_screen_run_with_a_dashboard_factory_hands_it_the_ports_and_the_refresh_setting_and_returns_its_exit_code()
+    {
+        var (ops, _, _, _) = FakeWiring.OpsOver(FakeWiring.Owner, CrashFile, ownerExists: true, new FakeStatus());
+        FullScreenDashboardRequest? seen = null;
+        var terminal = new ScriptedTerminal(supportsKeys: true);
+        var variables = new Dictionary<string, string?>(StringComparer.Ordinal) { ["Bazaar__Tui__RefreshSeconds"] = "12" };
+
+        var code = await TuiHostCommandLine.RunAsync([], HostWithFactory(terminal, new FakeWiring { Ops = ops }, KeyTerminal(), (request, _) =>
+        {
+            seen = request;
+            return Task.FromResult(1);
+        }, variables));
+
+        Assert.Equal(1, code);
+        Assert.NotNull(seen);
+        Assert.Same(ops.Ports, seen.Ports);
+        Assert.Same(ops.SignIn, seen.SignIn);
+        Assert.Equal(12, seen.RefreshSeconds);
+        Assert.Equal(string.Empty, terminal.Output);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("soon")]
+    [InlineData("")]
+    public async Task An_unset_or_unreadable_refresh_setting_reaches_the_factory_as_null(string? value)
+    {
+        var (ops, _, _, _) = FakeWiring.OpsOver(FakeWiring.Owner, CrashFile, ownerExists: true, new FakeStatus());
+        FullScreenDashboardRequest? seen = null;
+        var variables = new Dictionary<string, string?>(StringComparer.Ordinal) { ["BAZAAR__TUI__REFRESHSECONDS"] = value };
+
+        await TuiHostCommandLine.RunAsync([], HostWithFactory(new ScriptedTerminal(supportsKeys: true), new FakeWiring { Ops = ops }, KeyTerminal(), (request, _) =>
+        {
+            seen = request;
+            return Task.FromResult(0);
+        }, variables));
+
+        Assert.NotNull(seen);
+        Assert.Null(seen.RefreshSeconds);
+    }
+
+    [Theory]
+    [InlineData(true, false, null, "xterm")]
+    [InlineData(false, true, null, "xterm")]
+    [InlineData(false, false, "1", "xterm")]
+    [InlineData(false, false, null, "dumb")]
+    public async Task Plain_modes_never_reach_the_dashboard_factory(bool inputRedirected, bool outputRedirected, string? noColor, string term)
+    {
+        var (ops, _, _, _) = FakeWiring.OpsOver(FakeWiring.Owner, CrashFile, ownerExists: true, new FakeStatus());
+        var called = false;
+        var terminal = new ScriptedTerminal();
+        var environment = new TerminalEnvironment(inputRedirected, outputRedirected, noColor, term, []);
+
+        var code = await TuiHostCommandLine.RunAsync([], HostWithFactory(terminal, new FakeWiring { Ops = ops }, environment, (_, _) =>
+        {
+            called = true;
+            return Task.FromResult(9);
+        }));
+
+        Assert.Equal(TuiHostCommandLine.Ok, code);
+        Assert.False(called);
+        Assert.Contains("Test Studio", terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_plain_flag_never_reaches_the_dashboard_factory()
+    {
+        var (ops, _, _, _) = FakeWiring.OpsOver(FakeWiring.Owner, CrashFile, ownerExists: true, new FakeStatus());
+        var called = false;
+
+        var code = await TuiHostCommandLine.RunAsync(["--plain"], HostWithFactory(new ScriptedTerminal(), new FakeWiring { Ops = ops }, KeyTerminal("--plain"), (_, _) =>
+        {
+            called = true;
+            return Task.FromResult(9);
+        }));
+
+        Assert.Equal(TuiHostCommandLine.Ok, code);
+        Assert.False(called);
+    }
+
+    [Fact]
+    public async Task A_factory_that_throws_is_a_dashboard_crash_like_any_other()
+    {
+        var (ops, _, crashes, _) = FakeWiring.OpsOver(FakeWiring.Owner, CrashFile, ownerExists: true, new FakeStatus());
+        var host = HostWithFactory(new ScriptedTerminal(supportsKeys: true), new FakeWiring { Ops = ops }, KeyTerminal(), (_, _) => throw new InvalidOperationException("secret detail"));
+
+        var code = await TuiHostCommandLine.RunAsync([], host with { Delay = (_, _) => Task.CompletedTask });
+
+        Assert.Equal(TuiHostCommandLine.Crashed, code);
+        Assert.Equal("crashed with InvalidOperationException", Assert.Single(await crashes.ReadRecentAsync(10)).Reason);
+    }
+
     [Fact]
     public async Task A_dashboard_crash_is_journalled_by_type_only_waits_the_bounded_delay_and_exits_three()
     {

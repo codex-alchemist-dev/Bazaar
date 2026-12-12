@@ -12,12 +12,15 @@ public sealed record TuiHostEnvironment(
     IReadOnlyDictionary<string, string?> Variables,
     ITuiHostWiring Wiring,
     TimeProvider? Clock = null,
-    Func<TimeSpan, CancellationToken, Task>? Delay = null);
+    Func<TimeSpan, CancellationToken, Task>? Delay = null,
+    FullScreenDashboardFactory? FullScreenDashboardFactory = null);
 
 /// <summary>
 /// The resident program (doc 58 section 2, Ops): the dashboard over the server's admin ports, run 24/7 after setup. It picks the
 /// full-screen or plain view, builds the pieces through <see cref="ITuiHostWiring"/>, and hands them to the head that already exists
-/// (<see cref="DashboardShell"/>). It adds no setup logic: setup is the separate installer program (<c>bazaar-tui-installer</c>).
+/// (<see cref="DashboardShell"/>). Full-screen runs use <see cref="TuiHostEnvironment.FullScreenDashboardFactory"/> (the Terminal.Gui
+/// head, as the installer passes its own host factory) when the program passes one, and the text <see cref="DashboardShell"/> otherwise.
+/// It adds no setup logic: setup is the separate installer program (<c>bazaar-tui-installer</c>).
 /// </summary>
 public static class TuiHostCommandLine
 {
@@ -75,12 +78,18 @@ public static class TuiHostCommandLine
         var clock = host.Clock ?? TimeProvider.System;
         var mode = TuiModeSelector.Select(host.TerminalEnvironment);
         var style = mode.Mode == TuiMode.FullScreen ? new TuiStyle(useColor: true) : TuiStyle.Plain;
-        var shell = new DashboardShell(host.Terminal, wiring.Ports, wiring.SignIn, style, clock);
+        var shell = new DashboardShell(host.Terminal, wiring.Ports, wiring.SignIn, style, clock, actions: wiring.ActionsFor(new TerminalPromptWidgets(host.Terminal)));
         try
         {
-            return mode.Mode == TuiMode.FullScreen
-                ? await shell.RunAsync(ct).ConfigureAwait(false)
-                : await SnapshotAsync(shell, wiring, host, ct).ConfigureAwait(false);
+            if (mode.Mode != TuiMode.FullScreen)
+            {
+                return await SnapshotAsync(shell, wiring, host, ct).ConfigureAwait(false);
+            }
+
+            // Doc 58 4c: the Terminal.Gui head when the program has one; otherwise the text path keeps working.
+            return host.FullScreenDashboardFactory is { } factory
+                ? await factory(new FullScreenDashboardRequest(wiring.Ports, wiring.SignIn, clock, RefreshSeconds(host.Variables), wiring.ActionsFor), ct).ConfigureAwait(false)
+                : await shell.RunAsync(ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -91,6 +100,12 @@ public static class TuiHostCommandLine
             return await CrashAsync(exception, wiring, host, clock, ct).ConfigureAwait(false);
         }
     }
+
+    /// <summary><c>Bazaar:Tui:RefreshSeconds</c> (env <c>Bazaar__Tui__RefreshSeconds</c>) as the operator wrote it; null when unset or not a number. The head clamps it to 1 to 60.</summary>
+    private static int? RefreshSeconds(IReadOnlyDictionary<string, string?> variables) =>
+        int.TryParse(ServerTuiWiring.ConfigurationFrom(variables)["Bazaar:Tui:RefreshSeconds"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+            ? seconds
+            : null;
 
     /// <summary>
     /// The plain path: sign in as the owner on the box, print one frame, sign out. There is no code door here: a code is typed, and the

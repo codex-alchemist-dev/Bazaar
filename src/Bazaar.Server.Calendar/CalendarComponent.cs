@@ -1,4 +1,6 @@
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.WorkLife;
+using Bazaar.Server.WorkLife.Scheduler.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -32,5 +34,19 @@ public sealed class CalendarComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<ICalendarService, CalendarService>();
+        // The shift scheduler reads vacation blocks through this port (doc 09 WP8). It needs the event store, which is the Postgres provider's.
+        services.TryAddSingleton<IAgentCalendarEvents>(sp => sp.GetService<ICalendarEventStore>() is { } store
+            ? new CalendarAgentEvents(store)
+            : NoAgentCalendarEvents.Instance);
     }
+}
+
+/// <summary>The calendar of a host without an event store: no agent has an event.</summary>
+internal sealed class NoAgentCalendarEvents : IAgentCalendarEvents
+{
+    public static NoAgentCalendarEvents Instance { get; } = new();
+
+    public ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<CalendarEvent>>> ListForAsync(
+        IReadOnlyCollection<Guid> agentIds, DateTimeOffset now, CancellationToken ct) =>
+        ValueTask.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<CalendarEvent>>>(new Dictionary<Guid, IReadOnlyList<CalendarEvent>>());
 }

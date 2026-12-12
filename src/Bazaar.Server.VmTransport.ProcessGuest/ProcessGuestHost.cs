@@ -36,10 +36,10 @@ public sealed partial class ProcessGuestHost(
     {
         var tasks = options.Guests.Select(g => RunGuestAsync(g, stoppingToken)).ToList();
 
-        // With ProvisionOnHire the guests are the Linux rows this provider recorded, found in the VM store each round: a restart finds them
+        // With ProvisionOnHire or ProvisionSandboxes the guests are the Linux rows this provider recorded, found in the VM store each round: a restart finds them
         // again, and a retired row stops its guest.
         var discovered = new Dictionary<Guid, CancellationTokenSource>();
-        while (options.ProvisionOnHire && directory is not null && !stoppingToken.IsCancellationRequested)
+        while ((options.ProvisionOnHire || options.ProvisionSandboxes) && directory is not null && !stoppingToken.IsCancellationRequested)
         {
             try
             {

@@ -15,6 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Health\Bazaar.Server.Health.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Health.Postgres\Bazaar.Server.Health.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.WorkLoop.Health.Postgres\Bazaar.Server.WorkLoop.Health.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Health.Abstractions\Bazaar.Server.Health.Abstractions.csproj" />
   </ItemGroup>

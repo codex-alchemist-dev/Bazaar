@@ -1,4 +1,10 @@
-api-version: 1.0.0
+api-version: 1.1.0
+F:Bazaar.Server.WorkLife.Scheduler.Abstractions.EmergencyOutcome.AlreadyOnShift
+F:Bazaar.Server.WorkLife.Scheduler.Abstractions.EmergencyOutcome.BypassedBreak
+F:Bazaar.Server.WorkLife.Scheduler.Abstractions.EmergencyOutcome.BypassedOffShift
+F:Bazaar.Server.WorkLife.Scheduler.Abstractions.EmergencyOutcome.BypassedVacation
+F:Bazaar.Server.WorkLife.Scheduler.Abstractions.EmergencyOutcome.NotBypassed
+F:Bazaar.Server.WorkLife.Scheduler.Abstractions.EmergencyOutcome.UnknownAgent
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.#ctor(System.Guid,Bazaar.Server.WorkLife.AgentSchedule,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.WorkLife.CalendarEvent],Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy)
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Deconstruct(System.Guid&,Bazaar.Server.WorkLife.AgentSchedule&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.WorkLife.CalendarEvent]&,Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy&)
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Equals(Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry)
@@ -10,10 +16,12 @@ M:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.Equals(Bazaar.Server
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.Equals(System.Object)
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.GetHashCode()
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.ToString()
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAgentCalendarEvents.ListForAsync(System.Collections.Generic.IReadOnlyCollection`1[System.Guid],System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAgentScheduleSource.ListAsync(System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAvailabilityStateStore.LoadAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAvailabilityStateStore.SaveAsync(System.Guid,Bazaar.Server.WorkLife.AvailabilityMachineState,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IDrainGate.IsDrainCompleteAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.WorkLife.Scheduler.Abstractions.IEmergencyBypass.BypassAsync(System.Guid,System.Boolean,System.Boolean,System.Threading.CancellationToken)
 P:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.AgentId
 P:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Breaks
 P:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry.Events
@@ -22,6 +30,9 @@ P:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.Length
 P:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy.Window
 T:Bazaar.Server.WorkLife.Scheduler.Abstractions.AgentShiftEntry
 T:Bazaar.Server.WorkLife.Scheduler.Abstractions.BreakPolicy
+T:Bazaar.Server.WorkLife.Scheduler.Abstractions.EmergencyOutcome
+T:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAgentCalendarEvents
 T:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAgentScheduleSource
 T:Bazaar.Server.WorkLife.Scheduler.Abstractions.IAvailabilityStateStore
 T:Bazaar.Server.WorkLife.Scheduler.Abstractions.IDrainGate
+T:Bazaar.Server.WorkLife.Scheduler.Abstractions.IEmergencyBypass

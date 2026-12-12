@@ -24,6 +24,9 @@ namespace Bazaar.Client.Constellation;
 /// </summary>
 public sealed class ConstellationPaneView : Grid
 {
+    /// <summary>How long the pane waits for the native window before it says it cannot draw.</summary>
+    internal static readonly TimeSpan NativeWindowPatience = TimeSpan.FromSeconds(3);
+
     private const double _hitRadiusPixels = 8;
     private const double _dragThresholdPixels = 4;
     // Night-sky look from the renderer's own theme (doc 19, doc 93 Void): true black ground, star colours spread over the
@@ -237,6 +240,14 @@ public sealed class ConstellationPaneView : Grid
         _gpuHost = host;
         surface.WindowCreated += (_, _) => TryAttachGpu(surface);
         Children.Add(host);
+        // A head with no display (a headless session) never creates the native window, so nothing would ever say why the sky is empty.
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (_gpuLoop is null && !_gpuError.IsVisible && ActiveBackend != ConstellationBackend.Vulkan && _gpuHost is not null)
+            {
+                ShowGpuError("No native window was created for the Vulkan surface, so there is no display to draw into.");
+            }
+        }, NativeWindowPatience);
     }
 
     private void TryAttachGpu(IConstellationNativeSurface surface)

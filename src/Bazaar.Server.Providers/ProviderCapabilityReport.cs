@@ -5,6 +5,9 @@ namespace Bazaar.Server.Providers;
 /// <summary>One registered provider and what its own <see cref="IProvider.Probe"/> reported. <see cref="Role"/> is null for a provider that implements no role interface.</summary>
 public sealed record ProviderReportEntry(ProviderRole? Role, string Kind, ProviderStatus Status)
 {
+    /// <summary>The startup log line (see <see cref="ToLogLine"/>), so the entry can be logged without building the text first.</summary>
+    public override string ToString() => ToLogLine();
+
     /// <summary>One line for the startup log and the status page, for example <c>provider search: postgres_fts usable</c>.</summary>
     public string ToLogLine()
     {

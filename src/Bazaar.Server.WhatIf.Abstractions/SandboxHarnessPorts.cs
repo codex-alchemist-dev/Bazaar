@@ -25,6 +25,12 @@ public sealed record SandboxReview(ReviewBand Band, long Tokens);
 /// </summary>
 public interface ISandboxHarness
 {
+    /// <summary>
+    /// Puts the repository checkout into the sandbox's guest at the host's <c>RepoPath</c>. The VM host calls it once the guest channel is up and
+    /// before it reads the base commit. The default does nothing, for a harness whose guest image already holds the checkout.
+    /// </summary>
+    Task PrepareWorkspaceAsync(SandboxHarnessRequest request, CancellationToken ct = default) => Task.CompletedTask;
+
     /// <summary>Runs one task to completion in the sandbox's guest.</summary>
     Task<SandboxHarnessResult> RunTaskAsync(SandboxHarnessRequest request, CancellationToken ct = default);
 

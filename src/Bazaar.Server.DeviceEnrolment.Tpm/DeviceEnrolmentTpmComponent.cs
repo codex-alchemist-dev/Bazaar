@@ -9,13 +9,14 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Bazaar.Server.DeviceEnrolment.Tpm;
 
 /// <summary>
-/// Registers the Windows TPM approval-key attestor (doc 32 section 5b, PROPOSED). It replaces the refusing default only when
-/// <c>Bazaar:DeviceEnrolment:Tpm:TrustRootsDirectory</c> names a directory holding at least one root (PEM or DER). The module ships no
+/// Registers the TPM approval-key attestor for Windows and Linux devices (doc 32 section 5b and 5a.2, PROPOSED). It replaces the refusing default only when
+/// <c>Bazaar:DeviceEnrolment:Tpm:TrustRootsDirectory</c> (Windows) or <c>LinuxTrustRootsDirectory</c> (Linux) names a directory holding at least one root (PEM or DER). The module ships no
 /// roots, so unconfigured hosts keep refusing every enrolment.
 /// </summary>
 public sealed class DeviceEnrolmentTpmComponent : ICdaxModule
 {
     public const string TrustRootsKey = "Bazaar:DeviceEnrolment:Tpm:TrustRootsDirectory";
+    public const string LinuxTrustRootsKey = "Bazaar:DeviceEnrolment:Tpm:LinuxTrustRootsDirectory";
 
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "device-enrolment-tpm",
@@ -23,7 +24,7 @@ public sealed class DeviceEnrolmentTpmComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["device-enrolment"],
         Provides: ["feature:device-enrolment-tpm-attestor"],
-        Description: "Windows TPM attestation verifier for the owner approval key; refuses everything until trust roots are configured.",
+        Description: "Windows and Linux TPM attestation verifier for the owner approval key; refuses everything until trust roots are configured.",
         Tags: ["identity", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
@@ -34,13 +35,14 @@ public sealed class DeviceEnrolmentTpmComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);
         var roots = LoadRoots(configuration[TrustRootsKey]);
-        if (roots.Count == 0)
+        var linuxRoots = LoadRoots(configuration[LinuxTrustRootsKey]);
+        if (roots.Count == 0 && linuxRoots.Count == 0)
         {
             return;
         }
 
         services.RemoveAll<IApprovalKeyAttestor>();
-        services.AddSingleton<IApprovalKeyAttestor>(new TpmApprovalKeyAttestor(roots));
+        services.AddSingleton<IApprovalKeyAttestor>(new TpmApprovalKeyAttestor(roots, linuxTrustRoots: linuxRoots));
     }
 
     internal static List<X509Certificate2> LoadRoots(string? directory)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bazaar.Host.Subcommands;
 using Bazaar.Server.Components.Backup.Processes;
 using Bazaar.Server.Modules.Health;
@@ -15,7 +16,7 @@ namespace Bazaar.Server.InstanceBundle;
 /// </summary>
 public sealed class InstanceBundleModule : ICdaxModule, IHostSubcommand
 {
-    private const string _usage = "usage: instance backup --to <new folder> | instance restore --from <bundle folder> --kek <escrowed keys folder>";
+    private const string _usage = "usage: instance backup --to <new folder> | instance export --to <new folder> --wal <WAL archive folder> [--archive-timeout-seconds N] | instance restore --from <bundle folder> --kek <escrowed keys folder> [--wal <WAL archive folder>] [--target-time <UTC>]";
 
     /// <summary>The component manifest.</summary>
     public static ComponentManifest ManifestDefinition { get; } = new(
@@ -24,7 +25,7 @@ public sealed class InstanceBundleModule : ICdaxModule, IHostSubcommand
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["host:subcommand:instance"],
-        Description: "Operator commands instance backup and instance restore: a local, verified bundle of a managed install and its restore into empty folders.",
+        Description: "Operator commands instance backup, instance export and instance restore: a local, verified bundle of a managed install, its export with the WAL tail, and the restore into empty folders.",
         Tags: ["backup", "operator"]);
 
     /// <inheritdoc />
@@ -34,7 +35,7 @@ public sealed class InstanceBundleModule : ICdaxModule, IHostSubcommand
     public string Name => "instance";
 
     /// <inheritdoc />
-    public string Summary => "instance backup --to <folder> | instance restore --from <folder> --kek <folder>: local instance bundle (doc 33, PROPOSED).";
+    public string Summary => "instance backup|export --to <folder> | instance restore --from <folder> --kek <folder> [--wal <folder>] [--target-time <UTC>]: local instance bundle (doc 33, PROPOSED).";
 
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
@@ -65,39 +66,72 @@ public sealed class InstanceBundleModule : ICdaxModule, IHostSubcommand
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(database);
 
-        if (args.Length == 0 || (!args[0].Equals("backup", StringComparison.OrdinalIgnoreCase) && !args[0].Equals("restore", StringComparison.OrdinalIgnoreCase)))
+        var verb = args.Length > 0 ? args[0].ToLowerInvariant() : string.Empty;
+        var options = verb is "backup" or "restore" or "export" ? Options(args[1..]) : null;
+        var (required, optional) = verb switch
+        {
+            "backup" => (new[] { "--to" }, Array.Empty<string>()),
+            "export" => (["--to", "--wal"], ["--archive-timeout-seconds"]),
+            _ => (["--from", "--kek"], ["--wal", "--target-time"]),
+        };
+        if (options is null || required.Any(key => !options.ContainsKey(key)) || options.Keys.Any(key => !required.Contains(key, StringComparer.OrdinalIgnoreCase) && !optional.Contains(key, StringComparer.OrdinalIgnoreCase)))
         {
             await output.WriteLineAsync(_usage.AsMemory(), ct);
             return 1;
         }
 
-        var backup = args[0].Equals("backup", StringComparison.OrdinalIgnoreCase);
-        var options = Options(args[1..]);
-        var primary = backup ? "--to" : "--from";
-        if (options is null || !options.TryGetValue(primary, out var folder) || (!backup && !options.ContainsKey("--kek")) || options.Count != (backup ? 1 : 2))
+        DateTimeOffset? targetTime = null;
+        if (options.TryGetValue("--target-time", out var targetText))
         {
-            await output.WriteLineAsync(_usage.AsMemory(), ct);
-            return 1;
+            if (!DateTimeOffset.TryParse(targetText, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed))
+            {
+                await output.WriteLineAsync("instance restore refused: --target-time is not a date and time (use UTC, for example 2026-12-12T17:30:00Z).".AsMemory(), ct);
+                return 1;
+            }
+
+            targetTime = parsed;
+        }
+
+        var archiveTimeout = TimeSpan.FromSeconds(60);
+        if (options.TryGetValue("--archive-timeout-seconds", out var timeoutText))
+        {
+            if (!int.TryParse(timeoutText, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) || seconds is < 1 or > 3600)
+            {
+                await output.WriteLineAsync("instance export refused: --archive-timeout-seconds must be 1 to 3600.".AsMemory(), ct);
+                return 1;
+            }
+
+            archiveTimeout = TimeSpan.FromSeconds(seconds);
         }
 
         var (paths, refusal) = InstancePaths.Resolve(configuration);
         if (paths is null)
         {
-            await output.WriteLineAsync($"instance {args[0]} refused: {refusal}".AsMemory(), ct);
+            await output.WriteLineAsync($"instance {verb} refused: {refusal}".AsMemory(), ct);
             return 1;
         }
 
         try
         {
-            if (backup)
+            if (verb == "restore")
             {
-                // The full string, password included: a data source hides it. It reaches pg_basebackup in the environment only.
-                var connectionString = await database.ResolveConnectionStringAsync(ct);
-                await new InstanceBackup(processes, time, output).RunAsync(paths, connectionString, folder, ct);
+                await new InstanceRestore(processes, time, output).RunAsync(
+                    paths,
+                    options["--from"],
+                    options["--kek"],
+                    options.TryGetValue("--wal", out var walFolder) || targetTime is not null ? new InstanceRestore.WalOptions(walFolder, targetTime) : null,
+                    ct);
             }
             else
             {
-                await new InstanceRestore(processes, time, output).RunAsync(paths, folder, options["--kek"], ct);
+                // The full string, password included: a data source hides it. It reaches the tools in the environment only.
+                var connectionString = await database.ResolveConnectionStringAsync(ct);
+                var export = verb == "export" ? new ExportOptions(options["--wal"], archiveTimeout) : null;
+                var bundle = await new InstanceBackup(processes, time, output).RunAsync(paths, connectionString, options["--to"], export, ct);
+                if (export is not null)
+                {
+                    await output.WriteLineAsync($"instance export: bundle {bundle.BundleId} is the migration artifact. Remaining cutover steps are yours: drain turns and stop VMs before the export, verify the restore read-only on the new host, move the KEK by its sealed export, and fence the old instance (doc 33; fencing is not built).".AsMemory(), ct);
+                }
             }
 
             return 0;
@@ -105,7 +139,7 @@ public sealed class InstanceBundleModule : ICdaxModule, IHostSubcommand
         catch (Exception ex) when (ex is InstanceBundleException or HostSubcommandRefusedException or ProcessFailedException or IOException or UnauthorizedAccessException)
         {
             // One safe line: no connection string, no stack trace.
-            await output.WriteLineAsync($"instance {args[0]} refused: {ex.Message}".AsMemory(), ct);
+            await output.WriteLineAsync($"instance {verb} refused: {ex.Message}".AsMemory(), ct);
             return 1;
         }
     }

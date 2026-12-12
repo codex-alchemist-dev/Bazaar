@@ -71,6 +71,46 @@ public class InstantiationTests
         Assert.Equal([(agentId, "shell", "owner-1"), (agentId, "patch", "owner-1")], grants.Granted);
     }
 
+    private sealed class RecordingOnboarding(List<string> log) : Bazaar.Server.Agents.Data.IHireOnboarding
+    {
+        public bool Fail { get; init; }
+
+        public List<Guid> Begun { get; } = [];
+
+        public Task<bool> BeginAsync(Guid agentId, CancellationToken ct = default)
+        {
+            log.Add("onboard");
+            Begun.Add(agentId);
+            return Fail ? throw new InvalidOperationException("boom") : Task.FromResult(true);
+        }
+    }
+
+    [Fact]
+    public async Task Hire_starts_onboarding_last_so_the_agent_is_complete_before_it_is_woken()
+    {
+        var log = new List<string>();
+        var agentId = Guid.NewGuid();
+        var onboarding = new RecordingOnboarding(log);
+        var sut = new SoulTalentInstantiator(new FakeAgents(log, agentId), new FakeSouls(log), new FakeBindings(log), new FakePolicy(log), onboarding: onboarding);
+
+        await sut.CreateAgentAsync(Template(), "owner", TestContext.Current.CancellationToken);
+
+        Assert.Equal(["agent", "soul", "bind", "policy", "onboard"], log);
+        Assert.Equal(agentId, Assert.Single(onboarding.Begun));
+    }
+
+    [Fact]
+    public async Task A_failed_onboarding_start_does_not_undo_the_hire()
+    {
+        var log = new List<string>();
+        var agentId = Guid.NewGuid();
+        var sut = new SoulTalentInstantiator(new FakeAgents(log, agentId), new FakeSouls(log), new FakeBindings(log), new FakePolicy(log), onboarding: new RecordingOnboarding(log) { Fail = true });
+
+        var id = await sut.CreateAgentAsync(Template(), "owner", TestContext.Current.CancellationToken);
+
+        Assert.Equal(agentId.ToString(), id);
+    }
+
     [Fact]
     public async Task A_template_without_tools_or_a_host_without_a_writer_grants_nothing()
     {

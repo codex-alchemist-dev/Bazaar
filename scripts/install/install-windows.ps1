@@ -15,6 +15,7 @@
   doc 63 section 8) is covered. Exit 0 = every required check passed.
 .EXAMPLE
   ./scripts/install/install-windows.ps1 -Prefix V:\git\bazaar-install -PgBundle V:\git\pg-bundle
+  Add -WalArchive V:\git\wal to archive write-ahead log (opt-in; see doc 33).
 #>
 [CmdletBinding()]
 param(
@@ -25,7 +26,8 @@ param(
     [int]$StatusPort = 7390,
     [int]$DbPort = 54320,
     [switch]$KeepRunning,
-    [switch]$NoRecoveryCheck
+    [switch]$NoRecoveryCheck,
+    [string]$WalArchive = ''
 )
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -156,6 +158,18 @@ $planJson = $plan | ConvertTo-Json -Depth 8
 $planFile = Join-Path $Prefix 'bazaar-setup.json'; Set-Content -Path $planFile -Value $planJson -Encoding utf8
 Log "plan written to $planFile (references only, no secret values)"
 $hostDll = Join-Path $AppDir 'Bazaar.Server.Host.dll'
+# Opt-in write-ahead log archive (doc 33, "Offsite backends [PROPOSED]", Windows archive command). Off unless -WalArchive names a folder, which belongs on another disk.
+# PostgreSQL runs archive_command through cmd.exe /c, so the whole line is wrapped in one extra pair of quotes (cmd strips the outer pair).
+# The same string is built and tested by Bazaar.Server.InstanceBundle.WalArchive's WalArchiveCommandLine.ForWindows.
+if ($WalArchive) {
+    New-Item -ItemType Directory -Force -Path $WalArchive | Out-Null
+    $WalArchive = (Resolve-Path $WalArchive).Path
+    if ($WalArchive -match '["%]' -or $dotnet.Source -match '["%]' -or $hostDll -match '["%]') { Fail 'a path for the WAL archive command cannot hold a quote or a percent sign' }
+    $env:Bazaar__Database__ServerSettings__archive_mode = 'on'
+    $env:Bazaar__Database__ServerSettings__archive_timeout = '15min'
+    $env:Bazaar__Database__ServerSettings__archive_command = ('""{0}" "{1}" wal-archive --source "%p" --name "%f" --to "{2}""' -f $dotnet.Source, $hostDll, $WalArchive)
+    Log "WAL archive on: $WalArchive"
+}
 
 Step 'storage bootstrap: volume, KEK, managed cluster and sealed password (doc 63 section 10)'
 Run $dotnet.Source @($hostDll, 'storage', 'bootstrap', '--setup-plan', $planFile) 900 | Out-Null

@@ -75,7 +75,16 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
             Role = string.IsNullOrWhiteSpace(message.AuthorRole) ? null : message.AuthorRole,
             Model = string.IsNullOrWhiteSpace(message.AuthorModel) ? null : message.AuthorModel,
             Cost = FormatCost(message.CostAmount, message.CostUnit),
+            Segments = Segments(message),
         };
+    }
+
+    // The mentions the server recorded, by the names this client knows for them.
+    private ChatTextRuns Segments(WireGcMessage message)
+    {
+        if (message.Mentions is not { Count: > 0 }) return new ChatTextRuns([]);
+        var names = message.Mentions.Select(NameOf).ToList();
+        return new ChatTextRuns(ChatMentions.Segments(message.Text, names));
     }
 
     /// <summary>Display-only cost chip text (docs/design/23); null while the cost is unknown, never a zero for unknown.</summary>

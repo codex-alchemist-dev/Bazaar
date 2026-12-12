@@ -1,5 +1,6 @@
 using System.Collections;
 using Bazaar.Client.Tui;
+using Bazaar.Client.Tui.Dashboard.TerminalGui;
 using Bazaar.Client.Tui.Host;
 
 // The entry point only: gather the process facts, then run. Everything else is in TuiHostCommandLine, which the tests drive.
@@ -27,5 +28,6 @@ var host = new TuiHostEnvironment(
     Console.Error,
     TuiModeSelector.FromProcess(args),
     variables,
-    new ServerTuiWiring());
+    new ServerTuiWiring(),
+    FullScreenDashboardFactory: TerminalGuiDashboard.Factory());
 return await TuiHostCommandLine.RunAsync(args, host, cancel.Token);

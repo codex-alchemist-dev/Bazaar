@@ -1,3 +1,4 @@
+using Bazaar.Client.DeviceApproval;
 using Bazaar.Client.GitGui.Merge;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.PullRequests;

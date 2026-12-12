@@ -62,6 +62,9 @@ public interface ICodingAgentModels
 {
     /// <summary>Returns the agent's model facts, or null.</summary>
     CodingAgentModel? Find(string agentId);
+
+    /// <summary>Every agent's model facts, for readers that look an agent up by model (the review pool). The default knows none.</summary>
+    IReadOnlyCollection<CodingAgentModel> All() => [];
 }
 
 /// <summary>Model facts read from configuration (<c>Coding:Harness:Models:&lt;agentId&gt;</c>), until a gateway-backed source exists.</summary>
@@ -119,6 +122,9 @@ public sealed class ConfiguredCodingAgentModels : ICodingAgentModels
 
     /// <inheritdoc />
     public CodingAgentModel? Find(string agentId) => _models.TryGetValue(agentId, out var model) ? model : null;
+
+    /// <inheritdoc />
+    public IReadOnlyCollection<CodingAgentModel> All() => [.. _models.Values];
 }
 
 /// <summary>

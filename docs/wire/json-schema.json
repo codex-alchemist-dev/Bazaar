@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:020178ff89be4850a11a79de315cbc108e145e415659026a9fc30b02bf1de414. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
-  "x-protocol": { "major": 1, "minor": 4 },
-  "x-schemaHash": "sha256:020178ff89be4850a11a79de315cbc108e145e415659026a9fc30b02bf1de414",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.5, schema hash sha256:0b30f8838b610ea52a9c6e45c018a4f673d1feb2381bc06dc6e5e3ec99a0c56b. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "x-protocol": { "major": 1, "minor": 5 },
+  "x-schemaHash": "sha256:0b30f8838b610ea52a9c6e45c018a4f673d1feb2381bc06dc6e5e3ec99a0c56b",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -27,6 +27,7 @@
     "gc.list": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcListRequest" },
     "gc.member.add": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcMemberAdd" },
     "gc.member.remove": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcMemberRemove" },
+    "gc.members": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcMembersRequest" },
     "gc.message": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireGcMessage" },
     "gc.react": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcReact" },
     "gc.reaction": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireGcReaction" },
@@ -1214,6 +1215,17 @@
       "required": ["gcId", "principalId", "kind", "role"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Wire.GcMemberItem": {
+      "type": "object",
+      "properties": {
+        "principalId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "name": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "kind": { "type": "string" },
+        "role": { "type": "string" }
+      },
+      "required": ["principalId", "kind", "role"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Wire.GcMemberRemove": {
       "type": "object",
       "properties": {
@@ -1221,6 +1233,22 @@
         "principalId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
       },
       "required": ["gcId", "principalId"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.GcMembersReply": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcMemberItem" } }
+      },
+      "required": ["items"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.GcMembersRequest": {
+      "type": "object",
+      "properties": {
+        "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["gcId"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.GcPage": {

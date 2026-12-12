@@ -140,6 +140,21 @@ public sealed class CallInPassTests
     }
 
     [Fact]
+    public async Task The_skipped_note_is_written_once_per_alert_however_many_passes_run()
+    {
+        var (pass, world, _, time) = Make();
+        world.Agents[_primary] = new CallInAgent(_primary, true, false); // retired
+        world.Alerts.Add(Alert(time.GetUtcNow(), 3, _primary));
+
+        for (var i = 0; i < 4; i++)
+        {
+            await pass.RunAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Single(world.Notes, n => n.Kind == "skipped");
+    }
+
+    [Fact]
     public async Task The_agent_rests_again_after_its_turn_and_only_once_two_passes_saw_it_quiet()
     {
         var (pass, world, registry, time) = Make();

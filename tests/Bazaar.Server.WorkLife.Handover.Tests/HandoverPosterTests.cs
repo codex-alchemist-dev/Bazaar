@@ -39,6 +39,31 @@ public sealed class HandoverPosterTests
     }
 
     [Fact]
+    public async Task Another_modules_text_goes_to_the_same_home_gc_as_the_system_with_its_own_key_and_lists_no_cards()
+    {
+        var (poster, writer, codec, ensurer) = Make(null, Cards.Make("now", TaskState.InProgress, Cards.Gc1));
+        var outcome = await poster.PostAsync(_agent, "consolidation:x", "Memory consolidation: done.", CancellationToken.None);
+
+        Assert.Equal(HomeGcPostOutcome.Posted, outcome);
+        var request = Assert.Single(writer.Appended);
+        Assert.Equal(HandoverHomeGc.IdFor(_agent), request.GcId);
+        Assert.Equal(AuthorKind.System, request.AuthorKind);
+        Assert.Equal(SourceTrust.System, request.SourceTrust);
+        Assert.Equal("consolidation:x", request.ClientMsgId);
+        Assert.Equal("Memory consolidation: done.", Assert.Single(codec.Sealed).Text);
+        Assert.Single(ensurer.Requests);
+    }
+
+    [Fact]
+    public async Task Another_modules_text_is_Nothing_when_the_home_gc_is_missing()
+    {
+        var (poster, writer, _, _) = Make(null);
+        writer.MissingGcs.Add(HandoverHomeGc.IdFor(_agent));
+
+        Assert.Equal(HomeGcPostOutcome.Nothing, await poster.PostAsync(_agent, "k", "text", CancellationToken.None));
+    }
+
+    [Fact]
     public void The_home_gc_id_is_stable_per_agent_and_differs_between_agents()
     {
         Assert.Equal(HandoverHomeGc.IdFor(_agent), HandoverHomeGc.IdFor(_agent));

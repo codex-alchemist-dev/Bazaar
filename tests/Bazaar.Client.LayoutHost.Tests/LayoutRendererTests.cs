@@ -138,6 +138,24 @@ public class LayoutRendererTests
     }
 
     [AvaloniaFact]
+    public void A_command_can_bring_a_pane_tab_forward_and_the_strip_stays()
+    {
+        var registry = Registry([]);
+        registry.Register("k.other", d => new Vm(d.Kind, d.Title));
+        var tabs = new LayoutRenderer(registry).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "first"), Pane("k.other", "second")]));
+        var body = tabs.GetLogicalChildren().OfType<ContentControl>().Single();
+        Assert.Contains("pane:k.ok", Texts((Control)body.Content!));
+
+        Assert.True(LayoutRenderer.TrySelect(tabs, "k.other"));
+        Assert.Contains("pane:k.other", Texts((Control)body.Content!));
+        Assert.Equal(2, tabs.GetLogicalDescendants().OfType<Button>().Count(b => b.Name == LayoutRenderer.TabName));
+
+        Assert.False(LayoutRenderer.TrySelect(tabs, "k.none"));
+        Assert.Contains("pane:k.other", Texts((Control)body.Content!));
+    }
+
+    [AvaloniaFact]
     public void An_unknown_pane_kind_becomes_a_placeholder_for_that_node_only()
     {
         var root = new LayoutRenderer(Registry([])).Render(

@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.DeviceEnrolment.Tpm.Tests;
 
@@ -96,6 +98,65 @@ public sealed class TpmApprovalKeyAttestorTests : IDisposable
         Assert.False(await VerifiedAsync(new TpmApprovalKeyAttestor([]), DeviceClass.Windows, spki, att));
         Assert.False(await VerifiedAsync(Attestor(), DeviceClass.Android, spki, att));
         Assert.False(await VerifiedAsync(Attestor(), DeviceClass.Linux, spki, att));
+    }
+
+    [Fact]
+    public async Task A_linux_statement_needs_the_linux_roots_and_windows_roots_never_cover_it()
+    {
+        var att = Good(out var spki);
+
+        Assert.True(await VerifiedAsync(new TpmApprovalKeyAttestor([], linuxTrustRoots: [_root]), DeviceClass.Linux, spki, att));
+        Assert.False(await VerifiedAsync(new TpmApprovalKeyAttestor([], linuxTrustRoots: [_root]), DeviceClass.Windows, spki, att));
+        Assert.False(await VerifiedAsync(new TpmApprovalKeyAttestor([_root]), DeviceClass.Linux, spki, att));
+    }
+
+    [Fact]
+    public async Task Linux_accepts_the_tpm2_tools_qualifier_but_windows_does_not_and_other_extra_data_is_refused()
+    {
+        var spki = _approval.ExportSubjectPublicKeyInfo();
+        var pub = PubArea();
+        byte[] Make(byte[] extra)
+        {
+            return CertInfo(extra, pub);
+        }
+
+        List<byte[]> With(byte[] extra)
+        {
+            var info = Make(extra);
+            return [info, pub, _aikKey.SignData(info, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1), _aik.RawData];
+        }
+
+        var linux = new TpmApprovalKeyAttestor([_root], linuxTrustRoots: [_root]);
+        Assert.True(await VerifiedAsync(linux, DeviceClass.Linux, spki, With([0x00, 0xFF, 0x55, 0xAA])));
+        Assert.False(await VerifiedAsync(linux, DeviceClass.Windows, spki, With([0x00, 0xFF, 0x55, 0xAA])));
+        Assert.False(await VerifiedAsync(linux, DeviceClass.Linux, spki, With([0x01, 0x02])));
+    }
+
+    [Fact]
+    public async Task The_component_loads_linux_roots_from_its_own_directory()
+    {
+        var dir = Directory.CreateTempSubdirectory("bazaar-linux-roots-").FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir, "root.der"), _root.RawData);
+            File.WriteAllText(Path.Combine(dir, "junk.txt"), "not a cert");
+            var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+            var config = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { [DeviceEnrolmentTpmComponent.LinuxTrustRootsKey] = dir }).Build();
+            services.AddSingleton<IApprovalKeyAttestor>(new TpmApprovalKeyAttestor([]));
+
+            new DeviceEnrolmentTpmComponent().AddServices(services, config);
+
+            using var provider = services.BuildServiceProvider();
+            var att = Good(out var spki);
+            var attestor = provider.GetRequiredService<IApprovalKeyAttestor>();
+            Assert.True((await attestor.VerifyAsync(DeviceClass.Linux, spki, att, TestContext.Current.CancellationToken)).Verified);
+            Assert.False((await attestor.VerifyAsync(DeviceClass.Windows, spki, att, TestContext.Current.CancellationToken)).Verified);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
 
     [Fact]

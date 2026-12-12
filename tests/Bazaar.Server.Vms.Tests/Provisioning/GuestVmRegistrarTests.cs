@@ -51,4 +51,21 @@ public sealed class GuestVmRegistrarTests(VmDb db) : IClassFixture<VmDb>
 
         Assert.Contains(await db.Repository.ListRunningVmsAsync(Ct), r => r.Id == vm.VmId && r.BackendRef == "process-guest-d");
     }
+
+    [Fact]
+    public async Task Retiring_a_recorded_row_retires_it_once_and_a_later_call_records_a_fresh_one()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        var agent = Guid.NewGuid();
+        var vm = await Sut.EnsureRunningLinuxVmAsync(agent, "process-guest-e", Ct);
+
+        await Sut.RetireAsync(vm.VmId, Ct);
+        await Sut.RetireAsync(vm.VmId, Ct);
+        await Sut.RetireAsync(Guid.NewGuid(), Ct);
+
+        Assert.Equal(VmState.Retired, (await db.Repository.GetVmAsync(vm.VmId, Ct))!.State);
+        Assert.DoesNotContain(await db.Repository.ListRunningVmsAsync(Ct), r => r.Id == vm.VmId);
+        var fresh = await Sut.EnsureRunningLinuxVmAsync(agent, "process-guest-e", Ct);
+        Assert.NotEqual(vm.VmId, fresh.VmId);
+    }
 }

@@ -166,6 +166,9 @@ public static class WireTypes
     /// <summary>Client lists the GCs it is a member of (doc 02, GC list). Answered with a <c>GcListReply</c>.</summary>
     public const string GcList = "gc.list";
 
+    /// <summary>Client lists the active members of one GC (doc 02, GC members; wire 1.5). Answered with a <c>GcMembersReply</c>.</summary>
+    public const string GcMembers = "gc.members";
+
     /// <summary>Replay gap too large; the client resyncs from the tail.</summary>
     public const string Resync = "resync";
 

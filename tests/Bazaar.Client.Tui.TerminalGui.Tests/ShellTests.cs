@@ -380,4 +380,96 @@ public class ShellTests
         Assert.Equal(new Terminal.Gui.Drawing.Color(Terminal.Gui.Drawing.ColorName16.Black), normal.Background);
         Assert.Equal(new Terminal.Gui.Drawing.Color(Terminal.Gui.Drawing.ColorName16.Gray), normal.Foreground);
     }
+
+    [Fact]
+    public void SetBody_draws_plain_lines_in_the_content_area_and_cuts_them_at_the_screen_edge()
+    {
+        using var session = new HeadlessSession(80, 24);
+        using var shell = NewShell(session);
+        string[] rows = [];
+        session.Do(() => shell.SetBody(["first body line", new string('x', 120), "third"])).Do(() => { }).Do(() => { }).Do(() => rows = session.Rows);
+
+        shell.RunShell();
+
+        Assert.Contains("first body line", rows[1]);
+        Assert.Equal(80, rows[2].Length);
+        Assert.Contains("third", rows[3]);
+        Assert.Contains("Ctrl+C quits", rows[23]);
+        Assert.Equal((80, 21), shell.BodySize);
+    }
+
+    [Fact]
+    public void A_key_handler_takes_a_key_before_the_menu_and_leaves_the_rest_to_it()
+    {
+        using var session = new HeadlessSession();
+        using var shell = NewShell(session);
+        var seen = new List<TerminalKey>();
+        shell.KeyHandler = key =>
+        {
+            seen.Add(key);
+            return key is { Kind: TerminalKeyKind.Character, Value: 'k' };
+        };
+        session.Type("k").Press(Key.CursorRight);
+
+        shell.RunShell();
+
+        // "k" is a Kodo shortcut, but the handler took it, so the menu stayed on Health; Right then moved it.
+        Assert.Equal([TerminalKey.Of('k'), new TerminalKey(TerminalKeyKind.Right)], seen);
+        Assert.Equal(1, shell.Menu.MenuIndex);
+    }
+
+    [Fact]
+    public void A_shell_can_share_the_menu_state_of_the_head_that_uses_it()
+    {
+        using var session = new HeadlessSession();
+        var state = new MenuBarState(DefaultMenus.Create());
+        using var shell = session.Host.CreateShell(state);
+        session.Press(Key.CursorRight);
+
+        shell.RunShell();
+
+        Assert.Same(state, shell.Menu);
+        Assert.Equal(1, state.MenuIndex);
+    }
+
+    [Fact]
+    public void An_explicit_ring_decision_overrides_the_new_banner_rule()
+    {
+        using var session = new HeadlessSession();
+        var bells = 0;
+        using var shell = NewShell(session, new ShellOptions(Bell: () => bells++));
+        var alert = new ShellAlert(ShellAlertKind.Serious, "db failing");
+        session.Do(() => shell.ShowAlert(alert, ring: false)).Do(() => { }).Do(() => shell.ShowAlert(new ShellAlert(ShellAlertKind.Serious, "db failing, cache failing"), ring: true)).Do(() => { }).Do(() => { });
+
+        shell.RunShell();
+
+        Assert.Equal(1, bells);
+    }
+
+    [Fact]
+    public void StopFromAnyThread_ends_the_run_from_a_worker_thread()
+    {
+        using var session = new HeadlessSession();
+        using var shell = NewShell(session);
+        session.Do(() => Task.Run(shell.StopFromAnyThread));
+        session.Until(() => false, () => { });
+
+        shell.RunShell();
+
+        Assert.False(session.StoppedByScriptEnd);
+    }
+
+    [Fact]
+    public void RunShell_calls_started_once_on_the_loop_thread()
+    {
+        using var session = new HeadlessSession();
+        using var shell = NewShell(session);
+        var loopThread = Environment.CurrentManagedThreadId;
+        var calls = new List<int>();
+        session.Press(Key.CursorRight);
+
+        shell.RunShell(() => calls.Add(Environment.CurrentManagedThreadId));
+
+        Assert.Equal([loopThread], calls);
+    }
 }

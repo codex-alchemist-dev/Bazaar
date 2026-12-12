@@ -407,6 +407,9 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
     /// <summary>A task row by id, or null. Read-only, no locks; the wire move handler uses it to check a card's project before moving it.</summary>
     public Task<TaskRecord?> GetTaskAsync(Guid taskId, CancellationToken ct = default) => _store.GetTaskAsync(taskId, ct);
 
+    /// <summary>The links of a task (PRs, commits, GCs, Vault documents), in kind then reference order. Read-only.</summary>
+    public Task<IReadOnlyList<TaskLink>> ListLinksAsync(Guid taskId, CancellationToken ct = default) => _store.ListLinksAsync(taskId, ct);
+
     /// <summary>The titles of the given tasks, keyed by id. Ids with no task are left out. Read-only.</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> GetTitlesAsync(IEnumerable<Guid> taskIds, CancellationToken ct = default)
     {

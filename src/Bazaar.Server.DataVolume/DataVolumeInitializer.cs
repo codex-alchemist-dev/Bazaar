@@ -99,4 +99,60 @@ public static class DataVolumeInitializer
             Array.Clear(markerKey);
         }
     }
+
+    /// <summary>
+    /// Moves the recorded system identifier to the upgraded cluster (doc 63, "A major upgrade moves the recorded system identifier" [PROPOSED]).
+    /// <c>pg_upgrade</c> gives the new cluster a new identifier, so the start check would refuse it. The marker is rewritten only when it records
+    /// <paramref name="oldIdentifier"/> (the cluster that was upgraded) or none yet, so an upgrade can never bless a swapped cluster.
+    /// </summary>
+    /// <returns>True when the marker was rewritten, false when it already records <paramref name="newIdentifier"/>.</returns>
+    /// <exception cref="DataVolumeRefusedException">The marker or descriptor is unusable, or the marker records another cluster.</exception>
+    public static async ValueTask<bool> ReplacePostgresSystemIdentifierAsync(
+        DataVolumeOptions options,
+        string oldIdentifier,
+        string newIdentifier,
+        IKekProvider kek,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(kek);
+        ArgumentException.ThrowIfNullOrWhiteSpace(oldIdentifier);
+        ArgumentException.ThrowIfNullOrWhiteSpace(newIdentifier);
+
+        DataVolumeDescriptor descriptor;
+        try
+        {
+            descriptor = await DescriptorStore.ReadAsync(options.DescriptorPath, cancellationToken)
+                ?? throw new DataVolumeRefusedException(DataVolumeRefusal.NotInitialised, $"No volume descriptor at '{options.DescriptorPath}'.");
+        }
+        catch (InvalidDataException e)
+        {
+            throw new DataVolumeRefusedException(DataVolumeRefusal.IdentityMismatch, "The volume descriptor is damaged.", e);
+        }
+
+        var markerKey = await VolumeKeyCustody.UnwrapMarkerKeyAsync(kek, descriptor, cancellationToken);
+        try
+        {
+            var current = await VolumeMarker.ReadVerifiedAsync(options.MarkerPath, markerKey, cancellationToken)
+                ?? throw new DataVolumeRefusedException(DataVolumeRefusal.MarkerInvalid, "The marker is missing or does not verify.");
+            if (string.Equals(current.PostgresSystemIdentifier, newIdentifier, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (current.PostgresSystemIdentifier is { } recorded && !string.Equals(recorded, oldIdentifier, StringComparison.Ordinal))
+            {
+                throw new DataVolumeRefusedException(
+                    DataVolumeRefusal.IdentityMismatch,
+                    "The volume marker records another PostgreSQL cluster than the one that was upgraded. The marker was not changed.");
+            }
+
+            await VolumeMarker.WriteAsync(options.MarkerPath, current with { PostgresSystemIdentifier = newIdentifier }, markerKey, cancellationToken);
+            return true;
+        }
+        finally
+        {
+            Array.Clear(markerKey);
+        }
+    }
 }

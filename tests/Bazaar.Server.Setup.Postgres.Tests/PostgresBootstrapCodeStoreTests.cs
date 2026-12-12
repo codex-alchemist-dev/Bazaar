@@ -27,6 +27,22 @@ public sealed class PostgresBootstrapCodeStoreTests
     }
 
     [Fact]
+    public async Task Verify_checks_the_code_without_using_it_up()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, _skip);
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await SetupDatabase.CreateAsync(ct);
+        var store = new PostgresBootstrapCodeStore(db.DataSource);
+        var code = await store.CreateAsync(ct);
+
+        Assert.False(await store.VerifyAsync("wrong", ct));
+        Assert.True(await store.VerifyAsync(code, ct));
+        Assert.True(await store.VerifyAsync(code, ct));
+        Assert.True(await store.ConsumeAsync(code, ct));
+        Assert.False(await store.VerifyAsync(code, ct));
+    }
+
+    [Fact]
     public async Task A_new_code_replaces_the_old_one_and_revoke_removes_it()
     {
         Assert.SkipWhen(PgSource.IsUnsupportedHost, _skip);

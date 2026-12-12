@@ -61,6 +61,14 @@ public interface ISetupAccessGate
 {
     /// <summary>Decides one call. Consumes the bootstrap code when it admits a call in bootstrap mode.</summary>
     Task<SetupAccessDecision> EvaluateAsync(SetupCaller caller, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Decides one call. With <paramref name="consumeCode"/> false the bootstrap code is checked but kept, so a read-only call (a dry run
+    /// or a status read) does not use up the code the apply needs (doc 45 section 1.9, PROPOSED 2026-12-13). A gate that does not
+    /// distinguish the two treats every call as one that consumes the code.
+    /// </summary>
+    Task<SetupAccessDecision> EvaluateAsync(SetupCaller caller, bool consumeCode, CancellationToken cancellationToken = default) =>
+        EvaluateAsync(caller, cancellationToken);
 }
 
 /// <summary>Creates, checks and retires the one-time bootstrap code. A durable store is a later slice; tests use an in-memory one.</summary>
@@ -74,6 +82,12 @@ public interface IBootstrapCodeStore
     /// check fails. No code, or a code that does not match, returns false and changes nothing.
     /// </summary>
     Task<bool> ConsumeAsync(string presentedCode, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Compares <paramref name="presentedCode"/> in constant time and changes nothing, so the code stays valid for the call that
+    /// consumes it. A store that cannot check without using the code keeps the default, which consumes it.
+    /// </summary>
+    Task<bool> VerifyAsync(string presentedCode, CancellationToken cancellationToken = default) => ConsumeAsync(presentedCode, cancellationToken);
 
     /// <summary>Retires the current code, if any. Used when the owner is created, so no code outlives it.</summary>
     Task RevokeAsync(CancellationToken cancellationToken = default);
@@ -95,7 +109,11 @@ public sealed class SetupAccessGate(IBootstrapCodeStore codes, ISetupOwnerDirect
     private const string _ownerReason = "owner";
 
     /// <inheritdoc />
-    public async Task<SetupAccessDecision> EvaluateAsync(SetupCaller caller, CancellationToken cancellationToken = default)
+    public Task<SetupAccessDecision> EvaluateAsync(SetupCaller caller, CancellationToken cancellationToken = default) =>
+        EvaluateAsync(caller, consumeCode: true, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<SetupAccessDecision> EvaluateAsync(SetupCaller caller, bool consumeCode, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(caller);
 
@@ -120,7 +138,8 @@ public sealed class SetupAccessGate(IBootstrapCodeStore codes, ISetupOwnerDirect
             return SetupAccessDecision.Refuse(SetupRefusal.Unauthenticated, "not_loopback");
         }
 
-        if (string.IsNullOrEmpty(caller.BootstrapCode) || !await codes.ConsumeAsync(caller.BootstrapCode, cancellationToken))
+        if (string.IsNullOrEmpty(caller.BootstrapCode)
+            || !await (consumeCode ? codes.ConsumeAsync(caller.BootstrapCode, cancellationToken) : codes.VerifyAsync(caller.BootstrapCode, cancellationToken)))
         {
             return SetupAccessDecision.Refuse(SetupRefusal.Unauthenticated, "bootstrap_code_refused");
         }

@@ -3,11 +3,13 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.SignIn.Avalonia;
 
 /// <summary>
-/// The sign-in screen's body. Controls carry stable automation ids (see <see cref="Ids"/>) so a headless test or the smoke harness
+/// The sign-in screen's body: a title, the state in words, then the two steps (open the page, paste the code) in one tile with the
+/// code's Sign in as the primary action (doc 93 "Apply to screens"; tokens only). Controls carry stable automation ids (see <see cref="Ids"/>) so a headless test or the smoke harness
 /// can find and drive them. Nothing is focused when it opens (doc 27, nothing focused by default); Tab reaches each control in order.
 /// </summary>
 public static class SignInView
@@ -28,29 +30,38 @@ public static class SignInView
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var message = ThemeVisuals.Muted("");
         AutomationProperties.SetAutomationId(message, Ids.Message);
         AutomationProperties.SetLiveSetting(message, AutomationLiveSetting.Polite);
 
-        var retry = Button("Retry", Ids.Retry, model.RetryCommand);
-        var open = Button("Open sign-in page", Ids.OpenPage, model.OpenSignInPageCommand);
+        var retry = ThemeVisuals.Primary(Button("Retry", Ids.Retry, model.RetryCommand));
+        var open = ThemeVisuals.Secondary(Button("Open sign-in page", Ids.OpenPage, model.OpenSignInPageCommand));
         var address = new SelectableTextBlock { Text = model.SignInPageAddress.ToString(), TextWrapping = TextWrapping.Wrap };
+        ThemeBinding.BindBrush(address, TextBlock.ForegroundProperty, "color.text.secondary");
+        ThemeBinding.BindLength(address, "font.size.small", size => address.FontSize = size);
         AutomationProperties.SetAutomationId(address, Ids.PageAddress);
         AutomationProperties.SetName(address, "Sign-in page address");
 
-        var code = new TextBox { PlaceholderText = "Sign-in code", PasswordChar = '\0' };
+        var code = ThemeVisuals.Input(new TextBox { PlaceholderText = "Sign-in code", PasswordChar = '\0' });
         AutomationProperties.SetAutomationId(code, Ids.Code);
         AutomationProperties.SetName(code, "Sign-in code");
         code.GetObservable(TextBox.TextProperty).Subscribe(new Observer(text => model.CodeText = text ?? ""));
-        var submit = Button("Sign in", Ids.Submit, model.SubmitCodeCommand);
-        var signOut = Button("Sign out", Ids.SignOut, model.SignOutCommand);
+        var submit = ThemeVisuals.Primary(Button("Sign in", Ids.Submit, model.SubmitCodeCommand));
+        var signOut = ThemeVisuals.Secondary(Button("Sign out", Ids.SignOut, model.SignOutCommand));
+
+        // The two steps sit in one tile, each under a small label, so the order reads at a glance.
+        var openStep = Step("1. Open the sign-in page", open, address);
+        var codeStep = Step("2. Paste the code it gives you", code, submit);
+        var steps = new StackPanel { Children = { openStep, codeStep } };
+        ThemeBinding.BindLength(steps, "space.lg", gap => steps.Spacing = gap);
+        var stepsTile = ThemeVisuals.Tile(steps);
 
         void Refresh()
         {
             message.Text = model.Message;
             var phase = model.Phase;
             retry.IsVisible = phase is SignInPhase.Unreachable or SignInPhase.NotReady;
-            open.IsVisible = address.IsVisible = code.IsVisible = submit.IsVisible = phase is SignInPhase.SignedOut or SignInPhase.SigningIn;
+            stepsTile.IsVisible = open.IsVisible = address.IsVisible = code.IsVisible = submit.IsVisible = phase is SignInPhase.SignedOut or SignInPhase.SigningIn;
             code.IsEnabled = model.CanEnterCode;
             signOut.IsVisible = phase == SignInPhase.SignedIn;
             if (model.CodeText.Length == 0 && code.Text is { Length: > 0 }) code.Text = "";
@@ -59,11 +70,17 @@ public static class SignInView
         model.PropertyChanged += (_, _) => Refresh();
         Refresh();
 
-        return new StackPanel
-        {
-            Spacing = 8,
-            Children = { new TextBlock { Text = "Sign in", FontWeight = FontWeight.SemiBold, FontSize = 20 }, message, retry, open, address, code, submit, signOut },
-        };
+        var body = new StackPanel { Children = { ThemeVisuals.Title("Sign in"), message, retry, stepsTile, signOut } };
+        ThemeBinding.BindLength(body, "space.md", gap => body.Spacing = gap);
+        return body;
+    }
+
+    private static StackPanel Step(string label, params Control[] children)
+    {
+        var step = new StackPanel { Children = { ThemeVisuals.Label(label) } };
+        ThemeBinding.BindLength(step, "space.sm", gap => step.Spacing = gap);
+        foreach (var child in children) step.Children.Add(child);
+        return step;
     }
 
     private static Button Button(string text, string id, System.Windows.Input.ICommand command)

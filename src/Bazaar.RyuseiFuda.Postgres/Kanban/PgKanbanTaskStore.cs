@@ -60,6 +60,9 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
         _edges.ListBlockersAsync(blockedId, null, ct);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<TaskLink>> ListLinksAsync(Guid taskId, CancellationToken ct) => _links.ListAsync(taskId, null, ct);
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<Guid>> FindTaskIdsByLinkAsync(TaskLinkKind kind, string reference, CancellationToken ct) =>
         _links.FindTaskIdsAsync(kind, reference, ct);
 

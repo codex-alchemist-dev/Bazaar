@@ -3,11 +3,13 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.CompanySetup.Avalonia;
 
 /// <summary>
-/// The create-company screen's body. Controls carry stable automation ids (see <see cref="Ids"/>) so a headless test or the smoke
+/// The create-company screen's body. The form is grouped into tiles (the company, its first agent, language and time, key storage,
+/// and the confirmation), with one primary action per phase (doc 93 "Apply to screens"; tokens only). Controls carry stable automation ids (see <see cref="Ids"/>) so a headless test or the smoke
 /// harness can find and drive them. Nothing is focused when it opens (doc 27); Tab reaches each control in order.
 /// </summary>
 public static class CompanySetupView
@@ -39,7 +41,7 @@ public static class CompanySetupView
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var message = ThemeVisuals.Muted("");
         AutomationProperties.SetAutomationId(message, Ids.Message);
         AutomationProperties.SetLiveSetting(message, AutomationLiveSetting.Polite);
 
@@ -63,25 +65,42 @@ public static class CompanySetupView
         AutomationProperties.SetAutomationId(accept, Ids.AcceptConstitution);
         accept.IsCheckedChanged += (_, _) => model.AcceptConstitution = accept.IsChecked == true;
 
-        var check = Button("Check the plan", Ids.Check, model.CheckCommand);
+        var check = ThemeVisuals.Primary(Button("Check the plan", Ids.Check, model.CheckCommand));
         var planHash = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap };
+        planHash.Bind(TextBlock.FontFamilyProperty, planHash.GetResourceObservable("Bazaar.font.family.mono"));
+        ThemeBinding.BindLength(planHash, "font.size.small", size => planHash.FontSize = size);
         AutomationProperties.SetAutomationId(planHash, Ids.PlanHash);
         AutomationProperties.SetName(planHash, "Plan hash");
-        var apply = Button("Create company", Ids.Apply, model.ApplyCommand);
-        var edit = Button("Edit", Ids.Edit, model.EditCommand);
+        var apply = ThemeVisuals.Primary(Button("Create company", Ids.Apply, model.ApplyCommand));
+        var edit = ThemeVisuals.Secondary(Button("Edit", Ids.Edit, model.EditCommand));
         var issues = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        ThemeBinding.BindBrush(issues, TextBlock.ForegroundProperty, "color.health.failing.background");
         AutomationProperties.SetAutomationId(issues, Ids.Issues);
 
-        var fields = new Control[] { name.Panel, slug.Panel, owner.Panel, agentName.Panel, agentPurpose.Panel, locale.Panel, timezone.Panel, kekProvider.Panel, kekReference.Panel, code.Panel, noBackup, accept, check };
-        var review = new Control[] { planHash, apply, edit };
+        var fields = new Control[]
+        {
+            Group("Company", name.Panel, slug.Panel, owner.Panel),
+            Group("First agent", agentName.Panel, agentPurpose.Panel),
+            Group("Language and time", SideBySide(locale.Panel, timezone.Panel)),
+            Group("Key storage", kekProvider.Panel, kekReference.Panel),
+            Group("Confirm", code.Panel, noBackup, accept),
+            check,
+        };
+        var reviewActions = new StackPanel { Orientation = Orientation.Horizontal, Children = { apply, edit } };
+        ThemeBinding.BindLength(reviewActions, "space.sm", gap => reviewActions.Spacing = gap);
+        var review = new Control[] { Group("The plan the server checked", planHash), reviewActions };
+
+        // The controls inside the groups show and hide with them, so a test or automation that asks a control whether it shows gets the truth.
+        var fieldToggles = fields.Concat([name.Panel, slug.Panel, owner.Panel, agentName.Panel, agentPurpose.Panel, locale.Panel, timezone.Panel, kekProvider.Panel, kekReference.Panel, code.Panel, noBackup, accept]).ToArray();
+        var reviewToggles = review.Concat([planHash, apply, edit]).ToArray();
 
         void Refresh()
         {
             message.Text = model.Message;
             var editing = model.Phase is CompanySetupPhase.Form or CompanySetupPhase.Checking;
             var reviewing = model.Phase is CompanySetupPhase.Review or CompanySetupPhase.Applying;
-            foreach (var control in fields) control.IsVisible = editing;
-            foreach (var control in review) control.IsVisible = reviewing;
+            foreach (var control in fieldToggles) control.IsVisible = editing;
+            foreach (var control in reviewToggles) control.IsVisible = reviewing;
             foreach (var box in new[] { name.Box, slug.Box, owner.Box, agentName.Box, agentPurpose.Box, locale.Box, timezone.Box, kekProvider.Box, kekReference.Box, code.Box }) box.IsEnabled = model.CanEditForm;
             noBackup.IsEnabled = accept.IsEnabled = model.CanEditForm;
             Sync(slug.Box, model.Slug);
@@ -98,8 +117,9 @@ public static class CompanySetupView
         model.PropertyChanged += (_, _) => Refresh();
         Refresh();
 
-        var body = new StackPanel { Spacing = 8 };
-        body.Children.Add(new TextBlock { Text = "Create your company", FontWeight = FontWeight.SemiBold, FontSize = 20 });
+        var body = new StackPanel();
+        ThemeBinding.BindLength(body, "space.lg", gap => body.Spacing = gap);
+        body.Children.Add(ThemeVisuals.Title("Create your company"));
         body.Children.Add(message);
         foreach (var control in fields) body.Children.Add(control);
         foreach (var control in review) body.Children.Add(control);
@@ -113,13 +133,36 @@ public static class CompanySetupView
         if (!string.Equals(box.Text ?? "", value, StringComparison.Ordinal)) box.Text = value;
     }
 
+    // A tile with a small label naming the group, then its fields.
+    private static Border Group(string title, params Control[] children)
+    {
+        var panel = new StackPanel();
+        ThemeBinding.BindLength(panel, "space.md", gap => panel.Spacing = gap);
+        panel.Children.Add(ThemeVisuals.Label(title));
+        foreach (var child in children) panel.Children.Add(child);
+        return ThemeVisuals.Tile(panel);
+    }
+
+    // Two short fields on one row, sharing the width.
+    private static Grid SideBySide(Control left, Control right)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
+        ThemeBinding.BindLength(grid, "space.md", gap => grid.ColumnSpacing = gap);
+        Grid.SetColumn(right, 1);
+        grid.Children.Add(left);
+        grid.Children.Add(right);
+        return grid;
+    }
+
     private static (StackPanel Panel, TextBox Box) Field(string label, string id, Action<string> set)
     {
-        var box = new TextBox();
+        var box = ThemeVisuals.Input(new TextBox());
         AutomationProperties.SetAutomationId(box, id);
         AutomationProperties.SetName(box, label);
         box.GetObservable(TextBox.TextProperty).Subscribe(new Observer(text => set(text ?? "")));
-        var panel = new StackPanel { Spacing = 2, Children = { new TextBlock { Text = label }, box } };
+        var caption = ThemeVisuals.Mute(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap }, small: true);
+        var panel = new StackPanel { Children = { caption, box } };
+        ThemeBinding.BindLength(panel, "space.xs", gap => panel.Spacing = gap);
         return (panel, box);
     }
 

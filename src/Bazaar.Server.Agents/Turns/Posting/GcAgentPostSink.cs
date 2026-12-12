@@ -50,7 +50,7 @@ namespace Bazaar.Server.Agents.Turns.Posting;
 /// <c>AddGcAgentPostSink</c> registers <c>SqlGcMentionDirectory</c>, which reads handles from
 /// <c>principal_handle</c>; a member without a handle cannot be mentioned.
 /// </remarks>
-public sealed class GcAgentPostSink : IAgentPostSink
+public sealed class GcAgentPostSink : IAgentRefPostSink
 {
     /// <summary>Prefix of the client message id that makes an agent post idempotent per turn.</summary>
     public const string ClientMsgIdPrefix = "turn:";
@@ -65,6 +65,8 @@ public sealed class GcAgentPostSink : IAgentPostSink
     private readonly GcAgentPostOptions _options;
     private readonly IGcMessageLimit? _limit;
     private readonly BroadcastMentionService? _broadcast;
+    private readonly IAgentPostRefWriter? _refs;
+    private readonly Microsoft.Extensions.Logging.ILogger? _log;
     private readonly MentionDepthLedger _depths = new();
 
     /// <summary>Creates the sink.</summary>
@@ -78,6 +80,8 @@ public sealed class GcAgentPostSink : IAgentPostSink
     /// <param name="options">Post settings. Null uses the defaults (Soul binding required).</param>
     /// <param name="limit">The message size cap (<c>gc.message_max_bytes</c>). Null uses <see cref="GcLimits.MaxMessageBytes"/>.</param>
     /// <param name="broadcast">Decides @here and @all. Null ignores broadcasts.</param>
+    /// <param name="refs">Writes the attachments of <see cref="PostWithRefsAsync"/>. Null attaches nothing.</param>
+    /// <param name="log">Logs an attachment that could not be written.</param>
     /// <exception cref="ArgumentException">A directory is given without an inbox writer.</exception>
     public GcAgentPostSink(
         IGcLogWriter writer,
@@ -89,7 +93,9 @@ public sealed class GcAgentPostSink : IAgentPostSink
         ILoopTripHandler? trips = null,
         GcAgentPostOptions? options = null,
         IGcMessageLimit? limit = null,
-        BroadcastMentionService? broadcast = null)
+        BroadcastMentionService? broadcast = null,
+        IAgentPostRefWriter? refs = null,
+        Microsoft.Extensions.Logging.ILogger<GcAgentPostSink>? log = null)
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(bodyCodec);
@@ -108,6 +114,8 @@ public sealed class GcAgentPostSink : IAgentPostSink
         _options = options ?? new GcAgentPostOptions();
         _limit = limit;
         _broadcast = broadcast;
+        _refs = refs;
+        _log = log;
     }
 
     /// <inheritdoc />
@@ -117,7 +125,38 @@ public sealed class GcAgentPostSink : IAgentPostSink
 
     /// <inheritdoc />
     /// <exception cref="AgentPostRefusedException">A loop guard tripped. Nothing was appended.</exception>
-    public async Task PostAsync(Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, CancellationToken cancellationToken)
+    public async Task PostAsync(Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, CancellationToken cancellationToken) =>
+        await PostCoreAsync(agentId, turnId, gcId, text, origin, cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    /// <exception cref="AgentPostRefusedException">A loop guard tripped. Nothing was appended.</exception>
+    public async Task<AgentPostResult> PostWithRefsAsync(
+        Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, IReadOnlyList<AgentPostRef> refs, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(refs);
+        var result = await PostCoreAsync(agentId, turnId, gcId, text, origin, cancellationToken).ConfigureAwait(false);
+        if (_refs is null || refs.Count == 0)
+            return new AgentPostResult(result.Seq, result.Duplicate);
+
+        var gcGuid = Guid.Parse(gcId);
+        foreach (var r in refs.DistinctBy(x => (x.Kind, x.Id)))
+        {
+            try
+            {
+                await _refs.WriteAsync(gcGuid, result.Seq, r, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The message is already in the log and its text names what it attached; an attachment that fails is logged, not undone.
+                if (_log is not null)
+                    GcAgentPostSinkLog.RefFailed(_log, ex, gcGuid, result.Seq);
+            }
+        }
+
+        return new AgentPostResult(result.Seq, result.Duplicate);
+    }
+
+    private async Task<AppendResult> PostCoreAsync(Guid agentId, Guid turnId, string gcId, string text, AgentPostOrigin origin, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(origin);
         ArgumentException.ThrowIfNullOrWhiteSpace(gcId);
@@ -187,6 +226,8 @@ public sealed class GcAgentPostSink : IAgentPostSink
             if (!result.Duplicate && _broadcast is not null && mentions.Broadcast is { } outcome)
                 _broadcast.RecordUsed(gcGuid, new GcViewer(agentId, PrincipalKind.Agent), outcome);
         }
+
+        return result;
     }
 
     // A trip is reported before the refusal. The handler runs each of its steps independently and logs a failed one; whatever it
@@ -244,4 +285,10 @@ public sealed class GcAgentPostSink : IAgentPostSink
         var targets = accepted.Select(a => a.TargetPrincipalId).Distinct().ToList();
         return (targets, accepted, broadcast);
     }
+}
+
+internal static partial class GcAgentPostSinkLog
+{
+    [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Warning, Message = "An attachment of the agent post at {GcId} seq {Seq} could not be written; the message stands.")]
+    public static partial void RefFailed(Microsoft.Extensions.Logging.ILogger logger, Exception exception, Guid gcId, long seq);
 }

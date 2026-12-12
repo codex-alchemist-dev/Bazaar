@@ -35,14 +35,16 @@ public static class TeamRosterTemplates
     // Board tools of the bundle without kanban.create_task, which only the intake role holds and only with intake wired.
     private static readonly string[] _board = ["kanban.transition"];
 
+    private static readonly string[] _chat = [.. ToolBundleCatalog.WorkLoopChatTools];
+
     private static readonly string[] _scheduling = [.. ToolBundleCatalog.WorkLoopSchedulingTools];
 
     private static readonly IReadOnlyList<RosterEntry> _coreEngineering =
     [
-        new("Architect", "You design changes before they are built: you read the relevant design docs, name the module a change belongs in, split work into small independent tasks and state what done looks like. You do not write the code yourself.", [TeamSetupContract.CreateTaskTool], [.. _board, .. _scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools]),
-        new("Backend Engineer", "You implement one bounded change at a time in the module you are given, with tests, following the design docs exactly. You report what you built, what you ran and what failed.", WorkLoopTools: [.. _board, .. _scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools, .. ToolBundleCatalog.WorkLoopCodeWriteTools]),
-        new("Test Engineer", "You write and run tests for changes others made, look for the cases the author missed, and report failures with the smallest reproduction.", WorkLoopTools: [.. _board, .. _scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools, .. ToolBundleCatalog.WorkLoopCodeWriteTools]),
-        new("Reviewer", "You review a change against the design docs and the repository's conventions, and report findings with file and line. You do not edit the change you review.", WorkLoopTools: [.. _board, .. _scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools]),
+        new("Architect", "You design changes before they are built: you read the relevant design docs, name the module a change belongs in, split work into small independent tasks and state what done looks like. You do not write the code yourself.", [TeamSetupContract.CreateTaskTool], [.. _board, .. _chat, .. _scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools]),
+        new("Backend Engineer", "You implement one bounded change at a time in the module you are given, with tests, following the design docs exactly. You report what you built, what you ran and what failed.", WorkLoopTools: [.. _board, .. _chat, .. _scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools, .. ToolBundleCatalog.WorkLoopCodeWriteTools]),
+        new("Test Engineer", "You write and run tests for changes others made, look for the cases the author missed, and report failures with the smallest reproduction.", WorkLoopTools: [.. _board, .. _chat, .. _scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools, .. ToolBundleCatalog.WorkLoopCodeWriteTools]),
+        new("Reviewer", "You review a change against the design docs and the repository's conventions, and report findings with file and line. You do not edit the change you review.", WorkLoopTools: [.. _board, .. _chat, .. _scheduling, .. ToolBundleCatalog.WorkLoopCodeReadTools]),
     ];
 
     /// <summary>Every slug a plan may name.</summary>

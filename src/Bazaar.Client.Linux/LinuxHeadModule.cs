@@ -13,6 +13,7 @@ using Bazaar.Client.PullRequests;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Souls;
+using Bazaar.Client.CompanyGrowth.Avalonia;
 using Bazaar.Client.TalentPool.Avalonia;
 using Bazaar.Client.TimeMachine;
 using Bazaar.Contracts.Modules;
@@ -68,6 +69,8 @@ public sealed class LinuxHeadModule : IClientModule
         // The three client panes with no navigation of their own here: the Linux context has no command router, so the head maps their commands.
         [TalentPoolPaneModule.OpenCommandId] = PaneKinds.TalentPool,
         [SoulsPaneModule.OpenCommandId] = PaneKinds.Souls,
+        [CompanyGrowthPaneModule.AddAgentCommandId] = PaneKinds.CompanyGrowth,
+        [CompanyGrowthPaneModule.OpenChatCommandId] = PaneKinds.CompanyGrowth,
         [PullRequestsPaneModule.OpenCommandId] = PaneKinds.PullRequests,
         // The Dashboard module owns its own command; the head only maps it to the pane (a second claim made the module-host skip this whole module).
         ["nav.dashboard"] = PaneKinds.Dashboard,

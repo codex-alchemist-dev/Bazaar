@@ -101,6 +101,42 @@ public class GcChatSessionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_typed_mention_of_a_roster_member_is_sent_as_a_span()
+    {
+        var claude = Guid.Parse("0196a6f0-0000-7000-8000-00000000c1a0");
+        _session.Roster.Replace([new GcMemberItem(claude, "Claude", "agent", "member")]);
+        await _session.StartAsync(TestContext.Current.CancellationToken);
+        await Until(() => _transport.Count == 1 && _transport.Latest.SentOfType(WireTypes.Subscribe).Any());
+
+        var send = _session.SendAsync("@Claude do X", TestContext.Current.CancellationToken);
+        await Until(() => _transport.Latest.SentOfType(WireTypes.GcSend).Any());
+        var request = _transport.Latest.SentOfType(WireTypes.GcSend).Single();
+        var body = _transport.Codec.DecodePayload<GcSend>(request);
+        var span = Assert.Single(body.MentionSpans!);
+        Assert.Equal((0, 7, claude), (span.Start, span.Length, span.PrincipalId));
+
+        _transport.Latest.Push(new Envelope(1, WireTypes.GcSend, EnvelopeKind.Response, null, request.Id, null, null,
+            DateTimeOffset.UnixEpoch, _transport.Codec.EncodePayload(new GcSendResult(8, 1))));
+        await send;
+    }
+
+    [Fact]
+    public async Task Connecting_asks_who_is_in_the_chat_and_the_answer_fills_the_roster()
+    {
+        var claude = Guid.Parse("0196a6f0-0000-7000-8000-00000000c1a0");
+        await _session.StartAsync(TestContext.Current.CancellationToken);
+        await Until(() => _transport.Count == 1 && _transport.Latest.SentOfType(WireTypes.GcMembers).Any());
+
+        var request = _transport.Latest.SentOfType(WireTypes.GcMembers).First();
+        Assert.Equal(_gc, _transport.Codec.DecodePayload<GcMembersRequest>(request).GcId);
+        _transport.Latest.Push(new Envelope(1, WireTypes.GcMembers, EnvelopeKind.Response, null, request.Id, null, null,
+            DateTimeOffset.UnixEpoch, _transport.Codec.EncodePayload(new GcMembersReply([new GcMemberItem(claude, "Claude", "agent", "member")]))));
+
+        await Until(() => _session.Roster.Count == 1);
+        Assert.Equal("Claude", _session.Roster[claude].Name);
+    }
+
+    [Fact]
     public async Task Status_reports_connected_then_closed_after_disposal()
     {
         Assert.Equal("connecting", _session.Status);

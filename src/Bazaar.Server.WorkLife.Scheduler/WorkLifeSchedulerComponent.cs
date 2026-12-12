@@ -73,6 +73,7 @@ public static class WorkLifeSchedulerServiceCollectionExtensions
             sp.GetRequiredService<TimeProvider>(),
             sp.GetService<IAvailabilityTransitionSink>(),
             sp.GetService<ILogger<ShiftScheduler>>()));
+        services.TryAddSingleton<IEmergencyBypass>(sp => sp.GetRequiredService<ShiftScheduler>());
         services.AddHostedService<ShiftSchedulerHostedService>();
         return services;
     }

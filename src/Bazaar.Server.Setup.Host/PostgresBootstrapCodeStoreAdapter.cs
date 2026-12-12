@@ -15,5 +15,9 @@ public sealed class PostgresBootstrapCodeStoreAdapter(PostgresBootstrapCodeStore
         store.ConsumeAsync(presentedCode, cancellationToken);
 
     /// <inheritdoc />
+    public Task<bool> VerifyAsync(string presentedCode, CancellationToken cancellationToken = default) =>
+        store.VerifyAsync(presentedCode, cancellationToken);
+
+    /// <inheritdoc />
     public Task RevokeAsync(CancellationToken cancellationToken = default) => store.RevokeAsync(cancellationToken);
 }

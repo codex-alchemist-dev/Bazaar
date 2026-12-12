@@ -1,4 +1,7 @@
-api-version: 1.2.0
+api-version: 1.4.0
+F:Bazaar.Server.TalentPool.InstantiationRefusal.ModelNotAllowed
+F:Bazaar.Server.TalentPool.InstantiationRefusal.Other
+F:Bazaar.Server.TalentPool.InstantiationRefusal.ToolsNotApproved
 F:Bazaar.Server.TalentPool.LineChangeKind.Added
 F:Bazaar.Server.TalentPool.LineChangeKind.Removed
 F:Bazaar.Server.TalentPool.LineChangeKind.Same
@@ -22,7 +25,7 @@ M:Bazaar.Server.TalentPool.ITalentTemplateStore.ListVersionsAsync(System.String,
 M:Bazaar.Server.TalentPool.ITalentToolGrantApproval.IsApprovedAsync(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.IToolGrantApprovalListener.OnApprovedAsync(System.String,System.Int32,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.TalentPool.IToolGrantRecorder.RecordAsync(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.Threading.CancellationToken)
-M:Bazaar.Server.TalentPool.InstantiationRefusedException.#ctor(System.String)
+M:Bazaar.Server.TalentPool.InstantiationRefusedException.#ctor(System.String,Bazaar.Server.TalentPool.InstantiationRefusal)
 M:Bazaar.Server.TalentPool.ManifestDiff.#ctor(System.String,System.Int32,System.Int32,System.Nullable`1[System.ValueTuple`2[System.String,System.String]],System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.TalentPool.PromptLineChange],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String])
 M:Bazaar.Server.TalentPool.ManifestDiff.Deconstruct(System.String&,System.Int32&,System.Int32&,System.Nullable`1[System.ValueTuple`2[System.String,System.String]]&,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.TalentPool.PromptLineChange]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
 M:Bazaar.Server.TalentPool.ManifestDiff.Equals(Bazaar.Server.TalentPool.ManifestDiff)
@@ -62,6 +65,7 @@ M:Bazaar.Server.TalentPool.TemplateSubmitResult.GetHashCode()
 M:Bazaar.Server.TalentPool.TemplateSubmitResult.ToString()
 M:Bazaar.Server.TalentPool.ToolBundleCatalog.Covers(System.String,System.Collections.Generic.IReadOnlyList`1[System.String])
 M:Bazaar.Server.TalentPool.ToolBundleCatalog.ToolsOf(System.String)
+P:Bazaar.Server.TalentPool.InstantiationRefusedException.Cause
 P:Bazaar.Server.TalentPool.ManifestDiff.FilesAdded
 P:Bazaar.Server.TalentPool.ManifestDiff.FilesRemoved
 P:Bazaar.Server.TalentPool.ManifestDiff.FromVersion
@@ -98,6 +102,7 @@ P:Bazaar.Server.TalentPool.TemplateSubmitResult.TemplateId
 P:Bazaar.Server.TalentPool.TemplateSubmitResult.Version
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.Ids
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopBoardTools
+P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopChatTools
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopCodeReadTools
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopCodeWriteTools
 P:Bazaar.Server.TalentPool.ToolBundleCatalog.WorkLoopSchedulingTools
@@ -108,6 +113,7 @@ T:Bazaar.Server.TalentPool.ITalentTemplateStore
 T:Bazaar.Server.TalentPool.ITalentToolGrantApproval
 T:Bazaar.Server.TalentPool.IToolGrantApprovalListener
 T:Bazaar.Server.TalentPool.IToolGrantRecorder
+T:Bazaar.Server.TalentPool.InstantiationRefusal
 T:Bazaar.Server.TalentPool.InstantiationRefusedException
 T:Bazaar.Server.TalentPool.LineChangeKind
 T:Bazaar.Server.TalentPool.ManifestDiff

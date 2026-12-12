@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Bazaar.Accessibility;
+using Bazaar.Client.Linux.Approvals;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.Abstractions.Wire;
@@ -45,6 +46,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
+using Bazaar.Client.CompanyGrowth.Avalonia;
 using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
@@ -88,6 +90,8 @@ internal sealed class LinuxHead : IAsyncDisposable
     private const string _athanorFlag = "--athanor";
 
     private readonly ContentControl _slot = new() { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
+    private Control? _layoutView;
+    private ShellVisuals? _visuals;
     private readonly CommandRunner _commands = new();
     private readonly LatePaneSurface _surface = new();
     private readonly TerminalSessionManager _terminals;
@@ -194,6 +198,8 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<Bazaar.Client.RyuseiFuda.Board.IKanbanCriteriaClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanCriteriaClient(_sharedWire.Requester))
             .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)
+            .WithCompanyGrowth(ClientServer.Current)
+            .WithOwnerApproval(ClientServer.Current, LinuxClientSessions.Store, () => Window, log)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(_gcList);
         if (_gcChats.Current is { } running)
@@ -245,6 +251,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, _feeds, message => log($"Bazaar: {message}"), _paneRefresh) is { View: { } layoutView } layout)
         {
             _slot.Content = layoutView;
+            _layoutView = layoutView;
             ShownKind = layout.FirstKind;
             chatView = BuildChat();
         }
@@ -275,6 +282,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             : ShellVisuals.Install(Window, chatView, Window.Content as Control, materials, new FlatPostureSource(), windowTheme, motion);
         // The chat region holds the rail and the conversation, so it takes half the window rather than the 40 percent default.
         visuals.Posture.Panel.SplitRatio = 0.5;
+        _visuals = visuals;
         var reducedMotion = new LinuxReducedMotion();
         var binder = VisualSettingsBinder.Start(visualSettings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
         _ = reducedMotion.RefreshAsync();
@@ -351,6 +359,17 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Switches the bundled theme live (doc 93 Themes): the token dictionary every pane binds to, and the window material and chrome, which
+    /// are drawn from the theme rather than from resources. Returns the theme actually applied (an unknown name falls back to Void).
+    /// </summary>
+    public string SwitchTheme(string name)
+    {
+        var applied = LinuxTheme.Apply(Application.Current, name, _options.Log);
+        _visuals?.ApplyTheme(BundledThemes.Load(applied));
+        return applied;
+    }
+
     /// <summary>Shows <paramref name="paneKind"/> in the window. Marshals to the UI thread when called from another.</summary>
     public Task ShowAsync(string paneKind, CancellationToken cancellationToken = default)
     {
@@ -422,9 +441,17 @@ internal sealed class LinuxHead : IAsyncDisposable
             _terminals.OpenLocal();
         }
 
+        // A pane that has a tab in the layout opens in its tab, so the tab strip stays and the person can move between panes as before.
+        if (_layoutView is not null && LayoutRenderer.TrySelect(_layoutView, paneKind))
+        {
+            _slot.Content = _layoutView;
+            ShownKind = paneKind;
+            return;
+        }
+
         var fallback = paneKind == PaneKinds.Kanban
             ? RyuseiFudaPanes.WindowPane
-            : new PaneDescriptor(paneKind, paneKind, string.Empty, PaneEmptyModels.For(paneKind));
+            : new PaneDescriptor(paneKind, PaneTitles.For(paneKind), string.Empty, PaneEmptyModels.For(paneKind));
         if (_feeds.Has(paneKind))
         {
             _slot.Content = new TextBlock { Text = "Loading…", Margin = new Thickness(16) };

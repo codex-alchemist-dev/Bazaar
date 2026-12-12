@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns;
@@ -159,6 +160,21 @@ public sealed class InboxAgentSchedulerTests
         Assert.Equal(1, pass.TurnsStarted);
         Assert.Equal(agents[1], Assert.Single(_runner.Requests).AgentId);
         Assert.Equal(agents[1].ToString("D"), Assert.Single(_guard.Wakes).AgentId);
+    }
+
+    [Fact]
+    public async Task An_onboarding_wake_is_offered_no_tool_and_any_other_wake_keeps_the_agents_grants()
+    {
+        var onboarding = Guid.CreateVersion7();
+        var worker = Guid.CreateVersion7();
+        _inbox.Items[onboarding] = [new InboxRow(Guid.CreateVersion7(), InboxKind.Onboarding, 1, null, null, "onboarding:x")];
+        _inbox.Items[worker] = [new InboxRow(Guid.CreateVersion7(), InboxKind.Mention, 1, null, null, null)];
+        var scheduler = Scheduler(new FakeDueAgentReader(onboarding, worker));
+
+        await scheduler.RunOnceAsync(Ct);
+
+        Assert.Empty(_runner.Requests.Single(r => r.AgentId == onboarding).ToolAllowlist);
+        Assert.Equal(["tool.a"], _runner.Requests.Single(r => r.AgentId == worker).ToolAllowlist);
     }
 
     [Fact]

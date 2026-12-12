@@ -16,6 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Client.Linux.Tests" />
+    <InternalsVisibleTo Include="Bazaar.Client.ServerE2E.Tests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
@@ -65,6 +66,9 @@
     <ProjectReference Include="..\Bazaar.Client.Commands\Bazaar.Client.Commands.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
     <ProjectReference Include="..\Bazaar.Client.DefaultApp.Linux\Bazaar.Client.DefaultApp.Linux.csproj" />
+    <ProjectReference Include="..\Bazaar.DeviceApproval.Linux\Bazaar.DeviceApproval.Linux.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.DeviceApproval\Bazaar.Client.DeviceApproval.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.TalentPool.Http\Bazaar.Client.TalentPool.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Updater.Linux\Bazaar.Client.Updater.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Avalonia\Bazaar.Client.SignIn.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Storage\Bazaar.Client.SignIn.Storage.csproj" />
@@ -76,6 +80,7 @@
     <ProjectReference Include="..\Bazaar.Client.Souls\Bazaar.Client.Souls.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Souls.Avalonia\Bazaar.Client.Souls.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.TalentPool.Avalonia\Bazaar.Client.TalentPool.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.CompanyGrowth.Avalonia\Bazaar.Client.CompanyGrowth.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.PullRequests.Avalonia\Bazaar.Client.PullRequests.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Components.Launcher\Bazaar.Client.Components.Launcher.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato\Bazaar.Client.Calcinato.csproj" />

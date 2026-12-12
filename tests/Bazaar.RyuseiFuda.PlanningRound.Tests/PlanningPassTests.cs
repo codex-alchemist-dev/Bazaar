@@ -127,4 +127,44 @@ public sealed class PlanningPassTests
     [Fact]
     public void An_interval_below_a_minute_is_refused_at_start() =>
         Assert.Throws<InvalidOperationException>(() => new PlanningOptions { Every = TimeSpan.FromSeconds(30) }.Validate());
+
+    [Fact]
+    public async Task A_second_pass_after_the_round_is_made_finds_it_present_and_creates_nothing()
+    {
+        var (pass, world) = Make();
+        world.Planners.Add(new PlannerCandidate(Guid.NewGuid(), DateTimeOffset.UnixEpoch, "Architect"));
+        Assert.Equal(PlanningOutcome.Created, await pass.RunAsync(TestContext.Current.CancellationToken));
+
+        world.States.Add(RyuseiTriggerState.Active);
+        Assert.Equal(PlanningOutcome.Present, await pass.RunAsync(TestContext.Current.CancellationToken));
+        Assert.Single(world.Created);
+    }
+
+    [Fact]
+    public async Task Planners_created_at_the_same_moment_are_ordered_by_agent_id()
+    {
+        var (pass, world) = Make();
+        var low = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        var high = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        world.Planners.Add(new PlannerCandidate(high, DateTimeOffset.UnixEpoch, "Architect"));
+        world.Planners.Add(new PlannerCandidate(low, DateTimeOffset.UnixEpoch, "Architect"));
+
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(low, Assert.Single(world.Created).Agent);
+    }
+
+    [Fact]
+    public async Task The_planner_is_never_its_own_participant_even_when_its_role_is_listed()
+    {
+        var (pass, world) = Make(new PlanningOptions { Enabled = true, ParticipantRoles = ["Architect", "Engineer"] });
+        var planner = Guid.NewGuid();
+        var engineer = Guid.NewGuid();
+        world.Planners.Add(new PlannerCandidate(planner, DateTimeOffset.UnixEpoch, "Architect"));
+        world.Planners.Add(new PlannerCandidate(engineer, DateTimeOffset.UnixEpoch.AddMinutes(1), "Engineer"));
+
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal([engineer], Assert.Single(world.Created).Participants);
+    }
 }

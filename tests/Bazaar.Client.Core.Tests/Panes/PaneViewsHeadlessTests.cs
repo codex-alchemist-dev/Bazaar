@@ -47,8 +47,12 @@ public class PaneViewsHeadlessTests
         var view = TestPanes.CreateRegistry().CreateView(pane);
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
 
-        Assert.Contains("Ready (1)", texts);
-        Assert.Contains("Schema [Blocked]", texts);
+        // The lane names its column and shows the count beside it; a blocked card carries a "Blocked" pill under its title.
+        Assert.Contains("Ready", texts);
+        Assert.Contains("1", texts);
+        Assert.Contains("Schema", texts);
+        Assert.Contains("Blocked", texts);
+        Assert.Contains(view.GetLogicalDescendants().OfType<Border>(), b => Avalonia.Automation.AutomationProperties.GetName(b) == "Schema, blocked");
     }
 
     [AvaloniaFact]
@@ -60,7 +64,7 @@ public class PaneViewsHeadlessTests
         window.UpdateLayout();
 
         var headers = window.GetLogicalDescendants().OfType<TextBlock>()
-            .Where(t => t.Text is "Backlog (0)" or "Ready (0)" or "In progress (0)" or "Review (0)" or "Done (0)")
+            .Where(t => t.Text is "Backlog" or "Ready" or "In progress" or "Review" or "Done")
             .ToList();
         Assert.Equal(5, headers.Count);
         var lefts = headers.Select(h => Avalonia.VisualExtensions.TranslatePoint(h, new Avalonia.Point(0, 0), window)!.Value.X).OrderBy(x => x).ToList();

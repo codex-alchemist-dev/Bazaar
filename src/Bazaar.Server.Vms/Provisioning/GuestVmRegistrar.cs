@@ -40,4 +40,20 @@ public sealed class GuestVmRegistrar(IEnvironmentRepository repository, IGoldenI
         await repository.InsertVmAsync(row, ct).ConfigureAwait(false);
         return AgentVmMapping.ToInfo(row) ?? throw new InvalidOperationException("A running VM mapped to nothing.");
     }
+
+    /// <inheritdoc />
+    public async Task RetireAsync(Guid vmId, CancellationToken ct)
+    {
+        // Compare-and-set on the state read here; a concurrent change makes the CAS fail, so the row is read again once before giving up.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var vm = await repository.GetVmAsync(vmId, ct).ConfigureAwait(false);
+            if (vm is null || vm.State == VmState.Retired)
+                return;
+            if (await repository.TryUpdateVmStateAsync(vmId, vm.State, VmState.Retired, clock.GetUtcNow(), ct).ConfigureAwait(false))
+                return;
+        }
+
+        throw new InvalidOperationException("The VM row changed while it was being retired.");
+    }
 }
