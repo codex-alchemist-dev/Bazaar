@@ -98,6 +98,7 @@ Added 2026-11-30 on the coordinator's decision, pending the owner's confirmation
 ### VM execution (guest agent) [PROPOSED]
 - `IWorkspace` is a facade over doc 16's `IGuestChannel`, the only guest wire. `IVmBackend` is doc 16's (C22).
 - Guest agent: start (argv, cwd, env allowlist, timeout), streamed output with sequence numbers, cancel, read and write jailed to the worktree. Transport and cgroup or job-object limits follow doc 16.
+- A sandbox principal (What If, doc 26 "What If production bindings", PROPOSED 2026-12-12) has no agent row, so it does not use the agent-keyed tool gate: it gets a fixed, smaller tool set in its own module, executed through the same guest channel.
 - Per-call command timeout defaults to doc 16's exec default (15 min); doc 16's exec maximum (2 h) caps it. The task time limit (`harness.task_time_limit`, default 2 h) is this doc's setting and cannot exceed that maximum. A timeout kills the process tree.
 
 ### UI and engine verification
