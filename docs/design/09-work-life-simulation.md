@@ -189,6 +189,10 @@ Docs section this implements: doc 09 "Work packages" 5 (drain checklist, handove
 
 Docs section this implements: this paragraph; doc 06 "Wake model".
 
+**Memory loop hook (PROPOSED 2026-12-13, owner name pending).** Doc 08 section 7.1 hangs three things on this cycle, none of which changes the availability machine or the drain: the applied `DrainComplete` transition into BREAK, OFF or VACATION queues the agent's memory consolidation (off by default), the pass posts its maintenance report as a message in the agent's home GC through a small port (`IAgentHomeGcPoster` in `Bazaar.Server.WorkLife.Abstractions`, implemented by the handover poster), and the transition into ON_SHIFT arms a one-turn shift-start memory recall. Doc 08 owns the rules.
+
+Docs section this implements: doc 08 section 7.1 (hook only).
+
 ## Conflicts
 Remaining, for this doc or the owner:
 1. **Private memory and cover reads.** Bazaar.md §5 ("no shared brain") now depends on a Vault access layer that enforces per-agent private areas (C38). Docs 08 and 18 must design it. Until then, Q1 governs what a cover may read.
