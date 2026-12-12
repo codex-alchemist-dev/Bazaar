@@ -23,12 +23,14 @@ public sealed class Proof(Options o)
     private readonly string _repo = o.Require("repo");
     private readonly TimeSpan _timeout = TimeSpan.FromSeconds(o.GetInt("timeout-seconds", 300));
     private NpgsqlDataSource _db = null!;
+    private StubModelServer? _model;
 
     public async Task<int> RunAsync()
     {
         var ct = CancellationToken.None;
         _db = NpgsqlDataSource.Create(o.Require("db"));
         await using var model = await StubModelServer.StartAsync(o.GetInt("model-port", 7391));
+        _model = model;
         Console.WriteLine($"model {model.BaseUrl}");
         var projectId = ReadCompanyProject(o.Require("intake"));
         var client = new WireClient(
@@ -62,6 +64,17 @@ public sealed class Proof(Options o)
             model.QueueToolCall("patch", JsonSerializer.Serialize(new Dictionary<string, string> { ["patch_text"] = _fix }), marker);
             model.QueueToolCall("run_checks", "{}", marker);
             model.QueueToolCall("git_commit", """{"subject":"Fix add so it adds"}""", marker);
+            // The review reads the diff, card, chat and checks of the commit just made (doc 17, "Review context sources"). The checks run once more on the commit itself, because a check run is
+            // keyed by the commit it ran at and the first one ran before the commit existed. The review's head commit is the one the card now links (written by ryusei-card-links), read when the model is asked.
+            var baseCommit = (await GitAsync(["rev-parse", "main"], ct)).Trim();
+            model.QueueToolCall("run_checks", "{}", marker);
+            model.QueueToolCallWithArguments("review", _ =>
+            {
+                using var cmd = _db.CreateCommand("SELECT ref FROM task_links WHERE task_id = $1 AND kind = 'commit' LIMIT 1");
+                cmd.Parameters.AddWithValue(Guid.Parse(marker));
+                var head = cmd.ExecuteScalar() as string ?? throw new InvalidOperationException("The card has no commit link yet.");
+                return JsonSerializer.Serialize(new Dictionary<string, object> { ["repository"] = "acme/sample", ["number"] = 1, ["base_commit"] = baseCommit, ["head_commit"] = head });
+            }, marker);
             model.QueueToolCall("ryusei.schedule", JsonSerializer.Serialize(new Dictionary<string, object>
             {
                 ["kind"] = "event",
@@ -145,6 +158,7 @@ public sealed class Proof(Options o)
     {
         var branches = (await GitAsync(["branch", "--list", "agent/*", "--format=%(refname:short) %(objectname:short) %(subject)"], ct)).Trim();
         Console.WriteLine("branches: " + branches);
+        Console.WriteLine("review result: " + ReviewResult());
         foreach (var sql in new[] { "SELECT 'check_run build=' || coalesce(build_exit_code::text, '-') || ' flags=' || cardinality(flags) FROM check_runs", "SELECT 'trigger ' || kind || ' ' || state FROM ryusei_trigger", "SELECT 'card link ' || kind || ' ' || ref FROM task_links" })
         {
             try
@@ -163,6 +177,29 @@ public sealed class Proof(Options o)
         }
 
         return (await StateAsync(card, ct)).StartsWith("card review", StringComparison.Ordinal) || (await StateAsync(card, ct)).StartsWith("card done", StringComparison.Ordinal) ? 0 : 1;
+    }
+
+    // What the model was told after the review call: the tool messages of the last model request, the one two after the git_commit result (the second run_checks comes first).
+    private string ReviewResult()
+    {
+        var last = _model?.Requests.LastOrDefault();
+        if (last is null)
+        {
+            return "(no model request)";
+        }
+
+        using var doc = JsonDocument.Parse(last.Body);
+        var tools = new List<string>();
+        foreach (var m in doc.RootElement.GetProperty("messages").EnumerateArray())
+        {
+            if (m.TryGetProperty("role", out var role) && role.GetString() == "tool" && m.TryGetProperty("content", out var c))
+            {
+                tools.Add(c.ToString());
+            }
+        }
+
+        var at = tools.FindIndex(t => t.Contains("\"sha\"", StringComparison.Ordinal));
+        return at >= 0 && at + 2 < tools.Count ? tools[at + 2] : "(no review message)";
     }
 
     private async Task<string> GitAsync(string[] args, CancellationToken ct)

@@ -5,7 +5,7 @@ namespace Bazaar.InstallProof;
 /// <summary>
 /// What a fresh install still has no path for, written here and named (tests/Bazaar.EndToEnd.Tests/GAPS.md): a group chat for the proof (no wire command creates a chat), the
 /// engineer's membership in it (hire adds nobody to a chat), the golden image and VM row the process guest registers its channel for (hire creates no VM row on a host
-/// without a hypervisor, doc 16), an all-day shift so the work-life rules do not hold the turn, and the engineer's state.
+/// without a hypervisor, doc 16) and an all-day shift so the work-life rules do not hold the turn.
 /// </summary>
 public static class Seed
 {
@@ -38,13 +38,8 @@ public static class Seed
             { Parameters = { new() { Value = key }, new() { Value = System.Text.Json.JsonSerializer.Serialize(json) } } });
         }
 
-        // Doc 06 lifecycle (PROPOSED): Created, then Onboarding, then Active once the intro wake answers (hire onboarding). The scripted model is not up
-        // while the roster is hired (the driver starts it in `run`), so the intro wake fails and the hires stay Onboarding; dispatch offers cards only to Active agents.
-        // Named stand-in in GAPS.md: the proof sets the state.
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("UPDATE agent SET state = 'active', updated_at = now() WHERE agent_id = $1 AND state IN ('created', 'onboarding', 'resting')")
-        { Parameters = { new() { Value = engineer } } });
-        // Hire writes agent_schedule from the default shift (Mon-Fri 09-17 UTC, curfew 23-07), so a weekend or night run rests the engineer. The proof gives it an all-day schedule (named stand-in).
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("UPDATE agent_schedule SET shifts = '[{\"days\":\"Mon,Tue,Wed,Thu,Fri,Sat,Sun\",\"start\":\"00:00\",\"end\":\"23:59\"}]'::jsonb, curfew = NULL WHERE agent_id = $1")
+        // The work-loop bundle holds no `review` (doc 17 Tier 1, a separate grant); the proof grants it to the engineer directly, as the end-to-end harness does for its tools.
+        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent_tool_grant (agent_id, tool, granted_by) VALUES ($1, 'review', 'install-proof') ON CONFLICT DO NOTHING")
         { Parameters = { new() { Value = engineer } } });
         await batch.ExecuteNonQueryAsync(ct);
     }
