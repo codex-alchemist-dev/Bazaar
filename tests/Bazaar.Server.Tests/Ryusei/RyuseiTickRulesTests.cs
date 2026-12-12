@@ -130,7 +130,7 @@ public sealed class RyuseiTickRulesTests
         Assert.Null(Decide(Input(Row(watcher, null)), _anchor.AddHours(1)));
         Assert.Null(Decide(Input(Row(evt, null)), _anchor.AddHours(1)));
         Assert.True(RyuseiTickRules.IsTickable(RyuseiTriggerKind.Watcher));
-        Assert.False(RyuseiTickRules.IsTickable(RyuseiTriggerKind.Event));
+        Assert.True(RyuseiTickRules.IsTickable(RyuseiTriggerKind.Event));
         Assert.True(RyuseiTickRules.IsTickable(RyuseiTriggerKind.Timer));
         Assert.True(RyuseiTickRules.IsTickable(RyuseiTriggerKind.Interval));
     }
@@ -378,6 +378,25 @@ public sealed class RyuseiTickRulesTests
         Assert.Equal(RyuseiFireOutcome.Woke, decision.Outcome);
         Assert.Equal([_agent], decision.WakeAgentIds);
         Assert.Equal(5, decision.Cause["missedCount"]!.GetValue<long>());
+    }
+
+    [Fact]
+    public void A_held_event_match_fires_once_when_its_target_is_awake_and_is_used_up()
+    {
+        var evt = new RyuseiEventTriggerSpec(new RyuseiPredicate { Kind = "task.transitioned" });
+        var held = _anchor.AddHours(1);
+        var row = Row(evt, held);
+        var resting = new[] { new RyuseiFireTarget(_agent, RyuseiFireTargetStatus.Resting) };
+
+        Assert.Null(Decide(Input(row, resting), held.AddHours(4)));
+
+        var decision = Decide(Input(row, [new RyuseiFireTarget(_agent, RyuseiFireTargetStatus.Wakeable)]), held.AddHours(8));
+
+        Assert.NotNull(decision);
+        Assert.Equal(RyuseiFireOutcome.Woke, decision.Outcome);
+        Assert.Equal(RyuseiTriggerState.Fired, decision.NextState);
+        Assert.Null(decision.NextFireAt);
+        Assert.Equal([_agent], decision.WakeAgentIds);
     }
 
     [Theory]
