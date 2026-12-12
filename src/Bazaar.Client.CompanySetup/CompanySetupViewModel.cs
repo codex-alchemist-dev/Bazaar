@@ -35,8 +35,10 @@ public sealed class CompanySetupViewModel : INotifyPropertyChanged
     private readonly ClientCommand _check;
     private readonly ClientCommand _apply;
     private readonly ClientCommand _edit;
+    private readonly ClientCommand _continue;
     private CompanySetupPhase _phase = CompanySetupPhase.Form;
     private string _message = "Name your company and its owner. The server checks everything before it changes anything.";
+    private string _nextStep = "";
     private string _companyName = "";
     private string _slug = "";
     private bool _slugEdited;
@@ -66,6 +68,7 @@ public sealed class CompanySetupViewModel : INotifyPropertyChanged
         _kekReference = custodyDefaults.DefaultReference;
         _check = new ClientCommand(CheckAsync, () => Phase == CompanySetupPhase.Form && IsComplete);
         _apply = new ClientCommand(ApplyAsync, () => Phase == CompanySetupPhase.Review && _planHash is not null);
+        _continue = new ClientCommand(() => { SignInRequested?.Invoke(this, EventArgs.Empty); return Task.CompletedTask; }, () => Phase == CompanySetupPhase.Done);
         _edit = new ClientCommand(() => { Phase = CompanySetupPhase.Form; Message = "Change what you need, then check the plan again."; return Task.CompletedTask; }, () => Phase == CompanySetupPhase.Review);
     }
 
@@ -73,6 +76,12 @@ public sealed class CompanySetupViewModel : INotifyPropertyChanged
 
     /// <summary>Raised once when the company has been created.</summary>
     public event EventHandler? Completed;
+
+    /// <summary>Raised when the person, with the company made, asks to go on to sign-in (doc 45 section 2.6 "After Done"). The head shows the sign-in screen.</summary>
+    public event EventHandler? SignInRequested;
+
+    /// <summary>Goes on to sign-in. Offered only once the company exists.</summary>
+    public ICommand ContinueCommand => _continue;
 
     public CompanySetupPhase Phase
     {
@@ -90,6 +99,13 @@ public sealed class CompanySetupViewModel : INotifyPropertyChanged
     {
         get => _message;
         private set => Set(ref _message, value);
+    }
+
+    /// <summary>What to do after the company is made; empty before then.</summary>
+    public string NextStep
+    {
+        get => _nextStep;
+        private set => Set(ref _nextStep, value);
     }
 
     public string CompanyName
@@ -251,6 +267,7 @@ public sealed class CompanySetupViewModel : INotifyPropertyChanged
         {
             Phase = CompanySetupPhase.Done;
             Message = result.Replayed ? "Your company was already created from this plan." : "Your company is created.";
+            NextStep = "Next: sign in as the owner. The server prints a sign-in code on its console; restart the server first if it has not.";
             Completed?.Invoke(this, EventArgs.Empty);
             return;
         }
@@ -273,6 +290,7 @@ public sealed class CompanySetupViewModel : INotifyPropertyChanged
         _check.Changed();
         _apply.Changed();
         _edit.Changed();
+        _continue.Changed();
     }
 
     private static string LocalTimezoneName()

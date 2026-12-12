@@ -174,6 +174,30 @@ public class CompanySetupViewModelTests
     }
 
     [Fact]
+    public async Task Continue_to_sign_in_is_offered_only_once_the_company_exists_and_raises_the_request()
+    {
+        var (model, service) = Make();
+        service.Application = new SetupApplication(SetupCallOutcome.Ok, [], [], false, "ok");
+        var raised = 0;
+        model.SignInRequested += (_, _) => raised++;
+        Assert.False(model.ContinueCommand.CanExecute(null));
+        Assert.Equal("", model.NextStep);
+
+        Fill(model);
+        model.CheckCommand.Execute(null);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        model.ApplyCommand.Execute(null);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+
+        Assert.Equal(CompanySetupPhase.Done, model.Phase);
+        Assert.Contains("sign in", model.NextStep, StringComparison.OrdinalIgnoreCase);
+        Assert.True(model.ContinueCommand.CanExecute(null));
+        model.ContinueCommand.Execute(null);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        Assert.Equal(1, raised);
+    }
+
+    [Fact]
     public async Task A_replayed_apply_says_the_company_already_exists()
     {
         var (model, service) = Make();
