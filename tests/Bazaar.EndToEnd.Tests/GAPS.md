@@ -33,6 +33,10 @@ Open follow-ups: row 2 (runtime company growth: a second agent and a second grou
 
 The Claude Code provider (#1066) has a fake CLI under `tests/Bazaar.Server.Providers.ClaudeCode.FakeCli`; the harness uses the FreeLLMAPI stub instead, which needs no merged PR. A second run on the `claude-code` route can be added after #1066 merges.
 
+## First roadmap objective (R2, 2026-12-12, doc 38 "First objective on install")
+
+`FirstObjectivePlanningTests` runs the planning round with no hand-made roadmap rows: the real `roadmap.first_objective` setup step writes the phase and objective into a real git Vault and the real Vault indexer fills `vault_docs`. Stand-ins that remain: the step runs in the test process (not through `--setup-only` and the host's own setup pipeline), and the agents, lanes and tool grants are still seeded by hand (rows 2 and 4). Not built: posting the objective as a message in a GC at setup time (no GC exists yet at that step; agents see the objective through the intake proposer's list and the planner's own message in the planning GC), asking the owner for the objective in the first chat, and a client company-setup field for `roadmap.first_objective`.
+
 ## Skips that need hardware or a database (tracked, doc 34)
 
 A skip passes without proving anything, so the verification gate counts skip sites (`Skip =`, `Assert.Skip`, `Assert.SkipWhen`,
