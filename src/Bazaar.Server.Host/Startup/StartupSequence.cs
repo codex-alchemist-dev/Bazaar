@@ -74,9 +74,23 @@ public sealed partial class StartupSequence(
             return;
         }
 
-        foreach (var line in providers.Lines)
+        var entries = providers.Entries;
+        foreach (var entry in entries)
         {
-            LogProvider(logger, line);
+            if (entry.Role == ProviderRole.ServiceHost && !entry.Status.Usable)
+            {
+                LogServiceHostUnusable(logger, entry.Kind, entry.Status.Reason ?? "unusable");
+                continue;
+            }
+
+            LogProvider(logger, entry);
+        }
+
+        // With no usable service host the host still runs, but nothing restarts it after a crash and nothing starts it at boot (doc 03).
+        // That is an operator state, so it is one warning line rather than a provider line at information level.
+        if (!entries.Any(e => e.Role == ProviderRole.ServiceHost && e.Status.Usable))
+        {
+            LogNoServiceManager(logger);
         }
 
         var missing = providers.MissingRequiredRoles(readiness.Value.RequiredRoles);
@@ -102,8 +116,14 @@ public sealed partial class StartupSequence(
     [LoggerMessage(Level = LogLevel.Critical, Message = "The host key file does not open the keys stored in this database (tried {Stored}, opened none). The data root is probably not the one this database was set up with, or it is not mounted. Point Bazaar:Host:DataRoot at the right folder or restore its keys folder; a key file made by this start is not the key for this database. Nothing in the database was changed.")]
     private static partial void LogKekCustodyRefused(ILogger logger, int stored);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
-    private static partial void LogProvider(ILogger logger, string line);
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Entry}")]
+    private static partial void LogProvider(ILogger logger, ProviderReportEntry entry);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Service host provider {Kind} is not usable ({Reason}).")]
+    private static partial void LogServiceHostUnusable(ILogger logger, string kind, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No service manager is available to this host, so it runs unsupervised: nothing restarts it after a crash and nothing starts it at boot. To run it as a service, install it under systemd (Linux) or as a Windows service.")]
+    private static partial void LogNoServiceManager(ILogger logger);
 }
 
 /// <summary>Startup step 4: refuse to start unless the database schema matches the build. Throws on mismatch in either direction.</summary>

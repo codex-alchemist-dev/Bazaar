@@ -9,7 +9,7 @@ Source: `docs/design/34-testing-strategy.md`, "Fresh-install proof"; `docs/desig
 1. The owner's software device key signs the `work-loop` tool bundle once (`tests/Bazaar.InstallProof grant`); the team step hires the Architect, Backend Engineer, Reviewer and Test Engineer.
 2. A sample repo with one wrong function, the guest agent and the work-share mount point are created.
 3. `seed` writes the named stand-ins (`tests/Bazaar.InstallProof/Seed.cs`, listed in `tests/Bazaar.EndToEnd.Tests/GAPS.md` row 13).
-4. The host restarts with the coding harness and the process guest. `run` sends a GC message, pins it as a card, moves it to Ready; dispatch assigns it; the scripted engineer turn moves it, reads, patches, runs checks, commits, schedules a follow-up and moves it to Review.
+4. The host restarts with the coding harness and the process guest. `run` sends a GC message, pins it as a card, moves it to Ready; dispatch assigns it; the scripted engineer turn moves it, reads, searches (`search`, `repo_map`), patches, runs checks, commits, schedules a follow-up and moves it to Review.
 
 ## Run
 

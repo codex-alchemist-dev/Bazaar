@@ -38,9 +38,10 @@ public static class Seed
             { Parameters = { new() { Value = key }, new() { Value = System.Text.Json.JsonSerializer.Serialize(json) } } });
         }
 
-        // Doc 06 lifecycle (PROPOSED): Created, then Onboarding, then Active once the checklist passes. Nothing runs that sequence for a hired agent yet (only the first-run seed
-        // activates the default agent), and dispatch offers cards only to Active agents. Named in GAPS.md; the proof sets the state.
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("UPDATE agent SET state = 'active', updated_at = now() WHERE agent_id = $1 AND state IN ('created', 'resting')")
+        // Doc 06 lifecycle (PROPOSED): Created, then Onboarding, then Active once the intro wake answers (hire onboarding). The scripted model is not up
+        // while the roster is hired (the driver starts it in `run`), so the intro wake fails and the hires stay Onboarding; dispatch offers cards only to Active agents.
+        // Named stand-in in GAPS.md: the proof sets the state.
+        batch.BatchCommands.Add(new NpgsqlBatchCommand("UPDATE agent SET state = 'active', updated_at = now() WHERE agent_id = $1 AND state IN ('created', 'onboarding', 'resting')")
         { Parameters = { new() { Value = engineer } } });
         // Hire writes agent_schedule from the default shift (Mon-Fri 09-17 UTC, curfew 23-07), so a weekend or night run rests the engineer. The proof gives it an all-day schedule (named stand-in).
         batch.BatchCommands.Add(new NpgsqlBatchCommand("UPDATE agent_schedule SET shifts = '[{\"days\":\"Mon,Tue,Wed,Thu,Fri,Sat,Sun\",\"start\":\"00:00\",\"end\":\"23:59\"}]'::jsonb, curfew = NULL WHERE agent_id = $1")

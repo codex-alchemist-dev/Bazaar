@@ -57,6 +57,8 @@ public sealed class Proof(Options o)
             // The model is scripted by card id, so whichever turn carries the card finds its calls waiting. Versions: created 1, Ready 2, the dispatch assignment 3, claimed 4.
             model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{marker}}","to":"in_progress","expectedVersion":3,"reason":"Taking the card."}""", marker);
             model.QueueToolCall("read", """{"path":"src/add.sh"}""", marker);
+            model.QueueToolCall("search", """{"pattern":"add","literal":true}""", marker);
+            model.QueueToolCall("repo_map", "{}", marker);
             model.QueueToolCall("patch", JsonSerializer.Serialize(new Dictionary<string, string> { ["patch_text"] = _fix }), marker);
             model.QueueToolCall("run_checks", "{}", marker);
             model.QueueToolCall("git_commit", """{"subject":"Fix add so it adds"}""", marker);

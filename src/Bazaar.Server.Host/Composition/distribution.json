@@ -217,6 +217,10 @@
     { "type": "Bazaar.Server.Analytics.Git.AnalyticsGitComponent", "assembly": "Bazaar.Server.Analytics.Git" },
     { "type": "Bazaar.Server.Dashboard.DashboardComponent", "assembly": "Bazaar.Server.Dashboard" },
     { "type": "Bazaar.Server.Dashboard.Gc.DashboardGcComponent", "assembly": "Bazaar.Server.Dashboard.Gc" },
+    { "type": "Bazaar.Server.Dashboard.AwaitingYou.AwaitingYouComponent", "assembly": "Bazaar.Server.Dashboard.AwaitingYou" },
+    { "type": "Bazaar.Server.Dashboard.AgentsKanban.AgentsKanbanComponent", "assembly": "Bazaar.Server.Dashboard.AgentsKanban" },
+    { "type": "Bazaar.Server.Dashboard.BuildUsage.BuildUsageComponent", "assembly": "Bazaar.Server.Dashboard.BuildUsage" },
+    { "type": "Bazaar.Server.Dashboard.Postgres.DashboardPostgresComponent", "assembly": "Bazaar.Server.Dashboard.Postgres" },
     { "type": "Bazaar.Server.AccountApproval.AccountApprovalComponent", "assembly": "Bazaar.Server.AccountApproval" },
     { "type": "Bazaar.Server.AccountApproval.OwnerQueue.OwnerQueueComponent", "assembly": "Bazaar.Server.AccountApproval.OwnerQueue" },
     // Provider manifests for the Postgres stores (kind Provider). The host still composes each store where it is needed.
