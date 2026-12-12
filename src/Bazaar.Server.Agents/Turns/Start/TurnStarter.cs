@@ -89,7 +89,8 @@ public sealed class TurnStarter(
             return true;
         }
 
-        const string prefix = "kanban:assign:";
+        // A resume wake (doc 12, "Resume of stalled In progress cards") names its card the same way.
+        var prefix = sourceRef.StartsWith("kanban:resume:", StringComparison.Ordinal) ? "kanban:resume:" : "kanban:assign:";
         if (!sourceRef.StartsWith(prefix, StringComparison.Ordinal))
         {
             return false;

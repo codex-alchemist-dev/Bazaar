@@ -153,6 +153,11 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
         {
             owner = actor.Id;
         }
+        else if (task.State == TaskState.InProgress && target == TaskState.Ready)
+        {
+            // A stalled card handed back by the system has no owner, so Dispatch can offer it (doc 12 "Resume of stalled In progress cards").
+            owner = null;
+        }
 
         var graphBefore = await _edges.ListForProjectAsync(seen.ProjectId, tx, ct).ConfigureAwait(false);
         var statesBefore = await StatesAsync(tx, seen.ProjectId, ct).ConfigureAwait(false);
