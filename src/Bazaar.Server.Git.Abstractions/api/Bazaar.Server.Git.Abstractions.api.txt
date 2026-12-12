@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Server.Git.CheckState.Failure
 F:Bazaar.Server.Git.CheckState.Pending
 F:Bazaar.Server.Git.CheckState.Skipped
@@ -19,6 +19,7 @@ F:Bazaar.Server.Git.GitOperation.ForgeRead
 F:Bazaar.Server.Git.GitOperation.ForgeWrite
 F:Bazaar.Server.Git.GitOperation.Push
 F:Bazaar.Server.Git.GitOperation.Read
+F:Bazaar.Server.Git.OwnerCredentialScope.CredentialName
 F:Bazaar.Server.Git.PrState.Closed
 F:Bazaar.Server.Git.PrState.Merged
 F:Bazaar.Server.Git.PrState.Open
@@ -164,6 +165,7 @@ M:Bazaar.Server.Git.OpenPrRequest.Equals(Bazaar.Server.Git.OpenPrRequest)
 M:Bazaar.Server.Git.OpenPrRequest.Equals(System.Object)
 M:Bazaar.Server.Git.OpenPrRequest.GetHashCode()
 M:Bazaar.Server.Git.OpenPrRequest.ToString()
+M:Bazaar.Server.Git.OwnerCredentialScope.Use()
 M:Bazaar.Server.Git.PagedResult`1.#ctor(System.Collections.Generic.IReadOnlyList`1[T],System.Boolean)
 M:Bazaar.Server.Git.PagedResult`1.Deconstruct(System.Collections.Generic.IReadOnlyList`1[T]&,System.Boolean&)
 M:Bazaar.Server.Git.PagedResult`1.Equals(Bazaar.Server.Git.PagedResult`1[T])
@@ -309,6 +311,7 @@ P:Bazaar.Server.Git.OpenPrRequest.Body
 P:Bazaar.Server.Git.OpenPrRequest.Head
 P:Bazaar.Server.Git.OpenPrRequest.Repo
 P:Bazaar.Server.Git.OpenPrRequest.Title
+P:Bazaar.Server.Git.OwnerCredentialScope.Active
 P:Bazaar.Server.Git.PagedResult`1.HasMore
 P:Bazaar.Server.Git.PagedResult`1.Items
 P:Bazaar.Server.Git.PrDetail.Additions
@@ -400,6 +403,7 @@ T:Bazaar.Server.Git.ListPrsQuery
 T:Bazaar.Server.Git.MergeRequest
 T:Bazaar.Server.Git.MergeResult
 T:Bazaar.Server.Git.OpenPrRequest
+T:Bazaar.Server.Git.OwnerCredentialScope
 T:Bazaar.Server.Git.PagedResult`1
 T:Bazaar.Server.Git.PrDetail
 T:Bazaar.Server.Git.PrFile

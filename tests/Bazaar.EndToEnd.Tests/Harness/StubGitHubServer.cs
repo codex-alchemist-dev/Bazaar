@@ -170,7 +170,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
             };
             var json = JsonSerializer.Serialize(pull);
             self._pulls[number] = JsonElement.Parse(json);
-            self.AddPullRequestEvent("opened", number, JsonElement.Parse(json), "agent-1[bot]");
+            self.AddPullRequestEvent("opened", owner + "/" + repo, number, JsonElement.Parse(json), "agent-1[bot]");
             return Results.Text(json, "application/json", statusCode: 201);
         });
 
@@ -228,7 +228,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
             closed["merged"] = true;
             closed["merged_at"] = DateTimeOffset.UtcNow.ToString("O");
             self._pulls[number] = JsonElement.Parse(closed.ToJsonString());
-            self.AddPullRequestEvent("closed", number, self._pulls[number], "owner");
+            self.AddPullRequestEvent("closed", owner + "/" + repo, number, self._pulls[number], "owner");
             return Results.Text(JsonSerializer.Serialize(new { merged = true, sha = merged }), "application/json");
         });
 
@@ -245,7 +245,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
     }
 
     /// <summary>Appends a <c>PullRequestEvent</c> to the Events API feed, the way GitHub reports an opened or merged pull request.</summary>
-    private void AddPullRequestEvent(string action, int number, JsonElement pull, string actor)
+    private void AddPullRequestEvent(string action, string fullName, int number, JsonElement pull, string actor)
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(pull.GetRawText())!.AsObject();
         node["updated_at"] = DateTimeOffset.UtcNow.ToString("O");
@@ -254,6 +254,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
         {
             ["id"] = (1_000_000 + _events.Count).ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["type"] = "PullRequestEvent",
+            ["repo"] = new System.Text.Json.Nodes.JsonObject { ["name"] = fullName },
             ["actor"] = new System.Text.Json.Nodes.JsonObject { ["login"] = actor },
             ["created_at"] = DateTimeOffset.UtcNow.ToString("O"),
             ["payload"] = new System.Text.Json.Nodes.JsonObject { ["action"] = action, ["number"] = number, ["pull_request"] = node },

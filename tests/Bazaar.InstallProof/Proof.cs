@@ -66,6 +66,11 @@ public sealed class Proof(Options o)
             model.QueueToolCall("patch", JsonSerializer.Serialize(new Dictionary<string, string> { ["patch_text"] = _fix }), marker);
             model.QueueToolCall("run_checks", "{}", marker);
             model.QueueToolCall("git_commit", """{"subject":"Fix add so it adds"}""", marker);
+            if (_forge)
+            {
+                model.QueueToolCall("git_push_draft_pr", PushArgs, marker);
+            }
+
             model.QueueToolCall("ryusei.schedule", JsonSerializer.Serialize(new Dictionary<string, object>
             {
                 ["kind"] = "event",
@@ -113,45 +118,7 @@ public sealed class Proof(Options o)
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", o.Require("token"));
         var device = await OwnerDevice.EnsureAsync(_db, Path.Combine(o.Require("out"), "owner-device.key"), ct);
 
-        // Doc 17 ("IPushSessionRecords"): the push session is the running turn whose trigger GC is the worktree's GC, which is the card's GC (the room the card was made from, a card's gc link is the announcing message). A dispatch wake has no trigger GC, so the push is asked for in that room.
-        model.QueueToolCall("git_push_draft_pr", PushArgs, marker);
-        await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(Seed.ProofGc, $"@Backend Engineer please push card {marker} and open the draft pull request.", [_engineer], null), ct);
-        Console.WriteLine("forge leg: waiting for the push approval request");
-        ApprovalCardDto? pending = null;
-        var waited = 0;
-        while (pending is null)
-        {
-            ct.ThrowIfCancellationRequested();
-            var cards = await http.GetFromJsonAsync<ApprovalCardDto[]>(ApprovalRoutes.Pending, ct) ?? [];
-            pending = cards.FirstOrDefault(c => c.Tool == "git.push" && c.Status == ApprovalCardStatus.Pending);
-            if (pending is null)
-            {
-                if (++waited == 15)
-                {
-                    // Diagnostic: the last model request carries the previous tool results, which says why no approval was filed.
-                    var last = model.Requests.LastOrDefault()?.Body ?? string.Empty;
-                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(last, "\"role\":\"tool\",\"content\":\"(.{0,400}?)\",\"tool_call_id"))
-                    {
-                        Console.WriteLine("tool result: " + m.Groups[1].Value);
-                    }
-                }
-
-                await Task.Delay(1000, ct);
-            }
-        }
-
-        Console.WriteLine($"push approval {pending.ApprovalId:D}: {pending.Summary}");
-        var approved = await device.ApproveAsync(http, pending, ct);
-        Console.WriteLine($"owner approves the push: HTTP {approved}");
-        if (approved != 204)
-        {
-            return 1;
-        }
-
-        // The engineer's turn that retries the push: the owner's message wakes it, and the scripted call is found by the card id.
-        model.QueueToolCall("git_push_draft_pr", PushArgs, marker);
-        await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(Seed.ProofGc, $"@Backend Engineer I approved the push for card {marker}. Push it and open the draft pull request.", [_engineer], null), ct);
-
+        // An untainted push by a granted agent needs no approval (doc 17: tier 1; harness.push_always_approve is off), so the draft PR opens in the dispatch turn.
         Console.WriteLine("forge leg: waiting for the pr link");
         string? prRef = null;
         var watch = Stopwatch.StartNew();
@@ -194,7 +161,7 @@ public sealed class Proof(Options o)
 
     private static HttpClientHandler TrustingHandler(string pemFile)
     {
-        var cert = System.Security.Cryptography.X509Certificates.X509Certificate2.CreateFromPemFile(pemFile);
+        var cert = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(System.Security.Cryptography.PemEncoding.Find(File.ReadAllText(pemFile)) is var f ? Convert.FromBase64String(File.ReadAllText(pemFile)[f.Base64Data]) : []);
         return new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, c, _, _) => c is not null && c.GetCertHashString() == cert.GetCertHashString() };
     }
 
