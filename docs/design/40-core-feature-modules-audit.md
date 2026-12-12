@@ -4,9 +4,7 @@ Status: AUDIT (2026-11-09). Written from the code at this branch's base. Follows
 
 ## 1. Short answer
 
-- **The kernel exists; the module boundaries do not yet.** `src/Bazaar.Server/Components/` has `IBazaarComponent`, `ComponentManifest`, `ComponentGraph` (validation and ordering) and `BazaarComponentRegistration` (enable/disable). `HostComponents.All` lists 29 components. GC, Constellation, Vault, Kanban and RyuseiFuda's schedule are registered through it.
-- **Server side, most features are still folders, not modules.** GC and Constellation are folders inside the one `Bazaar.Server` assembly. Vault is its own server module project, `Bazaar.Server.Vault` (namespaces `Bazaar.Server.Vault.*`), with its contracts in `Bazaar.Vault.Abstractions` (recorded 2026-11-18; see step 6). Kanban and RyuseiFuda sit in their own projects, `Bazaar.Server.Components.Kanban` and `Bazaar.RyuseiFuda`. Nothing stops a folder-based feature (GC, Constellation) from using another feature's internals, because the assemblies are shared.
-- **Client side, there is no module at all.** The panes for GC, Constellation, Kanban and the dashboard are registered by hand in `Bazaar.Client.Core/Panes/FirstPartyPanes.cs`, which has a `TODO(component)` for the missing client kernel. RyuseiFuda's client view model sits in `Bazaar.Client.Core/Ryusei/`.
+- History (2026-11-09 audit, before the component model landed): `src/Bazaar.Server` no longer exists. The host is `src/Bazaar.Server.Host` (composition only), and client panes load from each head's `distribution.json`.
 - **So the answer to "Cdax.Core plus Bazaar.GC etc. that slot in" is: yes, that is the target, and the kernel half is already built. The feature half is not.**
 
 ## 2. Current state

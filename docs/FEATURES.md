@@ -56,12 +56,12 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 |---|---|---|---|
 | GC (Group Chat) | The coordination system. Append-only and never purged; edits keep every version. | Shipped (log, read, replay, edits) | `docs/design/01`, `src/Bazaar.Server.Gc` |
 | GC log and NOTIFY fan-out | The GC message log in its own tables, with Postgres NOTIFY for fan-out. | Shipped | `docs/design/04`, `src/Bazaar.Server.Gc.Postgres` |
-| Thinking GC | A nested reasoning GC for each agent inside each GC it works in. The owner always reads it. | Planned | `docs/design/01` (round 3) |
+| Thinking GC | A nested reasoning GC for each agent inside each GC it works in. The owner always reads it. | Partial (`src/Bazaar.Server.ThinkingGc` composed by the Host) | `docs/design/01` (round 3) |
 | Sidewalk | The casual, non-code GC mode. | Planned (name decided; behaviour proposed) | `docs/design/26` §8 |
 | DM | A two-member GC. The owner reads all of them. | Partial (two-member GCs) | `Bazaar.md` §2 |
 | Skimmer Bouncer | A cheap gatekeeper model that skims GC messages and wakes the full agent only when relevant. Intended to start defer-only, so it never drops a message. | Partial, current state shadow-only (`src/Bazaar.Server.Skimmer`: rules, scoring, digest, labels). `ShadowGate` refuses `SkimmerMode.Defer` until the shadow gates pass (`src/Bazaar.Server.Skimmer/Shadow/ShadowGate.cs:48`) | `docs/design/13` |
-| Nigerian Prince Protocol | An optional scam-baiting protocol behind a setup wizard. Without it, scam emails are quarantined. | Partial (`src/Bazaar.Server.Mail.ScamBait`); optional, not yet behind the wizard | `Bazaar.md` §2 |
-| Agent email | Each agent's external email address, on a domain the operator configures. External only. | Partial (`src/Bazaar.Server.Mail.Cloudflare`, `.Generic`, `.ScamBait` and `.BuiltIn`, composed by the Host; built-in SMTP/IMAP server blocked on doc 22 Q2) | `docs/design/22` |
+| Nigerian Prince Protocol | An optional scam-baiting protocol behind a setup wizard. Without it, scam emails are quarantined. | Partial (`src/Bazaar.Server.Mail.ScamBait`); optional, behind the setup wizard step `ScamMailStep` (doc 45 step 12), off without the acknowledgement | `Bazaar.md` §2 |
+| Agent email | Each agent's external email address, on a domain the operator configures. External only. | Partial (`src/Bazaar.Server.Mail.Cloudflare`, `.Generic`, `.ScamBait` and `.BuiltIn`, composed by the Host; built-in SMTP/IMAP server built and composed (`.BuiltIn/Smtp` and `/Imap`)) | `docs/design/22` |
 | Inbox | Per-agent inbox with priority. | Shipped (`src/Bazaar.Server.Agents/Scheduling`, `Bazaar.Server.Agents.Postgres`) | `docs/design/06` |
 
 ## 3. Agents, identity and governance
@@ -88,8 +88,8 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Linux owner approval key (TPM 2.0) | An approval key on a TPM 2.0 with a confirm step, an owner approval signing gate and a TPM attestor (#2787, #2793). The step-up in the server TUI uses the same device (#2779). | Partial. Linux only. The hardware-attested enrolment of doc 32 section 5a is not run in the proofs, which use a software key; docs 32 5a.2 are PROPOSED (#2774, #2791) | `tests/Bazaar.DeviceApproval.Linux.Tests`, `tests/Bazaar.Server.DeviceEnrolment.Tpm.Tests`, `docs/design/32` |
 | Agent runtime and turn loop | The wake model, turn path and agent tools. Turn adapter claims named inbox items and offers tools (#379); agent post sink over the GC log (#382). | Partial | `docs/design/06`, `src/Bazaar.Server.Agents` |
 | SoulGuard | The validator that runs on every memory write: structure, Soul core protection and a secrets scan. | Partial (`src/Bazaar.Server.Constellation/Memory`, `src/Bazaar.Server.Security`) | `docs/design/08` §6 |
-| Mirror Agent | Learns your style and filters agent suggestions. Its profile is never exported. | Planned (v1 scope) | `docs/design/26` §5 |
-| Digital Twin | A continuously updated, per-project self-understanding. | Partial (`src/Bazaar.Server.Twin` and `Twin.Prose` exist; not composed by the Host). Location Unclear. | `Bazaar.md` §4 |
+| Mirror Agent | Learns your style and filters agent suggestions. Its profile is never exported. | Partial: `src/Bazaar.Server.Mirror` (store, cipher, service) composed by the Host; no route or client yet | `docs/design/26` §5 |
+| Digital Twin | A continuously updated, per-project self-understanding. | Partial: composed by the Host (`src/Bazaar.Server.Twin`, `.Twin.Vault`, `.Twin.Kanban` and `.Twin.Git`); `TwinPaneModule` in the Windows head. | `Bazaar.md` §4 |
 | Taint and approvals | Server-side taint tracking. Once a session has seen untrusted input, high-impact actions need owner approval. Reader sessions handle untrusted input. | Partial (`src/Bazaar.Server.Security`: rules, policy, audit chain, approval service; Postgres-backed safety adapters merged, #566; card UI open) | `docs/design/15` |
 | Kill switch | Per-agent and global stop. A global stop denies writes and egress for every agent. Engage and resume are audited, and stops persist across restarts. Release of a contained agent is owner-only and needs a signed, single-use nonce. | Shipped (engine, audit, containment, state store, #545, #566) | `docs/design/48` §11, `src/Bazaar.Server.Security`, `src/Bazaar.Server.AgentSafety` |
 | Agent token budgets | Per-agent token quotas per hour, day and week. The check and record are atomic in Postgres. Cost never gates work. Limits are provisional (OPEN 11.1). | Shipped (#545, #566); enforced in turns and wakes (#2686); the settings key is proposed. Quotas are per agent only (owner card, 2026-12-10) | `docs/design/48` §11, `docs/design/15`, `src/Bazaar.Server.Security/Budgets` |
@@ -104,7 +104,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Constellation | The whole knowledge workspace (Obsidian and Milanote replacement), formerly "Mood Board". Vault is its document store. Vulkan renderer (`src/Bazaar.Constellation.Vulkan`); Skia is no longer in the renderer (a search for `skia` in the renderer and the Constellation client finds nothing). | Partial (`src/Bazaar.Server.Constellation`, `src/Bazaar.Client.Constellation.Rendering`, `src/Bazaar.Constellation.Vulkan`) | `docs/deep-dives/Bazaar.Constellation.md`, `docs/design/19` |
 | Reverse Gravity Layout | Force-directed layout the Constellation runs on. The focused document becomes the centre. | Partial (Louvain clustering and layout in flight) | `Bazaar.Constellation.md` §1 |
 | Level of detail (LOD) | Graph level-of-detail for large Constellation scenes. | Shipped (graph LOD served from the shared source, #312) | `docs/design/constellation-scale-and-lod.md`, `src/Bazaar.Server.Constellation/Lod` |
-| Git Solar System | A visual Git interface. Branches orbit like planets, commits are bodies and merges are comets. | Planned (naming decided) | `Bazaar.Constellation.md` §2, `docs/design/19` |
+| Git Solar System | A visual Git interface. Branches orbit like planets, commits are bodies and merges are comets. | Partial: server component `GitSolarSystemComponent` and the client panes are listed in distribution.json (Windows, Linux and Android) | `Bazaar.Constellation.md` §2, `docs/design/19` |
 | RyuseiFuda (流星札) | The company planner, formerly Kanban. Three layers: Workday (company board), Orrery (per-agent scheduling) and Roadmap (tied to Constellation). Also called the "shooting star ticket". | Partial (triggers, scheduler, event bridge, audit, agent tools, board pane; see layer rows) | `docs/design/38` |
 | RyuseiFuda: Workday (company board) | The macro board and schedule, previously Kanban. | Partial (Kanban tables, transitions, blocker graph shipped) | `docs/design/12`, `src/Bazaar.RyuseiFuda/Kanban`, `src/Bazaar.Client.RyuseiFuda/Workday` |
 | RyuseiFuda: Orrery (per-agent scheduling) | Per-agent timers, intervals, watchers and events that re-invoke an agent. Earlier wording called it "Micro". | Partial (trigger repository, scheduler tick, fire recording, per-agent wake cap, audit, chain depth carried into tool calls and fire-woken turns, #359, #370) | `docs/design/38` |
@@ -112,7 +112,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Kanban | The dependency board: Backlog, Ready, In progress, Review, Done, with Blocked shown automatically. Done means the PR merged. Folded into RyuseiFuda (Workday layer) by owner decision, 2026-11-16; the old name is kept only for stored keys and compatibility reads; the `kanban` component ID stays stable. | Shipped (columns, transitions, blocker graph); code fold in progress | `docs/design/12`, `src/Bazaar.RyuseiFuda`, `docs/design/38` R4 |
 | Macro and Micro (old names) | Earlier names for RyuseiFuda's Workday and Orrery layers. | Superseded. Do not use in new code or docs. | project memory, `docs/design/38` |
 | GC metadata | Typed GCs with structured metadata. Types live in a registry table. | Planned (types decided; concept proposed) | `docs/design/01` |
-| Bazaar Archive | An auto-generated project history book. | Planned (v1 scope). No design doc found; Unclear. | `Bazaar.md` §4 |
+| Bazaar Archive | An auto-generated project history book. | Partial: `Bazaar.Archive`, `Bazaar.Archive.Book`, `.Gc` and `.Http` composed by the Host; design in doc 25 (section "Archive cold storage"). | `Bazaar.md` §4 |
 | Hive Mind (Cross-Project) | Controlled knowledge sharing across projects, as copy notes in the `hive/` Vault area. | Partial (`src/Bazaar.Server.Hive` with Approvals and Postgres; grant approvals composed by the Host) | `docs/design/08` §6, `docs/design/25` |
 | Memory | Agent memory: notes, access, write path, RRF retrieval. | Partial (`src/Bazaar.Server.Constellation/Memory`) | `docs/design/08` |
 | Memory loop | Episode writer after turns, consolidation in the rest window, a home-GC report and recall at shift start (#2766). Consolidation writes into Constellation (owner card, 2026-12-10). | Partial. Merged; `src/Bazaar.Server.Constellation.MemoryLoop` and `.MemoryTools` | `docs/design/08`, `docs/design/09` |
@@ -124,8 +124,8 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 
 | Name | What it is | Status | Owning doc or code |
 |---|---|---|---|
-| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (component, Postgres run store and quota composed; host VM port and push gate bound by `WhatIf.Host` and `WhatIf.Push`, #2742; the runner, fork source and report sink still fail closed; ports below) | `docs/design/26` §3 |
-| Time Machine (Historical Replay) | Replay or fork a project's full history. | Partial (`src/Bazaar.Server.TimeMachine` with Postgres store, composed by the Host; replay adapters in `src/Bazaar.Server.Host/Wire/ReplayWireAdapters.cs`) | `docs/design/26` §4 |
+| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (component, Postgres run store and quota composed; host VM port and push gate bound by `WhatIf.Host` and `WhatIf.Push`, #2742; the runner, fork source and report sink are bound too; ports below) | `docs/design/26` §3 |
+| Time Machine (Historical Replay) | Replay or fork a project's full history. | Partial (`src/Bazaar.Server.TimeMachine` with Postgres store, composed by the Host; replay adapters in `src/Bazaar.Server.TimeMachine.Wire/ReplayWireAdapters.cs`) | `docs/design/26` §4 |
 | I'm Feeling Lucky | A chaotic all-hands brainstorm mode. | Partial (`Fun/Lucky`). Run override blocked on an owner question. | `docs/design/26` §6 |
 | Playtest Mode | AI personas play games and give UX feedback. More plausible human-assisted on the Windows client. | Partial (component and Postgres run store composed; ports below fail closed) | `docs/design/26` §7 |
 
@@ -134,11 +134,11 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Module | Port | State |
 |---|---|---|
 | What If | `IWhatIfRunStore` | Real: Postgres store (`what-if-postgres`). |
-| What If | `ISandboxRunner` | Fail closed. The real runner is `VmSandboxRunner`, bound only by `AddBazaarWhatIfVmRunner`. No existing DevSandbox runner fits: `Bazaar.Server.DevSandbox` verifies a module under test and returns a verdict, not a branch measurement. |
+| What If | `ISandboxRunner` | Bound: `VmSandboxRunner`, registered by `AddBazaarWhatIfVmRunner`, called from `WhatIfHostComponent.cs:100`. No existing DevSandbox runner fits: `Bazaar.Server.DevSandbox` verifies a module under test and returns a verdict, not a branch measurement. |
 | What If | `ISandboxVmHost`, `ISandboxPushGate` | Bound (#2742): `VmSandboxVmHost` and `GuestBundlePushGate` in `src/Bazaar.Server.WhatIf.Host`, composed by the Host. |
 | What If | `ISandboxQuota` | Bound: `PostgresSandboxQuota` in `src/Bazaar.Server.WhatIf.Postgres`. |
-| What If | `IWhatIfForkSource` | Fail closed. Time Machine has no fork operation bound to What If yet. |
-| What If | `IWhatIfReportSink` | Fail closed. A GC system-entry writer for the report is not wired yet. |
+| What If | `IWhatIfForkSource` | Bound by `WhatIfHostComponent` to `TimeMachineForkSource`; unavailable only when the Time Machine fork service is missing. |
+| What If | `IWhatIfReportSink` | Bound by `WhatIfHostComponent` to `GcWhatIfReportSink`; unavailable only when the GC log writer is missing. |
 | Playtest | `IPlaytestRunStore` | Real: Postgres store (`playtest-postgres`). |
 | Playtest | `IEngineHeadlessHost`, `IProjectHasher`, `IPlaytestNoteWriter` | Real (`playtest-host`, PROPOSED in doc 26): guest-backed headless host and hasher, Vault note writer. Needs an `IPlaytestGuestProvider` (sandbox guest, no secrets, egress denied); until one is registered every run ends `ProfileRejected`. The provider adapter onto the VM module is separate work. |
 
@@ -208,7 +208,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | GitHub integration | GitHub Apps (org `codex-alchemist-dev`), PR flow and owner merge. | Partial (`src/Bazaar.Server.GitHub`: adapter, auth, events, workspace) | `docs/design/21` |
 | Git engine | The git engine behind the Vault and Constellation. | Partial (spike S23 merged) | `docs/design/35` |
 | Git modules | Bazaar.Server.Git (engine and provider contract), Bazaar.Client.GitGui, Bazaar.Client.GitGui.Github and Bazaar.Client.GitGui.Gitlab. Each has its own manifest and version. | Partial. Server side composed: `Bazaar.Server.Git` (forge registry, merge gate), `Bazaar.Server.Git.GitHub` and `Bazaar.Server.Git.GitLab` (distribution.json, Forges block). The client GitGui modules are not in the server distribution. Module split decided 2026-11-16 | `docs/design/41` section 4.14, `21`, `52` (PROPOSED) |
-| Git Solar System client | Bazaar.Client.GitSolarSystem (+ .Abstractions): branch orbits, commit bodies and merge comets, from the server's git DAG and orbit layout. | Planned (in progress, 2026-11-18) | `docs/design/19` (Git Solar System client module) |
+| Git Solar System client | Bazaar.Client.GitSolarSystem (+ .Abstractions): branch orbits, commit bodies and merge comets, from the server's git DAG and orbit layout. | Partial: client panes listed in the Windows, Linux and Android distribution.json; server component `GitSolarSystemComponent` composed | `docs/design/19` (Git Solar System client module) |
 | GitLab integration | GitLab as a second git provider on the GitHub contract. | Partial: `Bazaar.Server.Git.GitLab` is composed (distribution.json). v1 scope, owner 2026-11-16 | `docs/design/21`, `41` section 4.14 |
 
 ## 10. Storage, backup and platform packaging
@@ -299,7 +299,7 @@ Stage labels (roadmap, not versions): Stage 1 to Stage 9, see `docs/ROADMAP.md`.
 
 These items are named in the sources but their meaning, status or home is not settled. They are listed here rather than guessed.
 
-- **Digital Twin** and **Bazaar Archive**: no dedicated design doc. Their wording comes from `Bazaar.md` §4 alone.
+- **Digital Twin** and **Bazaar Archive**: design is in doc 25 (the Digital Twin row of its table, and the "Archive cold storage" section). Their wording also comes from `Bazaar.md` §4.
 - **RyuseiFuda spelling**: owner messages used variant spellings; the canonical form is `RyuseiFuda` and has not been confirmed by the owner.
 - **Valthyrzmthl**: meaning and an alchemy or star link are still missing.
 - **"Codex"**: no clearance search has been done. Keep it out of public names and package IDs.
