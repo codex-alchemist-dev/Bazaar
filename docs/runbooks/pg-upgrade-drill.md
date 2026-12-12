@@ -32,8 +32,16 @@ Exit 0 means every check passed (about 2.5 minutes on a warm machine; the first 
 
 ## Known gaps (found by the drill, not fixed here)
 
-- **Rollback after the marker moved.** The untouched 18 directory opens and holds the same data (step 5), but the host will not start on it again while the marker records the 19 cluster. Until a rollback command exists, the verified dump (the restore point) is the supported way back after the marker moved. The marker is not changed when the upgrade fails before it.
-- **`instance backup` and `storage seal-backfill` are refused on main.** Both go through `HostSubcommandDatabase`, which connects as the application role (`bazaar_host`); `pg_basebackup` needs REPLICATION and the seal backfill needs to own the append-only tables (`must be owner of table entry_ref`). Doc 42 section 6.8 gives cluster maintenance to the owner role. This breaks `scripts/drill/backup-restore-drill.sh` on current main, on 18 as well as 19, and is why this drill uses `db backup` and writes no sealed column.
+- **Rollback after the marker moved** is `Bazaar.Server.Host db rollback --to 18 --confirm` (doc 42 section 10.3, PROPOSED; see "Rollback" below). The marker is not changed when the upgrade fails before it.
+- **`instance backup` and `storage seal-backfill`** were fixed on main (#2762, owner connection). This drill runs `instance backup` on 19 and writes no sealed column.
+
+## Rollback
+
+```
+Bazaar.Server.Host db rollback --to 18 --confirm [--keep N]
+```
+
+Stop the host first (it refuses while the cluster port listens). The command goes exactly one major back from `Bazaar:Database:Major`, refuses without `--confirm` because writes made on 19 since the upgrade are not in the 18 directory, takes a verified dump of the 19 cluster (the only copy of those writes, under `backups/`), moves the data volume marker back to the 18 cluster's system identifier (only when the marker records the 19 one), and changes neither data directory. Then set `Bazaar:Database:Major` to 18 and start the host. To get the 19 writes back, restore that dump into the 18 cluster by hand. The 19 directory is kept, so `db upgrade --to 19` can be run again.
 
 ## 2. The PostgreSQL 19 gate
 
