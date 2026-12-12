@@ -16,6 +16,30 @@ A read-only audit of the client (2026-12-12) found causes below the screens:
 | 53 client view files used literal colours, and the literal scan (`ViewLiteralScanTests`) covered only 2 projects. | Theme switches left islands of the wrong colour. |
 | There was no icon set. | Tabs, the rail and actions were text only. |
 
+## 1.1 Design direction [PROPOSED]
+These rules sharpen doc 100 section 4 where the first pass fell back on generic defaults. The owner's fixed inputs stay unchanged: Void, one accent, the shared hue family, the three typefaces and WCAG 2.2 AA.
+- **Colour belongs to people; the accent belongs to you.**
+  - Every member, agent or human, has a hue from the golden-angle family (`HueFamily`), the same hue as their Constellation star.
+  - That hue appears in four places only: the avatar ring, a 2 px stroke down the left of their message group, the stripe on their board cards, and their name where a sentence names them as the actor.
+  - The accent marks the person's own focus, selection and primary action. Everything else is neutral.
+  - This is the one bold element. Everything around it stays quiet.
+- **Sentences over metrics.**
+  - The dashboard leads with a decision queue: one row per item waiting on the person, written as a sentence with the actor's name in their hue and the key that acts on it ("Charles asks you to approve the staging deploy").
+  - Counts are small figures beside section headings, not big-number tiles.
+  - Calmer sections follow: work loop, agents and board, build health, usage.
+- **Hierarchy decides shape.**
+  - Radius 6 on controls, 10 on raised cards, 0 on panes (flush to the window), full on avatars and pills.
+  - No card sits inside another card. No shadow on Void.
+- **Plain copy.**
+  - Sentence case everywhere. No all-caps labels: the mode chip reads "Normal", not "NORMAL".
+  - No meta strings joined with middle dots. Metadata gets its own position and colour.
+  - No arrows appended to button text.
+  - Relative times in words ("3 min", "yesterday").
+  - Errors say what happened and what to do. Empty states give a purpose line and the next action's key.
+- **Machine values in mono only:** ids, hashes, costs and key sequences (doc 93). Never labels.
+- **Motion:** one orchestrated moment. When the window opens after an absence, the decision queue settles in, once and quickly (the desktop subtle level). Nothing else moves at rest. Hover and press feedback stays at 80 ms and has no travel.
+- **Reading measure:** message and document text is capped at about 72 characters per line. Wide panes add margin, not line length.
+
 ## 2. Token layer: theme schemaVersion 3 [PROPOSED]
 Version 3 is additive: every v1 and v2 token keeps its name and meaning. `ThemeDefaults` migrates v1 and v2 files by deriving the new tokens from the old ones, so imported themes keep working. The validator accepts versions 1 to 3, always writes 3, and still rejects unknown tokens. Resource keys keep the doc 27 convention: `Bazaar.<token>` holds the Color, Double or FontFamily, and `Bazaar.brush.<token>` holds the brush.
 
@@ -33,6 +57,15 @@ Version 3 is additive: every v1 and v2 token keeps its name and meaning. `ThemeD
 | Layout | `layout.row.height` 32, `layout.listrow.height` 44, `layout.tabstrip.height` 40, `layout.statusbar.height` 28 | The doc 100 section 4 spacing rules. |
 
 The fallback palettes (`BuiltIn/dark.theme.json` and the Views `bazaar-dark`) carry the Void values, so every path shows one product.
+
+**Surface levels.** Doc 100 section 4's three elevation levels map onto five surfaces:
+- base (window);
+- surface (pane, rail);
+- raised (card, bubble).
+
+The two new ones sit on either side of that ladder. Sunken is a well inside a surface (input, code block). Overlay is a popup, palette or sheet.
+
+**Hairlines.** A raised card's hairline uses `color.border.default`. `color.border.subtle` is for separators inside a surface, and `color.border.strong` is for control boundaries. On dark themes subtle is darker than default.
 
 ## 3. Control themes and one theme applier [PROPOSED]
 - A new module `Bazaar.Client.Theme.Avalonia` holds `ThemeApplier`. It builds one resource dictionary from the generator, so the generator is the single source and the Linux copy goes. It swaps the dictionary in live, sets the Avalonia theme variant (Dark for Void and Graphite, Light for Paper) and installs token-driven styles. Every head (Linux, Windows, Android) uses it at start and on a live switch.
@@ -54,7 +87,7 @@ The fallback palettes (`BuiltIn/dark.theme.json` and the Views `bazaar-dark`) ca
 - Icons take the text colour or a state colour. Every meaningful icon carries an accessible name; decorative ones are hidden from assistive tech.
 
 ## 5. Fonts [PROPOSED]
-Inter (UI and body), Space Grotesk (headings) and JetBrains Mono (code, ids, cost chips) are bundled as embedded resources in a client font module. All three are SIL OFL 1.1 (OSI-approved), credited in `NOTICE`, and come from the families' own GitHub releases. Only the weights the type ramp uses ship. Heads register the bundled fonts at start. A theme family name the bundle doesn't hold passes through to the OS, so imported themes still work. This makes doc 93's "bundled" true.
+Inter (UI and body), Space Grotesk (headings) and JetBrains Mono (code, ids, cost chips) are bundled as embedded resources in a client font module. All three are SIL OFL 1.1 (OSI-approved), credited in `NOTICE`, and come from the families' own GitHub releases. Only the weights the type ramp uses ship. The bundled Space Grotesk build has no 600 weight, so headings use 500 (heading 16) and 700 (title 22, display 28) instead of doc 100's 600. Heads register the bundled fonts at start. A theme family name the bundle doesn't hold passes through to the OS, so imported themes still work. This makes doc 93's "bundled" true.
 
 ## 6. Applying it [PROPOSED]
 The screens follow doc 100 sections 2 to 4: the three-column shell and status bar, the key model with region focus ring and in-window palette, and the rail, messages, dashboard, board, first-run, Skills, Vault and Settings. Rules added here:
