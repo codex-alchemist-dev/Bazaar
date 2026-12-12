@@ -45,6 +45,9 @@ public interface IKanbanTaskStore
     /// <summary>The edges that block <paramref name="blockedId"/>, no locks.</summary>
     Task<IReadOnlyList<TaskEdge>> ListBlockersAsync(Guid blockedId, CancellationToken ct);
 
+    /// <summary>The links of one task, in kind then reference order. Read-only, no locks.</summary>
+    Task<IReadOnlyList<TaskLink>> ListLinksAsync(Guid taskId, CancellationToken ct);
+
     /// <summary>Tasks that carry a link of this kind and reference, oldest first.</summary>
     Task<IReadOnlyList<Guid>> FindTaskIdsByLinkAsync(TaskLinkKind kind, string reference, CancellationToken ct);
 

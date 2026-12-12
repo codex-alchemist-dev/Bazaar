@@ -51,6 +51,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(CouncilStore).Assembly),
         new ComponentMigrationSource(typeof(PgHiveGrantStore).Assembly),
         new ComponentMigrationSource(typeof(TalentPoolPostgresManifest).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Skills.Postgres.SkillsPostgresManifest).Assembly),
         new ComponentMigrationSource(typeof(PostgresApplyResultStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresImportJobStore).Assembly),
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Rollout.Postgres.PgRolloutStore).Assembly),
