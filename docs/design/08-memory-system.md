@@ -314,19 +314,50 @@ Settings for this section are in the Settings table (`company_knowledge.*`, `gra
 - One run per agent at a time (the advisory lock); a second trigger while one runs is dropped, and the next DrainComplete picks the backlog up.
 - The pass never changes the Soul, a grant or a model whitelist (SoulGuard item 2), and the report text can never grant anything.
 
-#### 7.3 Not in this slice [OPEN, unchanged from 2026-12-09]
+#### 7.3 Not in this slice [OPEN, unchanged from 2026-12-09, trimmed 2026-12-13]
 
-Sections 4, 5 and the rules above are all the pass does. These stay OPEN and are not built here:
+Sections 4, 5 and the rules above are the consolidation pass. Sections 7.4 to 7.6 add the review inbox, the dreaming pass and erasure. These stay OPEN and are not built:
 
-- the reviewed "dreaming" pass over the Vault (vendor study brief B10: correct claims against the GC log, merge duplicates, repair links, keep the injected index under a cap, written as a reviewed proposed change);
-- the review-gated memory inbox (C8) that emits candidate patches and failure-lesson items, kept at T1 until a human promotes them, with its lesson kind in section 4;
+- the part of the dreaming pass that corrects claims against the GC log and keeps the injected index under a cap (7.5 says what is built instead);
 - embeddings for recall (shift-start recall is by recency and kind, not by similarity; `memory.embedding_profile` stays `none`-compatible);
-- erasure and personal-data handling of episodes (section 9, OPEN; episodes carry no personal text by construction, but erasure mechanics are not designed);
+- crypto-erase of encrypted personal blocks and the git-history rewrite options (section 9, OPEN; 7.6 builds only the working-tree and index erasure that needs neither);
 - the GC message range in an episode's pointer (`TurnActivity` carries the GC id but not a sequence range, so the pointer is the GC id, the turn id and the end time);
 - inheriting session taint into an episode (`TurnActivity` has no session id; episodes are server-composed and carry no external text, see 7.1 item 1);
 - registering `memory.consolidation.max_minutes` and `memory.consolidation.max_tokens` in the settings registry, and a per-agent override (the table lists both as agent scope; until the keys are registered the install options apply to every agent).
 
-Docs section this implements: this section 7 (7.1 to 7.3), with sections 3, 4, 5 and 9 as they stand.
+#### 7.4 Review inbox [PROPOSED, 2026-12-13, owner name pending]
+
+The inbox is where a model-proposed change to an agent's memory waits for a human. It is the review gate of the dreaming pass (7.5) and the home of failure-lesson candidates. It is the module `Bazaar.Server.Constellation.MemoryInbox` (manifest id `memory-inbox`, with `.Abstractions`), soft dependencies `constellation`, `constellation-postgres`, `memory-tools`, `work-life-handover`, `http-auth`, `audit`. Its one table, `constellation_memory_inbox_item` (migration `constellation/0007`, in the Constellation Postgres provider like the cursor), holds structured state only.
+
+1. **A candidate is held, not written** (the same rule as a held Hive copy, section 6.1). An item holds: id, agent id, `op` (`create`, `rewrite`, `deprecate`), `kind` (`patch` or `failure_lesson`), the target note path, the base version it was proposed against (null for a create), the complete proposed note text (already shaped and validated by SoulGuard at proposal time, within the 4 KB cap), the ids of the notes it was derived from, a `reason` line from the model (stored as data), `source` (`dreaming`), status (`pending`, `promoted`, `rejected`, `stale`), who decided and when, and the run id. A pending item is never retrieved, never indexed, never projected into the graph and never shown to a model as an instruction; the owner sees it labelled "proposed by the dreaming model, untrusted".
+2. **Tier.** The proposed text starts at T1 (output of a reader session). Only a human decides. **Promote** writes the note through the normal memory batch sink, as a commit by the owner's identity, at the tier the owner picks: T2 (default) or T3. Promotion never writes above T3 and never to a path outside the agent's own `agents/<agent>/memory/` area. A promote of a `rewrite` or `deprecate` whose base version no longer matches the note on disk marks the item `stale` and writes nothing (the owner is told in the response and the GC message; the next dreaming run may propose again). **Reject** keeps the row with the owner's reason; nothing is written.
+3. **Owner-only routes** (HTTP, behind the surface guard; any other principal gets 403): `GET /memory/inbox?agent=<id>&status=<s>` lists items (capped page), `GET /memory/inbox/{id}` shows one with a diff against the current note, `POST /memory/inbox/{id}/promote` with `{tier}` and `POST /memory/inbox/{id}/reject` with `{reason}`. Every decision writes an `audit_log` entry in the same transaction as the status change.
+4. **Visible, never a side channel (owner rule 2026-12-12).** When a run adds items, the inbox posts one message in the agent's home GC through `IAgentHomeGcPoster` (client message id `inbox:<agent>:<run id>`): how many items, and for each its op, kind and title, the title quoted as data. Each owner decision posts one message there too (`inbox:<item id>:<status>`): who decided, the title, the tier or the reason. The pending count is also shown on the owner's dashboard as a count only. A run that proposes nothing posts nothing.
+5. **Caps and floors.** At most `Bazaar:MemoryInbox:MaxPendingPerAgent` (default 50) pending items per agent; at that cap the dreaming pass proposes nothing and says so in its report. Items older than `Bazaar:MemoryInbox:ExpireDays` (default 30) become `stale` by a sweep and are never written. The inbox never changes the Soul, a grant or a model whitelist (SoulGuard item 2), and the reason text can never grant anything. An agent cannot decide an item; there is no agent tool for the inbox in this slice.
+6. **Defaults.** The routes and the store exist when the module is enabled; with no items the inbox is empty and silent. Off by default as a module (it is only reachable with a vault).
+
+#### 7.5 Dreaming pass [PROPOSED, 2026-12-13, owner name pending]
+
+The dreaming pass is a second reader session over an agent's existing active notes (not its episodes). It runs in the same rest window as consolidation, after it, from the same worker, and it **writes nothing**: every operation it proposes becomes an inbox item (7.4).
+
+1. **Switch and route.** Off by default (`Bazaar:MemoryLoop:Dreaming:Enabled` = false). It needs its own operator-granted model route named `dreaming` (the per-agent whitelist applies; there is no global auto route). Caps: `Bazaar:MemoryLoop:Dreaming:MaxMinutes` (default 10), `MaxTokens` (default 50000), `MaxNotes` (default 60 notes read, newest first), `MaxItems` (default 10 proposals per run). At most one run per agent per `Bazaar:MemoryLoop:Dreaming:MinHours` (default 24), tracked from the newest inbox item, so a restart does not cause a rerun.
+2. **Input.** The agent's private active `semantic/`, `lessons/` and `failures/` notes, read through `IMemoryVault`. T0 notes are never read. T1 notes are shown as quoted untrusted data. No tools, no write handle, structured JSON out (the same contract as 7).
+3. **Operations** the parser accepts: `merge_duplicates` (rewrite one note to carry both, deprecate the other, linked by `supersedes`), `repair_link` (a `[[link]]` to a note that does not exist, rewritten or removed), `rewrite` (tighten or correct one note against the others it contradicts; this is the "correct claims" step, bounded to the notes read), `deprecate` (with a replacement), and `failure_lesson` (a new `failures/` note stating what went wrong and what to do instead, citing the episode or note ids it comes from). An unknown op, a path outside the agent's area, a note not in the input set, or text SoulGuard rejects is dropped and named in the report with its reason.
+4. **Output taint.** Items inherit the highest input taint and trust cap: any T1 input caps every item at T1 and the item says so; they are T1 until a human promotes.
+5. **Report.** The report is a visible home-GC message in the style of 7.1 item 5 (status, notes read, items proposed, rejections with reasons, tokens, "estimated" when the gateway gave no usage), with the model's own summary quoted as data. A run that read nothing posts nothing.
+6. **Not here** (OPEN, listed in 7.3): checking claims against the GC log and keeping the injected index under a cap.
+
+#### 7.6 Erasure of memory [PROPOSED, 2026-12-13, owner name pending]
+
+Section 9's crypto-erase and history options stay OPEN. This section builds the part that needs neither: an owner-ordered **tombstone erase** of an agent's own memory notes and the derived state around them.
+
+1. **Order.** Owner only: `POST /memory/erase` with `{agentId, paths?, episodesBefore?, all?}` (exactly one selector). `paths` are notes under `agents/<agent>/memory/`; `episodesBefore` selects that agent's episodes older than a date; `all` selects every note in the agent's private area. Anything outside the agent's own area is refused (company, project and hive notes follow doc 25 and section 6.7). A legal hold blocks the erase in its scope (doc 48 section 9) and the response says which hold.
+2. **Mechanics.** Each selected note is replaced, in one batch commit by the owner's identity, by a tombstone that keeps its id, type, kind and an `erased` record (who, when) and has the body `[erased]`, status deprecated, tier T0 and no links. The graph projection and the lexical index follow from the commit (the tombstone replaces the node text); pending inbox items for the erased paths or derived from erased notes are deleted; the consolidation cursor is untouched. The embedding index is `none` in this slice, so no vector row exists.
+3. **Residual.** The git history of the Vault still holds the earlier text until section 9's OPEN question is answered; the response and the GC message say so in plain words and name it as residual risk. The erase never rewrites history.
+4. **Visible and audited.** An `audit_log` entry in doc 15's table (`memory.erased`: actor, agent, selector, count of notes, commit sha), and one message in the agent's home GC (client message id `erase:<agent>:<order id>`) saying the owner ordered the erase, the count and the residual note. The message carries no erased text.
+5. **Caps.** At most `Bazaar:MemoryInbox:MaxEraseNotes` (default 500) notes per order; a larger selection is refused with the count, and the owner narrows or repeats it.
+
+Docs section this implements: this section 7 (7.4 to 7.6), with sections 3, 4, 5 and 9 as they stand.
 
 ### 10. Interface sketch
 

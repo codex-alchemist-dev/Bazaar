@@ -113,6 +113,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Hive Mind (Cross-Project) | Controlled knowledge sharing across projects, as copy notes in the `hive/` Vault area. | Partial (`src/Bazaar.Server.Hive` with Approvals and Postgres; grant approvals composed by the Host) | `docs/design/08` §6, `docs/design/25` |
 | Memory | Agent memory: notes, access, write path, RRF retrieval. | Partial (`src/Bazaar.Server.Constellation/Memory`) | `docs/design/08` |
 | Memory loop | Episode writer after turns, consolidation in the rest window, a home-GC report and recall at shift start (#2766). Consolidation writes into Constellation (owner card, 2026-12-10). | Partial. Merged; `src/Bazaar.Server.Constellation.MemoryLoop` and `.MemoryTools` | `docs/design/08`, `docs/design/09` |
+| Memory inbox, dreaming and erasure | Review-gated inbox for model-proposed memory changes, a dreaming pass that only proposes into it, and an owner-ordered tombstone erase; all visible as home-GC messages. | Proposed (docs 08 s7.4 to 7.6) | `docs/design/08` |
 | Retrieval and token efficiency | Retrieval design and token-budget work. | Planned (design reference) | `docs/design/retrieval-and-token-efficiency.md` |
 | Graph index (`Bazaar.Graph`) | A Graphify-style code symbol graph. Built in a closed PR (#118), not on `main`. | Planned (reference only). Pending doc 17 repo-map decision. | `docs/design/graph-index.md` |
 
