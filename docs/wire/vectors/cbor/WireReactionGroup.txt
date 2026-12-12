@@ -1,7 +1,7 @@
 Golden frame: WireReactionGroup
 Codec: cbor (binary)
 Protocol: 1.6
-Schema hash: sha256:a3a6e3d9c5964073134e5856dc8f24312c88b3db4a50fd6822567edb38c787aa
+Schema hash: sha256:2cbfc6dcbe9ffab522dd507d77e7770ba887163ef091cd27a0bd1f603ff70433
 Payload record: Bazaar.Contracts.Wire.WireReactionGroup
 Envelope: v=1 t=sample k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 210 bytes

@@ -1,6 +1,6 @@
 # 94. Notifications channel registry: one contract for outbound notices
 
-Status: PROPOSED (2026-11-29). Design intent for the extraction of the Notifications library (convergence section 4, item 5; doc 85 R-42). Nothing here is DECIDED and nothing here is built. Where a DECIDED item in doc 22, doc 02 or the DECISIONS-LOG disagrees, that item wins.
+Status: PROPOSED (2026-11-29). Design intent for the extraction of the Notifications library (convergence section 4, item 5; doc 85 R-42). Nothing here is DECIDED. `Bazaar.Server.Notifications` (+ `.Fcm`, `.UnifiedPush`, `.Postgres`) is built; `Bazaar.Client.Push.Fcm` is built but not loaded by the Android head. Where a DECIDED item in doc 22, doc 02 or the DECISIONS-LOG disagrees, that item wins.
 Depends on: 22-email-subsystem.md (mail back ends, taint, tiers), 02-wire-protocol-and-sync.md (content-free wake, fetch over the authenticated connection), 85-extraction-portability.md (portability rules P-01 to P-08, readiness checklist 3b), BAZAAR-COMPONENTS.md (`Principal`, `Scope`).
 Used by: the Notifications extraction (target repo `Module.Notifications`); Bazaar's push and mail modules, which consume it.
 
@@ -31,7 +31,7 @@ Only channel-neutral contracts and pure logic move to `Module.Notifications`. Pr
 - P-05: SemVer, own repo and CI, .NET 11 only.
 - P-06: a sample consumer in the tests that references only the package surface.
 - P-07: tests use in-memory fakes only. No Postgres, network or clock beyond injected `TimeProvider`.
-- P-08: providers are separate provider modules (DECISIONS-LOG round 39, supersedes the earlier "stay in Bazaar") and are listed in the library readme. The device-side push providers are `Bazaar.Client.Push.Fcm` and `Bazaar.Client.Push.UnifiedPush` (`IPushProvider`), each with its platform SDK behind a seam owned by the Android head. The server-side wake senders are not built yet.
+- P-08: providers are separate provider modules (DECISIONS-LOG round 39, supersedes the earlier "stay in Bazaar") and are listed in the library readme. The device-side push providers are `Bazaar.Client.Push.Fcm` and `Bazaar.Client.Push.UnifiedPush` (`IPushProvider`), each with its platform SDK behind a seam owned by the Android head. The server-side wake senders `Bazaar.Server.Notifications.Fcm` and `.UnifiedPush` are built.
 
 A wake remains content-free. The registry never accepts a body for the wake channel, so the lock-screen text stays fixed by the head (doc 29).
 
