@@ -1304,7 +1304,7 @@ public sealed class Bazaar_Server_Health_Abstractions_ApiContract : ModuleApiSur
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.Health.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Health.Abstractions");
 }
@@ -1532,6 +1532,15 @@ public sealed class Bazaar_Server_Observatory_Abstractions_ApiContract : ModuleA
     protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Observatory.Abstractions");
+}
+
+public sealed class Bazaar_Server_OpsFeed_Abstractions_ApiContract : ModuleApiSurfaceContractTests
+{
+    protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.OpsFeed.Abstractions");
+
+    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+
+    protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.OpsFeed.Abstractions");
 }
 
 public sealed class Bazaar_Server_Org_Abstractions_ApiContract : ModuleApiSurfaceContractTests

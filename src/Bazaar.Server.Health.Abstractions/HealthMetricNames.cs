@@ -25,6 +25,9 @@ public static class HealthMetricNames
     /// <summary>Council votes decided the other way on a re-vote on the day. Count. Morale signal <see cref="MoraleSignals.VoteReversals"/>.</summary>
     public const string VoteReversals = "gc.vote_reversals";
 
+    /// <summary>Loop-guard trips on the day (doc 06, <c>guard_event</c>). Count. Morale signal <see cref="MoraleSignals.LoopGuardTrips"/> (PROPOSED).</summary>
+    public const string LoopGuardTrips = "loop.guard_trips";
+
     /// <summary>Metrics whose daily value is a count and is summed. Every other metric here is a ratio and is averaged.</summary>
     public static bool IsCount(string metric) => metric is not BlockedShare;
 }
@@ -35,9 +38,10 @@ public static class MoraleSignals
     public const string BlockedShare = "blocked_share";
     public const string ReopenedTasks = "reopened_tasks";
     public const string VoteReversals = "vote_reversals";
+    public const string LoopGuardTrips = "loop_guard_trips";
 
     /// <summary>The shipped default list.</summary>
-    public static IReadOnlyList<string> Defaults { get; } = [BlockedShare, ReopenedTasks, VoteReversals];
+    public static IReadOnlyList<string> Defaults { get; } = [BlockedShare, ReopenedTasks, VoteReversals, LoopGuardTrips];
 
     /// <summary>The metric that backs a signal, or null for a name this version does not know.</summary>
     public static string? MetricFor(string signal) => signal switch
@@ -45,6 +49,7 @@ public static class MoraleSignals
         BlockedShare => HealthMetricNames.BlockedShare,
         ReopenedTasks => HealthMetricNames.ReopenedTasks,
         VoteReversals => HealthMetricNames.VoteReversals,
+        LoopGuardTrips => HealthMetricNames.LoopGuardTrips,
         _ => null,
     };
 }

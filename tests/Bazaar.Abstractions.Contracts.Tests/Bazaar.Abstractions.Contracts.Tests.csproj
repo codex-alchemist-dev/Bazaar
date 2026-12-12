@@ -183,6 +183,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Narrative.Abstractions\Bazaar.Server.Narrative.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Notifications.Abstractions\Bazaar.Server.Notifications.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Observatory.Abstractions\Bazaar.Server.Observatory.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.OpsFeed.Abstractions\Bazaar.Server.OpsFeed.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Org.Abstractions\Bazaar.Server.Org.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.OriginSets.Abstractions\Bazaar.Server.OriginSets.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.OutcomeLedger.Abstractions\Bazaar.Server.OutcomeLedger.Abstractions.csproj" />

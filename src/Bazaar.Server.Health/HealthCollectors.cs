@@ -111,6 +111,10 @@ public static class HealthCollectors
     public static IReadOnlyList<MetricSample> VoteReversals(string projectId, IEnumerable<VoteReversalFact> reversals) =>
         CountPerDay(projectId, HealthMetricNames.VoteReversals, "reversal", reversals.Select(r => (r.VoteId, r.At)));
 
+    /// <summary>One <c>loop.guard_trips</c> sample per UTC day with a trip. A repeated event id counts once. Days without a trip produce nothing.</summary>
+    public static IReadOnlyList<MetricSample> LoopGuardTrips(string projectId, IEnumerable<GuardTripFact> trips) =>
+        CountPerDay(projectId, HealthMetricNames.LoopGuardTrips, "trip", trips.Select(t => (t.EventId, t.At)));
+
     /// <summary>
     /// Blocked share of the cards on the board that day (doc 12). Returns null for an empty board: a share of nothing is a gap, not zero.
     /// </summary>
