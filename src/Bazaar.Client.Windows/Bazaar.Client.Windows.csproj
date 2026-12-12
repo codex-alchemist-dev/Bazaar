@@ -155,6 +155,7 @@
     <ProjectReference Include="..\Bazaar.Client.Souls.Avalonia\Bazaar.Client.Souls.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.TalentPool.Avalonia\Bazaar.Client.TalentPool.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.CompanyGrowth.Avalonia\Bazaar.Client.CompanyGrowth.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Skills.Avalonia\Bazaar.Client.Skills.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.PullRequests.Avalonia\Bazaar.Client.PullRequests.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Storage\Bazaar.Client.SignIn.Storage.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Services\Bazaar.Client.Services.csproj" />

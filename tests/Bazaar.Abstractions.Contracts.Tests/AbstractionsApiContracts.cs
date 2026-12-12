@@ -2393,7 +2393,7 @@ public sealed class Bazaar_Skills_Abstractions_ApiContract : ModuleApiSurfaceCon
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Skills.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Skills.Abstractions");
 }

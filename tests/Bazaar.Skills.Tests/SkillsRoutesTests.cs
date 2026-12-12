@@ -136,4 +136,80 @@ public sealed class SkillsRoutesTests
             nonceHex = new string('0', 32),
             signatureBase64 = Convert.ToBase64String(signature),
         });
+
+    private static async Task<(int Status, string Body)> ReadAsync(HttpContext http, IResult result)
+    {
+        var body = new MemoryStream();
+        http.Response.Body = body;
+        await result.ExecuteAsync(http);
+        return (http.Response.StatusCode, Encoding.UTF8.GetString(body.ToArray()));
+    }
+
+    [Fact]
+    public async Task The_read_routes_are_owner_only()
+    {
+        using var f = new SkillsFixture();
+        f.Write("alpha", "SKILL.md", "# A");
+        var http = Context(f, "alpha", new string('a', 64), agent: SkillsFixture.Agent.ToString());
+
+        Assert.Equal(403, await StatusAsync(http, await SkillsRoutes.FoldersAsync(http, _agent)));
+        Assert.Equal(403, await StatusAsync(http, await SkillsRoutes.FilesAsync(http, _agent)));
+        Assert.Equal(403, await StatusAsync(http, await SkillsRoutes.AgentGrantsAsync(http, _agent)));
+    }
+
+    [Fact]
+    public async Task The_owner_reads_folders_and_the_files_of_a_version_only_while_they_hash_to_its_digest()
+    {
+        using var f = new SkillsFixture();
+        f.Write("alpha", "SKILL.md", "# A\nbody");
+        f.Write("beta", "SKILL.md", "# B");
+        var folders = Context(f, "alpha");
+        var (status, body) = await ReadAsync(folders, await SkillsRoutes.FoldersAsync(folders, _owner));
+        Assert.Equal(200, status);
+        Assert.Equal("[\"alpha\",\"beta\"]", body);
+
+        var register = Context(f, "alpha");
+        Assert.Equal(200, await StatusAsync(register, await SkillsRoutes.RegisterAsync(register, _owner)));
+        var version = Assert.Single(await f.Store.ListAsync("alpha", _ct));
+
+        var files = Context(f, "alpha", version.Digest);
+        (status, body) = await ReadAsync(files, await SkillsRoutes.FilesAsync(files, _owner));
+        Assert.Equal(200, status);
+        Assert.Contains("\"path\":\"SKILL.md\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"text\":\"# A\\nbody\"", body, StringComparison.Ordinal);
+        Assert.Contains(version.Digest, body, StringComparison.Ordinal);
+
+        // A file edited after registration: the version's text is no longer what the Vault holds, so nothing is served.
+        f.Write("alpha", "SKILL.md", "# A\nchanged");
+        var changed = Context(f, "alpha", version.Digest);
+        (status, body) = await ReadAsync(changed, await SkillsRoutes.FilesAsync(changed, _owner));
+        Assert.Equal(409, status);
+        Assert.DoesNotContain("changed", body.Replace("text_changed", "", StringComparison.Ordinal), StringComparison.Ordinal);
+
+        var unknown = Context(f, "alpha", new string('b', 64));
+        Assert.Equal(404, await StatusAsync(unknown, await SkillsRoutes.FilesAsync(unknown, _owner)));
+        var bad = Context(f, "Bad Name", version.Digest);
+        Assert.Equal(400, await StatusAsync(bad, await SkillsRoutes.FilesAsync(bad, _owner)));
+    }
+
+    [Fact]
+    public async Task The_owner_reads_the_grants_of_one_agent()
+    {
+        using var f = new SkillsFixture();
+        var agent = SkillsFixture.Agent.ToString();
+        var empty = Context(f, "alpha", agent: agent);
+        var (status, body) = await ReadAsync(empty, await SkillsRoutes.AgentGrantsAsync(empty, _owner));
+        Assert.Equal(200, status);
+        Assert.Equal("[]", body);
+
+        var grant = Context(f, "alpha", agent: agent);
+        Assert.Equal(204, await StatusAsync(grant, await SkillsRoutes.GrantAsync(grant, _owner)));
+        var after = Context(f, "alpha", agent: agent);
+        (status, body) = await ReadAsync(after, await SkillsRoutes.AgentGrantsAsync(after, _owner));
+        Assert.Equal(200, status);
+        Assert.Equal("[\"alpha\"]", body);
+
+        var bad = Context(f, "alpha", agent: "not-a-guid");
+        Assert.Equal(400, await StatusAsync(bad, await SkillsRoutes.AgentGrantsAsync(bad, _owner)));
+    }
 }

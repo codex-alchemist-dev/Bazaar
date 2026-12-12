@@ -136,6 +136,12 @@ public static class StatusEndpoints
     private static bool IsSettingsKeyRoute(PathString path) => path.StartsWithSegments("/settings", StringComparison.OrdinalIgnoreCase, out var rest) && rest.HasValue && rest.Value!.Length > 1;
 
     /// <summary>
+    /// The owner-only Skills routes (<c>/skills</c>, doc 99 sections 3.7 and 3.8, PROPOSED): reads take GET, register, review, approve and revoke take POST,
+    /// and a grant takes PUT and DELETE. They are only mapped when the optional <c>skills-http</c> component is on; the routes check the owner themselves.
+    /// </summary>
+    private static bool IsSkillsRoute(PathString path) => path.StartsWithSegments("/skills", StringComparison.Ordinal);
+
+    /// <summary>
     /// Rejects every method the listener does not serve with 405 before routing. The status page is GET and HEAD only. The blob and
     /// Constellation API routes also take POST and PATCH. The refresh route takes POST only. No other write route is allowed here.
     /// </summary>
@@ -161,6 +167,11 @@ public static class StatusEndpoints
         {
             allowed = HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsPut(method);
             allow = "GET, HEAD, PUT";
+        }
+        else if (IsSkillsRoute(path))
+        {
+            allowed = HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsPost(method) || HttpMethods.IsPut(method) || HttpMethods.IsDelete(method);
+            allow = "GET, HEAD, POST, PUT, DELETE";
         }
         else if (IsPrefsRoute(path))
         {
