@@ -83,7 +83,9 @@ Ping fan-out is capped at `ryusei.max_ping_fanout` (default 8). A trigger with m
 ### Firing and the work-life schedule
 - A fire enqueues an inbox item (doc 06). It does not start a turn directly, so the normal wake priority and digest apply. The wake loop that consumes these items is on by default (doc 06, "Wake loop default"; overnight plan item 41), behind the kill switch and the loop guard, so a fresh company's agents wake on a fire without an operator flipping a flag.
 - Doc 09 applies: a fire during curfew or a break waits for the next shift. The owner's emergency path (doc 24, `emergency` tag) is the only bypass, and it is off for triggers by default (`ryusei.bypass_curfew` = false).
-- A fire for an agent in **Resting** or **Retired** state (doc 06) is recorded as `skipped` and does not wait.
+- **Off shift waits [PROPOSED, owner 2026-12-12].** Off shift is the **Resting** state (doc 06), so the curfew rule above and the Resting case are one rule: a due time-based fire (timer, interval, armed watcher) whose targets are all Resting is not recorded and not skipped. The trigger stays due, and the first tick after the agent is Active again fires it once. Missed occurrences coalesce into that one fire (`missedCount` in the payload, as after a restart), so nothing bursts and a one-shot timer is not used up. A fire with some targets Active wakes those and lists the Resting ones in the fire's cause, as before. Built for the tick (`RyuseiTickRules`). **Not built:** an event-matched fire (doc 38 event bridge) with no wakeable target is still recorded `skipped_resting`, because an event has no due time to hold; owner decision pending whether an event match should queue one coalesced fire per trigger for the next shift.
+- A fire whose targets are all **Retired** or missing is recorded `skipped_resting` and the trigger moves to `expired`; it does not wait.
+- **Exception, repeated red alerts [PROPOSED, owner 2026-12-12].** The wait rule yields to the red-alert call-in of doc 09 ("Red-alert call-in"). A call-in wakes the called agent for the alert's work only; it does not fire the agent's waiting triggers early, so those still wait for the shift.
 - If the payload comes from external content (a PR comment, an email, a webhook), the fired turn starts as a reader session under doc 15's hard-taint rule. Trigger purpose text written by the agent is soft-tainted, not hard.
 
 ### Missed fires and restarts
@@ -229,6 +231,8 @@ Layer 2 adds these wake kinds: `ryusei_timer`, `ryusei_interval`, `ryusei_watche
 | `ryusei.debounce_seconds` | int | 30 | install | operator | No |
 
 [PROPOSED, owner's name pending] `ryusei.poll_seconds` and `ryusei.debounce_seconds` are the defaults a watcher spec gets when it leaves `pollSeconds` or `debounceSeconds` out. A value the spec sets always wins. The floor of 1 second suggested by the coordinator is not adopted here: the table above keeps the doc's floor of 10 for poll until the owner decides.
+
+**Scheduling tools at hire [PROPOSED, 2026-12-12].** The four `ryusei.*` tools are offered only when `Bazaar:Ryusei:ProjectId` is set. The team setup step (doc 45 section 1.15a, plan setting `team.work_loop`) writes that key (the company project) and puts the scheduling tools in the `work-loop` bundle the owner approves once with a device signature, so a hired engineer can schedule its own follow-ups. The trigger limits above (`ryusei.max_triggers_per_agent`, minimum interval, fires per day, chain depth) still bound it.
 
 Settings may tighten a floor. They cannot remove the single-flight rule, the audit of fires, or the rule that a trigger has no authority of its own.
 
