@@ -34,7 +34,7 @@ refs = "\n".join(f'    <ProjectReference Include="..\\..\\src\\{n}\\{n}.csproj" 
 VERSIONS = {
     "Bazaar.RyuseiFuda.Abstractions": "1, 3, 0",
     "Bazaar.Server.Identity.Abstractions": "1, 1, 0",
-    "Bazaar.Server.Health.Abstractions": "1, 1, 0",
+    "Bazaar.Server.Health.Abstractions": "1, 2, 0",
     "Bazaar.Server.Remote.Abstractions": "1, 1, 0",
     "Bazaar.LoopGuard.Abstractions": "1, 1, 0",
     "Bazaar.Server.CodingRunner.Abstractions": "1, 1, 0",

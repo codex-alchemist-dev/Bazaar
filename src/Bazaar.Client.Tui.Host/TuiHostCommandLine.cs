@@ -78,7 +78,7 @@ public static class TuiHostCommandLine
         var clock = host.Clock ?? TimeProvider.System;
         var mode = TuiModeSelector.Select(host.TerminalEnvironment);
         var style = mode.Mode == TuiMode.FullScreen ? new TuiStyle(useColor: true) : TuiStyle.Plain;
-        var shell = new DashboardShell(host.Terminal, wiring.Ports, wiring.SignIn, style, clock);
+        var shell = new DashboardShell(host.Terminal, wiring.Ports, wiring.SignIn, style, clock, actions: wiring.ActionsFor(new TerminalPromptWidgets(host.Terminal)));
         try
         {
             if (mode.Mode != TuiMode.FullScreen)
@@ -88,7 +88,7 @@ public static class TuiHostCommandLine
 
             // Doc 58 4c: the Terminal.Gui head when the program has one; otherwise the text path keeps working.
             return host.FullScreenDashboardFactory is { } factory
-                ? await factory(new FullScreenDashboardRequest(wiring.Ports, wiring.SignIn, clock, RefreshSeconds(host.Variables)), ct).ConfigureAwait(false)
+                ? await factory(new FullScreenDashboardRequest(wiring.Ports, wiring.SignIn, clock, RefreshSeconds(host.Variables), wiring.ActionsFor), ct).ConfigureAwait(false)
                 : await shell.RunAsync(ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
