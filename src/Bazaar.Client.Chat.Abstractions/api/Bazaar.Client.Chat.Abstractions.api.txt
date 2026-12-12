@@ -2,6 +2,7 @@ api-version: 1.2.0
 E:Bazaar.Client.Chat.Abstractions.IChatReactionSource.Changed
 E:Bazaar.Client.Chat.Abstractions.IChatTypingSource.Changed
 F:Bazaar.Client.Chat.Abstractions.ChatLine.HueCount
+F:Bazaar.Client.Chat.Abstractions.IChatAttachmentDraft.MaxAttachments
 M:Bazaar.Client.Chat.Abstractions.ChatAttachment.#ctor(System.String,System.String,System.String)
 M:Bazaar.Client.Chat.Abstractions.ChatAttachment.Deconstruct(System.String&,System.String&,System.String&)
 M:Bazaar.Client.Chat.Abstractions.ChatAttachment.Equals(Bazaar.Client.Chat.Abstractions.ChatAttachment)
@@ -42,6 +43,9 @@ M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.Equals(Bazaar.Client.Chat.Abst
 M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.Equals(System.Object)
 M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.GetHashCode()
 M:Bazaar.Client.Chat.Abstractions.ChatTextSegment.ToString()
+M:Bazaar.Client.Chat.Abstractions.IChatAttachmentDraft.Attach(Bazaar.Client.Chat.Abstractions.ChatAttachment)
+M:Bazaar.Client.Chat.Abstractions.IChatAttachmentDraft.Detach(Bazaar.Client.Chat.Abstractions.ChatAttachment)
+M:Bazaar.Client.Chat.Abstractions.IChatAttachmentDraft.TrackUpload(System.Threading.Tasks.Task`1[Bazaar.Client.Chat.Abstractions.ChatAttachment])
 M:Bazaar.Client.Chat.Abstractions.IChatReactionSource.Reactions(System.Int64)
 M:Bazaar.Client.Chat.Abstractions.IChatViewModel.Refresh()
 M:Bazaar.Client.Chat.Abstractions.IChatViewModel.SendDraftAsync(System.Threading.CancellationToken)
@@ -101,6 +105,9 @@ P:Bazaar.Client.Chat.Abstractions.ChatTextRuns.Count
 P:Bazaar.Client.Chat.Abstractions.ChatTextRuns.Item
 P:Bazaar.Client.Chat.Abstractions.ChatTextSegment.IsMention
 P:Bazaar.Client.Chat.Abstractions.ChatTextSegment.Text
+P:Bazaar.Client.Chat.Abstractions.IChatAttachmentDraft.HasPendingAttachments
+P:Bazaar.Client.Chat.Abstractions.IChatAttachmentDraft.IsUploading
+P:Bazaar.Client.Chat.Abstractions.IChatAttachmentDraft.PendingAttachments
 P:Bazaar.Client.Chat.Abstractions.IChatTypingSource.Typers
 P:Bazaar.Client.Chat.Abstractions.IChatViewModel.Draft
 P:Bazaar.Client.Chat.Abstractions.IChatViewModel.Lines
@@ -120,6 +127,7 @@ T:Bazaar.Client.Chat.Abstractions.ChatMember
 T:Bazaar.Client.Chat.Abstractions.ChatReaction
 T:Bazaar.Client.Chat.Abstractions.ChatTextRuns
 T:Bazaar.Client.Chat.Abstractions.ChatTextSegment
+T:Bazaar.Client.Chat.Abstractions.IChatAttachmentDraft
 T:Bazaar.Client.Chat.Abstractions.IChatReactionSource
 T:Bazaar.Client.Chat.Abstractions.IChatTypingSource
 T:Bazaar.Client.Chat.Abstractions.IChatViewModel
