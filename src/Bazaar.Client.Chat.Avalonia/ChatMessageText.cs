@@ -66,11 +66,9 @@ public sealed class ChatMessageText : TextBlock
                 var piece = new Run(run.Text);
                 if (run.IsMention)
                 {
+                    // Bound to the token, not read once, so a theme switch recolours mentions already on screen (doc 93).
                     piece.FontWeight = FontWeight.Bold;
-                    if (this.TryFindResource("Bazaar.brush.color.text.accent", ActualThemeVariant, out object? brush) && brush is IBrush accent)
-                        piece.Foreground = accent;
-                    else
-                        piece.Foreground = Brushes.DodgerBlue;
+                    piece.Bind(TextElement.ForegroundProperty, this.GetResourceObservable("Bazaar.brush.color.text.accent"));
                 }
 
                 Inlines.Add(piece);
