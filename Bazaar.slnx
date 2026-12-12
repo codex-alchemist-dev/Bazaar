@@ -447,6 +447,8 @@
     <Project Path="src/Bazaar.Server.Components.Backup.DirectoryTarget/Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
     <Project Path="src/Bazaar.Server.InstanceBundle/Bazaar.Server.InstanceBundle.csproj" />
     <Project Path="src/Bazaar.Server.InstanceBundle.Abstractions/Bazaar.Server.InstanceBundle.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.InstanceBundle.WalArchive/Bazaar.Server.InstanceBundle.WalArchive.csproj" />
+    <Project Path="src/Bazaar.Server.InstanceBundle.Offsite/Bazaar.Server.InstanceBundle.Offsite.csproj" />
     <Project Path="src/Bazaar.Server.Tls.Abstractions/Bazaar.Server.Tls.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.Http/Bazaar.Server.Components.Backup.Http.csproj" />
     <Project Path="src/Bazaar.Server.Tls/Bazaar.Server.Tls.csproj" />
@@ -1214,6 +1216,8 @@
     <Project Path="tests/Bazaar.Ex.Tests/Bazaar.Ex.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Components.Backup.Tests/Bazaar.Server.Components.Backup.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.InstanceBundle.Tests/Bazaar.Server.InstanceBundle.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.InstanceBundle.WalArchive.Tests/Bazaar.Server.InstanceBundle.WalArchive.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.InstanceBundle.Offsite.Tests/Bazaar.Server.InstanceBundle.Offsite.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OwnerRecovery.Tests/Bazaar.Server.OwnerRecovery.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Components.Backup.Http.Tests/Bazaar.Server.Components.Backup.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Backup.Http.Tests/Bazaar.Client.Backup.Http.Tests.csproj" />
