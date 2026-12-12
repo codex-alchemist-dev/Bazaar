@@ -1152,6 +1152,7 @@
     <Project Path="tests/Bazaar.EndToEnd.Tests/Bazaar.EndToEnd.Tests.csproj" />
     <Project Path="tests/Bazaar.InstallProof/Bazaar.InstallProof.csproj" />
     <Project Path="tests/Bazaar.Soak/Bazaar.Soak.csproj" />
+    <Project Path="tests/Bazaar.LoopSoak/Bazaar.LoopSoak.csproj" />
     <Project Path="tests/Bazaar.Server.Recovery.Tests/Bazaar.Server.Recovery.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Property.Tests/Bazaar.Wire.Property.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Http.Tests/Bazaar.Server.Setup.Http.Tests.csproj" />
