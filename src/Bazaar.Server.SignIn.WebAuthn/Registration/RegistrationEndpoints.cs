@@ -151,7 +151,7 @@ public static class RegistrationEndpoints
             return new Authorized(signedIn, false);
         }
 
-        if (string.IsNullOrEmpty(bootstrapCode) || !BootstrapAllowed(ctx, options, out var principalId))
+        if (string.IsNullOrEmpty(bootstrapCode) || await BootstrapPrincipalAsync(ctx, options) is not { } principalId)
         {
             return null;
         }
@@ -170,19 +170,20 @@ public static class RegistrationEndpoints
             return await services.GetRequiredService<IRegistrationPrincipalResolver>().ResolveAsync(ctx, ctx.RequestAborted) == challenge.PrincipalId;
         }
 
-        return BootstrapAllowed(ctx, options, out var principalId)
+        return await BootstrapPrincipalAsync(ctx, options) is { } principalId
             && principalId == challenge.PrincipalId
             && services.GetRequiredService<BootstrapCodeService>().TryConsume(principalId);
     }
 
-    /// <summary>The bootstrap path needs the operator's switch on, a named principal, and a loopback caller.</summary>
-    private static bool BootstrapAllowed(HttpContext ctx, WebAuthnOptions options, out Guid principalId)
+    /// <summary>The bootstrap path needs the operator's switch on, a resolved principal (the operator's key, else the owner row), and a loopback caller.</summary>
+    private static async Task<Guid?> BootstrapPrincipalAsync(HttpContext ctx, WebAuthnOptions options)
     {
-        principalId = options.BootstrapPrincipalId ?? Guid.Empty;
-        return options.BootstrapEnabled
-            && options.BootstrapPrincipalId is not null
-            && ctx.Connection.RemoteIpAddress is { } ip
-            && System.Net.IPAddress.IsLoopback(ip);
+        if (!options.BootstrapEnabled || ctx.Connection.RemoteIpAddress is not { } ip || !System.Net.IPAddress.IsLoopback(ip))
+        {
+            return null;
+        }
+
+        return await ctx.RequestServices.GetRequiredService<IBootstrapPrincipalSource>().ResolveAsync(ctx.RequestAborted);
     }
 
     internal static string? SanitizeLabel(string? label)

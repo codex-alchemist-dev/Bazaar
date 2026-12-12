@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentScope.MountOnly
 F:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentScope.StartAndMount
 F:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentStepOutcome.Failed
@@ -21,6 +21,10 @@ M:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentStep.Equals(System.Object)
 M:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentStep.GetHashCode()
 M:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentStep.ToString()
 M:Bazaar.Server.VmEnvironment.Abstractions.IAgentEnvironmentConverger.ConvergeAsync(System.Guid,Bazaar.Server.VmEnvironment.Abstractions.EnvironmentScope,System.Threading.CancellationToken)
+M:Bazaar.Server.VmEnvironment.Abstractions.IEnvironmentWaitlistStore.CountPassAsync(System.Guid,System.Int32,System.Threading.CancellationToken)
+M:Bazaar.Server.VmEnvironment.Abstractions.IEnvironmentWaitlistStore.EnqueueAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.VmEnvironment.Abstractions.IEnvironmentWaitlistStore.ListPendingAsync(System.Threading.CancellationToken)
+M:Bazaar.Server.VmEnvironment.Abstractions.IEnvironmentWaitlistStore.RemoveAsync(System.Guid,System.Threading.CancellationToken)
 P:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentConvergence.AgentId
 P:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentConvergence.Settled
 P:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentConvergence.Steps
@@ -33,3 +37,4 @@ T:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentScope
 T:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentStep
 T:Bazaar.Server.VmEnvironment.Abstractions.EnvironmentStepOutcome
 T:Bazaar.Server.VmEnvironment.Abstractions.IAgentEnvironmentConverger
+T:Bazaar.Server.VmEnvironment.Abstractions.IEnvironmentWaitlistStore

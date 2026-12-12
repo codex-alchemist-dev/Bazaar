@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.VmMounts.Abstractions;
+using Bazaar.Server.Vms.Abstractions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using HostWorkShareLayout = Bazaar.Server.CodingGit.IWorkShareLayout;
@@ -16,6 +17,7 @@ namespace Bazaar.Server.VmTransport.ProcessGuest;
 public sealed partial class ProcessGuestHost(
     ProcessGuestOptions options,
     IAgentVmLookup vms,
+    IAgentVmDirectory? directory,
     IScopedMountStore mounts,
     IGuestMountLayoutProvider layouts,
     HostWorkShareLayout shares,
@@ -25,12 +27,59 @@ public sealed partial class ProcessGuestHost(
     TimeProvider time,
     ILogger<ProcessGuestHost> logger) : BackgroundService
 {
+    private static readonly TimeSpan _discoveryPeriod = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _wait = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan _maxWait = TimeSpan.FromSeconds(30);
 
     /// <inheritdoc />
-    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        Task.WhenAll(options.Guests.Select(g => RunGuestAsync(g, stoppingToken)));
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var tasks = options.Guests.Select(g => RunGuestAsync(g, stoppingToken)).ToList();
+
+        // With ProvisionOnHire the guests are the Linux rows this provider recorded, found in the VM store each round: a restart finds them
+        // again, and a retired row stops its guest.
+        var discovered = new Dictionary<Guid, CancellationTokenSource>();
+        while (options.ProvisionOnHire && directory is not null && !stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                var rows = (await directory.ListRunningAsync(stoppingToken).ConfigureAwait(false))
+                    .Where(v => v.Os == VmGuestOs.Linux && v.BackendRef is { } r && r.StartsWith(ProcessGuestNames.Prefix, StringComparison.Ordinal))
+                    .ToDictionary(v => v.VmId);
+                foreach (var gone in discovered.Keys.Where(id => !rows.ContainsKey(id)).ToList())
+                {
+                    await discovered[gone].CancelAsync().ConfigureAwait(false);
+                    discovered.Remove(gone);
+                }
+
+                foreach (var row in rows.Values.Where(v => !discovered.ContainsKey(v.VmId) && options.Guests.All(g => g.VmId != v.VmId)))
+                {
+                    var stop = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                    discovered[row.VmId] = stop;
+                    tasks.Add(RunGuestAsync(new ProcessGuestEntry(row.AgentId, row.VmId), stop.Token));
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                LogDiscoveryFailed(logger, ex.Message);
+            }
+
+            try
+            {
+                await Task.Delay(_discoveryPeriod, time, stoppingToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+        }
+
+        await Task.WhenAll(tasks).ConfigureAwait(false);
+    }
 
     private async Task RunGuestAsync(ProcessGuestEntry guest, CancellationToken stop)
     {
@@ -114,6 +163,9 @@ public sealed partial class ProcessGuestHost(
         await Task.WhenAny(channel.Completion, process.Exited).WaitAsync(stop).ConfigureAwait(false);
         return true;
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Process guest discovery failed: {Reason}")]
+    private static partial void LogDiscoveryFailed(ILogger logger, string reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Process guest of VM {VmId} failed: {Reason}")]
     private static partial void LogFailed(ILogger logger, Guid vmId, string reason);

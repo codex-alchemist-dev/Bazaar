@@ -26,9 +26,13 @@ public sealed record ToolGrantDecisionDto(
     string NonceHex,
     string SignatureBase64);
 
+/// <summary>One named tool bundle with released templates waiting for the owner's one signature (doc 45 1.15a, PROPOSED).</summary>
+public sealed record ToolBundleCardDto(string BundleId, string[] Tools, string[] Templates);
+
 /// <summary>Source-generated JSON for the routes.</summary>
 [JsonSerializable(typeof(ToolGrantCardDto[]))]
 [JsonSerializable(typeof(ToolGrantDecisionDto))]
+[JsonSerializable(typeof(ToolBundleCardDto[]))]
 [JsonSerializable(typeof(ErrorBody))]
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 internal sealed partial class TalentRoutesJson : JsonSerializerContext;
@@ -57,7 +61,102 @@ public static class TalentToolGrantRoutes
         ArgumentNullException.ThrowIfNull(guard);
         guard(app.MapGet("/talent/tool-grants/pending", (Func<HttpContext, Task<IResult>>)PendingAsync));
         guard(app.MapPost("/talent/templates/{id}/versions/{version}/tool-grant", (Func<string, string, HttpContext, Task<IResult>>)GrantAsync));
+        guard(app.MapGet("/talent/tool-bundles/pending", (Func<HttpContext, Task<IResult>>)PendingBundlesAsync));
+        guard(app.MapPost("/talent/tool-bundles/{id}/grant", (Func<string, HttpContext, Task<IResult>>)GrantBundleAsync));
         return app;
+    }
+
+    internal static async Task<IResult> PendingBundlesAsync(HttpContext http)
+    {
+        var module = TalentPoolHttpComponent.ManifestDefinition.Id;
+        var templates = http.RequestServices.GetOptional<ITalentTemplateStore>(module, "tool-bundles");
+        var hires = http.RequestServices.GetOptional<IHireDecisionStore>(module, "tool-bundles");
+        var approvals = http.RequestServices.GetOptional<ITalentToolGrantApproval>(module, "tool-bundles");
+        var ct = http.RequestAborted;
+        if (templates is null || hires is null || approvals is null)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
+        var cards = new List<ToolBundleCardDto>();
+        foreach (var bundle in ToolBundleCatalog.Ids)
+        {
+            var waiting = new List<string>();
+            foreach (var t in await templates.ListLatestAsync(ct).ConfigureAwait(false))
+            {
+                if (ToolBundleCatalog.Covers(bundle, t.Manifest.ToolAllowlist)
+                    && await hires.FindAsync(t.HireKey, ct).ConfigureAwait(false) is { Status: HireStatus.Released }
+                    && !await approvals.IsApprovedAsync(t.HireKey, t.Manifest.ToolAllowlist, ct).ConfigureAwait(false))
+                {
+                    waiting.Add(t.HireKey);
+                }
+            }
+
+            if (waiting.Count > 0)
+            {
+                cards.Add(new ToolBundleCardDto(bundle, [.. ToolBundleCatalog.ToolsOf(bundle)!], [.. waiting]));
+            }
+        }
+
+        return Results.Json(cards.ToArray(), TalentRoutesJson.Default.ToolBundleCardDtoArray);
+    }
+
+    internal static async Task<IResult> GrantBundleAsync(string id, HttpContext http)
+    {
+        var approver = http.RequestServices.GetOptional<TalentToolGrantApprover>(TalentPoolHttpComponent.ManifestDefinition.Id, "tool-bundles");
+        if (approver is null)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
+        if (id.Length is 0 or > 64)
+        {
+            return Error(StatusCodes.Status400BadRequest, "bad_request");
+        }
+
+        var buffer = new byte[_maxBodyBytes + 1];
+        var read = 0;
+        int n;
+        while (read < buffer.Length && (n = await http.Request.Body.ReadAsync(buffer.AsMemory(read), http.RequestAborted).ConfigureAwait(false)) > 0)
+        {
+            read += n;
+        }
+
+        if (read is 0 or > _maxBodyBytes)
+        {
+            return Error(StatusCodes.Status400BadRequest, "bad_request");
+        }
+
+        ToolGrantDecisionDto? dto;
+        try
+        {
+            dto = JsonSerializer.Deserialize(buffer.AsSpan(0, read), TalentRoutesJson.Default.ToolGrantDecisionDto);
+        }
+        catch (JsonException)
+        {
+            return Error(StatusCodes.Status400BadRequest, "bad_request");
+        }
+
+        if (dto is null || !TryBuild(dto, out var payload, out var signature))
+        {
+            return Error(StatusCodes.Status400BadRequest, "bad_request");
+        }
+
+        try
+        {
+            var outcome = await approver.ApproveBundleAsync(id, payload, signature, http.RequestAborted).ConfigureAwait(false);
+            return outcome.Result switch
+            {
+                ToolGrantApprovalResult.Approved => Results.NoContent(),
+                ToolGrantApprovalResult.NothingToApprove => Error(StatusCodes.Status404NotFound, "not_found"),
+                ToolGrantApprovalResult.PayloadMismatch => Error(StatusCodes.Status400BadRequest, "bad_request"),
+                _ => Error(StatusCodes.Status403Forbidden, "grant_not_approved"),
+            };
+        }
+        catch (ArgumentException)
+        {
+            return Error(StatusCodes.Status400BadRequest, "bad_request");
+        }
     }
 
     internal static async Task<IResult> PendingAsync(HttpContext http)

@@ -83,6 +83,11 @@ public sealed class VmsComponent : ICdaxModule
                 sp.GetRequiredService<IVmProvisioningSettings>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System)
             : new NoBackendEnvironmentProvisioner());
+        // Rows for a guest with no VM backend (doc 16 "Rows for the process guest", PROPOSED). Resolved only by the process guest provider.
+        services.TryAddSingleton<IGuestVmRegistrar>(sp => new GuestVmRegistrar(
+            sp.GetRequiredService<IEnvironmentRepository>(),
+            sp.GetRequiredService<IGoldenImageWriter>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System));
         // The sandbox VM port (doc 16 "Sandbox VM port", PROPOSED): no secrets, no mounts, egress denied by default.
         services.TryAddSingleton<ISandboxVmProvisioner>(sp => sp.GetService<VmLifecycleService>() is { } lifecycle
             ? new SandboxVmProvisioningService(

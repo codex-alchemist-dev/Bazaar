@@ -72,6 +72,7 @@ public sealed class TeamSetupStep(
 
         var slug = plan.Settings.TryGetValue(TeamSetupSettings.TemplateName, out var t) ? t.GetString() ?? TeamRosterTemplates.None : TeamRosterTemplates.None;
         var intake = plan.Settings.TryGetValue(TeamSetupSettings.IntakeName, out var i) && i.GetBoolean();
+        var workLoop = plan.Settings.TryGetValue(TeamSetupSettings.WorkLoopName, out var w) && w.GetBoolean();
         var entries = TeamRosterTemplates.Entries(slug);
         if (entries.Count == 0)
         {
@@ -89,16 +90,22 @@ public sealed class TeamSetupStep(
             return new SetupStepResult(true, "No Claude model source is available, so no roster is hired yet. Apply again once the gateway has one.");
         }
 
-        if (intake)
+        if (intake || workLoop)
         {
             if (approvals is null || projects is null)
             {
-                return new SetupStepResult(false, "team.intake needs the Talent Pool grant approval store and the Projects module, and one is not installed. Nothing was hired.");
+                return new SetupStepResult(false, "team.intake and team.work_loop need the Talent Pool grant approval store and the Projects module, and one is not installed. Nothing was hired.");
             }
 
-            if (!Guid.TryParse(config(TeamSetupContract.VaultIdConfigKey), out var vaultId))
+            Guid? vaultId = null;
+            if (intake)
             {
-                return new SetupStepResult(false, $"team.intake needs {TeamSetupContract.VaultIdConfigKey} (the Vault the Constitution step uses; setup's default Vault from config/vault.json counts). Nothing was hired.");
+                if (!Guid.TryParse(config(TeamSetupContract.VaultIdConfigKey), out var parsed))
+                {
+                    return new SetupStepResult(false, $"team.intake needs {TeamSetupContract.VaultIdConfigKey} (the Vault the Constitution step uses; setup's default Vault from config/vault.json counts). Nothing was hired.");
+                }
+
+                vaultId = parsed;
             }
 
             if (await EnsureProjectAsync(projects, cancellationToken).ConfigureAwait(false) is not { } projectId)
@@ -108,7 +115,7 @@ public sealed class TeamSetupStep(
 
             try
             {
-                _intakeByPlanHash.TryAdd(context.PlanHash, IntakeHostConfig.Write(dataRoot(), IntakeHostConfig.Render(projectId, vaultId)));
+                _intakeByPlanHash.TryAdd(context.PlanHash, IntakeHostConfig.Write(dataRoot(), IntakeHostConfig.Render(projectId, vaultId, ryusei: workLoop)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -120,7 +127,7 @@ public sealed class TeamSetupStep(
         int submitted = 0, newlyHired = 0, total = 0, refused = 0, waiting = 0;
         foreach (var entry in entries)
         {
-            var manifest = new SoulManifest(entry.Name, entry.Prompt, entry.Tools(intake), models, []);
+            var manifest = new SoulManifest(entry.Name, entry.Prompt, entry.Tools(intake, workLoop), models, []);
             TemplateSubmitResult submit;
             try
             {
@@ -183,7 +190,7 @@ public sealed class TeamSetupStep(
         {
             try
             {
-                await audit.AppendAsync(new AuditEntry(_clock.GetUtcNow(), _actor, AuditKind, AuditPayload(slug, intake, submitted, newlyHired, total, refused, waiting, context.PlanHash), context.OperatorIdentity), cancellationToken).ConfigureAwait(false);
+                await audit.AppendAsync(new AuditEntry(_clock.GetUtcNow(), _actor, AuditKind, AuditPayload(slug, intake, workLoop, submitted, newlyHired, total, refused, waiting, context.PlanHash), context.OperatorIdentity), cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -192,7 +199,7 @@ public sealed class TeamSetupStep(
             }
         }
 
-        return new SetupStepResult(true, $"Team roster {slug}: {entries.Count} roles, {submitted} newly submitted, {newlyHired} hired now, {total} hired in total, {refused} refused{(intake ? ", intake wired" : string.Empty)}{(waiting > 0 ? $". {waiting} waiting for your device signature on the tool grant; apply again after approving" : string.Empty)}.");
+        return new SetupStepResult(true, $"Team roster {slug}: {entries.Count} roles, {submitted} newly submitted, {newlyHired} hired now, {total} hired in total, {refused} refused{(intake ? ", intake wired" : string.Empty)}{(workLoop ? ", work-loop tools asked for" : string.Empty)}{(waiting > 0 ? $". {waiting} waiting for your device signature on the tool grant; apply again after approving" : string.Empty)}.");
     }
 
     /// <inheritdoc />
@@ -224,7 +231,7 @@ public sealed class TeamSetupStep(
         return existing?.State == ProjectState.Active ? existing.Id : null;
     }
 
-    private static string AuditPayload(string slug, bool intake, int submitted, int hiredNow, int total, int refused, int waiting, string planHash)
+    private static string AuditPayload(string slug, bool intake, bool workLoop, int submitted, int hiredNow, int total, int refused, int waiting, string planHash)
     {
         using var stream = new MemoryStream();
         using (var w = new Utf8JsonWriter(stream))
@@ -233,6 +240,7 @@ public sealed class TeamSetupStep(
             w.WriteString("step", StepId);
             w.WriteString("template", slug);
             w.WriteBoolean("intake", intake);
+            w.WriteBoolean("workLoop", workLoop);
             w.WriteNumber("submitted", submitted);
             w.WriteNumber("hiredNow", hiredNow);
             w.WriteNumber("hiredTotal", total);
