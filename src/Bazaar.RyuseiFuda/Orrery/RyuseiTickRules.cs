@@ -242,6 +242,14 @@ public static class RyuseiTickRules
         var onwardState = isTimer ? RyuseiTriggerState.Fired : RyuseiTriggerState.Active;
         var onwardFireAt = isTimer ? null : nextRunAt;
 
+        // A fire whose targets are all off shift waits for the next shift (doc 38, owner 2026-12-12): nothing is written, the trigger
+        // stays due, and the first tick after the agent is Active again fires it once. The missed occurrences coalesce into that one fire
+        // (interval) or the timer fires once, so nothing bursts. A target that is only retired or missing is still skipped and expires.
+        if (wakeable.Length == 0 && skipped.Any(t => t.Status == RyuseiFireTargetStatus.Resting))
+        {
+            return null;
+        }
+
         if (wakeable.Length == 0)
         {
             return new RyuseiFireDecision(
