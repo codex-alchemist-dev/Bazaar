@@ -44,6 +44,10 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
     public Task<TaskRecord?> GetTaskAsync(Guid id, CancellationToken ct) => _tasks.GetAsync(id, ct);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<TaskRecord>> ListOpenByOwnerAsync(Guid ownerAgentId, int limit, CancellationToken ct) =>
+        _tasks.ListOpenByOwnerAsync(ownerAgentId, limit, ct);
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<TaskRecord>> ListByProjectAsync(Guid projectId, CancellationToken ct) =>
         _tasks.ListByProjectAsync(projectId, null, null, ct);
 
@@ -152,6 +156,11 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
         if (target == TaskState.InProgress && owner is null && actor.Kind == TaskActorKind.Agent)
         {
             owner = actor.Id;
+        }
+        else if (task.State == TaskState.InProgress && target == TaskState.Ready)
+        {
+            // A stalled card handed back by the system has no owner, so Dispatch can offer it (doc 12 "Resume of stalled In progress cards").
+            owner = null;
         }
 
         var graphBefore = await _edges.ListForProjectAsync(seen.ProjectId, tx, ct).ConfigureAwait(false);
