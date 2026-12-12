@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -37,11 +38,18 @@ public sealed class MnemonicHost : IDisposable
     /// <summary>The expansion to show beside the typed text before Enter runs it. Null when nothing matches yet.</summary>
     public event EventHandler<string?>? OverlayChanged;
 
+    /// <summary>
+    /// The style class of a modal in-window surface, such as a notice sheet (doc 101 section 6). While focus is inside an element with
+    /// this class the host stands aside, so keys typed at the modal never run mnemonics behind it. The same value as
+    /// <c>Bazaar.Client.Motion.Avalonia.NoticeSheet.ModalClass</c>.
+    /// </summary>
+    public const string ModalClass = "bazaar-modal";
+
     public void Dispose() => _top.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (!MnemonicKeyMapper.TryMap(e.Key, e.KeySymbol, e.KeyModifiers, out var stroke))
+        if (FocusInModal() || !MnemonicKeyMapper.TryMap(e.Key, e.KeySymbol, e.KeyModifiers, out var stroke))
         {
             return;
         }
@@ -97,6 +105,10 @@ public sealed class MnemonicHost : IDisposable
             HasFocusableTextInput: FirstTextInput() is not null,
             ImeComposing: false);
     }
+
+    private bool FocusInModal() =>
+        _top.FocusManager?.GetFocusedElement() is Visual focused
+        && focused.GetSelfAndVisualAncestors().OfType<StyledElement>().Any(v => v.Classes.Contains(ModalClass));
 
     private TextBox? FirstTextInput() =>
         _top.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.IsEffectivelyVisible && t.IsEffectivelyEnabled);

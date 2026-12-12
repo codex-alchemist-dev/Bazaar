@@ -28,7 +28,7 @@ These rules sharpen doc 100 section 4 where the first pass fell back on generic 
   - Counts are small figures beside section headings, not big-number tiles.
   - Calmer sections follow: work loop, agents and board, build health, usage.
 - **Hierarchy decides shape.**
-  - Radius 6 on controls, 10 on raised cards, 0 on panes (flush to the window), full on avatars and pills.
+  - Radius 6 on controls, 10 on raised cards, 0 on panes (flush to the window), full on avatars and pills. An agent's avatar is a rounded square instead, its one quiet mark (`ThemeVisuals.Avatar`).
   - No card sits inside another card. No shadow on Void.
 - **Plain copy.**
   - Sentence case everywhere. No all-caps labels: the mode chip reads "Normal", not "NORMAL".

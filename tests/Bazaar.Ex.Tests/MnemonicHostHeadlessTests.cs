@@ -134,4 +134,26 @@ public class MnemonicHostHeadlessTests
         Assert.Empty(harness.Commands);
         harness.Host.Dispose();
     }
+
+    [AvaloniaFact]
+    public void While_focus_is_inside_a_modal_sheet_the_host_stands_aside()
+    {
+        var harness = Build();
+        var ok = new Button { Content = "OK" };
+        var modal = new Border { Child = ok };
+        modal.Classes.Add(MnemonicHost.ModalClass);
+        ((StackPanel)harness.Window.Content!).Children.Add(modal);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        ok.Focus();
+
+        Press(harness.Window, Key.N, "n");
+        Press(harness.Window, Key.G, "g");
+        Press(harness.Window, Key.C, "c");
+        Press(harness.Window, Key.D1, "1");
+        Press(harness.Window, Key.Enter);
+
+        Assert.Empty(harness.Commands);
+        Assert.Empty(harness.Overlays);
+        harness.Host.Dispose();
+    }
 }
