@@ -11,7 +11,7 @@ public sealed class PostgresGuardEventStore(NpgsqlDataSource dataSource) : IGuar
     public async Task RecordAsync(Guid gcId, string kind, string countersJson, CancellationToken cancellationToken)
     {
         await using var cmd = dataSource.CreateCommand(_insertSql);
-        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gcId });
+        cmd.Parameters.Add(new NpgsqlParameter<Guid?> { TypedValue = gcId == Guid.Empty ? null : gcId });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = kind });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = countersJson });
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);

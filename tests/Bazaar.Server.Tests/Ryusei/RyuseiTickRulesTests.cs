@@ -187,7 +187,7 @@ public sealed class RyuseiTickRulesTests
     }
 
     [Fact]
-    public void An_armed_watcher_with_no_wakeable_target_is_skipped()
+    public void An_armed_watcher_whose_only_target_is_resting_waits_for_the_shift()
     {
         var watcher = new RyuseiWatcherTriggerSpec(new RyuseiPredicate { Kind = "task.transitioned" }, 60, 30, null, null);
         var deadline = _anchor.AddSeconds(30);
@@ -195,9 +195,7 @@ public sealed class RyuseiTickRulesTests
 
         var decision = Decide(Input(row, targets: [new RyuseiFireTarget(_agent, RyuseiFireTargetStatus.Resting)]), deadline);
 
-        Assert.NotNull(decision);
-        Assert.Equal(RyuseiFireOutcome.SkippedResting, decision.Outcome);
-        Assert.Equal(RyuseiTriggerState.Active, decision.NextState);
+        Assert.Null(decision);
     }
 
     // Interval arithmetic: missed fires coalesce into one.
@@ -362,20 +360,24 @@ public sealed class RyuseiTickRulesTests
     // Targets: resting, retired and missing agents.
 
     [Fact]
-    public void A_fire_whose_only_target_is_resting_is_skipped_and_keeps_its_schedule()
+    public void A_fire_whose_only_target_is_resting_waits_and_fires_once_with_the_missed_count_after_the_shift()
     {
         var now = _anchor.AddHours(1);
         var row = Row(Hourly(), now, fireCount: 2, consecutiveRefusals: 2);
-        var targets = new[] { new RyuseiFireTarget(_agent, RyuseiFireTargetStatus.Resting) };
+        var resting = new[] { new RyuseiFireTarget(_agent, RyuseiFireTargetStatus.Resting) };
 
-        var decision = Decide(Input(row, targets), now);
+        // Off shift: nothing is written and the trigger stays due (doc 38, owner 2026-12-12).
+        Assert.Null(Decide(Input(row, resting), now));
+        Assert.Null(Decide(Input(row, resting), now.AddHours(5)));
+
+        // First tick after the shift starts: one fire, the missed occurrences coalesced.
+        var later = now.AddHours(5);
+        var decision = Decide(Input(row, [new RyuseiFireTarget(_agent, RyuseiFireTargetStatus.Wakeable)]), later);
 
         Assert.NotNull(decision);
-        Assert.Equal(RyuseiFireOutcome.SkippedResting, decision.Outcome);
-        Assert.Equal(RyuseiTriggerState.Active, decision.NextState);
-        Assert.Equal(now.AddHours(1), decision.NextFireAt);
-        Assert.Equal(2, decision.ConsecutiveRefusals);
-        Assert.Empty(decision.WakeAgentIds);
+        Assert.Equal(RyuseiFireOutcome.Woke, decision.Outcome);
+        Assert.Equal([_agent], decision.WakeAgentIds);
+        Assert.Equal(5, decision.Cause["missedCount"]!.GetValue<long>());
     }
 
     [Theory]

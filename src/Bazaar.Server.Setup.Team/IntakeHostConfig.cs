@@ -20,25 +20,36 @@ public static class IntakeHostConfig
     }
 
     /// <summary>The file body.</summary>
-    public static byte[] Render(Guid projectId, Guid vaultId)
+    public static byte[] Render(Guid projectId, Guid? vaultId, bool ryusei = false)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
         {
             writer.WriteStartObject();
             writer.WriteStartObject("Bazaar");
-            writer.WriteStartObject("Intake");
-            writer.WriteString("ProjectId", projectId.ToString("D"));
-            writer.WriteString("VaultId", vaultId.ToString("D"));
-            writer.WriteEndObject();
+            if (vaultId is { } vault)
+            {
+                writer.WriteStartObject("Intake");
+                writer.WriteString("ProjectId", projectId.ToString("D"));
+                writer.WriteString("VaultId", vault.ToString("D"));
+                writer.WriteEndObject();
 
-            // Dispatch of unassigned Ready cards (doc 12) for the company project only; an environment value above this file turns it off.
-            writer.WriteStartObject("Dispatch");
-            writer.WriteBoolean("Enabled", true);
-            writer.WriteStartArray("ProjectIds");
-            writer.WriteStringValue(projectId.ToString("D"));
-            writer.WriteEndArray();
-            writer.WriteEndObject();
+                // Dispatch of unassigned Ready cards (doc 12) for the company project only; an environment value above this file turns it off.
+                writer.WriteStartObject("Dispatch");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteStartArray("ProjectIds");
+                writer.WriteStringValue(projectId.ToString("D"));
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+            }
+
+            if (ryusei)
+            {
+                // The ryusei.* tools are offered only when this key is set (doc 38, scheduling tools at hire).
+                writer.WriteStartObject("Ryusei");
+                writer.WriteString("ProjectId", projectId.ToString("D"));
+                writer.WriteEndObject();
+            }
             writer.WriteEndObject();
             writer.WriteEndObject();
         }

@@ -128,6 +128,59 @@ public sealed class TeamSetupStepTests : IDisposable
         Assert.Equal(_pool.Instantiated.Count, _pool.Instantiated.Distinct().Count());
     }
 
+    private static Cdax.Setup.SetupPlan WorkLoop(bool intake = false) =>
+        Plans.With(("team.template", "\"core-engineering\""), ("team.intake", intake ? "true" : "false"), ("team.work_loop", "true"));
+
+    [Fact]
+    public async Task Work_loop_asks_each_role_for_its_part_of_the_bundle_and_writes_the_ryusei_project_without_intake()
+    {
+        var result = await Step().ApplyAsync(WorkLoop(), Plans.Context(), default);
+
+        Assert.True(result.Succeeded);
+        Assert.Empty(_pool.Instantiated);
+        Assert.All(_pool.Templates, t => Assert.True(ToolBundleCatalog.Covers(ToolBundleCatalog.WorkLoop, t.Manifest.ToolAllowlist), t.Manifest.Name));
+        var backend = Assert.Single(_pool.Templates, t => t.Manifest.Name == "Backend Engineer");
+        Assert.Contains("kanban.transition", backend.Manifest.ToolAllowlist);
+        Assert.Contains("ryusei.schedule", backend.Manifest.ToolAllowlist);
+        Assert.Contains("git_push_draft_pr", backend.Manifest.ToolAllowlist);
+        Assert.DoesNotContain("shell", backend.Manifest.ToolAllowlist);
+        Assert.DoesNotContain("kanban.create_task", backend.Manifest.ToolAllowlist);
+        var reviewer = Assert.Single(_pool.Templates, t => t.Manifest.Name == "Reviewer");
+        Assert.DoesNotContain("edit", reviewer.Manifest.ToolAllowlist);
+        Assert.Empty(_approval.Approved);
+        using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(IntakeHostConfig.PathFor(_root)));
+        var bazaar = json.RootElement.GetProperty("Bazaar");
+        Assert.Equal(_projects.ProjectId.ToString("D"), bazaar.GetProperty("Ryusei").GetProperty("ProjectId").GetString());
+        Assert.False(bazaar.TryGetProperty("Intake", out _));
+    }
+
+    [Fact]
+    public async Task After_the_bundle_is_signed_applying_again_hires_the_roster()
+    {
+        await Step().ApplyAsync(WorkLoop(), Plans.Context(), default);
+        foreach (var t in _pool.Templates)
+        {
+            _approval.Approved.Add(t.HireKey);
+        }
+
+        await Step().ApplyAsync(WorkLoop(), Plans.Context("h2"), default);
+
+        Assert.Equal(_pool.Templates.Count, _pool.Instantiated.Count);
+    }
+
+    [Fact]
+    public async Task Work_loop_with_intake_gives_the_architect_both_lists_without_duplicates()
+    {
+        await Step().ApplyAsync(WorkLoop(intake: true), Plans.Context(), default);
+
+        var architect = Assert.Single(_pool.Templates, t => t.Manifest.Name == "Architect");
+        Assert.Equal(architect.Manifest.ToolAllowlist.Count, architect.Manifest.ToolAllowlist.Distinct().Count());
+        Assert.Contains("kanban.create_task", architect.Manifest.ToolAllowlist);
+        Assert.Contains("ryusei.list", architect.Manifest.ToolAllowlist);
+        using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(IntakeHostConfig.PathFor(_root)));
+        Assert.True(json.RootElement.GetProperty("Bazaar").TryGetProperty("Intake", out _));
+    }
+
     [Fact]
     public async Task Intake_without_a_vault_or_the_stores_hires_nobody()
     {
