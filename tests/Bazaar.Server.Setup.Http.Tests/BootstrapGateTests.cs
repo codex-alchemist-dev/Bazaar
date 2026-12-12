@@ -22,6 +22,38 @@ public sealed class BootstrapGateTests
     }
 
     [Fact]
+    public async Task A_dry_run_keeps_the_code_for_the_apply_and_the_apply_uses_it_up()
+    {
+        await using var harness = new SetupHarness();
+        await harness.StartAsync();
+        var code = await harness.Codes.CreateAsync(TestContext.Current.CancellationToken);
+        var caller = new Caller(Code: code);
+
+        // The create-company screen checks first and applies second, with the one code the server printed (doc 45 section 1.9).
+        using var check = await harness.SendAsync(HttpMethod.Post, "/setup/plans", caller, PlanFixtures.Valid);
+        using var again = await harness.SendAsync(HttpMethod.Post, "/setup/plans", caller, PlanFixtures.Valid);
+        using var apply = await harness.SendAsync(HttpMethod.Post, "/setup/plans/" + PlanFixtures.ValidHash + "/apply", caller, PlanFixtures.Valid);
+        using var after = await harness.SendAsync(HttpMethod.Post, "/setup/plans", caller, PlanFixtures.Valid);
+
+        Assert.Equal(HttpStatusCode.OK, check.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, apply.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_dry_run_with_a_wrong_code_is_refused()
+    {
+        await using var harness = new SetupHarness();
+        await harness.StartAsync();
+        await harness.Codes.CreateAsync(TestContext.Current.CancellationToken);
+
+        using var wrong = await harness.SendAsync(HttpMethod.Post, "/setup/plans", new Caller(Code: "not-the-code"), PlanFixtures.Valid);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+    }
+
+    [Fact]
     public async Task A_missing_or_wrong_code_gets_the_same_generic_refusal()
     {
         await using var harness = new SetupHarness();

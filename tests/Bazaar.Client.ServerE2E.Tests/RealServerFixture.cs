@@ -13,7 +13,7 @@ namespace Bazaar.Client.ServerE2E.Tests;
 /// that the owner and one agent belong to. The host runs as a separate process, exactly as the operator runs it, so
 /// <c>Program.cs</c> and its composition are under test, not a copy of them.
 /// </summary>
-public sealed class RealServerFixture : PgFixture, IAsyncLifetime
+public class RealServerFixture : PgFixture, IAsyncLifetime
 {
     private const string _dbEnv = "BAZAAR_E2E_DB";
     private const string _tokenEnv = "BAZAAR_E2E_TOKEN";
@@ -23,6 +23,22 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
     private Process? _host;
     private FakeModelUpstream? _upstream;
     private string? _dataRoot;
+    private Dictionary<string, string> _environment = [];
+
+    /// <summary>
+    /// True for a host that starts with no company at all: no development token, no seeded group chat or agent, the passkey sign-in on
+    /// (doc 45, a first install). The default is the seeded host with the development token that the other tests use.
+    /// </summary>
+    protected virtual bool FreshCompany => false;
+
+    /// <summary>The host's data root, a throwaway folder removed with the fixture.</summary>
+    public string DataRoot => _dataRoot ?? throw new InvalidOperationException("The fixture is not initialised.");
+
+    /// <summary>The port the host listens on.</summary>
+    public int Port { get; private set; }
+
+    /// <summary>The page origin the passkey ceremony runs under: the relying-party id <c>localhost</c> (doc 32 section 4).</summary>
+    public string Origin => $"http://localhost:{Port}";
 
     /// <summary>The dev token the client presents as its sign-in credential.</summary>
     public string Token { get; } = "e2e-" + Guid.NewGuid().ToString("N");
@@ -69,7 +85,7 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
         _dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-e2e-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dataRoot);
 
-        var port = FreePort();
+        var port = Port = FreePort();
         var environment = new Dictionary<string, string>
         {
             [_dbEnv] = ConnectionString,
@@ -93,16 +109,50 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
             ["Bazaar__DevAgents__Agents__0__AgentId"] = AgentId.ToString("D"),
         };
 
+        if (FreshCompany)
+        {
+            foreach (var key in environment.Keys.Where(k => k.StartsWith("Bazaar__DevAuth__", StringComparison.Ordinal) || k.StartsWith("Bazaar__DevAgents__", StringComparison.Ordinal)).ToList())
+            {
+                environment.Remove(key);
+            }
+
+            environment["signin__rpId"] = "localhost";
+            environment["signin__webauthn__origins"] = Origin;
+        }
+
+        _environment = environment;
         var migrate = StartHost(environment, "migrate");
         await migrate.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(2));
         Assert.True(migrate.ExitCode == 0, "The host's migrate command failed:\n" + HostOutput);
 
-        await SeedAsync();
+        if (!FreshCompany)
+        {
+            await SeedAsync();
+        }
 
         _host = StartHost(environment);
         await WaitUntilReadyAsync(port);
         SocketUri = new Uri($"ws://127.0.0.1:{port}/ws");
         HttpUri = new Uri($"http://127.0.0.1:{port}/");
+    }
+
+    /// <summary>Stops the host and starts it again on the same database and port, the way an operator restarts it after setup.</summary>
+    public async Task RestartHostAsync()
+    {
+        if (_host is { HasExited: false })
+        {
+            _host.Kill(entireProcessTree: true);
+            await _host.WaitForExitAsync();
+        }
+
+        _host?.Dispose();
+        lock (_hostOutput)
+        {
+            _hostOutput.Clear();
+        }
+
+        _host = StartHost(_environment);
+        await WaitUntilReadyAsync(Port);
     }
 
     public new async ValueTask DisposeAsync()
@@ -132,6 +182,7 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
         }
 
         await base.DisposeAsync();
+        GC.SuppressFinalize(this);
     }
 
     private async Task SeedAsync()
