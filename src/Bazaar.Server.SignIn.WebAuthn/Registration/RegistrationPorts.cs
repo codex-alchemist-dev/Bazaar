@@ -17,6 +17,21 @@ public sealed class NoSignedInPrincipalResolver : IRegistrationPrincipalResolver
     public Task<Guid?> ResolveAsync(HttpContext context, CancellationToken ct = default) => Task.FromResult<Guid?>(null);
 }
 
+/// <summary>
+/// Names the principal the one-time bootstrap code enrols a first passkey for (doc 32 section 4). The default returns only the operator's
+/// <c>signin:webauthn:bootstrapPrincipalId</c>; the Postgres provider falls back to the install's owner row when that key is unset.
+/// Null means no principal, so no code is issued and the bootstrap path is closed.
+/// </summary>
+public interface IBootstrapPrincipalSource
+{
+    Task<Guid?> ResolveAsync(CancellationToken ct = default);
+}
+
+public sealed class ConfiguredBootstrapPrincipalSource(WebAuthnOptions options) : IBootstrapPrincipalSource
+{
+    public Task<Guid?> ResolveAsync(CancellationToken ct = default) => Task.FromResult(options.BootstrapPrincipalId);
+}
+
 /// <summary>Where the one-time bootstrap code is shown to the operator. The default writes to the server's standard error, never to a log.</summary>
 public interface IBootstrapCodeSink
 {
