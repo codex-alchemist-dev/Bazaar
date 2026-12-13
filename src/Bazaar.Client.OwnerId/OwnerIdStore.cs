@@ -31,3 +31,17 @@ public static class OwnerIdText
         return true;
     }
 }
+
+/// <summary>
+/// Where the phone keeps what enrolment produced (doc 32 section 5b): the id the server knows this device's approval key by, next to
+/// the owner's human id. The Android head implements it over private preferences. Nothing is stored until the server has accepted the
+/// enrolment, so an id on the phone always names a key the server holds.
+/// </summary>
+public interface IApprovalDeviceStore
+{
+    /// <summary>The stored approval device id in canonical form, or null when none is stored.</summary>
+    string? LoadDeviceId();
+
+    /// <summary>Stores the owner id and the approval device id together, or neither. Returns false when it could not store both.</summary>
+    bool Save(string ownerHumanId, string approvalDeviceId);
+}

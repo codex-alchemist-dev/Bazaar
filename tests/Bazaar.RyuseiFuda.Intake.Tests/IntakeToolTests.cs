@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Tools;
@@ -26,6 +27,13 @@ public sealed class IntakeToolTests
 
     private static KanbanCreateTaskTool NewTool(IntakeOptions options, params IntakeObjective[] objectives) =>
         new(new TaskService(DispatchProxy.Create<IKanbanTaskStore, StoreProxy>()), new FakeObjectives(objectives), options);
+
+    /// <summary>A directory that knows only the listed agents; <c>active</c> says whether they are active.</summary>
+    private sealed class FakeDirectory(bool active, params Guid[] known) : IRyuseiAgentDirectory
+    {
+        public Task<RyuseiAgentLookup> ResolveAsync(Guid callerAgentId, IReadOnlyCollection<Guid> targetAgentIds, CancellationToken ct) =>
+            Task.FromResult(new RyuseiAgentLookup(null, [.. targetAgentIds.Where(known.Contains).Select(id => new RyuseiTargetInfo(id, _project, active))]));
+    }
 
     private static IntakeOptions On(IntakeMode mode = IntakeMode.Objective) => new() { Mode = mode, ProjectId = _project };
 
@@ -63,6 +71,21 @@ public sealed class IntakeToolTests
     {
         var tool = NewTool(On(), Objective("o.md", RoadmapStatus.Active));
         Assert.Equal("invalid_arguments", await StatusAsync(tool, json, Context(Guid.CreateVersion7())));
+    }
+
+    [Fact]
+    public async Task An_assignee_counts_only_when_the_directory_knows_it_as_an_active_agent()
+    {
+        // A real model hands a card to the one id it always sees, the owner's (loop evaluation, 2026-12-13): a person, an unknown id and a resting agent do not count.
+        var ct = TestContext.Current.CancellationToken;
+        var caller = Guid.CreateVersion7();
+        var person = Guid.CreateVersion7();
+        var resting = Guid.CreateVersion7();
+        var active = Guid.CreateVersion7();
+        Assert.False(await KanbanCreateTaskTool.IsActiveAgentAsync(new FakeDirectory(active: false, resting), caller, person, ct));
+        Assert.False(await KanbanCreateTaskTool.IsActiveAgentAsync(new FakeDirectory(active: false, resting), caller, resting, ct));
+        Assert.True(await KanbanCreateTaskTool.IsActiveAgentAsync(new FakeDirectory(active: true, active), caller, active, ct));
+        Assert.True(await KanbanCreateTaskTool.IsActiveAgentAsync(null, caller, person, ct));
     }
 
     [Fact]
