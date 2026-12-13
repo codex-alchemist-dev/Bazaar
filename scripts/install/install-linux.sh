@@ -137,9 +137,9 @@ host_env=(
   # The status file and the Kodo snapshot default to the machine-wide application data folder (doc 58), which the service account cannot write; the documented DataDirectory settings put them in the data root.
   "Bazaar__Ops__DataDirectory=$DATA_ROOT/ops" "Bazaar__Kodo__DataDirectory=$DATA_ROOT/kodo"
   "DOTNET_ENVIRONMENT=Development"
-  # Setup writes the default Vault path (config/vault.json, doc 45 step 13a), and a start with a Vault and no sealed Vault is refused (doc 61).
-  # The dev-plain volume has no sealed mount, so --development takes the Development-only opt-out, or the host could not restart after setup.
-  "Bazaar__Host__DataVolume__DevOptOut=true"
+  # The Vault is always sealed (doc 61) and setup puts it inside <data root>/vault-mount. A development volume is not encrypted, so the
+  # install attests that mount root itself, and the data volume takes its Development-only opt-out (doc 63 section 8).
+  "Bazaar__Host__DataVolume__DevOptOut=true" "Bazaar__SealedVault__MountRootAttested=true" "Bazaar__SealedGit__TempRoot=$DATA_ROOT/vault-mount/tmp"
   # A development volume's host config carries no sign-in section (only a production volume gets the loopback default, doc 32 section 4),
   # so the install names the same loopback pair itself. The bootstrap principal is not named: the host takes the owner row setup creates.
   "signin__enabled=true" "signin__rpId=localhost" "signin__webauthn__origins=http://localhost:$STATUS_PORT"

@@ -56,7 +56,7 @@ start_host() { # owner id, then extra args
   local env_=(HOME=$PREFIX DOTNET_ROOT=$DOTNET_ROOT PATH=$DOTNET_ROOT:$PATH DOTNET_CLI_HOME=$PREFIX/dotnet-home DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
     Bazaar__Host__BootRoot=$PREFIX/boot Bazaar__Host__DataRoot=$PREFIX/data Bazaar__Database__Mode=Managed Bazaar__Database__BundleRoot=$PREFIX/pg
     Bazaar__Database__DataRoot=$PREFIX/data Bazaar__Database__Port=$DB_PORT Bazaar__Http__BlobRoot=$PREFIX/data/blobs Bazaar__Ops__DataDirectory=$PREFIX/data/ops
-    Bazaar__Kodo__DataDirectory=$PREFIX/data/kodo DOTNET_ENVIRONMENT=Development Bazaar__Host__DataVolume__DevOptOut=true LOOP_FREELLM_KEY=$KEY LOOP_DEV_TOKEN=$DEV_TOKEN)
+    Bazaar__Kodo__DataDirectory=$PREFIX/data/kodo DOTNET_ENVIRONMENT=Development Bazaar__Host__DataVolume__DevOptOut=true Bazaar__SealedVault__MountRootAttested=true Bazaar__SealedGit__TempRoot=$PREFIX/data/vault-mount/tmp LOOP_FREELLM_KEY=$KEY LOOP_DEV_TOKEN=$DEV_TOKEN)
   local args=(--Bazaar:Host:Status:Port=$STATUS_PORT --Bazaar:DevAuth:Enabled=true --Bazaar:DevAuth:TokenSecret=env:LOOP_DEV_TOKEN "--Bazaar:DevAuth:PrincipalId=$owner"
     --Bazaar:Gc:AgentPost:RequireSoulBinding=false --Cdax:Modules:talent-pool-http:Enabled=true "${MODULE_ARGS[@]}" "${LANE_ARGS[@]}" "$@")
   chown bazaar:bazaar "$HOST_LOG" 2>/dev/null

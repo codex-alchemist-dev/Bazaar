@@ -30,6 +30,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
     private readonly IReadOnlyList<IKanbanChangeObserver> _changeObservers;
     private readonly IReadOnlyList<IKanbanTransitionObserver> _transitionObservers;
     private readonly TimeProvider _time;
+    private readonly IAssignAnnouncer? _assignAnnouncer;
 
     /// <summary>
     /// Creates the service. <paramref name="gcLog"/> carries the reason lines (doc 12, WP6): without it, transitions and
@@ -50,6 +51,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
         TimeProvider? time = null,
         IEnumerable<IKanbanChangeObserver>? changeObservers = null,
         ITaskPolicySource? policy = null,
+        IAssignAnnouncer? assignAnnouncer = null,
         IEnumerable<IKanbanTransitionObserver>? transitionObservers = null)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -62,6 +64,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
         _onWaitSinkFailure = onWaitSinkFailure;
         _time = time ?? TimeProvider.System;
         _changeObservers = changeObservers is null ? [] : [.. changeObservers];
+        _assignAnnouncer = assignAnnouncer;
         _transitionObservers = transitionObservers is null ? [] : [.. transitionObservers];
     }
 
@@ -114,11 +117,38 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
     /// may assign only while it is a member of the card's origin GC, and not to itself (it claims instead). Anyone else is
     /// <see cref="TransitionOutcome.NotAuthorised"/>, checked before the version.
     /// </summary>
+    public Task<TransitionResult> AssignAsync(
+        Guid taskId, Guid? assigneeAgentId, TaskActor actor, long expectedVersion, CancellationToken ct = default) =>
+        AssignAsync(taskId, assigneeAgentId, actor, expectedVersion, AssignOptions.Default, ct);
+
+    /// <summary>
+    /// <see cref="AssignAsync(Guid, Guid?, TaskActor, long, CancellationToken)"/> with <paramref name="options"/>. When the change gives the
+    /// card to an agent and <see cref="AssignOptions.Announce"/> is true, one visible line is posted in the card's origin GC after the commit,
+    /// mentioning the agent (doc 12, "Visible assignment line" [PROPOSED]); the line never fails the assignment.
+    /// </summary>
     public async Task<TransitionResult> AssignAsync(
-        Guid taskId, Guid? assigneeAgentId, TaskActor actor, long expectedVersion, CancellationToken ct = default)
+        Guid taskId, Guid? assigneeAgentId, TaskActor actor, long expectedVersion, AssignOptions options, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(options);
         var result = await _store.AssignAsync(taskId, assigneeAgentId, actor, expectedVersion, ct).ConfigureAwait(false);
         await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+        if (result.Status == TransitionStatus.Applied && options.Announce && assigneeAgentId is { } agent && _assignAnnouncer is not null)
+        {
+            try
+            {
+                if (await _store.GetTaskAsync(taskId, ct).ConfigureAwait(false) is { } card)
+                {
+                    var key = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"kanban:assign-line:{taskId:D}:{result.Version}");
+                    await _assignAnnouncer.AnnounceAsync(
+                        new AssignAnnouncement(taskId, card.OriginGcId, card.Title, agent, actor, key, options.Reason), ct).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _onWaitSinkFailure?.Invoke(ex);
+            }
+        }
+
         return result;
     }
 

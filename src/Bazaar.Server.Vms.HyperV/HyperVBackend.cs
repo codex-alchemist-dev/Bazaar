@@ -53,6 +53,12 @@ public sealed class HyperVBackend : IVmBackend, IVmProvider
             throw new ArgumentOutOfRangeException(nameof(spec), "A VM needs at least one virtual CPU.");
         }
 
+        // Hyper-V runs Windows and Linux guests. A device guest (Android, iOS, macOS) belongs to its own provider (doc 62): refuse before the host is touched.
+        if (spec.Os is not (VmOs.Windows or VmOs.Linux))
+        {
+            throw new NotSupportedException($"The Hyper-V provider cannot create a {spec.Os} guest.");
+        }
+
         if (spec.MemoryMb < 512)
         {
             throw new ArgumentOutOfRangeException(nameof(spec), "A VM needs at least 512 MB of memory.");

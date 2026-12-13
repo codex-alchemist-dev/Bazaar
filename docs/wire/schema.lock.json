@@ -1,6 +1,6 @@
 {
-  "protocol": { "major": 1, "minor": 6 },
-  "hash": "sha256:2cbfc6dcbe9ffab522dd507d77e7770ba887163ef091cd27a0bd1f603ff70433",
+  "protocol": { "major": 1, "minor": 7 },
+  "hash": "sha256:96fbb3e4324cb59f3c92e3485095fa248845edd1f322d5fad7dae586e15bbd0f",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -60,6 +60,7 @@
     { "type": "ui.changed", "payload": "Bazaar.Contracts.Wire.UiChanged" },
     { "type": "ui.get", "payload": "Bazaar.Contracts.Wire.UiGet" },
     { "type": "unsubscribe", "payload": "Bazaar.Contracts.Wire.Unsubscribe" },
+    { "type": "vms.devices.list", "payload": "Bazaar.Contracts.Vms.DeviceListRequest" },
     { "type": "welcome", "payload": "Bazaar.Contracts.Wire.Welcome" }
   ],
   "types": [
@@ -887,7 +888,9 @@
         { "n": 4, "name": "tokenBudget", "type": "int32", "nullable": false, "default": false },
         { "n": 5, "name": "maxHits", "type": "int32", "nullable": false, "default": false },
         { "n": 6, "name": "alreadyInContext", "type": "list<string>", "nullable": true, "default": false },
-        { "n": 7, "name": "includeHistory", "type": "bool", "nullable": false, "default": true }
+        { "n": 7, "name": "includeHistory", "type": "bool", "nullable": false, "default": true },
+        { "n": 8, "name": "includeCompany", "type": "bool", "nullable": false, "default": true },
+        { "n": 9, "name": "trigger", "type": "string", "nullable": true, "default": true }
       ]
     },
     {
@@ -1189,6 +1192,51 @@
       "kind": "record",
       "fields": [
         { "n": 1, "name": "commit", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Vms.DeviceGuestInfo",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "vmId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "kind", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "guestOs", "type": "string", "nullable": false, "default": false },
+        { "n": 4, "name": "state", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Vms.DeviceListReply",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "providers", "type": "list<ref:Bazaar.Contracts.Vms.DeviceProviderInfo>", "nullable": false, "default": false },
+        { "n": 2, "name": "guests", "type": "list<ref:Bazaar.Contracts.Vms.DeviceGuestInfo>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Vms.DeviceListRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Vms.DeviceProviderInfo",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "kind", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "guestOs", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "usable", "type": "bool", "nullable": false, "default": false },
+        { "n": 4, "name": "reason", "type": "string", "nullable": true, "default": false },
+        { "n": 5, "name": "isolation", "type": "string", "nullable": false, "default": false },
+        { "n": 6, "name": "headless", "type": "bool", "nullable": false, "default": false },
+        { "n": 7, "name": "save", "type": "bool", "nullable": false, "default": false },
+        { "n": 8, "name": "checkpoint", "type": "bool", "nullable": false, "default": false },
+        { "n": 9, "name": "restore", "type": "bool", "nullable": false, "default": false },
+        { "n": 10, "name": "egressEnforced", "type": "bool", "nullable": false, "default": false },
+        { "n": 11, "name": "maxConcurrentInstances", "type": "int32", "nullable": true, "default": false },
+        { "n": 12, "name": "running", "type": "int32", "nullable": false, "default": false },
+        { "n": 13, "name": "restartRequired", "type": "list<string>", "nullable": true, "default": true }
       ]
     },
     {

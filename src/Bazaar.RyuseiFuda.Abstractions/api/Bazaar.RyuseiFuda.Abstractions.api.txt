@@ -1,6 +1,8 @@
-api-version: 1.3.0
+api-version: 1.4.0
 F:Bazaar.RyuseiFuda.Kanban.AcceptanceVerifier.Gate
 F:Bazaar.RyuseiFuda.Kanban.AcceptanceVerifier.Reviewer
+F:Bazaar.RyuseiFuda.Kanban.AssignAnnouncementKind.Assigned
+F:Bazaar.RyuseiFuda.Kanban.AssignAnnouncementKind.Resumed
 F:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus.Created
 F:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus.Duplicate
 F:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus.ObjectiveCap
@@ -40,6 +42,18 @@ M:Bazaar.RyuseiFuda.Kanban.AgentCard.ToString()
 M:Bazaar.RyuseiFuda.Kanban.AgentCardsText.Format(System.Collections.Generic.IReadOnlyList`1[Bazaar.RyuseiFuda.Kanban.AgentCard],System.Boolean)
 M:Bazaar.RyuseiFuda.Kanban.AgentCardsText.Order(System.Collections.Generic.IEnumerable`1[Bazaar.RyuseiFuda.Kanban.AgentCard])
 M:Bazaar.RyuseiFuda.Kanban.AgentCardsText.StateName(Bazaar.RyuseiFuda.Kanban.TaskState)
+M:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.#ctor(System.Guid,System.Guid,System.String,System.Guid,Bazaar.RyuseiFuda.Kanban.TaskActor,Bazaar.RyuseiFuda.Kanban.AssignAnnouncementKind,System.String,System.String)
+M:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.Deconstruct(System.Guid&,System.Guid&,System.String&,System.Guid&,Bazaar.RyuseiFuda.Kanban.TaskActor&,Bazaar.RyuseiFuda.Kanban.AssignAnnouncementKind&,System.String&,System.String&)
+M:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.Equals(Bazaar.RyuseiFuda.Kanban.AssignAnnouncement)
+M:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.Equals(System.Object)
+M:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.GetHashCode()
+M:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.ToString()
+M:Bazaar.RyuseiFuda.Kanban.AssignOptions.#ctor(System.Boolean,System.String)
+M:Bazaar.RyuseiFuda.Kanban.AssignOptions.Deconstruct(System.Boolean&,System.String&)
+M:Bazaar.RyuseiFuda.Kanban.AssignOptions.Equals(Bazaar.RyuseiFuda.Kanban.AssignOptions)
+M:Bazaar.RyuseiFuda.Kanban.AssignOptions.Equals(System.Object)
+M:Bazaar.RyuseiFuda.Kanban.AssignOptions.GetHashCode()
+M:Bazaar.RyuseiFuda.Kanban.AssignOptions.ToString()
 M:Bazaar.RyuseiFuda.Kanban.BoardListing.#ctor(System.Guid,System.String)
 M:Bazaar.RyuseiFuda.Kanban.BoardListing.Deconstruct(System.Guid&,System.String&)
 M:Bazaar.RyuseiFuda.Kanban.BoardListing.Equals(Bazaar.RyuseiFuda.Kanban.BoardListing)
@@ -48,6 +62,7 @@ M:Bazaar.RyuseiFuda.Kanban.BoardListing.GetHashCode()
 M:Bazaar.RyuseiFuda.Kanban.BoardListing.ToString()
 M:Bazaar.RyuseiFuda.Kanban.IAcceptanceVerdictSink.RecordCheckRunAsync(Bazaar.RyuseiFuda.Kanban.VerifiedCheckRun,System.Threading.CancellationToken)
 M:Bazaar.RyuseiFuda.Kanban.IAgentCardReader.ListOpenAsync(System.Guid,System.Int32,System.Threading.CancellationToken)
+M:Bazaar.RyuseiFuda.Kanban.IAssignAnnouncer.AnnounceAsync(Bazaar.RyuseiFuda.Kanban.AssignAnnouncement,System.Threading.CancellationToken)
 M:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryReader.ListBoardsAsync(System.Threading.CancellationToken)
 M:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryWriter.UpsertBoardAsync(System.Guid,System.String,System.Threading.CancellationToken)
 M:Bazaar.RyuseiFuda.Kanban.IKanbanChangeObserver.OnBoardChangedAsync(System.Guid,System.Threading.CancellationToken)
@@ -102,6 +117,17 @@ P:Bazaar.RyuseiFuda.Kanban.AgentCard.TaskId
 P:Bazaar.RyuseiFuda.Kanban.AgentCard.Title
 P:Bazaar.RyuseiFuda.Kanban.AgentCard.UpdatedAt
 P:Bazaar.RyuseiFuda.Kanban.AgentCard.Version
+P:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.Actor
+P:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.Agent
+P:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.GcId
+P:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.Key
+P:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.Kind
+P:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.Reason
+P:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.TaskId
+P:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement.Title
+P:Bazaar.RyuseiFuda.Kanban.AssignOptions.Announce
+P:Bazaar.RyuseiFuda.Kanban.AssignOptions.Default
+P:Bazaar.RyuseiFuda.Kanban.AssignOptions.Reason
 P:Bazaar.RyuseiFuda.Kanban.BoardListing.BoardId
 P:Bazaar.RyuseiFuda.Kanban.BoardListing.Name
 P:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.MaxOpenPerObjective
@@ -133,9 +159,13 @@ T:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult
 T:Bazaar.RyuseiFuda.Kanban.AcceptanceVerifier
 T:Bazaar.RyuseiFuda.Kanban.AgentCard
 T:Bazaar.RyuseiFuda.Kanban.AgentCardsText
+T:Bazaar.RyuseiFuda.Kanban.AssignAnnouncement
+T:Bazaar.RyuseiFuda.Kanban.AssignAnnouncementKind
+T:Bazaar.RyuseiFuda.Kanban.AssignOptions
 T:Bazaar.RyuseiFuda.Kanban.BoardListing
 T:Bazaar.RyuseiFuda.Kanban.IAcceptanceVerdictSink
 T:Bazaar.RyuseiFuda.Kanban.IAgentCardReader
+T:Bazaar.RyuseiFuda.Kanban.IAssignAnnouncer
 T:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryReader
 T:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryWriter
 T:Bazaar.RyuseiFuda.Kanban.IKanbanChangeObserver

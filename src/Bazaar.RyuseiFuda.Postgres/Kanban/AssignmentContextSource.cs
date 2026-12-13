@@ -44,12 +44,12 @@ public sealed class AssignmentContextSource(NpgsqlDataSource dataSource) : ICont
             var version = reader.GetInt64(4).ToString(CultureInfo.InvariantCulture);
             var card = string.Create(
                 CultureInfo.InvariantCulture,
-                $"Card {taskId:D} \"{title}\" (project {projectId:D}, column {state}, discussed in GC {gcId:D}).");
+                $"Card {taskId:D} \"{title}\" (project {projectId:D}, column {state}, version {version}, discussed in GC {gcId:D}).");
             items.Add(new ContextSourceItem(taskId.ToString("D"), version, card, ContextSection.TaskState));
             items.Add(new ContextSourceItem(
                 taskId.ToString("D"),
                 version,
-                $"You were assigned this card. Do the work, report in the card's GC, and move it with kanban.transition when it is ready for review. {card}",
+                $"You were assigned this card. Claim it first: kanban.transition with to=in_progress and expectedVersion={version} (the version in the card line below; a later move needs the version the previous call returned). Then do the work, report in the card's GC, and move it with kanban.transition when it is ready for review. {card}",
                 ContextSection.Inbox));
         }
 

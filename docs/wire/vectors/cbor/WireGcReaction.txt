@@ -1,7 +1,7 @@
 Golden frame: WireGcReaction
 Codec: cbor (binary)
-Protocol: 1.6
-Schema hash: sha256:2cbfc6dcbe9ffab522dd507d77e7770ba887163ef091cd27a0bd1f603ff70433
+Protocol: 1.7
+Schema hash: sha256:96fbb3e4324cb59f3c92e3485095fa248845edd1f322d5fad7dae586e15bbd0f
 Payload record: Bazaar.Contracts.Wire.WireGcReaction
 Envelope: v=1 t=gc.reaction k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 254 bytes

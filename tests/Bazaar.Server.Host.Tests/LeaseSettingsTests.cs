@@ -43,6 +43,37 @@ public sealed class LeaseSettingsTests
     }
 
     [Theory]
+    [InlineData("900", 660)]
+    [InlineData("600", 660)]
+    [InlineData("30", 120)]
+    [InlineData("200", 260)]
+    [InlineData(null, 660)]
+    public void A_local_runtime_with_no_operator_lease_gets_the_call_limit_plus_a_minute_and_never_less_than_the_shipped_lease(string? timeoutSeconds, int expectedSeconds)
+    {
+        var pairs = new List<(string, string)> { ("Bazaar:Gateway:LocalRuntime:Enabled", "true") };
+        if (timeoutSeconds is not null) pairs.Add(("Bazaar:Gateway:LocalRuntime:TimeoutSeconds", timeoutSeconds));
+        var services = new ServiceCollection();
+        new AgentTurnsComponent().AddServices(services, Config([.. pairs]));
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), provider.GetRequiredService<TurnRunnerOptions>().LeaseDuration);
+    }
+
+    [Fact]
+    public void An_operator_lease_wins_over_the_local_runtime_default_and_a_disabled_source_changes_nothing()
+    {
+        var set = new ServiceCollection();
+        new AgentTurnsComponent().AddServices(set, Config(("Bazaar:Gateway:LocalRuntime:Enabled", "true"), ("Bazaar:Turns:LeaseSeconds", "45")));
+        using var withSetting = set.BuildServiceProvider();
+        Assert.Equal(TimeSpan.FromSeconds(45), withSetting.GetRequiredService<TurnRunnerOptions>().LeaseDuration);
+
+        var off = new ServiceCollection();
+        new AgentTurnsComponent().AddServices(off, Config(("Bazaar:Gateway:LocalRuntime:Enabled", "false"), ("Bazaar:Gateway:LocalRuntime:TimeoutSeconds", "600")));
+        using var disabled = off.BuildServiceProvider();
+        Assert.Equal(TimeSpan.FromMinutes(2), disabled.GetRequiredService<TurnRunnerOptions>().LeaseDuration);
+    }
+
+    [Theory]
     [InlineData("0")]
     [InlineData("4")]
     [InlineData("-30")]

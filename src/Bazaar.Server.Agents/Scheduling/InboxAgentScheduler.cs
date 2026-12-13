@@ -14,8 +14,8 @@ namespace Bazaar.Server.Agents.Scheduling;
 /// runner claims the items it is given.
 /// </summary>
 /// <remarks>
-/// A session per turn is the interim rule. Every turn gets a fresh version 7 session id, so taint from one turn never carries
-/// into the next turn of the same agent. This stays until a session model exists (doc 06, "Session key"; doc 15).
+/// Every turn gets a fresh version 7 session id. <see cref="Turns.Start.TurnStarter"/> replaces it with the card's session when the
+/// wake names a card, so taint carries across the turns of one task and nowhere else (doc 06, "Session key"; doc 15).
 /// An agent the kill switch denies (<see cref="IAgentWakeGate"/>) is skipped before the guard is asked, and its items stay pending.
 /// So is an agent the work-life simulation holds back (<see cref="IAgentAvailabilityReader"/>: off shift, on a break, on vacation, or
 /// blocked by a provider limit, doc 09; doc 06, "Lifecycle"); it keeps its inbox items and is woken when it is available again.

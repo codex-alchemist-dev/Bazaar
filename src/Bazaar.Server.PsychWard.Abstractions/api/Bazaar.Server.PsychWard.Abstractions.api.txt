@@ -42,6 +42,7 @@ M:Bazaar.Server.PsychWard.Abstractions.IWardAvailabilityProbe.GetCurfewAsync(Sys
 M:Bazaar.Server.PsychWard.Abstractions.IWardJournal.AdmittedAsync(Bazaar.Server.PsychWard.Abstractions.WardStay,System.Threading.CancellationToken)
 M:Bazaar.Server.PsychWard.Abstractions.IWardJournal.CheckedInAsync(Bazaar.Server.PsychWard.Abstractions.WardStay,System.Threading.CancellationToken)
 M:Bazaar.Server.PsychWard.Abstractions.IWardJournal.DischargedAsync(Bazaar.Server.PsychWard.Abstractions.WardStay,System.Threading.CancellationToken)
+M:Bazaar.Server.PsychWard.Abstractions.IWardJournal.RefusedAsync(Bazaar.Server.PsychWard.Abstractions.WardStay,System.String,System.String,System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.PsychWard.Abstractions.IWardJournal.VentPublishedAsync(Bazaar.Server.PsychWard.Abstractions.VentDraft,System.Threading.CancellationToken)
 M:Bazaar.Server.PsychWard.Abstractions.IWardJournal.VentWrittenAsync(Bazaar.Server.PsychWard.Abstractions.VentDraft,System.Threading.CancellationToken)
 M:Bazaar.Server.PsychWard.Abstractions.IWardOwnerSource.GetOwnerAsync(System.Threading.CancellationToken)

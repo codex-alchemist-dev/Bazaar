@@ -65,7 +65,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
     /// One certificate for the whole test process. The native TLS library loads its trust store once, so every stub in a run has to present the
     /// same certificate for a test that pushes through libgit2 to trust it.
     /// </summary>
-    private static readonly Lazy<X509Certificate2> _sharedCertificate = new(CreateCertificate);
+    internal static readonly Lazy<X509Certificate2> _sharedCertificate = new(CreateCertificate);
 
     /// <summary>The path of the shared certificate as a PEM file, written once for the process.</summary>
     public static string CertificatePemPath { get; } = Path.Combine(Path.GetTempPath(), "bazaar-e2e-stub-forge-" + Environment.ProcessId + ".pem");
@@ -294,7 +294,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
         return Task.FromResult(commit);
     }
 
-    private static string RunGit(string dir, string? stdin, params string[] args)
+    internal static string RunGit(string dir, string? stdin, params string[] args)
     {
         var info = new ProcessStartInfo("git") { WorkingDirectory = dir, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
         info.Environment["GIT_CONFIG_GLOBAL"] = "/dev/null";
@@ -312,33 +312,37 @@ public sealed class StubGitHubServer : IAsyncDisposable
     }
 
     /// <summary>Serves one git smart-HTTP request through <c>git http-backend</c> (CGI). Basic auth: the password must be the required token.</summary>
-    private async Task ServeGitAsync(HttpContext http, string owner, string repo, string rest)
+    private Task ServeGitAsync(HttpContext http, string owner, string repo, string rest) =>
+        ServeGitBackendAsync(http, _gitRoot, _requiredToken, _gitAuthorizations, $"/{owner}/{repo}.git/{rest}", "stub-github");
+
+    /// <summary>The shared smart-HTTP serving: the stub GitLab serves its nested project paths through the same code.</summary>
+    internal static async Task ServeGitBackendAsync(HttpContext http, string? gitRoot, string? requiredToken, ConcurrentQueue<string> authorizations, string pathInfo, string realm, Func<string?, bool>? acceptPassword = null)
     {
-        if (_gitRoot is null)
+        if (gitRoot is null)
         {
             http.Response.StatusCode = 404;
             return;
         }
 
         var authorization = http.Request.Headers.Authorization.ToString();
-        _gitAuthorizations.Enqueue(authorization);
+        authorizations.Enqueue(authorization);
         var password = TryBasicPassword(authorization);
-        if (_requiredToken is not null && password != _requiredToken)
+        if (acceptPassword is not null ? !acceptPassword(password) : requiredToken is not null && password != requiredToken)
         {
             http.Response.StatusCode = 401;
-            http.Response.Headers.WWWAuthenticate = "Basic realm=\"stub-github\"";
+            http.Response.Headers.WWWAuthenticate = $"Basic realm=\"{realm}\"";
             return;
         }
 
         var info = new ProcessStartInfo("git") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
         info.ArgumentList.Add("http-backend");
         var env = info.Environment;
-        env["GIT_PROJECT_ROOT"] = _gitRoot;
+        env["GIT_PROJECT_ROOT"] = gitRoot;
         env["GIT_HTTP_EXPORT_ALL"] = "1";
         env["GIT_CONFIG_GLOBAL"] = "/dev/null";
         env["GIT_CONFIG_NOSYSTEM"] = "1";
         env["REQUEST_METHOD"] = http.Request.Method;
-        env["PATH_INFO"] = $"/{owner}/{repo}.git/{rest}";
+        env["PATH_INFO"] = pathInfo;
         env["QUERY_STRING"] = http.Request.QueryString.Value?.TrimStart('?') ?? string.Empty;
         env["CONTENT_TYPE"] = http.Request.ContentType ?? string.Empty;
         env["REMOTE_USER"] = "x-access-token";
@@ -389,7 +393,7 @@ public sealed class StubGitHubServer : IAsyncDisposable
         _ = await stderr;
     }
 
-    private static string? TryBasicPassword(string authorization)
+    internal static string? TryBasicPassword(string authorization)
     {
         if (!authorization.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase)) return null;
         try

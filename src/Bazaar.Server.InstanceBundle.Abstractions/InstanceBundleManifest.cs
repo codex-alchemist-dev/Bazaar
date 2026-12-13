@@ -43,9 +43,6 @@ public static class InstanceBundleFormat
 
     /// <summary>The boot root files that are ciphertext or references (volume descriptor, configuration). Never the KEK.</summary>
     public const string BootFolder = "boot";
-
-    /// <summary>The Vault, as one <c>git bundle</c> of all refs. Absent when the Vault has no commits.</summary>
-    public const string VaultBundleFileName = "vault.bundle";
 }
 
 /// <summary>Source-generated JSON for the manifest, so the bundle reader needs no reflection.</summary>

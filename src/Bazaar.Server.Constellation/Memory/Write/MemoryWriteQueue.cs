@@ -17,6 +17,7 @@ public sealed class MemoryWriteQueue : IDisposable
     private readonly TimeProvider _time;
     private readonly TimeSpan _idle;
     private readonly int _maxWrites;
+    private readonly Func<string, string, string?>? _refusal;
 
     private readonly SemaphoreSlim _flushGate = new(1, 1);
     private readonly object _sync = new();
@@ -32,13 +33,15 @@ public sealed class MemoryWriteQueue : IDisposable
     /// <param name="time">Clock for the idle window.</param>
     /// <param name="idleSeconds">Seconds without an enqueue before an idle flush. Default 30 (<c>memory.batch.idle_seconds</c>).</param>
     /// <param name="maxWrites">Queued writes that force a flush. Default 20 (<c>memory.batch.max_writes</c>).</param>
+    /// <param name="refusal">Says why the Vault can never commit a path for an agent (agent id, path), or null when it can. A refused write is quarantined at flush, not retried.</param>
     public MemoryWriteQueue(
         string agentId,
         IMemoryBatchSink sink,
         IMemorySpool spool,
         TimeProvider time,
         int idleSeconds = 30,
-        int maxWrites = 20)
+        int maxWrites = 20,
+        Func<string, string, string?>? refusal = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(agentId);
         ArgumentNullException.ThrowIfNull(sink);
@@ -53,6 +56,7 @@ public sealed class MemoryWriteQueue : IDisposable
         _time = time;
         _idle = TimeSpan.FromSeconds(idleSeconds);
         _maxWrites = maxWrites;
+        _refusal = refusal;
         _lastEnqueueUtc = time.GetUtcNow();
     }
 
@@ -87,6 +91,7 @@ public sealed class MemoryWriteQueue : IDisposable
             }
         }
 
+        item = item with { AgentId = _agentId };
         await _spool.AppendAsync(item, ct).ConfigureAwait(false);
 
         bool full;
@@ -213,6 +218,34 @@ public sealed class MemoryWriteQueue : IDisposable
             if (snapshot.Count == 0)
             {
                 return;
+            }
+
+            // A write the Vault can never commit would be retried for ever and block every later write of this agent, so it is
+            // set aside (kept in the spool's quarantine, never deleted) before the batch is built.
+            if (_refusal is not null)
+            {
+                var refused = snapshot.Where(i => _refusal(_agentId, i.Path) is not null).ToList();
+                if (refused.Count > 0)
+                {
+                    var ids = refused.Select(i => i.WriteId).ToList();
+                    var reason = _refusal(_agentId, refused[0].Path)!;
+                    await _spool.QuarantineAsync(ids, reason, ct).ConfigureAwait(false);
+                    var refusedSet = ids.ToHashSet();
+                    lock (_sync)
+                    {
+                        _pending.RemoveAll(i => refusedSet.Contains(i.WriteId));
+                        foreach (var id in ids)
+                        {
+                            _pendingIds.Remove(id);
+                        }
+                    }
+
+                    snapshot = [.. snapshot.Where(i => !refusedSet.Contains(i.WriteId))];
+                    if (snapshot.Count == 0)
+                    {
+                        return;
+                    }
+                }
             }
 
             var batch = MemoryBatch.Create(_agentId, snapshot);

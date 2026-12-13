@@ -5,6 +5,8 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Presence.Sources.Abstractions;
+using Bazaar.Server.Vault.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -12,7 +14,7 @@ namespace Bazaar.Server.Constellation.AgentContext;
 
 /// <summary>
 /// Fills <see cref="ContextSection.Memory"/> of an agent turn with the memory the retrieval service ranks against the trigger message
-/// (docs/design/06-agent-runtime.md "Context assembly"; docs/design/constellation-memory-graph.md "Retrieval operation"). The query is the
+/// (docs/design/06-agent-runtime.md "Context assembly"; docs/design/constellation-memory-graph.md "Retrieval operation" and "Agent-turn wiring"). The turn's project (from the trigger GC) and the company tier are in scope next to the agent's private notes. The query is the
 /// trigger message text read through <see cref="IGcAgentContextReader"/>, which never returns quarantined events. One item per hit, with
 /// provenance (title, scope, origin, id). A hit with <c>Labelled</c> set is untrusted quoted data and is framed so. This source never fails
 /// a turn: no trigger message, a missing service, a refused outcome or an exception all give an empty list.
@@ -55,9 +57,12 @@ public sealed partial class MemoryContextSource(IServiceProvider services, ILogg
             }
 
             var agentId = request.AgentId.ToString("D");
+            var project = await ResolveProjectAsync(request, gcId, cancellationToken).ConfigureAwait(false);
+            // The project is a request, not a grant: the service puts the project area in scope only for a member (doc 93), and checks
+            // every seed and hop again. The company tier is always asked for (IncludeCompany), under the caller's own read rights.
             var outcome = await memory.RetrieveAsync(
                 MemoryContextCaller.Agent(agentId),
-                new MemoryContextRequest(agentId, queryText, null, 0, 0, null),
+                new MemoryContextRequest(agentId, queryText, project, 0, 0, null, IncludeCompany: true, Trigger: "turn_start"),
                 cancellationToken).ConfigureAwait(false);
             if (!outcome.IsSuccess)
             {
@@ -76,6 +81,34 @@ public sealed partial class MemoryContextSource(IServiceProvider services, ILogg
             LogFailed(ex);
             return [];
         }
+    }
+
+    /// <summary>
+    /// The project the turn runs in: the project slug of the trigger GC (type <c>project</c> or a <c>project</c> metadata slug), else the
+    /// agent's current project when a lookup is registered, else null (the agent's private area and the company tier only). A lookup that
+    /// fails gives null; an invalid slug is never passed on.
+    /// </summary>
+    private async Task<string?> ResolveProjectAsync(TurnContextRequest request, Guid gcId, CancellationToken cancellationToken)
+    {
+        string? slug = null;
+        try
+        {
+            if (_services.GetService<IGcKindLookup>() is { } kinds)
+                slug = (await kinds.LookupAsync(gcId, cancellationToken).ConfigureAwait(false)).ProjectId;
+            if (slug is null && _services.GetService<IAgentProjectLookup>() is { } projects)
+                slug = await projects.GetCurrentProjectAsync(request.AgentId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            LogFailed(ex);
+            return null;
+        }
+
+        return slug is not null && VaultPath.IsValidIdentifier(slug) ? slug : null;
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Memory context skipped: {Missing} is not registered.")]

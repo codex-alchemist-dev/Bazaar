@@ -18,8 +18,10 @@ internal static class ReviewPrompt
         + "(flags such as skipped or removed tests are serious), and whether it is safe to keep. Write a short review in plain text with no @-mentions. "
         + "End with one last line, exactly 'VERDICT: APPROVE' or 'VERDICT: REJECT'.";
 
-    public static string User(ReviewContext context)
+    public static string User(ReviewContext context, BlindedText? blind = null)
     {
+        // Blind review (doc 11, "Review packet"): chat authors never reach the prompt, only neutral labels, so a missing builder still blinds.
+        blind ??= BlindedText.Labelled(context);
         var sb = new StringBuilder();
         var pr = context.PullRequest;
         sb.Append("Pull request: ").Append(pr.Repository).Append('#').Append(pr.Number).Append(" (base ").Append(pr.BaseCommit).Append(", head ").Append(pr.HeadCommit).AppendLine(")");
@@ -39,8 +41,8 @@ internal static class ReviewPrompt
             sb.AppendLine("Server check run: none found for this commit.");
         }
 
-        Fence(sb, "TASK CARD", context.TaskCard is { } card ? card.Title.Text + "\n" + card.Summary.Text : "(no card)");
-        Fence(sb, "CHAT", context.GcThread is { } thread ? string.Join("\n", thread.Lines.Select(l => l.Author + ": " + l.Text.Text)) : "(no chat)");
+        Fence(sb, "TASK CARD", context.TaskCard is null ? "(no card)" : blind.CardTitle + "\n" + blind.CardSummary);
+        Fence(sb, "CHAT", context.GcThread is null ? "(no chat)" : blind.Chat);
         var diff = new StringBuilder();
         foreach (var file in context.Files)
         {
