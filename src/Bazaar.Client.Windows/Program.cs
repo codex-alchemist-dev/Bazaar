@@ -229,6 +229,12 @@ internal static class Program
         // With --panes it shows the Kanban and Constellation panes instead of the start content (chat keeps running).
         Window CreateMainWindow()
         {
+            // Doc 101 section 1: the Bazaar token dictionary, the Fluent mapping and the control styles go in before any view is built, so
+            // every token lookup resolves. The theme is --theme or BAZAAR_THEME, else the person's client.theme, else Void; the window
+            // material reads the same applied name.
+            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], SettingsPath(), Console.Error.WriteLine);
+            Bazaar.Client.Theme.Avalonia.HeadTheme.Apply(Application.Current, Bazaar.Client.Theme.Avalonia.HeadTheme.ResolveName(args, Environment.GetEnvironmentVariable, settings.GetValue(ClientThemeSettings.Key)), Console.Error.WriteLine);
+            VisualSettings.AppliedThemeName = () => Bazaar.Client.Theme.Avalonia.HeadTheme.Current;
             if (chatSettings is not null)
             {
                 chat = gcChats.Start(chatSettings);
@@ -304,7 +310,6 @@ internal static class Program
             // Mica or acrylic on the window chrome and a flat desktop posture; the chat and panes are content and stay opaque (doc 93).
             // The person's theme, materials, density and motion level come from the client settings file; the OS reduced-motion flag
             // and the frame-budget monitor feed the same state (doc 93, Settings and Behaviour).
-            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], SettingsPath(), Console.Error.WriteLine);
             var motion = new MotionSettings(MotionPlatform.Desktop);
             var materials = new WindowsMaterialEnvironmentSource();
             // The desktop shell of doc 100 section 2, shared with Linux: the GC rail, the chat it has open and the pane area side by side
@@ -332,10 +337,24 @@ internal static class Program
                 visuals = ShellVisuals.Install(window, firstRun, null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None);
             }
 
+            // A live switch of client.theme recolours every view and the window chrome (doc 93 Themes); an explicit choice wins over the
+            // start flag. The control styles drop their brush transitions while Windows asks for reduced motion (doc 101 section 3).
+            settings.Changed += (_, e) =>
+            {
+                if (e.Key == ClientThemeSettings.Key)
+                {
+                    Dispatcher.UIThread.Post(() => visuals.ApplyTheme(BundledThemes.Load(Bazaar.Client.Theme.Avalonia.HeadTheme.Apply(Application.Current, e.Value, Console.Error.WriteLine))));
+                }
+            };
             var reducedMotion = WindowsReducedMotion.Create();
+            var stillControls = Bazaar.Client.Theme.Avalonia.HeadTheme.FollowReducedMotion(Application.Current!, reducedMotion, action => Dispatcher.UIThread.Post(action));
             var binder = VisualSettingsBinder.Start(settings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
             window.Activated += (_, _) => reducedMotion.Refresh();
-            window.Closed += (_, _) => binder.Dispose();
+            window.Closed += (_, _) =>
+            {
+                binder.Dispose();
+                stillControls.Dispose();
+            };
 
             // A pane the server describes loads its model first (off the UI thread); the rest open as before.
             async Task OpenKindAsync(string kind, CancellationToken cancellationToken)
