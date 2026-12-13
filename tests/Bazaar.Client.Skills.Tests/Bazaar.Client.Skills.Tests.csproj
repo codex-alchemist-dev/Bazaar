@@ -19,5 +19,8 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Skills.Avalonia\Bazaar.Client.Skills.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Approvals\Bazaar.Approvals.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.DeviceApproval\Bazaar.Client.DeviceApproval.csproj" />
+    <!-- The real bundled themes, the applier and the fonts, for the pane frames (doc 101 section 7). -->
+    <ProjectReference Include="..\..\src\Bazaar.Client.Theme.Avalonia\Bazaar.Client.Theme.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Focus.Avalonia\Bazaar.Client.Focus.Avalonia.csproj" />
   </ItemGroup>
 </Project>

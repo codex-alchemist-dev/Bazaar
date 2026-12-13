@@ -80,7 +80,7 @@ public class SettingsPaneViewTests
         var all = view.GetLogicalDescendants().ToArray();
         var texts = all.OfType<TextBlock>().Select(t => t.Text ?? string.Empty).ToArray();
 
-        Assert.Contains("backup", texts);
+        Assert.Contains("Backup", texts);
         Assert.Contains("host.bind", texts);
         Assert.Contains(texts, t => t.StartsWith("A change can need Tier2 approval", StringComparison.Ordinal));
         Assert.Contains(texts, t => t.StartsWith("Read-only: only Owner may change this", StringComparison.Ordinal));
