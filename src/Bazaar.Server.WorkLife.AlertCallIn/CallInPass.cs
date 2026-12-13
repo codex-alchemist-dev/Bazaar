@@ -35,7 +35,65 @@ public sealed class CallInPass(ICallInWorld world, CallInRegistry registry, Call
             }
         }
 
+        registry.PruneHistory(alerts.Where(a => a.Open).Select(a => a.AlertId).ToHashSet());
+        if (options.SecondCallInAfterSeconds > 0)
+        {
+            foreach (var alert in alerts)
+            {
+                if (alert.Open && !registry.Has(alert.AlertId) && registry.FirstOnly(alert.AlertId) is { } first
+                    && now - first.At >= TimeSpan.FromSeconds(options.SecondCallInAfterSeconds))
+                {
+                    switch (await SecondAsync(alert, first, ct).ConfigureAwait(false))
+                    {
+                        case 1: calledIn++; break;
+                        case -1: skipped++; break;
+                    }
+                }
+            }
+        }
+
         return new CallInPassResult(calledIn, released, skipped);
+    }
+
+    /// <summary>One further call-in, to the other agent, then never again (doc 09, "Second call-in"). 1 called in, -1 nobody to call, 0 nothing to do.</summary>
+    private async Task<int> SecondAsync(RedAlertFacts alert, CallInRegistry.History first, CancellationToken ct)
+    {
+        var primary = alert.SubjectAgentId
+            ?? (alert.OwningRole is { Length: > 0 } role && role is not ("owner" or "operator") ? await world.AgentForRoleAsync(role, ct).ConfigureAwait(false) : null);
+        (Guid Agent, string Reason)? target = null;
+        if (primary is { } p)
+        {
+            if (first.Reason == "primary")
+            {
+                if (await world.CoverOfAsync(p, ct).ConfigureAwait(false) is { } coverId && coverId != p
+                    && await world.GetAgentAsync(coverId, ct).ConfigureAwait(false) is { Retired: false, OnVacation: false })
+                {
+                    target = (coverId, "cover");
+                }
+            }
+            else if (await world.GetAgentAsync(p, ct).ConfigureAwait(false) is { Retired: false, OnVacation: false })
+            {
+                target = (p, "primary");
+            }
+        }
+
+        registry.MarkSecondDone(alert.AlertId);
+        if (target is null)
+        {
+            await world.RecordAsync(new CallInNote("skipped", alert.AlertId, first.AgentId, "no_second_agent", 2), ct).ConfigureAwait(false);
+            return -1;
+        }
+
+        var (agent, reason) = target.Value;
+        if (await world.EnqueueWakeAsync(agent, alert.AlertId, ct, 2).ConfigureAwait(false))
+        {
+            registry.Add(alert.AlertId, agent);
+            await world.ClockInAsync(agent, ct).ConfigureAwait(false);
+            await world.RecordAsync(new CallInNote("called_in", alert.AlertId, agent, reason, 2), ct).ConfigureAwait(false);
+            return 1;
+        }
+
+        return 0;
     }
 
     private bool Excluded(string kind) => options.ExcludedKindPrefixes.Any(p => kind.StartsWith(p, StringComparison.OrdinalIgnoreCase));
@@ -66,6 +124,7 @@ public sealed class CallInPass(ICallInWorld world, CallInRegistry registry, Call
         if (await world.EnqueueWakeAsync(agent, alert.AlertId, ct).ConfigureAwait(false))
         {
             registry.Add(alert.AlertId, agent);
+            registry.NoteFirst(alert.AlertId, agent, reason, time.GetUtcNow());
             await world.ClockInAsync(agent, ct).ConfigureAwait(false);
             await world.RecordAsync(new CallInNote("called_in", alert.AlertId, agent, reason), ct).ConfigureAwait(false);
             return 1;

@@ -1,5 +1,6 @@
 using Bazaar.Secrets;
 using Bazaar.Server.Identity.GitHubApp;
+using Bazaar.Server.Identity.GitLab;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Leases;
 using Bazaar.Server.Identity.Signing;
@@ -73,6 +74,10 @@ public static class IdentityPostgresServiceCollectionExtensions
         services.TryAddSingleton<IGitHubAppKeyStore>(sp => sp.GetService<ISecretStore>() is { } secrets
             ? new SecretStoreGitHubAppKeyStore(secrets)
             : sp.GetRequiredService<SealedGitHubAppKeyStore>());
+        // GitLab tokens have no legacy rows: they exist only in the secret store (doc 14 "GitLab access tokens"). With it off, none is served.
+        services.AddSingleton<IGitLabKeyStore>(sp => sp.GetService<ISecretStore>() is { } secrets
+            ? new SecretStoreGitLabKeyStore(secrets, sp.GetService<TimeProvider>())
+            : UnavailableGitLabKeyStore.Instance);
         services.AddHostedService(sp => sp.GetService<ISecretStore>() is { } secrets
             ? new LegacyGitHubAppKeyCopyService(
                 new LegacyGitHubAppKeyCopier(sp.GetRequiredService<IGitHubAppCredentialRows>(), sp.GetRequiredService<SealedGitHubAppKeyStore>(), new SecretStoreGitHubAppKeyStore(secrets), sp.GetService<TimeProvider>()),
