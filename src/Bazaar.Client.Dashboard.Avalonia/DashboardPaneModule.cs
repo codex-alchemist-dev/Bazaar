@@ -41,7 +41,10 @@ public sealed class DashboardPaneModule : IPaneModule, IClientModule
     public void Register(PaneRegistry registry, PaneModuleContext context)
     {
         PaneCommandBindings.Open(context, OpenCommandId, PaneKinds.Dashboard);
-        registry.Register(PaneKinds.Dashboard, descriptor => new DashboardPaneViewModel(descriptor));
+        // A queue row opens the pane its item lives in; the navigator is looked up when the row is opened.
+        registry.Register(PaneKinds.Dashboard, descriptor => new DashboardPaneViewModel(
+            descriptor,
+            item => item.PaneKind is { } kind && context.Get<IPaneNavigator>() is { } navigator && navigator.Show(kind)));
         registry.RegisterView<DashboardPaneViewModel>(DashboardPaneView.Create);
     }
 }
