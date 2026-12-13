@@ -78,6 +78,7 @@ public sealed partial class LoopModel : IAsyncDisposable
             var called = new List<string>();
             var lastTool = "";
             var lastRole = "";
+            var lastUser = new StringBuilder();
             if (doc.RootElement.TryGetProperty("messages", out var messages))
             {
                 foreach (var m in messages.EnumerateArray())
@@ -85,6 +86,15 @@ public sealed partial class LoopModel : IAsyncDisposable
                     lastRole = m.TryGetProperty("role", out var r) ? r.GetString() ?? "" : "";
                     var content = m.TryGetProperty("content", out var c) ? (c.ValueKind == JsonValueKind.String ? c.GetString() ?? "" : c.ToString()) : "";
                     text.AppendLine(content);
+                    if (lastRole == "user")
+                    {
+                        // A turn's own calls follow its last user message. Earlier turns of the same agent are history: counting their calls made a
+                        // resumed card look committed (soak v3: needs_links until the repeat guard tripped).
+                        called.Clear();
+                        lastUser.Clear();
+                        lastUser.Append(content);
+                    }
+
                     if (lastRole == "tool")
                     {
                         lastTool = content;
@@ -153,7 +163,7 @@ public sealed partial class LoopModel : IAsyncDisposable
             else if (offered.Contains("git_commit"))
             {
                 Interlocked.Increment(ref _engineerCalls);
-                next = await EngineerStepAsync(full, called, http.RequestAborted);
+                next = await EngineerStepAsync(lastUser.Length > 0 && CardPattern().IsMatch(lastUser.ToString()) ? lastUser.ToString() : full, called, http.RequestAborted);
             }
             else
             {

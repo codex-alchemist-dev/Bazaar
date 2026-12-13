@@ -1,3 +1,6 @@
+using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Contracts.Wire;
+using Bazaar.Contracts.Wire.Codec;
 using Bazaar.EndToEnd.Tests.Harness;
 using Npgsql;
 
@@ -10,6 +13,7 @@ public sealed class CallInFixture : EndToEndFixture
     [
         "--Bazaar:WorkLife:AlertCallIn:Enabled=true",
         "--Bazaar:WorkLife:AlertCallIn:PassIntervalSeconds=1",
+        "--Bazaar:WorkLife:AlertCallIn:SecondCallInAfterSeconds=10",
     ];
 }
 
@@ -48,6 +52,61 @@ public sealed class RedAlertCallInTests(CallInFixture env) : IClassFixture<CallI
         Assert.Equal("0", await ScalarAsync($"SELECT count(*)::text FROM inbox_item WHERE agent_id = '{quiet}'", ct));
         await Task.Delay(TimeSpan.FromSeconds(4), ct);
         Assert.Equal("1", await ScalarAsync($"SELECT count(*)::text FROM inbox_item WHERE agent_id = '{called}' AND kind = 'alert_callin'", ct));
+    }
+
+    [Fact]
+    public async Task An_alert_nobody_answers_calls_the_primary_then_the_cover_once_and_both_are_said_in_the_General_chat()
+    {
+        env.RequireRunning();
+        var ct = TestContext.Current.CancellationToken;
+        var primary = EndToEndFixture.LaneOf("callin-primary").AgentId;
+        var cover = EndToEndFixture.LaneOf("callin-cover").AgentId;
+        var general = EndToEndFixture.LaneOf("callin-general").GcId;
+        await RestAsync(primary, ct);
+        await RestAsync(cover, ct);
+        await using (var batch = env.Db.CreateBatch())
+        {
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("UPDATE agent_schedule SET cover_agent_id = $1 WHERE agent_id = $2") { Parameters = { new() { Value = cover }, new() { Value = primary } } });
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO firstrun_seed (kind, entity_id) VALUES ('general_gc', $1) ON CONFLICT (kind) DO UPDATE SET entity_id = EXCLUDED.entity_id") { Parameters = { new() { Value = general } } });
+            await batch.ExecuteNonQueryAsync(ct);
+        }
+
+        var client = new WireClient(
+            new WebSocketWireTransportFactory(env.Host.WireUri),
+            new JsonWireCodec(),
+            new InMemoryCursorStore(),
+            new WireClientOptions { DeviceId = "e2e-callin", DeviceClass = "headless", ClientBuild = "0.0.0-e2e", Credential = EndToEndFixture.DevToken },
+            TimeProvider.System);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(150));
+        var run = client.RunAsync(cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + general.ToString("D"), cts.Token);
+
+        var alert = await RaiseAsync(primary, 3, DateTimeOffset.UtcNow, ct);
+
+        // The chat says who is called in, first the primary, then (the alert still open) the cover, and says the second is the last.
+        var seen = new List<WireGcMessage>();
+        while (seen.Count < 2)
+        {
+            var message = await client.Messages.ReadAsync(cts.Token);
+            if (message.Text.Contains(alert.ToString("D"), StringComparison.Ordinal) && message.Text.Contains("is called in outside their shift", StringComparison.Ordinal))
+            {
+                seen.Add(message);
+            }
+        }
+
+        Assert.Contains("(primary, call-in 1 of 2)", seen[0].Text, StringComparison.Ordinal);
+        Assert.Contains("(cover, call-in 2 of 2)", seen[1].Text, StringComparison.Ordinal);
+        Assert.Contains("last call-in", seen[1].Text, StringComparison.Ordinal);
+        Assert.All(seen, m => Assert.Empty(m.Mentions));
+        await cts.CancelAsync();
+        try { await run; } catch (OperationCanceledException) { }
+
+        // The cover took its turn on the second wake; the primary took one on the first; nobody is called a third time.
+        Assert.True(await WaitAsync($"SELECT count(*)::text FROM inbox_item WHERE agent_id = '{cover}' AND kind = 'alert_callin' AND state = 'done'", "1", ct), await DiagnosticsAsync(cover, ct));
+        Assert.Equal("alert:" + alert.ToString("N") + ":2", await ScalarAsync($"SELECT source_ref FROM inbox_item WHERE agent_id = '{cover}' AND kind = 'alert_callin'", ct));
+        await Task.Delay(TimeSpan.FromSeconds(15), ct);
+        Assert.Equal("2", await ScalarAsync($"SELECT count(*)::text FROM inbox_item WHERE kind = 'alert_callin' AND source_ref LIKE 'alert:{alert:N}%'", ct));
     }
 
     /// <summary>Gives the agent a one-hour shift on a day that is not today, marks it Resting and off shift.</summary>

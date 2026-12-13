@@ -629,6 +629,7 @@
     <Project Path="src/Bazaar.Server.Council.Http/Bazaar.Server.Council.Http.csproj" />
     <Project Path="src/Bazaar.Server.Council.Hosting/Bazaar.Server.Council.Hosting.csproj" />
     <Project Path="src/Bazaar.Server.Council.AgentTools/Bazaar.Server.Council.AgentTools.csproj" />
+    <Project Path="src/Bazaar.Server.Council.GcLine/Bazaar.Server.Council.GcLine.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.Postgres/Bazaar.Server.SignIn.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.Postgres/Bazaar.Server.Components.Backup.Postgres.csproj" />
     <Project Path="src/Bazaar.SupportBundle.Abstractions/Bazaar.SupportBundle.Abstractions.csproj" />
@@ -923,6 +924,8 @@
     <Project Path="src/Bazaar.Server.Vms.HyperV/Bazaar.Server.Vms.HyperV.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf.Abstractions/Bazaar.Server.WhatIf.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf/Bazaar.Server.WhatIf.csproj" />
+    <Project Path="src/Bazaar.Server.Vms.Devices.Abstractions/Bazaar.Server.Vms.Devices.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Vms.MacNode.Abstractions/Bazaar.Server.Vms.MacNode.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Vms.Kvm/Bazaar.Server.Vms.Kvm.csproj" />
     <Project Path="src/Bazaar.Server.VmEnvironment/Bazaar.Server.VmEnvironment.csproj" />
     <Project Path="src/Bazaar.Server.VmEnvironment.Abstractions/Bazaar.Server.VmEnvironment.Abstractions.csproj" />
@@ -1391,6 +1394,7 @@
     <Project Path="tests/Bazaar.Client.Materials.Tests/Bazaar.Client.Materials.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Dashboard.Tests/Bazaar.Client.Dashboard.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.DeviceEnrolment.Tests/Bazaar.Client.DeviceEnrolment.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.DeviceEnrolment.ServerTests/Bazaar.Client.DeviceEnrolment.ServerTests.csproj" />
     <Project Path="tests/Bazaar.Client.DefaultApp.Linux.Tests/Bazaar.Client.DefaultApp.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.DefaultApp.Windows.Tests/Bazaar.Client.DefaultApp.Windows.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Gc.Tests/Bazaar.Client.Gc.Tests.csproj" />
@@ -1796,6 +1800,8 @@
     <Project Path="tests/Bazaar.Client.DesktopChrome.Tests/Bazaar.Client.DesktopChrome.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.HyperV.Tests/Bazaar.Server.Vms.HyperV.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.HyperV.RealHostTests/Bazaar.Server.Vms.HyperV.RealHostTests.csproj" />
+    <Project Path="tests/Bazaar.Server.Vms.Devices.Abstractions.Tests/Bazaar.Server.Vms.Devices.Abstractions.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Vms.MacNode.Abstractions.Tests/Bazaar.Server.Vms.MacNode.Abstractions.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.Kvm.Tests/Bazaar.Server.Vms.Kvm.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEnvironment.Tests/Bazaar.Server.VmEnvironment.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEnvironment.Postgres.Tests/Bazaar.Server.VmEnvironment.Postgres.Tests.csproj" />
