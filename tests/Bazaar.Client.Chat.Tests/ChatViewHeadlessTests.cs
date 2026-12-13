@@ -92,8 +92,9 @@ public class ChatViewHeadlessTests
         Assert.True(IsShown(window, "Sonnet 5.5"));
         Assert.True(IsShown(window, "$0.02"));
         Assert.True(IsShown(window, "09:14"));
-        Assert.True(IsShown(window, "DT"));
-        Assert.Equal(1, window.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "(edited)" && t.IsEffectivelyVisible));
+        // The avatar block draws the first letter of a one-word name; the agent marker never reaches it.
+        Assert.True(IsShown(window, "D"));
+        Assert.Equal(1, window.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == ChatMessageText.EditedWord && t.IsEffectivelyVisible));
         // Two rows exist, but the second sets none of the optional data, so nothing else shows.
         Assert.Equal(1, window.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "owner" && t.IsEffectivelyVisible));
         Assert.Equal(1, window.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Ellipse>().Count(e => e.IsEffectivelyVisible && Equals(ToolTip.GetTip(e), "working")));

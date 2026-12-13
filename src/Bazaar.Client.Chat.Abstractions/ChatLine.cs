@@ -76,6 +76,12 @@ public sealed record ChatLine(long N, Guid AuthorId, string Author, string Time,
 
     public bool HasPresence => !string.IsNullOrWhiteSpace(Presence);
 
+    /// <summary>
+    /// When the message was written, in the viewer's time zone (its offset is the zone's), so a view can group messages by author and
+    /// time and draw date separators (docs/design/100 section 4, Messages). Null while unknown; a view then groups by author alone.
+    /// </summary>
+    public DateTimeOffset? At { get; init; }
+
     /// <summary>The time for the row header, <c>HH:mm</c>.</summary>
     public string TimeLabel => Time;
 

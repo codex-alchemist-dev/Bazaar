@@ -26,6 +26,9 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
     private readonly HashSet<long> _own = [];
     private readonly Lock _gate = new();
 
+    /// <summary>The label of messages this client sent: the reader's own display name, so a view can tell a mention of them.</summary>
+    public string OwnName => _ownName;
+
     /// <summary>Applies one message version. Returns false when it is older than or the same as the held version.</summary>
     public bool Apply(WireGcMessage message)
     {
@@ -77,9 +80,11 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
         else if (message.AuthorId == SystemAuthorId) author = SystemName;
         else author = message.AuthorId.ToString("N", CultureInfo.InvariantCulture)[..8];
 
-        string time = TimeZoneInfo.ConvertTime(message.Ts, _zone).ToString("HH:mm", CultureInfo.InvariantCulture);
+        DateTimeOffset local = TimeZoneInfo.ConvertTime(message.Ts, _zone);
+        string time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
         return new ChatLine(message.N, message.AuthorId, author, time, message.Text, message.Edited, own)
         {
+            At = local,
             Role = string.IsNullOrWhiteSpace(message.AuthorRole) ? null : message.AuthorRole,
             Model = string.IsNullOrWhiteSpace(message.AuthorModel) ? null : message.AuthorModel,
             Cost = FormatCost(message.CostAmount, message.CostUnit),

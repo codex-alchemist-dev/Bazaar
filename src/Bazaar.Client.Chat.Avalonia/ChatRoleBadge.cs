@@ -1,56 +1,38 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
-using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Chat;
 
 /// <summary>
-/// The role badge in a message row: the role text on a pair of theme tokens picked by <see cref="Kind"/> (<c>owner</c>, <c>human</c>
-/// or <c>agent</c>; <c>color.badge.*</c>). The text carries the meaning, so colour is never the only signal (docs/design/93).
+/// A role or model badge in a group header: the words in a quiet outline pill (<see cref="ChatVisuals.QuietPill"/>). Badges stay
+/// neutral (doc 101 section 1.1: colour belongs to people), and the words carry the meaning.
 /// </summary>
-public sealed class ChatRoleBadge : Border
+public sealed class ChatRoleBadge : Decorator
 {
     public static readonly StyledProperty<string?> TextProperty = AvaloniaProperty.Register<ChatRoleBadge, string?>(nameof(Text));
 
-    public static readonly StyledProperty<string?> KindProperty = AvaloniaProperty.Register<ChatRoleBadge, string?>(nameof(Kind));
-
-    private readonly TextBlock _text = new() { FontSize = 11 };
+    private readonly TextBlock _text = new();
 
     public ChatRoleBadge()
     {
-        CornerRadius = new CornerRadius(4);
-        Padding = new Thickness(6, 0);
-        VerticalAlignment = VerticalAlignment.Center;
-        Child = _text;
-        BindKind();
+        Pill = ChatVisuals.QuietPill(_text);
+        Child = Pill;
+        VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center;
     }
 
+    /// <summary>The words in the badge, such as <c>engineer</c> or <c>Sonnet 5.5</c>.</summary>
     public string? Text
     {
         get => GetValue(TextProperty);
         set => SetValue(TextProperty, value);
     }
 
-    /// <summary><c>owner</c>, <c>human</c> or anything else for an agent.</summary>
-    public string? Kind
-    {
-        get => GetValue(KindProperty);
-        set => SetValue(KindProperty, value);
-    }
+    /// <summary>The outline pill, for tests.</summary>
+    public Border Pill { get; }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == TextProperty) _text.Text = Text;
-        else if (change.Property == KindProperty) BindKind();
-    }
-
-    private void BindKind()
-    {
-        // The human badge shares the system pair; owner and agent have their own (ThemeTokens).
-        string pair = Kind switch { "owner" => "owner", "human" => "system", _ => "agent" };
-        ThemeBinding.BindBrush(this, BackgroundProperty, "color.badge." + pair + ".background");
-        ThemeBinding.BindBrush(_text, TextBlock.ForegroundProperty, "color.badge." + pair + ".text");
     }
 }

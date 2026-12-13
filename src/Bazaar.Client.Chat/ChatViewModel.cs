@@ -54,6 +54,9 @@ public sealed class ChatViewModel : IChatViewModel, IChatAttachmentDraft
     /// <summary>The lines, oldest first.</summary>
     public ObservableCollection<ChatLine> Lines { get; } = [];
 
+    /// <summary>The reader's own display name, so the view can mark a mention of them apart from mentions of others.</summary>
+    public string ReaderName => _session.Timeline.OwnName;
+
     /// <summary>The text being typed.</summary>
     public string Draft
     {

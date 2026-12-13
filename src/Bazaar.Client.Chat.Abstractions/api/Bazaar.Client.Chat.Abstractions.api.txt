@@ -70,6 +70,7 @@ P:Bazaar.Client.Chat.Abstractions.ChatAttachment.Snapshot
 P:Bazaar.Client.Chat.Abstractions.ChatAttachmentList.Count
 P:Bazaar.Client.Chat.Abstractions.ChatAttachmentList.Empty
 P:Bazaar.Client.Chat.Abstractions.ChatAttachmentList.Item
+P:Bazaar.Client.Chat.Abstractions.ChatLine.At
 P:Bazaar.Client.Chat.Abstractions.ChatLine.Attachments
 P:Bazaar.Client.Chat.Abstractions.ChatLine.Author
 P:Bazaar.Client.Chat.Abstractions.ChatLine.AuthorId
