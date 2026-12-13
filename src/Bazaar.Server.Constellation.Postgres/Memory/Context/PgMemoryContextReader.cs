@@ -10,7 +10,8 @@ public sealed record MemoryContextDocText(Guid DocId, string VaultPath, string? 
 public interface IMemoryContextReader
 {
     /// <summary>
-    /// Full-text seeds: docs ranked by their best block's <c>ts_rank</c>, restricted by <paramref name="filter"/> in SQL before the
+    /// Full-text seeds: the message's content words joined with OR (<see cref="MemoryLexicalQuery"/>), docs ranked by their best block's
+    /// <c>ts_rank</c> plus a boosted title match, restricted by <paramref name="filter"/> in SQL before the
     /// limit, exactly like the vector query. The caller applies <c>IVaultAccess</c> to the result.
     /// </summary>
     Task<IReadOnlyList<MemoryVectorCandidate>> LexicalDocsAsync(string queryText, MemoryPathFilter filter, int limit, CancellationToken ct);
@@ -24,22 +25,39 @@ public sealed class PgMemoryContextReader(NpgsqlDataSource dataSource) : IMemory
 {
     private readonly NpgsqlDataSource _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
 
+    // The query text is an OR of the message's content words (MemoryLexicalQuery). A doc scores its best block's ts_rank plus the title
+    // match counted three times, so a note whose title names the topic outranks one that only mentions it. The path filter runs in SQL
+    // before the limit, exactly like the vector query.
     private const string _lexicalSql = """
-        SELECT ranked.doc_id, ranked.path, max(ranked.score)::float8 AS score
-        FROM (
-            SELECT b.doc_id, d.path, ts_rank(b.tsv, q.query) AS score
-            FROM vault_blocks b
-            JOIN vault_docs d ON d.doc_id = b.doc_id
-            CROSS JOIN websearch_to_tsquery('english', $1::text) AS q(query)
-            WHERE b.tsv @@ q.query
-              AND ($2::uuid IS NULL OR d.vault_id = $2)
+        WITH q AS (SELECT to_tsquery('english', $1::text) AS query),
+        scoped AS (
+            SELECT d.doc_id, d.path, d.title
+            FROM vault_docs d
+            WHERE ($2::uuid IS NULL OR d.vault_id = $2)
               AND (NOT $3::boolean OR NOT starts_with(d.path, 'agents/') OR ($4::text IS NOT NULL AND starts_with(d.path, $4::text)))
               AND ($5::text[] IS NULL OR EXISTS (SELECT 1 FROM unnest($5::text[]) AS p(prefix) WHERE starts_with(d.path, p.prefix)))
-            ORDER BY score DESC, b.doc_id, b.ordinal
-            LIMIT $6
-        ) AS ranked
-        GROUP BY ranked.doc_id, ranked.path
-        ORDER BY score DESC, ranked.doc_id
+        ),
+        body AS (
+            SELECT s.doc_id, max(ts_rank(b.tsv, q.query)) AS score
+            FROM scoped s
+            JOIN vault_blocks b ON b.doc_id = s.doc_id
+            CROSS JOIN q
+            WHERE b.tsv @@ q.query
+            GROUP BY s.doc_id
+        ),
+        title AS (
+            SELECT s.doc_id, ts_rank(to_tsvector('english', s.title), q.query) AS score
+            FROM scoped s
+            CROSS JOIN q
+            WHERE to_tsvector('english', s.title) @@ q.query
+        )
+        SELECT s.doc_id, s.path, (coalesce(body.score, 0) + 3 * coalesce(title.score, 0))::float8 AS score
+        FROM scoped s
+        LEFT JOIN body ON body.doc_id = s.doc_id
+        LEFT JOIN title ON title.doc_id = s.doc_id
+        WHERE body.doc_id IS NOT NULL OR title.doc_id IS NOT NULL
+        ORDER BY score DESC, s.doc_id
+        LIMIT $6
         """;
 
     private const string _textSql = """
@@ -58,8 +76,14 @@ public sealed class PgMemoryContextReader(NpgsqlDataSource dataSource) : IMemory
         ArgumentNullException.ThrowIfNull(filter);
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
 
+        string? tsQuery = MemoryLexicalQuery.Build(queryText);
+        if (tsQuery is null)
+        {
+            return [];
+        }
+
         await using var cmd = _dataSource.CreateCommand(_lexicalSql);
-        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = queryText });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = tsQuery });
         PgMemoryVectorQuery.AddFilterParameters(cmd, filter);
         cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = limit });
 
