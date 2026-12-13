@@ -47,12 +47,12 @@ public sealed class LinuxHeadModule : IClientModule
         new(new("nav.vault", "Vault search", "vault"), PaneKinds.VaultSearch),
         new(new("nav.org", "Org chart", "org"), PaneKinds.Org),
         new(new("nav.calendar", "Company calendar", "calendar"), PaneKinds.Calendar),
-        new(new("nav.interrupts", "Interrupt stack", "interrupts"), PaneKinds.InterruptStack),
+        new(new("nav.interrupts", "Interrupt stack", "stack"), PaneKinds.InterruptStack),
         new(new("nav.ryusei.schedule", "RyuseiFuda schedule", "schedule"), PaneKinds.RyuseiSchedule),
         new(new("nav.ryusei.workday", "RyuseiFuda Workday", "workday"), PaneKinds.Workday),
         new(new("nav.analytics", "Agent analytics", "analytics"), PaneKinds.AgentAnalytics),
         new(new("nav.git.solar", "Git Solar System", "solar"), PaneKinds.GitSolarSystem),
-        new(new("nav.git", "Git view", "git"), GitGuiPaneKinds.View),
+        new(new("nav.git", "Git view", "repo"), GitGuiPaneKinds.View),
         new(new(CalcinatoCommands.TerminalCommandId, "Terminal, open the terminal pane", "terminal"), PaneKinds.Terminal),
     ];
 
