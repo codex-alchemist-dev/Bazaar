@@ -1,4 +1,6 @@
 using Bazaar.Client.Focus;
+using Bazaar.Client.LayoutHost;
+using Bazaar.Client.Settings;
 
 namespace Bazaar.Ex.Head;
 
@@ -43,10 +45,63 @@ internal sealed class MnemonicNavigation(MnemonicKeyTargets targets)
 
                 return OpenRow(unread);
 
+            case NavigationDefaults.WindowChatCommandId:
+                targets.Regions.Focus(FocusRegion.Chat);
+                return true;
+
+            case NavigationDefaults.WindowRailCommandId:
+                targets.Regions.Focus(FocusRegion.Rail);
+                return true;
+
+            case NavigationDefaults.WindowPanesCommandId:
+                targets.Regions.Focus(FocusRegion.Panes);
+                return true;
+
+            case NavigationDefaults.WindowIdeCommandId:
+                // The editor's tab comes forward and the keyboard moves to the panes; with no editor in the layout, the bar says so
+                // (doc 100 section 3.5).
+                if (targets.TabRoot() is { } root && LayoutRenderer.TrySelect(root, targets.IdePaneKind))
+                {
+                    targets.Regions.Focus(FocusRegion.Panes);
+                }
+                else
+                {
+                    targets.StatusBar.Notice = "There is no editor in this layout";
+                }
+
+                return true;
+
+            case { } when commandId.StartsWith(NavigationDefaults.ThemeCommandPrefix, StringComparison.Ordinal) && targets.VisualSettings is { } settings:
+                var theme = commandId[NavigationDefaults.ThemeCommandPrefix.Length..];
+                if (!settings.TrySetValue(ClientThemeSettings.Key, theme))
+                {
+                    targets.StatusBar.Notice = $"There is no theme named {theme}";
+                }
+
+                return true;
+
             default:
                 return false;
         }
     }
+
+    /// <summary>
+    /// True when this carries out <paramref name="commandId"/> itself, so the palette shows it as available whatever the head runs
+    /// (doc 41 principle 2). <c>wi</c> counts only while the layout has an editor tab, and the theme commands only with visual settings.
+    /// </summary>
+    public bool Handles(string commandId) => commandId switch
+    {
+        NavigationDefaults.WindowChatCommandId or NavigationDefaults.WindowRailCommandId or NavigationDefaults.WindowPanesCommandId => true,
+        NavigationDefaults.WindowIdeCommandId => targets.TabRoot() is { } root && HasTab(root, targets.IdePaneKind),
+        NavigationDefaults.GcFirstCommandId => targets.ChatRail is not null || targets.Regions.SelectableOf(FocusRegion.Rail) is not null,
+        NavigationDefaults.GcTopCommandId or NavigationDefaults.UnreadCommandId => targets.ChatRail is not null,
+        _ => commandId.StartsWith(NavigationDefaults.ThemeCommandPrefix, StringComparison.Ordinal) && targets.VisualSettings is not null,
+    };
+
+    private static bool HasTab(Avalonia.Controls.Control root, string paneKind) =>
+        Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root)
+            .OfType<Avalonia.Controls.Button>()
+            .Any(button => button.Name == LayoutRenderer.TabName && string.Equals(button.Tag as string, paneKind, StringComparison.Ordinal));
 
     // Selects and opens row index of the rail, then moves to the chat region. False when there is no rail to open it in.
     private bool OpenRow(int index)

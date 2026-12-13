@@ -230,10 +230,8 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
-        Loaded = ClientModuleHost.Load(
-            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()).Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule()),
-            ClientHostFacts.Current(),
-            log);
+        _clientModules = [.. modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()).Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule())];
+        Loaded = ClientModuleHost.Load(_clientModules, ClientHostFacts.Current(), log);
         if (showAthanor)
         {
             // The hosts are Avalonia controls, so this runs here on the UI thread; the commands the loaded modules contributed build the claimed-key table.
@@ -294,6 +292,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         // Tinted chrome where the session composites, and a flat desktop posture; the content stays opaque (doc 93).
         // The person's settings, the desktop's animation switch and the frame-budget monitor feed the same state.
         var visualSettings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions, new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], options.Paths.SettingsFile, log);
+        _visualSettings = visualSettings;
         var motion = new MotionSettings(MotionPlatform.Desktop);
         var materials = new LinuxMaterialEnvironmentSource();
         // The window material follows the theme actually applied (flag, environment or setting), so Paper and Graphite have no Void edge.
@@ -650,6 +649,10 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
     }
 
+    // Every client module this head ships, loaded or not, and the visual settings the theme commands write (doc 41 principle 2, doc 100 section 3.2).
+    private readonly IReadOnlyList<IClientModule> _clientModules;
+    private readonly ClientSettingsStore _visualSettings;
+
     /// <summary>The key layer, once the window has opened: the palette, which-key and the routing of every key.</summary>
     internal MnemonicHeadHost? Keys { get; private set; }
 
@@ -664,9 +667,27 @@ internal sealed class LinuxHead : IAsyncDisposable
             TabRoot = () => _layoutView,
             ChatRail = new GcListChatRail(_gcList),
             Keys = MnemonicKeySettings.Read(settings.GetValue, MnemonicKeySettings.ClientLeaderKey),
+            Catalog = MnemonicCatalog.FromModules(_clientModules, Loaded.Loaded.Select(m => m.Id), CanRunKeyCommand),
+            VisualSettings = _visualSettings,
         };
         Keys = await MnemonicHeadHost.AttachAsync(Window, _options.Paths.MnemonicOverridesFile, targets, Loaded.Commands, log: _options.Log);
         Keys.Shell.CommandRequested += (_, command) => _ = RunKeyCommandAsync(command);
+        // Space t (doc 100 section 3.3) writes client.theme; the live switch recolours the window, and the choice wins over the start flag.
+        _visualSettings.Changed += (_, e) =>
+        {
+            if (e.Key == ClientThemeSettings.Key)
+            {
+                Dispatcher.UIThread.Post(() => SwitchTheme(e.Value ?? "void"));
+            }
+        };
+    }
+
+    // The palette marks a command it cannot run as unavailable (doc 41 principle 2): no handler, a disabled one, or a pane this head did not compose.
+    private bool CanRunKeyCommand(string commandId)
+    {
+        var paneKind = LinuxHeadModule.ModuleNavigation.GetValueOrDefault(commandId)
+            ?? LinuxHeadModule.PaneCommands.FirstOrDefault(p => p.Command.Id == commandId)?.PaneKind;
+        return _commands.CanRun(commandId) && (paneKind is null || Registry.Contains(paneKind));
     }
 
     // A command from the keys or the palette. One no module runs here shows a notice in the status bar (doc 100 section 3.5).
@@ -674,6 +695,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     {
         // A rail command (ngc1, topgc, unread) the key layer already carried out opened the chat in the centre column and moved there
         // (doc 100 section 3.5). Running it again would open the GC list as a second rail in the pane area, as the Windows head avoids too.
+        // Window regions and themes the key layer ran need nothing more either.
         if (command.Navigated)
         {
             return;

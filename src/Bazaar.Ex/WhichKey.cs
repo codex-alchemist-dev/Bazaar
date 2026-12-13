@@ -31,16 +31,36 @@ public static class WhichKey
         ArgumentNullException.ThrowIfNull(effective);
 
         var entries = new List<WhichKeyEntry>();
-        foreach (var group in candidates
-                     .Where(c => c.Mnemonic.Length > typed.Length && c.Mnemonic.StartsWith(typed, StringComparison.Ordinal))
-                     .GroupBy(c => c.Mnemonic[typed.Length]))
+        var bareLeader = typed == " ";
+        var groups = candidates
+            .Where(c => c.Mnemonic.Length > typed.Length && c.Mnemonic.StartsWith(typed, StringComparison.Ordinal))
+            .GroupBy(c => c.Mnemonic[typed.Length])
+            .OrderBy(g => bareLeader ? GroupRank(g.Key) : 0);
+        foreach (var group in groups)
         {
             var titles = group.Select(c => TitleOf(c.CommandId, effective)).Distinct(StringComparer.Ordinal).ToList();
-            entries.Add(new WhichKeyEntry(KeyLabel(group.Key.ToString(), leader), JoinTitles(titles)));
+            var name = bareLeader && titles.Count > 1 ? NavigationDefaults.LeaderGroupNames.FirstOrDefault(n => n.Key == group.Key).Name : null;
+            entries.Add(new WhichKeyEntry(KeyLabel(group.Key.ToString(), leader), name ?? JoinTitles(titles)));
         }
 
         entries.Add(new WhichKeyEntry("?", "All keys"));
         return new WhichKeySheet("After " + KeyLabel(typed, leader), [new WhichKeySection(string.Empty, entries)]);
+    }
+
+    /// <summary>
+    /// A command group as a list (Bazaar.Windows.md section 4: <c>w</c> opens the window menu): the primary mnemonic of every command in
+    /// <paramref name="members"/>, with its full keys, so the person reads what to type next.
+    /// </summary>
+    public static WhichKeySheet ForGroup(string title, IEnumerable<MnemonicAssignment> members, char leader = ' ')
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(members);
+        var entries = members
+            .Where(a => !a.Alias)
+            .OrderBy(a => a.Mnemonic, StringComparer.Ordinal)
+            .Select(a => new WhichKeyEntry(Typable(a.Mnemonic, leader), a.Title))
+            .ToList();
+        return new WhichKeySheet(title, [new WhichKeySection(string.Empty, entries)]);
     }
 
     /// <summary>
@@ -138,6 +158,25 @@ public static class WhichKey
         }
 
         return effective.FirstOrDefault(a => a.CommandId == commandId)?.Title ?? commandId;
+    }
+
+    // After a bare Space the doc's groups come first, in its order (g, w, t, then p), then the palette key and anything a module added.
+    private static int GroupRank(char key)
+    {
+        for (var i = 0; i < NavigationDefaults.LeaderGroupNames.Count; i++)
+        {
+            if (NavigationDefaults.LeaderGroupNames[i].Key == key)
+            {
+                return i;
+            }
+        }
+
+        return key switch
+        {
+            'p' => NavigationDefaults.LeaderGroupNames.Count,
+            ' ' => NavigationDefaults.LeaderGroupNames.Count + 1,
+            _ => NavigationDefaults.LeaderGroupNames.Count + 2,
+        };
     }
 
     // "Create board", "Create board and Pin card", "Create board, Pin card and 2 more".

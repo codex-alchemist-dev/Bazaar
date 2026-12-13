@@ -273,9 +273,13 @@ public sealed class LinuxHeadTests : IDisposable
         // Doc 100 section 3.3: load-time validation fails a mnemonic that begins with a reserved key (g, i, ?, :), and one
         // bad mnemonic turns every mnemonic in the head off. The unit-test head composes fewer modules than a head with a
         // server, so this collects the commands of every module the Linux head ships, not only those this test can load.
+        // The Windows head ships the same distribution plus the Athanor editor pane (its CommunityPanes list is the same
+        // modules), and the Linux head adds that pane behind --athanor, so adding it here covers both heads.
         var modules = LinuxModules.Create().OfType<IClientModule>()
+            .Append(new Bazaar.Client.Athanor.Pane.AthanorPaneModule())
             .Append(new LinuxHeadModule())
             .Append(new Bazaar.SupportBundle.SupportBundleClientModule())
+            .Append(new Bazaar.Client.SharedWire.SharedWireModule())
             .Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule());
         var commands = new List<ClientCommandContribution>();
         foreach (var module in modules)
@@ -285,13 +289,9 @@ public sealed class LinuxHeadTests : IDisposable
             commands.AddRange(builder.Contributions);
         }
 
-        var resolution = Bazaar.Ex.MnemonicResolver.Resolve(Bazaar.Ex.Head.MnemonicHeadSetup.Combine(commands));
-        Assert.True(resolution.IsValid, string.Join("\n", resolution.Errors));
-        // A default that starts with a reserved key is dropped with only a log notice, which leaves the command palette-only.
-        Assert.Empty(resolution.Notices.Where(n => n.Key.EndsWith("|reserved", StringComparison.Ordinal)).Select(n => n.Message));
-        var table = Bazaar.Client.Input.MnemonicTable.Create(
-            Bazaar.Ex.MnemonicKeyOptions.Default.PaletteKeys,
-            resolution.Effective.Select(a => new Bazaar.Client.Input.MnemonicBinding(a.Mnemonic, a.CommandId)));
-        Assert.True(table.Table is not null, string.Join("\n", table.Errors));
+        // Validate reports every problem the head would hit at start: a malformed or reserved-first-key mnemonic, a module
+        // default that takes a core mnemonic (settings, unread, palette), a tie, and a table that does not build. A default
+        // that is dropped at start shows a status-bar notice, so here any problem fails the build.
+        Assert.Empty(Bazaar.Ex.Head.MnemonicHeadSetup.Validate(commands));
     }
 }

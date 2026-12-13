@@ -88,6 +88,20 @@ public sealed class MnemonicTable
     /// <summary>True when a mnemonic beginning with this key is only reachable through <c>:</c> (Command mode).</summary>
     public static bool RequiresCommandPrefix(char key) => CommandOnlyFirstKeys.Contains(key, StringComparison.Ordinal);
 
+    /// <summary>
+    /// The load-time check for one mnemonic (doc 100 section 3.3, doc 27 "Local mnemonic conflicts fail at load"): the problem with
+    /// <paramref name="mnemonic"/>, or null when the table can hold it. A mnemonic that begins with a reserved key
+    /// (g, i, ?, :) fails; one that begins with h, j, k, l or G is legal but only reachable after <c>:</c>.
+    /// </summary>
+    public static string? Validate(string mnemonic, string commandId)
+    {
+        ArgumentNullException.ThrowIfNull(mnemonic);
+        ArgumentNullException.ThrowIfNull(commandId);
+        var errors = new List<string>();
+        ValidateOne([.. mnemonic.Select(c => KeyStroke.OfChar(c))], commandId, errors);
+        return errors.Count == 0 ? null : errors[0];
+    }
+
     private static string? ValidateOne(KeyStroke[] keys, string commandId, List<string> errors)
     {
         var problem = Mnemonic.Validate(keys);

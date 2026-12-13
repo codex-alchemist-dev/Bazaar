@@ -14,6 +14,9 @@ namespace Bazaar.Ex.Head;
 /// </summary>
 public sealed class MnemonicShell : IDisposable
 {
+    /// <summary>How many recently run commands the palette boosts (doc 27, recency boost).</summary>
+    public const int RecentLimit = 20;
+
     private readonly TopLevel _top;
     private readonly MnemonicRuntime _runtime;
     private readonly IMnemonicAnnouncer _announcer;
@@ -21,8 +24,10 @@ public sealed class MnemonicShell : IDisposable
     private readonly MnemonicKeyTargets? _targets;
     private readonly MnemonicLayer? _layer;
     private readonly MnemonicNavigation? _navigation;
+    private readonly List<string> _recent = [];
     private MnemonicHost? _host;
     private bool _suspended;
+
 
     public MnemonicShell(
         TopLevel top,
@@ -42,8 +47,8 @@ public sealed class MnemonicShell : IDisposable
         _layer = layer;
         _navigation = targets is null ? null : new MnemonicNavigation(targets);
 
-        _palette = new MnemonicPaletteController(() => _runtime.Rows, showPalette, hidePalette);
-        _palette.CommandChosen += (_, id) => Route(new MnemonicCommand(id, 0, MnemonicOf(id)));
+        _palette = new MnemonicPaletteController(() => PaletteRows, showPalette, hidePalette, () => _recent);
+        _palette.CommandChosen += (_, id) => Choose(id);
         _palette.Closed += (_, _) => OnPaletteClosed();
         _runtime.Changed += OnRuntimeChanged;
         Attach();
@@ -66,6 +71,16 @@ public sealed class MnemonicShell : IDisposable
 
     /// <summary>True while the palette is open.</summary>
     public bool IsPaletteOpen => _palette.IsOpen;
+
+    /// <summary>
+    /// The palette's rows (doc 41 principle 2): one per command the client knows, the commands of modules that are not loaded included,
+    /// each with its module and whether it can run here now.
+    /// </summary>
+    public IReadOnlyList<MnemonicListRow> PaletteRows =>
+        MnemonicListing.Commands(_runtime.Session?.Effective ?? [], Catalog, IsAvailable);
+
+    /// <summary>The commands run most recently, most recent first, which the palette boosts.</summary>
+    public IReadOnlyList<string> Recent => _recent;
 
     /// <summary>The open palette view, or null.</summary>
     public MnemonicPaletteView? Palette => _palette.View;
@@ -178,8 +193,58 @@ public sealed class MnemonicShell : IDisposable
         }
     }
 
+    private MnemonicCatalog Catalog => _targets?.Catalog ?? MnemonicCatalog.Empty;
+
+    // The shell's own commands are available when it can carry them out; the rest are what the head says.
+    // The window and theme commands are the shell's alone, so only the shell answers for them.
+    private bool IsAvailable(string commandId)
+    {
+        if (commandId is NavigationDefaults.RemapCommandId or NavigationDefaults.WindowMenuCommandId or MnemonicTable.PaletteCommandId)
+        {
+            return true;
+        }
+
+        if (_navigation?.Handles(commandId) == true)
+        {
+            return true;
+        }
+
+        var shellOnly = commandId.StartsWith(NavigationDefaults.WindowMenuCommandId + ".", StringComparison.Ordinal)
+            || commandId.StartsWith(NavigationDefaults.ThemeCommandPrefix, StringComparison.Ordinal);
+        return !shellOnly && Catalog.NotLoadedEntry(commandId) is null && Catalog.IsAvailable(commandId);
+    }
+
+    // A palette pick. One that cannot run here runs nothing and the status bar says why (doc 41 principle 2, doc 100 section 3.5).
+    private void Choose(string commandId)
+    {
+        if (_targets is { } targets && !IsAvailable(commandId))
+        {
+            var title = PaletteRows.FirstOrDefault(r => r.CommandId == commandId)?.Title ?? commandId;
+            targets.StatusBar.Notice = Catalog.NotLoadedEntry(commandId) is { } entry
+                ? $"{title} needs the {entry.Module} module, which is not loaded"
+                : $"{title} is not available here";
+            return;
+        }
+
+        Route(new MnemonicCommand(commandId, 0, MnemonicOf(commandId)));
+    }
+
     private void Route(MnemonicCommand command)
     {
+        _recent.Remove(command.CommandId);
+        _recent.Insert(0, command.CommandId);
+        if (_recent.Count > RecentLimit)
+        {
+            _recent.RemoveAt(_recent.Count - 1);
+        }
+
+        if (command.CommandId == NavigationDefaults.WindowMenuCommandId && _host is { } host)
+        {
+            // w: the window menu (Bazaar.Windows.md section 4) is the which-key list of the window commands.
+            host.ShowGroup("Window", a => a.CommandId.StartsWith(NavigationDefaults.WindowMenuCommandId + ".", StringComparison.Ordinal));
+            return;
+        }
+
         if (command.CommandId == NavigationDefaults.RemapCommandId)
         {
             RemapRequested?.Invoke(this, EventArgs.Empty);

@@ -9,7 +9,7 @@ namespace Bazaar.Client.Linux.Tests;
 
 /// <summary>
 /// The Linux head starts the key layer on its window with the shipped module commands (doc 100 section 3): mnemonics resolve and stay
-/// on, the keys move the head's own regions and write its status bar, and a module mnemonic the key table cannot hold is logged, not fatal.
+/// on, the keys move the head's own regions and write its status bar, and a module mnemonic the key table cannot hold is logged and named in the status bar, not fatal.
 /// </summary>
 public sealed class LinuxHeadKeyLayerTests : IDisposable
 {

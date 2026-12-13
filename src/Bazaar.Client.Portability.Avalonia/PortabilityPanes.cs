@@ -57,7 +57,7 @@ public sealed class PortabilityImportPaneModule : IPaneModule, IClientModule
     /// <summary>The commands this module contributes, with their default mnemonics.</summary>
     public static IReadOnlyList<ClientCommandContribution> Commands { get; } =
     [
-        new(ImportCommandId, "Import wizard", "portin"),
+        new(ImportCommandId, "Import wizard", "portin") { Keywords = ["import"] },
     ];
 
     /// <summary>The manifest the host checks at load (doc 41 section 8).</summary>

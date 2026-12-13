@@ -127,7 +127,7 @@ public class MnemonicKeyLayerTests
     {
         var keys = MnemonicKeySettings.Definitions(MnemonicKeySettings.WindowsLeaderKey).Select(d => d.Key).ToList();
 
-        Assert.Equal([MnemonicKeySettings.PaletteKey, MnemonicKeySettings.HintDelayKey, MnemonicKeySettings.WindowsLeaderKey], keys);
+        Assert.Equal([MnemonicKeySettings.PaletteKey, MnemonicKeySettings.HintDelayKey, MnemonicKeySettings.WindowsLeaderKey, MnemonicKeySettings.ClipboardKey], keys);
     }
 
     [Theory]

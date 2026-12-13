@@ -27,7 +27,7 @@ public sealed class IssueFilerPaneModule : IPaneModule, IClientModule
 
     public static IReadOnlyList<ClientCommandContribution> Commands { get; } =
     [
-        new(OpenHoldsCommandId, "Issue holds", "holds"),
+        new(OpenHoldsCommandId, "Issue holds", "holds") { Keywords = ["iholds"] },
     ];
 
     public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(

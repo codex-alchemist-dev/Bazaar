@@ -22,6 +22,13 @@ public sealed class ClientCommandDispatcher
         _handlers.Add((handles, invoke));
     }
 
+    /// <summary>True when a registered handler claims <paramref name="commandId"/>, so the palette shows it as available.</summary>
+    public bool Handles(string commandId)
+    {
+        ArgumentNullException.ThrowIfNull(commandId);
+        return _handlers.Exists(h => h.Handles(commandId));
+    }
+
     public async Task<CommandDispatchResult> DispatchAsync(string commandId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(commandId);

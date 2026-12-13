@@ -94,6 +94,20 @@ public sealed class ClientSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void A_save_keeps_the_keys_another_store_on_the_same_file_owns()
+    {
+        // The head's visual settings and key settings are two stores over one file: a theme switch must not drop the key settings.
+        var keys = new ClientSettingsStore([new ClientSettingDefinition("client.keys.leader", "Space")], FilePath);
+        keys.TrySetValue("client.keys.leader", ",");
+        var visual = new ClientSettingsStore(_definitions, FilePath);
+
+        visual.TrySetValue("client.theme", "paper");
+
+        Assert.Equal(",", new ClientSettingsStore([new ClientSettingDefinition("client.keys.leader", "Space")], FilePath).GetValue("client.keys.leader"));
+        Assert.Equal("paper", new ClientSettingsStore(_definitions, FilePath).GetValue("client.theme"));
+    }
+
+    [Fact]
     public void A_corrupt_file_gives_defaults_and_is_reported()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);

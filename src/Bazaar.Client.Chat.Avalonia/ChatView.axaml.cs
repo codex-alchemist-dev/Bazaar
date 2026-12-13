@@ -30,7 +30,7 @@ namespace Bazaar.Client.Chat;
 /// composer, a sunken well with the send and attach icon buttons. Its DataContext is an <see cref="IChatViewModel"/>. The message list is
 /// keyboard-selectable through <see cref="Selection"/> (region <see cref="FocusRegion.Chat"/>); activating a message opens its actions.
 /// </summary>
-public sealed partial class ChatView : UserControl, ISelectableHost
+public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
 {
     /// <summary>
     /// The longest gap between two messages of one author that still groups them (setting <c>client.gc.group_window_min</c>). The head sets
@@ -184,6 +184,21 @@ public sealed partial class ChatView : UserControl, ISelectableHost
     {
         DraftBox.Focus();
         DraftBox.CaretIndex = DraftBox.Text?.Length ?? 0;
+    }
+
+    /// <inheritdoc />
+    bool IDraftHost.CanFocusDraft => DraftBox.IsEffectivelyVisible && DraftBox.IsEffectivelyEnabled;
+
+    /// <inheritdoc />
+    bool IDraftHost.FocusDraft()
+    {
+        if (!((IDraftHost)this).CanFocusDraft)
+        {
+            return false;
+        }
+
+        FocusComposer();
+        return true;
     }
 
     /// <summary>The shape of <paramref name="line"/> among its neighbours: whether it opens a group and which date separator it draws.</summary>
