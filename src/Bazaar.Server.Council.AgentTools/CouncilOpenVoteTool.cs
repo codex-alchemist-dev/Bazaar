@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Council.Data;
 using Bazaar.Server.Council.Service;
 
 namespace Bazaar.Server.Council.AgentTools;
@@ -12,9 +13,12 @@ namespace Bazaar.Server.Council.AgentTools;
 /// from the arguments. The motion is an ordinary one: approve/reject without options, or an option choice with two or more options. Eligibility, deadline
 /// and the visible vote line are the Council's. The tool is offered to a turn only through its tool allowlist (a grant), so it is off unless granted.
 /// </summary>
-public sealed class CouncilOpenVoteTool(ICouncilService council, TimeProvider clock) : IContextualTool
+public sealed class CouncilOpenVoteTool(ICouncilService council, TimeProvider clock, ICouncilStore store, ICouncilOpenLimitSource? limit = null) : IContextualTool
 {
-    /// <summary>Default and largest deadline, in hours.</summary>
+    /// <summary>The votes one agent may open per day when no setting source is registered (doc 10, Abuse).</summary>
+    public const int DefaultOpenVotesPerDay = 5;
+
+    /// <summary>Default deadline, in hours.</summary>
     public const int DefaultDeadlineHours = 24;
 
     /// <summary>The largest deadline an agent may ask for, in hours (the Council's own cap still applies).</summary>
@@ -80,6 +84,12 @@ public sealed class CouncilOpenVoteTool(ICouncilService council, TimeProvider cl
         }
 
         var proposer = context.AgentId.ToString("D");
+        var perDay = limit is null ? DefaultOpenVotesPerDay : await limit.GetOpenVotesPerAgentDayAsync(cancellationToken).ConfigureAwait(false);
+        if (await store.CountVotesOpenedByAsync(proposer, clock.GetUtcNow().AddDays(-1), cancellationToken).ConfigureAwait(false) >= perDay)
+        {
+            return Refusal($"You have already opened {perDay} votes in the last day, which is the limit (council.open_votes_per_agent_day).");
+        }
+
         var motion = new MotionDraft(
             SubjectRef: subject,
             Kind: options.Count == 0 ? VoteKind.ApproveReject : VoteKind.OptionChoice,

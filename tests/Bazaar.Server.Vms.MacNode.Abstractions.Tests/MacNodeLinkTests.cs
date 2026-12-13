@@ -203,6 +203,12 @@ public sealed class MacNodeLinkTests
         Assert.Empty(bare.Features);
     }
 
-    // The PR 870 test "the macos host and Apple features are known to the host requirement vocabulary" is not ported here: it needs
-    // "macos", "xcode-simulator" and "virtualization-framework" added to HostRequirements (port map row 3). Re-add it with that change.
+    [Fact]
+    public void The_macos_host_and_apple_features_are_known_to_the_host_requirement_vocabulary()
+    {
+        var requirements = new HostRequirements(HostRequirements.CurrentSchemaVersion, ["macos"], ["arm64"], ["virtualization-framework", "xcode-simulator"]);
+
+        Assert.Empty(HostCompatibility.ValidateRequirements(requirements));
+        Assert.Empty(HostCompatibility.Check(requirements, InMemoryMacNodeLink.GoodNode.ToHostFacts()));
+    }
 }

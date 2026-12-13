@@ -79,4 +79,23 @@ public sealed class AgentVmMappingTests
         Assert.Equal(2048, info.MemoryMb);
         Assert.Equal(canSave, info.CanSaveState);
     }
+
+    [Theory]
+    [InlineData(VmOs.Android)]
+    [InlineData(VmOs.Ios)]
+    [InlineData(VmOs.MacOs)]
+    public void A_device_guest_is_refused_not_mislabelled_as_linux(VmOs os)
+    {
+        Assert.Null(AgentVmMapping.TryToGuestOs(os));
+        Assert.Throws<ArgumentOutOfRangeException>(() => AgentVmMapping.ToGuestOs(os));
+        Assert.Null(AgentVmMapping.ToInfo(Record(VmState.Running, "device-1", os)));
+    }
+
+    [Fact]
+    public void Every_vm_os_round_trips_through_its_database_text()
+    {
+        foreach (var os in Enum.GetValues<VmOs>())
+            Assert.Equal(os, Bazaar.Server.Vms.Environments.EnvironmentText.ParseVmOs(Bazaar.Server.Vms.Environments.EnvironmentText.ToDb(os)));
+        Assert.Throws<InvalidDataException>(() => Bazaar.Server.Vms.Environments.EnvironmentText.ParseVmOs("plan9"));
+    }
 }

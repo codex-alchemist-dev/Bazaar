@@ -24,6 +24,9 @@ public sealed class EnvironmentTextTests
     {
         Assert.Equal("windows", EnvironmentText.ToDb(VmOs.Windows));
         Assert.Equal("linux", EnvironmentText.ToDb(VmOs.Linux));
+        Assert.Equal("android", EnvironmentText.ToDb(VmOs.Android));
+        Assert.Equal("ios", EnvironmentText.ToDb(VmOs.Ios));
+        Assert.Equal("macos", EnvironmentText.ToDb(VmOs.MacOs));
         Assert.Equal("soul", EnvironmentText.ToDb(MountKind.Soul));
         Assert.Equal("workspace", EnvironmentText.ToDb(MountKind.Workspace));
         Assert.Equal("ro", EnvironmentText.ToDb(MountMode.Ro));
@@ -45,7 +48,8 @@ public sealed class EnvironmentTextTests
 
     [Theory]
     [InlineData("Linux")]
-    [InlineData("macos")]
+    [InlineData("MacOS")]
+    [InlineData("plan9")]
     public void Unknown_or_differently_cased_os_throws(string text)
     {
         Assert.Throws<InvalidDataException>(() => EnvironmentText.ParseVmOs(text));

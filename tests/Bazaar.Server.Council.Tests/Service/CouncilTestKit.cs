@@ -123,6 +123,9 @@ internal sealed class InMemoryCouncilStore : ICouncilStore
             .Select(vote => vote.VoteId)
             .ToList());
 
+    public Task<int> CountVotesOpenedByAsync(string proposerId, DateTimeOffset since, CancellationToken ct) =>
+        Task.FromResult(_votes.Values.Count(v => v.ProposerId == proposerId && v.CreatedAt >= since));
+
     public Task<IReadOnlyList<Guid>> ListDecidedSinceAsync(DateTimeOffset since, int limit, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Guid>>(_transitions
             .Where(pair => pair.Value.Any(t => t.To == VoteState.Decided && t.At >= since))
