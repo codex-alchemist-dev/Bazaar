@@ -37,6 +37,7 @@ public sealed class MnemonicHost : IDisposable
     private KeyEventArgs? _deferredFor;
     private ITimer? _hintTimer;
     private int _hintGeneration;
+    private bool _keysPending;
 
     public MnemonicHost(TopLevel top, MnemonicSession session, IMnemonicAnnouncer announcer, MnemonicKeyTargets? targets = null)
     {
@@ -124,7 +125,20 @@ public sealed class MnemonicHost : IDisposable
             return;
         }
 
+        // Pane keys (doc 100 section 3.3.1): with the panes region active and nothing pending, a key no motion, reserved key or mnemonic
+        // uses (+ and - in the Constellation) goes to the showing pane before the router would call it a miss. Never a letter or digit.
+        if (_session.Mode == InputMode.Normal && !_keysPending && _session.Typed.Length == 0 && stroke is { HasChordModifier: false, Character: char paneKey }
+            && !char.IsLetterOrDigit(paneKey) && !char.IsWhiteSpace(paneKey) && !MnemonicTable.IsReservedFirstKey(paneKey)
+            && !_session.Effective.Any(a => a.Mnemonic.StartsWith(paneKey))
+            && _targets is { Regions: { Active: FocusRegion.Panes } regions }
+            && regions.SelectableOf(FocusRegion.Panes) is ISelectableKeys paneKeys && paneKeys.TryHandleKey(paneKey))
+        {
+            e.Handled = true;
+            return;
+        }
+
         var step = _session.Handle(stroke, CurrentContext());
+        _keysPending = step.Pending.Length > 0;
         if (_targets is not null)
         {
             MnemonicStatusFeed.Apply(_targets.StatusBar, step, _session.Effective, _targets.Keys.Leader);

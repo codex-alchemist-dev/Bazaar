@@ -19,5 +19,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.GitSolarSystem\Bazaar.Client.GitSolarSystem.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.GitSolarSystem.Avalonia\Bazaar.Client.GitSolarSystem.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Focus.Avalonia\Bazaar.Client.Focus.Avalonia.csproj" />
   </ItemGroup>
 </Project>
