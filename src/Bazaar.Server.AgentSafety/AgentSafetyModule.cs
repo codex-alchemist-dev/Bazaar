@@ -8,6 +8,7 @@ using Bazaar.Server.AgentSafety.Budgets;
 using Bazaar.Server.AgentSafety.Containment;
 using Bazaar.Server.AgentSafety.Startup;
 using Bazaar.Server.AgentSafety.Wake;
+using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Identity.Leases;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Audit;
@@ -137,6 +138,13 @@ public static class AgentSafetyModule
         services.AddAgentSafety(configuration);
         // The agent's token quota (doc 48 section 11) bites in two places: the turn runner checks it before each model call and books what the
         // call used, and the wake loop does not wake an agent whose quota is used up. Both fail closed when the spend cannot be read.
+        // A stop is shown in the agent's last GC (owner, 2026-12-12). Without the GC log or the last-GC source there is nowhere to show it:
+        // the notifier is null and the stop stays silent in chat, as before.
+        services.TryAddSingletonOrNull<QuotaStopNotifier>(
+            _module,
+            "quota-notice",
+            [typeof(IGcLogWriter), typeof(IAgentLastGcSource)],
+            sp => ActivatorUtilities.CreateInstance<QuotaStopNotifier>(sp));
         services.TryAddSingleton<ITurnTokenBudget, TurnTokenBudgetAdapter>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IAsyncAgentWakeGate, TokenBudgetWakeGate>());
         // A canary report is never dropped: without the kill switch engine the sink throws.

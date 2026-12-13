@@ -27,7 +27,11 @@ public sealed class BlobRefSnapshotResolver(IServiceProvider services) : IEntryR
     public string Kind => "blob";
 
     /// <inheritdoc />
-    public async ValueTask<string?> ResolveAsync(string id, Guid posterId, string? mediaTypeHint, CancellationToken ct)
+    public ValueTask<string?> ResolveAsync(string id, Guid posterId, string? mediaTypeHint, CancellationToken ct) =>
+        ResolveAsync(id, posterId, mediaTypeHint, null, ct);
+
+    /// <inheritdoc />
+    public async ValueTask<string?> ResolveAsync(string id, Guid posterId, string? mediaTypeHint, string? nameHint, CancellationToken ct)
     {
         if (!BlobIds.TryNormalizeHash(id, out var hash))
             return null;
@@ -51,8 +55,36 @@ public sealed class BlobRefSnapshotResolver(IServiceProvider services) : IEntryR
             }
 
             var mediaType = Sniff(buffer.AsSpan(0, read), complete: blob.Length <= read);
-            return new JsonObject { ["mediaType"] = mediaType, ["size"] = blob.Length }.ToJsonString();
+            var snapshot = new JsonObject { ["mediaType"] = mediaType, ["size"] = blob.Length };
+            if (CleanName(nameHint) is { } name)
+                snapshot["name"] = name;
+            return snapshot.ToJsonString();
         }
+    }
+
+    /// <summary>Longest file name kept.</summary>
+    public const int MaxNameChars = 120;
+
+    /// <summary>
+    /// The client's file name as a display label: any path cut off (up to the last <c>/</c> or <c>\</c>), control characters dropped, trimmed and
+    /// cut to <see cref="MaxNameChars"/>. Null when nothing is left. Never used as a path or to pick the media type.
+    /// </summary>
+    public static string? CleanName(string? raw)
+    {
+        if (string.IsNullOrEmpty(raw))
+            return null;
+        var cut = raw.AsSpan(raw.AsSpan().LastIndexOfAny('/', '\\') + 1);
+        var sb = new System.Text.StringBuilder(cut.Length);
+        foreach (var c in cut)
+        {
+            if (!char.IsControl(c))
+                sb.Append(c);
+        }
+
+        var name = sb.ToString().Trim();
+        if (name.Length > MaxNameChars)
+            name = name[..MaxNameChars];
+        return name.Length == 0 ? null : name;
     }
 
     /// <summary>

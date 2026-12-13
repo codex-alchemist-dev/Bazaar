@@ -10,7 +10,7 @@ namespace Bazaar.Server.CodingRunner.Handlers;
 /// <c>branch</c> (optional; any value other than the worktree's own branch is refused by the service). Gate refusals come back
 /// as <c>git_push_needs_approval</c> or <c>git_push_denied</c>, and nothing is pushed.
 /// </summary>
-public sealed class GitPushDraftPrToolHandler(CodingGitService git, ICodingToolHostContext host) : ICodingToolHandler
+public sealed class GitPushDraftPrToolHandler(CodingGitService git, ICodingToolHostContext host, IReadOnlyList<IDraftPrObserver>? observers = null) : ICodingToolHandler
 {
     /// <summary>The tool name.</summary>
     public const string ToolName = "git_push_draft_pr";
@@ -61,6 +61,20 @@ public sealed class GitPushDraftPrToolHandler(CodingGitService git, ICodingToolH
         catch (CodingGitException ex)
         {
             return GitToolSupport.FromGit(ex);
+        }
+
+        foreach (var observer in observers ?? [])
+        {
+            try
+            {
+                await observer.OnDraftPrAsync(toolCall.AgentId, worktree.Branch.Value, pr.Number, pr.Url, cancellationToken).ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // The pull request is open; an observer's failure must never turn it into a tool error (doc 17, "Draft pull request observers").
+            catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+            {
+                // Skipped: observers are best effort.
+            }
         }
 
         return new CodingToolOutput(new ExecOutcome(0), CodingToolResults.Json(w =>

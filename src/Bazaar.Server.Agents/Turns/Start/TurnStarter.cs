@@ -46,9 +46,16 @@ public sealed class TurnStarter(
         var trigger = due.FirstOrDefault(item => item.GcId.HasValue && item.GcSeq.HasValue);
         var ids = due.Select(item => item.InboxItemId).ToList();
 
+        // A card wake runs in the card's session, so hard taint carries across the turns of one task (doc 06, "Session key").
+        // Any other wake keeps the session the scheduler gave it: one per wake.
+        var task = due.FirstOrDefault(IsTaskItem);
+        var sessionId = task is not null && TryParseTaskId(task.SourceRef, out var cardId)
+            ? TaskSessionKey.For(request.AgentId, cardId)
+            : request.SessionId;
+
         var turn = new TurnRunRequest(
             request.AgentId,
-            request.SessionId,
+            sessionId,
             request.Role,
             wakeReason,
             ids,
@@ -65,11 +72,14 @@ public sealed class TurnStarter(
             turn = turn with { ToolAllowlist = [] };
 
         // A task wake (a card assignment whose source is the card id) starts the task session hooks before the first turn.
-        var task = due.FirstOrDefault(IsTaskItem);
         if (task is not null)
-            await StartTaskSessionAsync(request, trigger, task, ct).ConfigureAwait(false);
+            await StartTaskSessionAsync(request with { SessionId = sessionId }, trigger, task, ct).ConfigureAwait(false);
         else if (activeTasks is not null && _taskHooks.Length > 0 && request.Role == TurnRole.Actor)
-            await StartActiveTaskSessionAsync(request, ct).ConfigureAwait(false);
+        {
+            // The held card's own session, so the worktree and the taint of the card carry over to this wake too.
+            if (await StartActiveTaskSessionAsync(request, ct).ConfigureAwait(false) is { } cardSession)
+                turn = turn with { SessionId = cardSession };
+        }
 
         var outcome = await runner.RunAsync(turn, ct).ConfigureAwait(false);
         return new TurnStartResult(true, outcome, ids, wakeReason, depth);
@@ -112,7 +122,7 @@ public sealed class TurnStarter(
     /// A wake that is not about a card, for an agent that holds one In progress: starts the card's task session the same way, so the worktree is there for
     /// the coding tools. Best effort and never fatal: a hook that fails leaves the tools to report <c>no_worktree</c>, as before.
     /// </summary>
-    private async Task StartActiveTaskSessionAsync(TurnStartRequest request, CancellationToken ct)
+    private async Task<Guid?> StartActiveTaskSessionAsync(TurnStartRequest request, CancellationToken ct)
     {
         ActiveTask? active;
         try
@@ -121,13 +131,14 @@ public sealed class TurnStarter(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return;
+            return null;
         }
 
         if (active is null)
-            return;
+            return null;
 
-        var start = new TaskSessionStart(request.SessionId, request.AgentId, RepoRef: null, TaskSlug: null, GcId: active.GcId, TaskId: active.TaskId);
+        var cardSession = TaskSessionKey.For(request.AgentId, active.TaskId);
+        var start = new TaskSessionStart(cardSession, request.AgentId, RepoRef: null, TaskSlug: null, GcId: active.GcId, TaskId: active.TaskId);
         foreach (var hook in _taskHooks)
         {
             try
@@ -139,6 +150,8 @@ public sealed class TurnStarter(
                 // Held already, or the agent has no repository: either way the turn goes on and a coding tool says why it cannot run.
             }
         }
+
+        return cardSession;
     }
 
     /// <summary>Calls every task hook's StartAsync. A hook that reports an already held worktree (InvalidOperationException) is skipped.</summary>

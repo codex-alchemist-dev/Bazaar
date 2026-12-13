@@ -10,7 +10,7 @@ namespace Bazaar.Server.AgentSafety.Budgets;
 /// the answer). A check that cannot read the spend denies without naming a window and tells the ward nothing, because no quota was breached
 /// (doc 15, "Safety stores without a database").
 /// </summary>
-public sealed class TurnTokenBudgetAdapter(ITokenBudgetService budgets, IWardTriggerIntake? ward = null) : ITurnTokenBudget
+public sealed class TurnTokenBudgetAdapter(ITokenBudgetService budgets, IWardTriggerIntake? ward = null, QuotaStopNotifier? notice = null) : ITurnTokenBudget
 {
     /// <inheritdoc />
     public async Task<TurnBudgetDecision> CheckAsync(Guid agentId, CancellationToken cancellationToken)
@@ -23,6 +23,8 @@ public sealed class TurnTokenBudgetAdapter(ITokenBudgetService budgets, IWardTri
             return TurnBudgetDecision.Deny("the token quota cannot be read, so spending is held (fail closed)");
 
         await ReportAsync(agentId, window, cancellationToken).ConfigureAwait(false);
+        if (notice is not null)
+            await notice.NotifyAsync(agentId, decision, cancellationToken).ConfigureAwait(false);
         return TurnBudgetDecision.Deny($"the {window.ToString().ToLowerInvariant()} token quota is used up" + RetryText(decision.RetryAfter));
     }
 

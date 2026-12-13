@@ -27,6 +27,14 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.CompanySetup.Avalonia\Bazaar.Client.CompanySetup.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.CompanyGrowth.Avalonia\Bazaar.Client.CompanyGrowth.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Skills.Avalonia\Bazaar.Client.Skills.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.MemoryInbox.Avalonia\Bazaar.Client.MemoryInbox.Avalonia.csproj" />
+    <!-- Seeding held candidates: the sealed inbox store the host reads, opened with the host's own key file (no feature code runs in this process). -->
+    <ProjectReference Include="..\..\src\Bazaar.Server.Constellation.Postgres\Bazaar.Server.Constellation.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Constellation.MemoryInbox.Abstractions\Bazaar.Server.Constellation.MemoryInbox.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Constellation.Abstractions\Bazaar.Constellation.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.ColumnSeal\Bazaar.Server.ColumnSeal.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.ColumnSeal.Postgres\Bazaar.Server.ColumnSeal.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Team\Bazaar.Server.Setup.Team.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat\Bazaar.Client.Chat.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.RyuseiFuda\Bazaar.Client.RyuseiFuda.csproj" />
@@ -36,6 +44,10 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.SignIn.Avalonia\Bazaar.Client.SignIn.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Gc\Bazaar.Client.Gc.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Gc.Avalonia\Bazaar.Client.Gc.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Mobile\Bazaar.Client.Mobile.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Approvals.Phone.Avalonia\Bazaar.Client.Approvals.Phone.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Dashboard.Avalonia\Bazaar.Client.Dashboard.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.RyuseiFuda.Avalonia\Bazaar.Client.RyuseiFuda.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
     <!-- Built so the host's output folder exists. The tests start it as a separate process, never in this one. -->
     <ProjectReference Include="..\..\src\Bazaar.Server.Host\Bazaar.Server.Host.csproj" ReferenceOutputAssembly="false" />

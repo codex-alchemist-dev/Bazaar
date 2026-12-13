@@ -29,7 +29,7 @@ public sealed class ReviveWorld(TaskService tasks, IBoardDirectoryReader boards,
 
                 if (await tasks.GetTaskAsync(card.Id, ct).ConfigureAwait(false) is { State: TaskState.InProgress } record)
                 {
-                    result.Add(new ReviveCard(record.Id, owner, record.Version, record.UpdatedAt));
+                    result.Add(new ReviveCard(record.Id, owner, record.Version, record.UpdatedAt, record.OriginGcId, record.Title));
                 }
             }
         }

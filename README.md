@@ -152,19 +152,19 @@ Every fire is written to an audit row, with who fired it, why, and the outcome. 
 
 What you get on the client: a timeline of each agent's wakes, what is queued and what fired, with the reason for each fire one tap away.
 
-*Status: the trigger store, scheduler, fire audit and agent tools are shipped. The loop guard trips are logged. A hand-off of trips to the Psych Ward is planned.*
+*Status: the trigger store, scheduler, fire audit and agent tools are shipped. The loop guard trips are logged. Loop-guard trips reach the Psych Ward.*
 
 ### Calcinato: the terminal and CLI
 
 Calcinato is the built-in terminal and command line of the client. It runs your shells inside the client, next to the chat and the board, so an agent's build and your own shell share one window. It also runs on its own, as a replacement for the default system terminal app, so it is not only for working inside Bazaar.
 
-*Status: planned. The ConPTY pane and the system-terminal role are in the Windows design (doc 28).*
+*Status: partial. The Calcinato client modules are built and the Windows head composes them. The ConPTY pane and the system-terminal role are in the Windows design (doc 28).*
 
 ### Athanor: the IDE and text editor
 
 Athanor is the built-in IDE and text editor. Inside the client, it opens a file from the Vault or a repository, shows diffs, and saves through the server, so a write is checked before it lands. Standalone, it replaces the default system text editor, for any file on the machine.
 
-*Status: planned. The editor host is in the Windows design (doc 28), built on Monaco behind a host interface.*
+*Status: partial. The Athanor client modules are built and the Windows head composes them. The editor host is in the Windows design (doc 28), built on Monaco behind a host interface.*
 
 ### Kodo on the client: the Monitor pane, the score and guided recovery
 
@@ -180,7 +180,7 @@ When something goes wrong, incident mode takes over. It opens an incident record
 
 ![Kodo incident mode: freeze, snapshot, guided recovery and an approved runbook](docs/assets/kodo-incident.svg)
 
-*Status: planned. Kodo is designed in [doc 46](docs/design/46-kodo-health-module.md) and is not yet built. The Monitor pane, the score and incident mode ship with the Kodo module.*
+*Status: partial. The Kodo server modules and the Monitor pane are composed. Kodo is designed in [doc 46](docs/design/46-kodo-health-module.md). The score and incident mode ship with the Kodo module.*
 
 ### The heads: one purpose per device
 
@@ -267,7 +267,7 @@ Kodo watches more than the server. Every module must expose the mandatory module
 
 Kodo also tests itself. Continuous integration runs fault tests. Scheduled self-checks restore backups, verify checksums and test key recovery. The owner can enable chaos runs in a sandbox copy, which produce a resilience score. A read API, live streams, webhooks, and Prometheus and OpenTelemetry export let your own tools see what Kodo sees.
 
-*Status: planned. Kodo is designed in [doc 46](docs/design/46-kodo-health-module.md) and is not yet built. Nothing in this section ships today.*
+*Status: partial. The Kodo server modules and the Monitor pane are composed. Kodo is designed in [doc 46](docs/design/46-kodo-health-module.md).*
 
 ### Security: taint, approvals and SoulGuard
 
@@ -483,7 +483,7 @@ Bazaar supports PostgreSQL 18 and 19 at the same time, from the same code. This 
 
 ![Client milestones: heads, built-ins and per-company builds](docs/assets/roadmap-clients.svg)
 
-The Windows, Linux and Android heads are done. Calcinato (the terminal and CLI) and Athanor (the IDE and text editor) are planned, and both run standalone too. Per-company client builds are planned: each company builds its own app, with its own modules.
+The Windows, Linux and Android heads are done. Calcinato (the terminal and CLI) and Athanor (the IDE and text editor) are partly built, and both run standalone too. Per-company client builds are planned: each company builds its own app, with its own modules.
 
 ### Forward-facing support
 
@@ -506,7 +506,7 @@ Bazaar builds for the newest supported .NET and for what comes next. Each depend
 
 Added 2026-11-13. This section adds to the sections above and changes none of them.
 
-- **Bazaar.KODO (planned).** Kodo (鼓動, heartbeat) is the named health module. It keeps the server, its modules and its clients healthy and recoverable, and it has a monitor pane in every client. It is designed in [doc 46](docs/design/46-kodo-health-module.md) and is planned, not yet built. Kodo is a normal first-party module for now.
+- **Bazaar.KODO (partly built).** Kodo (鼓動, heartbeat) is the named health module. It keeps the server, its modules and its clients healthy and recoverable, and it has a monitor pane in every client. It is designed in [doc 46](docs/design/46-kodo-health-module.md) and its server modules and Monitor pane are composed. Kodo is a normal first-party module for now.
 - **Modules.** Bazaar is built from modules, including its dependencies. Dependencies such as PostgreSQL and pgvector are modules too (doc 42). Users do not install anything from outside Bazaar.
 - **Release channels.** Stable, beta, nightly and LTS releases, plus staged rings tied to health signals. A bad release halts automatically. The channels are defined in doc 49.
 - **Community and security programme.** The project is owner-led, with a public roadmap and design RFCs, and the owner keeps the final say. Security problems go through the private reporting path in [SECURITY.md](SECURITY.md), with advisories. A bug bounty comes later. The full programme is in doc 49, which is in preparation.
