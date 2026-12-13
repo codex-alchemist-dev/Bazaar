@@ -18,6 +18,17 @@ public interface IWardJournal
     /// <summary>Notes the discharge in the stay's ward GC. The GC and the failure record stay.</summary>
     Task DischargedAsync(WardStay stay, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Writes a visible line in the stay's ward GC saying that a push, merge or public post was refused because the agent is admitted
+    /// (doc 26 section 1). Repeats within one minute for the same capability add nothing.
+    /// </summary>
+    /// <param name="stay">The active stay.</param>
+    /// <param name="capability">The refused capability: <c>push</c>, <c>merge</c> or <c>post</c>.</param>
+    /// <param name="tool">The tool the agent tried to call.</param>
+    /// <param name="at">When the call was refused.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task RefusedAsync(WardStay stay, string capability, string tool, DateTimeOffset at, CancellationToken cancellationToken);
+
     /// <summary>Notes a written vent in the agent's private vent GC. Carries references and status, not the text.</summary>
     Task VentWrittenAsync(VentDraft vent, CancellationToken cancellationToken);
 

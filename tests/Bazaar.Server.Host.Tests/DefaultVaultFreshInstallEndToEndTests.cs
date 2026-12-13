@@ -50,7 +50,7 @@ public sealed class DefaultVaultFreshInstallEndToEndTests
             ["Bazaar:DevAuth:TokenSecret"] = "env:" + _tokenEnv,
             ["Memory:Batch:IdleSeconds"] = "1",
             ["Memory:Batch:TickSeconds"] = "1",
-        })
+        }.WithMount(dataRoot))
         .AddKekHostConfig()
         .Build();
 
@@ -98,7 +98,7 @@ public sealed class DefaultVaultFreshInstallEndToEndTests
 
             // Restart: the host reads the file setup wrote.
             var restarted = Configuration(dataRoot);
-            Assert.Equal(Path.Combine(dataRoot, "vault"), restarted["Memory:Vault:RepoPath"]);
+            Assert.Equal(SealedVaultTestRig.VaultPath(dataRoot), restarted["Memory:Vault:RepoPath"]);
             Assert.False(string.IsNullOrEmpty(restarted["Constellation:VaultId"]));
             using var host = Host(restarted);
             var sp = host.Services;
@@ -126,7 +126,20 @@ public sealed class DefaultVaultFreshInstallEndToEndTests
 
             var graph = await sp.GetRequiredService<IConstellationGraphSource>().GetSnapshotAsync(ct);
             Assert.NotEmpty(graph.Nodes);
-            Assert.Single(Directory.GetFiles(Path.Combine(dataRoot, "vault", "agents", _agent.ToString("D"), "memory"), "*.md", SearchOption.AllDirectories));
+            Assert.Single(Directory.GetFiles(Path.Combine(SealedVaultTestRig.VaultPath(dataRoot), "agents", _agent.ToString("D"), "memory"), "*.md", SearchOption.AllDirectories));
+
+            // Stopping the host wipes the running mount: the Constitution and the agent's memory note exist nowhere on disk in the clear.
+            host.Dispose();
+            const string note = "Retry a flaky call three times";
+            foreach (var file in Directory.EnumerateFiles(dataRoot, "*", SearchOption.AllDirectories))
+            {
+                var bytes = File.ReadAllBytes(file);
+                Assert.DoesNotContain(note, System.Text.Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
+                Assert.DoesNotContain("# Vault", System.Text.Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
+            }
+
+            Assert.False(Directory.Exists(SealedVaultTestRig.VaultPath(dataRoot)));
+            Assert.NotEmpty(Directory.EnumerateFiles(dataRoot, "*.bzs", SearchOption.AllDirectories));
         }
         finally
         {
