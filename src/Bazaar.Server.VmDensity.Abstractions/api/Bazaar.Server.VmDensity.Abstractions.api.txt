@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.VmDensity.Abstractions.DensityAdmissionFailure.QueueFull
 F:Bazaar.Server.VmDensity.Abstractions.DensityAdmissionFailure.QueueTimeout
 F:Bazaar.Server.VmDensity.Abstractions.DensityAdmissionFailure.TooLargeForHost
@@ -9,7 +9,10 @@ F:Bazaar.Server.VmDensity.Abstractions.DensityEventKinds.Queued
 F:Bazaar.Server.VmDensity.Abstractions.DensityEventKinds.SaveFailed
 F:Bazaar.Server.VmDensity.Abstractions.DensityEventKinds.SavedForRoom
 F:Bazaar.Server.VmDensity.Abstractions.DensityEventKinds.TimedOut
+F:Bazaar.Server.VmDensity.Abstractions.DensityGuestOs.Android
+F:Bazaar.Server.VmDensity.Abstractions.DensityGuestOs.Ios
 F:Bazaar.Server.VmDensity.Abstractions.DensityGuestOs.Linux
+F:Bazaar.Server.VmDensity.Abstractions.DensityGuestOs.MacOs
 F:Bazaar.Server.VmDensity.Abstractions.DensityGuestOs.Windows
 M:Bazaar.Server.VmDensity.Abstractions.AdmissionTicket.ConfirmStartedAsync()
 M:Bazaar.Server.VmDensity.Abstractions.AdmissionTicket.DisposeAsync()
