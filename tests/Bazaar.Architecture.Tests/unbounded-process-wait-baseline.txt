@@ -3,9 +3,6 @@ src/Bazaar.Client.Linux/LinuxPreloadAutostart.cs
 src/Bazaar.Client.Linux/Secrets/ProcessSecretToolRunner.cs
 src/Bazaar.Components.ManagedPostgres/Process/ProcessPostgresCommandRunner.cs
 src/Bazaar.Server.CompanyBuild/ProcessRunner.cs
-src/Bazaar.Server.DataVolume.Linux/ICommandRunner.cs
-src/Bazaar.Server.DataVolume.Windows/ProcessCommandRunner.cs
-src/Bazaar.Server.DataVolume/MigrateSeams.cs
 src/Bazaar.Server.Engines/Adapters/AdapterHost.cs
 src/Bazaar.Server.Engines/Roblox/Rojo/SystemProcessRunner.cs
 src/Bazaar.Server.Garnet/GarnetProcessLauncher.cs

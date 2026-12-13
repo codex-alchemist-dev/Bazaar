@@ -27,6 +27,12 @@ public sealed class Luks2DataVolumeOperator : IDataVolumeOperator
     {
     }
 
+    /// <summary>The production operator with the operator's command limits (<c>Bazaar:DataVolume:CommandTimeout</c>, <c>CommandOutputMaxChars</c>).</summary>
+    public Luks2DataVolumeOperator(Bazaar.Server.Processes.BoundedProcessOptions limits)
+        : this(new ProcessCommandRunner(limits), new SystemLinuxVolumeFiles())
+    {
+    }
+
     internal Luks2DataVolumeOperator(ICommandRunner runner, ILinuxVolumeFiles files)
     {
         _runner = runner;

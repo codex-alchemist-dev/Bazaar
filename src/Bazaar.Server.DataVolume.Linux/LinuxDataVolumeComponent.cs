@@ -12,6 +12,12 @@ namespace Bazaar.Server.DataVolume.Linux;
 /// </summary>
 public sealed class LinuxDataVolumeComponent : ICdaxModule
 {
+    /// <summary>The longest one <c>cryptsetup</c>/<c>mkfs</c>/<c>mount</c> run may take (a time span or whole seconds; default ten minutes).</summary>
+    internal const string CommandTimeoutKey = "Bazaar:DataVolume:CommandTimeout";
+
+    /// <summary>Characters kept from each stream of one command; a command that writes more is killed (default 1 Mi).</summary>
+    internal const string CommandOutputMaxCharsKey = "Bazaar:DataVolume:CommandOutputMaxChars";
+
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "data-volume-linux",
         Version: "0.1.0",
@@ -30,6 +36,10 @@ public sealed class LinuxDataVolumeComponent : ICdaxModule
             return;
 
         services.AddSingleton<IDataVolumeProvider>(_ => new Luks2DataVolumeProvider());
-        services.AddSingleton<IDataVolumeOperator>(_ => new Luks2DataVolumeOperator());
+        var limits = Bazaar.Server.Processes.BoundedProcessOptions.FromSettings(
+            configuration[CommandTimeoutKey],
+            configuration[CommandOutputMaxCharsKey],
+            ProcessCommandRunner.DefaultLimits);
+        services.AddSingleton<IDataVolumeOperator>(_ => new Luks2DataVolumeOperator(limits));
     }
 }

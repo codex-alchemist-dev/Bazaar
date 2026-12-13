@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.DataVolume;
 
@@ -84,8 +85,13 @@ public sealed record StorageMigrateServices(IHostRunningProbe HostProbe, IPostgr
 /// Runs the bundled <c>pg_checksums</c> from <c>&lt;bundle root&gt;/&lt;major&gt;/bin</c> (the layout of the managed PostgreSQL bundle),
 /// where the major comes from the cluster's <c>PG_VERSION</c>. A missing tool or bundle is reported as unavailable, never as a pass.
 /// </summary>
-public sealed class PgChecksumsProcessVerifier(string? bundleRoot) : IPostgresChecksumVerifier
+public sealed class PgChecksumsProcessVerifier(string? bundleRoot, BoundedProcessOptions? limits = null) : IPostgresChecksumVerifier
 {
+    /// <summary>A full check reads every page of the cluster, so the default limit is generous: four hours, 1 Mi characters of output.</summary>
+    internal static BoundedProcessOptions DefaultLimits { get; } = new(TimeSpan.FromHours(4), 1024 * 1024);
+
+    private readonly BoundedProcessOptions _limits = limits ?? DefaultLimits;
+
     public async ValueTask<PostgresChecksumResult> CheckAsync(string clusterDirectory, CancellationToken cancellationToken)
     {
         var tool = LocateTool(clusterDirectory);
@@ -107,16 +113,20 @@ public sealed class PgChecksumsProcessVerifier(string? bundleRoot) : IPostgresCh
         try
         {
             using var process = Process.Start(info) ?? throw new InvalidOperationException("The process did not start.");
-            var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
-            await process.WaitForExitAsync(cancellationToken);
-            var text = (await stderr + " " + await stdout).ReplaceLineEndings(" ").Trim();
-            if (process.ExitCode == 0)
+            var run = await BoundedProcess.RunAsync(process, _limits, cancellationToken);
+            if (run.TimedOut)
+                return new(PostgresChecksumOutcome.Failed, $"pg_checksums passed its {_limits.Timeout.TotalMinutes.ToString("0", CultureInfo.InvariantCulture)} minute limit and was stopped.");
+
+            if (run.OutputExceeded)
+                return new(PostgresChecksumOutcome.Failed, "pg_checksums wrote more output than its limit and was stopped.");
+
+            var text = (run.StandardError + " " + run.StandardOutput).ReplaceLineEndings(" ").Trim();
+            if (run.ExitCode == 0)
                 return new(PostgresChecksumOutcome.Passed, "pg_checksums --check: no checksum mismatch.");
 
             return text.Contains("checksums are not enabled", StringComparison.OrdinalIgnoreCase)
                 ? new(PostgresChecksumOutcome.ChecksumsDisabled, "the cluster has data checksums disabled.")
-                : new(PostgresChecksumOutcome.Failed, $"pg_checksums exited with code {process.ExitCode.ToString(CultureInfo.InvariantCulture)}: {text}");
+                : new(PostgresChecksumOutcome.Failed, $"pg_checksums exited with code {run.ExitCode.ToString(CultureInfo.InvariantCulture)}: {text}");
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
