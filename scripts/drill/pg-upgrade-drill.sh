@@ -46,7 +46,7 @@ host_env() {
     "Bazaar__Host__BootRoot=$BOOT_ROOT" "Bazaar__Host__DataRoot=$DATA_ROOT" \
     "Bazaar__Database__Mode=Managed" "Bazaar__Database__Major=$CUR_MAJOR" "Bazaar__Database__BundleRoot=$BUNDLE_ROOT" "Bazaar__Database__DataRoot=$DATA_ROOT" "Bazaar__Database__Port=$DB_PORT" \
     "Bazaar__Http__BlobRoot=$DATA_ROOT/blobs" "DOTNET_ENVIRONMENT=Development" \
-    "Bazaar__Host__DataVolume__DevOptOut=true" \
+    "Bazaar__Host__DataVolume__DevOptOut=true" "Bazaar__SealedVault__MountRootAttested=true" "Bazaar__SealedGit__TempRoot=$DATA_ROOT/vault-mount/tmp" \
     "Bazaar__Ops__DataDirectory=$DATA_ROOT/ops" "Bazaar__Kodo__DataDirectory=$DATA_ROOT/kodo"
 }
 as_svc() { local e; mapfile -t e < <(host_env); runuser -u "$SVC_USER" -- env "${e[@]}" "$@"; }
@@ -82,15 +82,18 @@ pg_open() { # major
 }
 pg_close() { runuser -u "$SVC_USER" -- "$PGBIN/pg_ctl" -D "$DATA_ROOT/pg/$OPEN_MAJOR/data" -m fast -w stop >/dev/null; }
 sql() { "$PGBIN/psql" -h 127.0.0.1 -p "$DB_PORT" -U bazaar_admin postgres -v ON_ERROR_STOP=1 -Atq "$@"; }
-vault_git() { git -c safe.directory="$DATA_ROOT/vault" -C "$DATA_ROOT/vault" "$@"; }
+# The Vault is always sealed (doc 61): at rest it is ciphertext under $DATA_ROOT/sealed, and the plaintext mount exists only while the host runs.
+# The drill therefore fingerprints the sealed files (names and bytes) and checks that no plaintext Vault is left on disk.
+vault_sealed_sha() { (cd "$DATA_ROOT/sealed" && find . -type f ! -name scope.lock ! -name scope.lease | sort | xargs -r sha256sum | sha256sum | cut -d' ' -f1); }
+vault_plain_left() { [ -d "$DATA_ROOT/vault-mount/vault" ] && [ -n "$(ls -A "$DATA_ROOT/vault-mount/vault" 2>/dev/null)" ] && echo yes || echo no; }
 # The audit log only grows (a host start appends rows), so what must survive is its prefix up to the head seen before the upgrade, and an unbroken hash chain.
 AUDIT_N=""
 audit_head() { sql -c "select coalesce(max(seq),0) from audit_log"; }
 # Everything the drill must see again after the upgrade, as plain text lines. Needs the cluster open through pg_open.
 fingerprint() {
   sql -c "select 'message_versions', count(*)::text from gc_message_version union all select 'message_body_hex', encode(body_ct,'hex') from gc_message_version union all select 'gc_head_seq', head_seq::text from gc union all select 'cards', count(*)::text from tasks union all select 'card_title', title from tasks union all select 'audit_prefix_rows', count(*)::text from audit_log where seq <= $AUDIT_N union all select 'audit_prefix_md5', md5(string_agg(encode(hash,'hex'), ',' order by seq)) from audit_log where seq <= $AUDIT_N union all select 'audit_chain_breaks', count(*)::text from (select prev_hash, lag(hash) over (order by seq) as before from audit_log) c where before is not null and prev_hash <> before union all select 'dek_wrapped_md5', md5(string_agg(encode(wrapped_dek,'hex'),',' order by dek_id)) from column_dek union all select 'tables', count(*)::text from information_schema.tables where table_schema='public' union all select 'extensions', string_agg(extname || ' ' || extversion, ',' order by extname) from pg_extension where extname <> 'plpgsql' union all select 'indexes', count(*)::text from pg_indexes where schemaname='public' union all select 'vector_probe', count(*) || '|' || sum(id) || '|' || md5(string_agg(note || '|' || embedding::text, ',' order by id)) from pg_upgrade_probe" 2>&1 | tr '|' ' '
-  echo "vault_head $(vault_git rev-parse HEAD)"
-  echo "vault_note $(cat "$DATA_ROOT/vault/Drill.md")"
+  echo "vault_sealed_sha $(vault_sealed_sha)"
+  echo "vault_plain_left $(vault_plain_left)"
   echo "sealed_password_sha256 $(sha256sum "$DATA_ROOT/secrets/managed-postgres-superuser.sealed" | cut -d' ' -f1)"
 }
 
@@ -134,7 +137,9 @@ create table pg_upgrade_probe (id int primary key, note text not null, embedding
 insert into pg_upgrade_probe select g, 'row ' || g, ('[' || g || ',' || (g + 1) || ',' || (g + 2) || ']')::vector from generate_series(1, 500) g;
 create index pg_upgrade_probe_hnsw on pg_upgrade_probe using hnsw (embedding vector_l2_ops);
 SQL
-as_svc bash -c "cd '$DATA_ROOT/vault' && echo '# Drill note' > Drill.md && git add Drill.md && git -c user.name=drill -c user.email=drill@example.invalid commit -qm 'drill note'" || die "vault note failed"
+# The install's setup made the default Vault through the sealed provider, so the Vault note is its sealed Constitution; no plaintext copy may be left.
+[ "$(vault_plain_left)" = "no" ] || die "a plaintext Vault is left on disk with the host stopped"
+find "$DATA_ROOT/sealed" -type f | grep -q . || die "no sealed Vault files exist"
 pg_close
 pg_open "$OLD_MAJOR" || die "could not reopen the cluster"
 AUDIT_N="$(audit_head)"; [ "${AUDIT_N:-0}" -gt 0 ] || die "no audit rows"
