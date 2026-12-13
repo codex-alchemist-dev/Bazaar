@@ -49,7 +49,6 @@ internal sealed class InstanceBackup(IProcessRunner processes, TimeProvider time
         {
             var createdAt = time.GetUtcNow();
             await TakeBaseSetAsync(paths, user, password, port, Path.Combine(target, InstanceBundleFormat.PostgresFolder), createdAt, ct).ConfigureAwait(false);
-            await BundleVaultAsync(paths, target, ct).ConfigureAwait(false);
             CopyFiles(paths, target, ct);
             if (export is not null)
             {
@@ -181,38 +180,6 @@ internal sealed class InstanceBackup(IProcessRunner processes, TimeProvider time
         }
 
         await output.WriteLineAsync(($"instance export: {copied.ToString(CultureInfo.InvariantCulture)} WAL files copied; the archive holds everything up to segment {switched}.").AsMemory(), ct).ConfigureAwait(false);
-    }
-
-    private async Task BundleVaultAsync(InstancePaths paths, string target, CancellationToken ct)
-    {
-        var vault = Path.Combine(paths.DataRoot, "vault");
-        if (!Directory.Exists(Path.Combine(vault, ".git")))
-        {
-            await output.WriteLineAsync(("instance backup: no Vault repository; none bundled.").AsMemory(), ct).ConfigureAwait(false);
-            return;
-        }
-
-        // safe.directory: the command may run as another account than the folder's owner (an operator under sudo).
-        var safe = "safe.directory=" + vault;
-        var refs = await processes.RunAsync("git", ["-c", safe, "-C", vault, "for-each-ref", "--count=1"], null, ct).ConfigureAwait(false);
-        if (refs.ExitCode != 0)
-        {
-            throw ProcessFailedException.From("git for-each-ref", refs);
-        }
-
-        if (string.IsNullOrWhiteSpace(refs.StandardOutput))
-        {
-            await output.WriteLineAsync(("instance backup: the Vault has no commits; none bundled.").AsMemory(), ct).ConfigureAwait(false);
-            return;
-        }
-
-        var bundle = await processes.RunAsync("git", ["-c", safe, "-C", vault, "bundle", "create", Path.Combine(target, InstanceBundleFormat.VaultBundleFileName), "--all"], null, ct).ConfigureAwait(false);
-        if (bundle.ExitCode != 0)
-        {
-            throw ProcessFailedException.From("git bundle", bundle);
-        }
-
-        await output.WriteLineAsync(("instance backup: Vault bundled.").AsMemory(), ct).ConfigureAwait(false);
     }
 
     private void CopyFiles(InstancePaths paths, string target, CancellationToken ct)

@@ -55,7 +55,7 @@ To archive from the first start of a real install, pass `--wal-archive <folder o
 
 Source: `docs/design/33-backup-dr-and-export.md`, "Local instance bundle and the `instance` host commands" (PROPOSED). The release gate is the script `scripts/drill/backup-restore-drill.sh` (Linux, root, about 2 minutes on a warm cache; `--skip-prereqs` when PostgreSQL 18 and the SDK are installed). It runs against a clean managed install made by `scripts/install/install-linux.sh --development`:
 
-1. Writes real state: a chat message with its event and version, a board card, a Vault note, and takes a fingerprint (row counts, message body, card title, the audit log prefix and hash chain, the wrapped data encryption keys, the Vault head, the sealed superuser password file, the configuration).
+1. Writes real state: a chat message with its event and version, a board card, a sealed Vault file, and takes a fingerprint (row counts, message body, card title, the audit log prefix and hash chain, the wrapped data encryption keys, the sealed Vault files, the sealed superuser password file, the configuration).
 2. `instance backup --to <folder>` while the host runs. The bundle must hold a manifest and no KEK file. The KEK is escrowed offline by copying `boot/keys` elsewhere.
 3. Negative checks: a restore over a populated install and a backup over an existing folder are refused.
 4. Destroys the data root and the boot root.
