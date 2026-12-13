@@ -21,3 +21,14 @@ public interface IGitLabKeyStore
     /// <exception cref="GitLabKeyNotFoundException">No token is registered for the agent. The message names no token.</exception>
     ValueTask<GitLabCredentials> GetTokenAsync(string agentId, CancellationToken cancellationToken);
 }
+
+/// <summary>The key store used when no secret store is bound: every read fails closed, so no GitLab token is ever served.</summary>
+public sealed class UnavailableGitLabKeyStore : IGitLabKeyStore
+{
+    /// <summary>The one shared instance. It holds no state.</summary>
+    public static UnavailableGitLabKeyStore Instance { get; } = new();
+
+    /// <inheritdoc />
+    public ValueTask<GitLabCredentials> GetTokenAsync(string agentId, CancellationToken cancellationToken) =>
+        ValueTask.FromException<GitLabCredentials>(new GitLabKeyNotFoundException(agentId ?? string.Empty));
+}

@@ -1,4 +1,3 @@
-using Bazaar.Secrets;
 using Bazaar.Server.Identity.Leases;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -9,14 +8,14 @@ namespace Bazaar.Server.Identity.GitLab;
 public static class GitLabServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the secret-store key store, the lease scope and <see cref="IGitLabTokenPort"/> (TryAdd). The dependencies
-    /// (<see cref="ISecretStore"/>, <see cref="ICredentialLeaseStore"/>) resolve lazily, so a host without them starts and fails closed when a token is requested.
+    /// Registers the lease scope and <see cref="IGitLabTokenPort"/> (TryAdd). The key store is the Identity Postgres provider's to bind over the secret store
+    /// (<c>AddBazaarPostgresGitHubAppKeys</c>); with none bound the unavailable store serves, so a host without secrets starts and fails closed when a token is requested.
     /// </summary>
     public static IServiceCollection AddBazaarGitLabTokens(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IGitLabKeyStore>(sp => new SecretStoreGitLabKeyStore(sp.GetRequiredService<ISecretStore>(), sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IGitLabKeyStore>(UnavailableGitLabKeyStore.Instance);
         services.TryAddSingleton(sp => new LeaseGitLabProjectScope(sp.GetRequiredService<ICredentialLeaseStore>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IGitLabTokenPort>(sp => new GitLabTokenPort(
             sp.GetRequiredService<IGitLabKeyStore>(),

@@ -1,4 +1,3 @@
-using Bazaar.Server.Git.GitLab;
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
@@ -66,6 +65,7 @@ using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitLab;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Postgres;
 using Bazaar.Server.Health.Postgres;

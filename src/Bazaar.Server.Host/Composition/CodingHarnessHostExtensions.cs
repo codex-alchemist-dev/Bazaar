@@ -1,4 +1,3 @@
-using Bazaar.Server.Git.GitLab;
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
@@ -10,6 +9,7 @@ using Bazaar.Server.CodingReview;
 using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.CodingWorkspace.GitHub;
+using Bazaar.Server.Git.GitLab;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.RepoMap;
