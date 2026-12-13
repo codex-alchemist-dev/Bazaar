@@ -14,6 +14,13 @@ public interface IGitHubLeaseScope
 /// agent's lease scope, checked before any key is read. The returned <see cref="GitHubInstallationToken.ExpiresAt"/> is
 /// the earlier of GitHub's expiry and the requested lifetime: the host must not use the token after it.
 /// </summary>
+/// <summary>The owner-class merge credential's reserved name (doc 14, "Owner merge credential" [PROPOSED]): its App is stored as <c>github-app.owner-merge</c>.</summary>
+public static class OwnerMergeCredential
+{
+    /// <summary>The reserved id. No agent can have it, because agent ids are generated.</summary>
+    public const string AgentId = "owner-merge";
+}
+
 public sealed class GitHubAppTokenMinter(
     IGitHubAppKeyStore keys,
     GitHubAppJwtSigner signer,
@@ -41,18 +48,23 @@ public sealed class GitHubAppTokenMinter(
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
         ArgumentNullException.ThrowIfNull(request);
 
-        var allowed = await _scope.GetAllowedRepositoriesAsync(agentId, cancellationToken).ConfigureAwait(false);
-        if (allowed is null || allowed.Count == 0)
+        // The owner-class merge credential is not an agent's: it has no lease, and only host code that holds a verified owner signature asks for it
+        // (doc 14, "Owner merge credential" [PROPOSED]). Every other id needs its lease.
+        if (!string.Equals(agentId, OwnerMergeCredential.AgentId, StringComparison.Ordinal))
         {
-            throw new GitHubAppScopeException($"Agent '{agentId}' has no repositories in its lease; nothing can be minted.");
-        }
-
-        foreach (var repository in request.Repositories)
-        {
-            if (!allowed.Contains(repository, StringComparer.OrdinalIgnoreCase))
+            var allowed = await _scope.GetAllowedRepositoriesAsync(agentId, cancellationToken).ConfigureAwait(false);
+            if (allowed is null || allowed.Count == 0)
             {
-                throw new GitHubAppScopeException(
-                    $"Repository '{repository}' is outside the lease for agent '{agentId}'. The token request is refused.");
+                throw new GitHubAppScopeException($"Agent '{agentId}' has no repositories in its lease; nothing can be minted.");
+            }
+
+            foreach (var repository in request.Repositories)
+            {
+                if (!allowed.Contains(repository, StringComparer.OrdinalIgnoreCase))
+                {
+                    throw new GitHubAppScopeException(
+                        $"Repository '{repository}' is outside the lease for agent '{agentId}'. The token request is refused.");
+                }
             }
         }
 
