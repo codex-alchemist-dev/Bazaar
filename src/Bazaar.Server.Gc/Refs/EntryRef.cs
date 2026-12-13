@@ -10,8 +10,11 @@ public static class EntryRefKinds
     public const string Blob = "blob";
     public const string Decision = "decision";
 
+    /// <summary>An owner approval request (doc 15, PROPOSED). Written only by the approval notices module.</summary>
+    public const string Approval = "approval";
+
     /// <summary>True when <paramref name="kind"/> is one of the kinds above.</summary>
-    public static bool IsKnown(string kind) => kind is Pr or Task or VaultDoc or Gc or Blob or Decision;
+    public static bool IsKnown(string kind) => kind is Pr or Task or VaultDoc or Gc or Blob or Decision or Approval;
 }
 
 /// <summary>
