@@ -1,4 +1,4 @@
-api-version: 1.5.0
+api-version: 1.6.0
 F:Bazaar.Contracts.Alerts.AlertRoutes.AcknowledgeTemplate
 F:Bazaar.Contracts.Alerts.AlertRoutes.List
 F:Bazaar.Contracts.Alerts.AlertRoutes.ResolveTemplate
@@ -3931,6 +3931,7 @@ P:Bazaar.Contracts.Memory.MemoryUpdateResult.Updated
 P:Bazaar.Contracts.Memory.MemoryUpdateResult.Version
 P:Bazaar.Contracts.Modules.ClientCommandContribution.Aliases
 P:Bazaar.Contracts.Modules.ClientCommandContribution.Id
+P:Bazaar.Contracts.Modules.ClientCommandContribution.Keywords
 P:Bazaar.Contracts.Modules.ClientCommandContribution.Mnemonic
 P:Bazaar.Contracts.Modules.ClientCommandContribution.Title
 P:Bazaar.Contracts.Modules.ClientModuleBuilder.Contributions

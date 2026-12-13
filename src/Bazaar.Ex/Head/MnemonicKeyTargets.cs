@@ -30,6 +30,9 @@ public interface IMnemonicChatRail
 /// </summary>
 public sealed class MnemonicKeyTargets
 {
+    /// <summary>The Athanor editor's pane kind (doc 57 section 2).</summary>
+    public const string DefaultIdePaneKind = "athanor.editor";
+
     public MnemonicKeyTargets(RegionMap regions, StatusBarModel statusBar)
     {
         Regions = regions ?? throw new ArgumentNullException(nameof(regions));
@@ -50,6 +53,21 @@ public sealed class MnemonicKeyTargets
 
     /// <summary>The key settings in force (palette keys, which-key delay, leader).</summary>
     public MnemonicKeyOptions Keys { get; init; } = MnemonicKeyOptions.Default;
+
+    /// <summary>
+    /// The module facts the palette shows (doc 41 principle 2): each command's module, its search keywords, the commands of modules this
+    /// head ships but did not load, and whether the head can run a command now.
+    /// </summary>
+    public MnemonicCatalog Catalog { get; init; } = MnemonicCatalog.Empty;
+
+    /// <summary>
+    /// The person's visual settings, which the theme commands (<c>Space t</c>, doc 100 section 3.2) write <c>client.theme</c> into; null
+    /// when the head applies no theme from settings, and the theme commands are then not available.
+    /// </summary>
+    public Bazaar.Client.Settings.IClientSettings? VisualSettings { get; init; }
+
+    /// <summary>The pane kind of the IDE that <c>wi</c> brings forward (Bazaar.Windows.md section 4): the Athanor editor (doc 57).</summary>
+    public string IdePaneKind { get; init; } = DefaultIdePaneKind;
 
     /// <summary>The clock for the which-key delay. Tests pass a fake one.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;

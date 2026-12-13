@@ -51,6 +51,12 @@ public sealed class MnemonicRuntime
     /// <summary>The remaps now in force.</summary>
     public MnemonicOverrideDocument Document { get; private set; }
 
+    /// <summary>
+    /// The assignments the last resolution dropped, with why (a reserved first key, a clash with a higher scope). A head shows the
+    /// dropped shipped defaults in its status bar (doc 100 section 3.3), so a default that cannot load is visible, not only logged.
+    /// </summary>
+    public IReadOnlyList<MnemonicNotice> Notices { get; private set; } = [];
+
     /// <summary>A problem found while loading, such as an unreadable file or remaps that no longer resolve. Null when none.</summary>
     public string? Warning { get; private set; }
 
@@ -131,6 +137,7 @@ public sealed class MnemonicRuntime
         }
 
         _log.Record(resolution.Notices);
+        Notices = resolution.Notices;
         Session = session;
         Rows = MnemonicListing.Build(resolution.Effective);
         Document = document;

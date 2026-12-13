@@ -87,6 +87,18 @@ public sealed class MnemonicHost : IDisposable
     /// <summary>While true, keys pass by untouched (a modal screen such as the remap screen owns them).</summary>
     public bool Suspended { get; set; }
 
+    /// <summary>
+    /// Shows a command group as the which-key list now (the window menu, <c>w</c>): the commands of the session that
+    /// <paramref name="member"/> picks. The list stays until the next key or Esc, like the list on <c>?</c>.
+    /// </summary>
+    public void ShowGroup(string title, Func<MnemonicAssignment, bool> member)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(member);
+        CancelHint();
+        SetWhichKey(Ex.WhichKey.ForGroup(title, _session.Effective.Where(member), _targets?.Keys.Leader ?? ' '));
+    }
+
     /// <summary>The session this host routes keys through.</summary>
     public MnemonicSession Session => _session;
 
@@ -113,6 +125,15 @@ public sealed class MnemonicHost : IDisposable
 
         if (!TryApplyLeader(ref stroke))
         {
+            return;
+        }
+
+        // client.clipboard_in_text_inputs off (doc 27, doc 100 section 3.1): in Insert mode the OS clipboard and undo keys do nothing in
+        // text inputs. On (the default) they pass to the text box untouched.
+        if (_targets is { Keys.ClipboardInTextInputs: false } && _session.Mode == InputMode.Insert && MnemonicKeySettings.IsClipboardKey(stroke)
+            && _top.FocusManager?.GetFocusedElement() is TextBox)
+        {
+            e.Handled = true;
             return;
         }
 
@@ -215,7 +236,12 @@ public sealed class MnemonicHost : IDisposable
         switch (action.Kind)
         {
             case RouterActionKind.FocusTextInput:
-                FirstTextInput()?.Focus();
+                // i is Insert mode in the chat draft (doc 100 section 3.1); a window with no chat draft focuses its first text input.
+                if (ChatDraft() is not { } draft || !draft.FocusDraft())
+                {
+                    FirstTextInput()?.Focus();
+                }
+
                 return;
             case RouterActionKind.ReleaseTextFocus:
                 _top.FocusManager?.Focus(null);
@@ -397,13 +423,17 @@ public sealed class MnemonicHost : IDisposable
         var focused = _top.FocusManager?.GetFocusedElement();
         return new RouterContext(
             TextInputFocused: focused is TextBox,
-            HasFocusableTextInput: FirstTextInput() is not null,
+            HasFocusableTextInput: ChatDraft() is not null || FirstTextInput() is not null,
             ImeComposing: false);
     }
 
     private bool FocusInModal() =>
         _top.FocusManager?.GetFocusedElement() is Visual focused
         && focused.GetSelfAndVisualAncestors().OfType<StyledElement>().Any(v => v.Classes.Contains(ModalClass));
+
+    // The shown chat draft: the first visible draft host in the window (the chat column's view).
+    private IDraftHost? ChatDraft() =>
+        _top.GetVisualDescendants().OfType<IDraftHost>().FirstOrDefault(host => (host is not Visual visual || visual.IsEffectivelyVisible) && host.CanFocusDraft);
 
     private TextBox? FirstTextInput() =>
         _top.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.IsEffectivelyVisible && t.IsEffectivelyEnabled);

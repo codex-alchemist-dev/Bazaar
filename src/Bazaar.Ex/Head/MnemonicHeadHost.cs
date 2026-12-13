@@ -143,7 +143,13 @@ public sealed class MnemonicHeadHost : IDisposable
             log?.Invoke($"Bazaar: {warning}");
         }
 
-        var assignments = MnemonicHeadSetup.Combine(moduleCommands ?? []);
+        var defaults = MnemonicHeadSetup.Defaults(moduleCommands ?? []);
+        var assignments = defaults.Assignments;
+        foreach (var notice in defaults.Notices)
+        {
+            log?.Invoke($"Bazaar: {notice.Message}");
+        }
+
         var fitted = PaletteKeysThatFit(keys, assignments, actorIsOwner, log);
         if (!ReferenceEquals(fitted, keys))
         {
@@ -154,6 +160,9 @@ public sealed class MnemonicHeadHost : IDisposable
                 ChatRail = targets.ChatRail,
                 Keys = fitted,
                 Time = targets.Time,
+                Catalog = targets.Catalog,
+                VisualSettings = targets.VisualSettings,
+                IdePaneKind = targets.IdePaneKind,
             };
         }
         var runtime = await MnemonicRuntime.CreateAsync(
@@ -166,6 +175,11 @@ public sealed class MnemonicHeadHost : IDisposable
         if (runtime.Warning is { } warningText)
         {
             log?.Invoke($"Bazaar: {warningText}");
+        }
+
+        if (targets is not null && DroppedDefaultsNotice(defaults.Notices, runtime.Notices) is { } dropped)
+        {
+            targets.StatusBar.Notice = dropped;
         }
 
         var shell = new MnemonicShell(
@@ -215,6 +229,27 @@ public sealed class MnemonicHeadHost : IDisposable
     {
         ArgumentNullException.ThrowIfNull(targets);
         return AttachCoreAsync(window, overridesPath, moduleCommands, dispatcher, log, targets, ct);
+    }
+
+    /// <summary>
+    /// The status bar line for mnemonics that did not load (doc 100 section 3.3: load-time validation fails a mnemonic that begins with a
+    /// reserved key; doc 41 principle 5: a module cannot take a core mnemonic), or null when every one loaded. The commands stay in the
+    /// palette and on the remap screen, so the person can give them another mnemonic. The tests fail the build for a shipped default, so
+    /// this shows for a module from outside the build or for a person's own remap saved before the key was reserved.
+    /// </summary>
+    public static string? DroppedDefaultsNotice(IReadOnlyList<MnemonicNotice> shell, IReadOnlyList<MnemonicNotice> resolved)
+    {
+        var dropped = shell.Where(n => n.Key.EndsWith("|core", StringComparison.Ordinal))
+            .Concat(resolved.Where(n => n.Key.EndsWith("|reserved", StringComparison.Ordinal)))
+            .Select(n => n.Key.Split('|')[1])
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        return dropped.Count switch
+        {
+            0 => null,
+            1 => $"The mnemonic {dropped[0]} could not load; type remap to give its command another",
+            _ => $"{dropped.Count} mnemonics could not load ({string.Join(", ", dropped.Take(3))}); type remap to give their commands others",
+        };
     }
 
     // A palette key from the settings that the key table cannot hold next to the commands (it equals or clashes with a mnemonic) is

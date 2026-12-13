@@ -55,7 +55,18 @@ public class KeyLayerFramesTests
 
     private static async Task<Shot> OpenAsync()
     {
-        var targets = new MnemonicKeyTargets(new RegionMap(), new StatusBarModel()) { Time = new FakeTimeProvider() };
+        // The palette shows each command's module and whether it can run here (doc 41 principle 2): the Vault search has no handler in
+        // this head and the release notes module is not loaded.
+        var targets = new MnemonicKeyTargets(new RegionMap(), new StatusBarModel())
+        {
+            Time = new FakeTimeProvider(),
+            Catalog = new MnemonicCatalog
+            {
+                Modules = new Dictionary<string, string> { ["gcs.mute"] = "bazaar.gc", ["vault.search"] = "bazaar.vault", ["builds.open"] = "bazaar.builds" },
+                NotLoaded = [new MnemonicCatalogEntry("notes.send", "Send the release notes", "sendnotes", "bazaar.release-notes", [], [])],
+                IsAvailable = id => id != "vault.search",
+            },
+        };
         var window = new Window { Width = 1500, Height = 950, Content = MockShell(targets.StatusBar, targets.Regions) };
         ThemeBinding.BindBrush(window, TemplatedControl.BackgroundProperty, "color.background.base");
         window.Show();

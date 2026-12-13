@@ -18,6 +18,12 @@ public sealed record MnemonicKeyOptions(IReadOnlyList<KeyStroke> PaletteKeys, Ti
         ' ',
         []);
 
+    /// <summary>
+    /// <c>client.clipboard_in_text_inputs</c> (doc 27, default true): in Insert mode the OS clipboard and undo keys work in text inputs.
+    /// Off, the key layer swallows them there; app commands never use chords either way.
+    /// </summary>
+    public bool ClipboardInTextInputs { get; init; } = true;
+
     /// <summary>The palette keys as text (<c>"  "</c> for Space Space), the form the router matches.</summary>
     public string PaletteText => new([.. PaletteKeys.Select(k => k.Character ?? ' ')]);
 }
@@ -31,6 +37,9 @@ public static class MnemonicKeySettings
 {
     public const string PaletteKey = "client.keys.palette";
     public const string HintDelayKey = "client.hints.delay_ms";
+
+    /// <summary>Whether OS clipboard and undo keys work in text inputs in Insert mode (doc 27, doc 100 section 3.1).</summary>
+    public const string ClipboardKey = "client.clipboard_in_text_inputs";
 
     /// <summary>The leader key's name on the Linux and Android heads.</summary>
     public const string ClientLeaderKey = "client.keys.leader";
@@ -54,10 +63,11 @@ public static class MnemonicKeySettings
             new(PaletteKey, DefaultPalette),
             new(HintDelayKey, DefaultHintDelayMs.ToString(CultureInfo.InvariantCulture)),
             new(leaderKey, DefaultLeader),
+            new(ClipboardKey, "true", ["true", "false"]),
         ];
     }
 
-    /// <summary>Reads and validates the three settings through <paramref name="get"/> (a missing key gives null, which means the default).</summary>
+    /// <summary>Reads and validates the key settings through <paramref name="get"/> (a missing key gives null, which means the default).</summary>
     public static MnemonicKeyOptions Read(Func<string, string?> get, string leaderKey)
     {
         ArgumentNullException.ThrowIfNull(get);
@@ -103,7 +113,20 @@ public static class MnemonicKeySettings
             }
         }
 
-        return new MnemonicKeyOptions(palette, TimeSpan.FromMilliseconds(delay), leader, warnings);
+        var clipboard = true;
+        if (get(ClipboardKey) is { } clipboardText && !string.IsNullOrWhiteSpace(clipboardText))
+        {
+            if (bool.TryParse(clipboardText.Trim(), out var on))
+            {
+                clipboard = on;
+            }
+            else
+            {
+                warnings.Add($"{ClipboardKey} '{clipboardText}' is not true or false; true applies.");
+            }
+        }
+
+        return new MnemonicKeyOptions(palette, TimeSpan.FromMilliseconds(delay), leader, warnings) { ClipboardInTextInputs = clipboard };
     }
 
     /// <summary>
@@ -155,6 +178,15 @@ public static class MnemonicKeySettings
         problem = string.Empty;
         return true;
     }
+
+    /// <summary>
+    /// True for the OS clipboard and undo keys a text input owns (copy, cut, paste, undo, redo): Ctrl or Meta with c, x, v, z or y.
+    /// </summary>
+    public static bool IsClipboardKey(KeyStroke stroke) =>
+        (stroke.Modifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0
+        && (stroke.Modifiers & KeyModifiers.Alt) == 0
+        && stroke.Character is char c
+        && char.ToLowerInvariant(c) is 'c' or 'x' or 'v' or 'z' or 'y';
 
     // Space, or one punctuation key the router does not use itself.
     private static bool ParseLeader(string text, out char leader)

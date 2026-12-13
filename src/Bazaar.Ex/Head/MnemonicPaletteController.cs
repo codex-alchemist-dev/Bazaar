@@ -13,14 +13,17 @@ public sealed class MnemonicPaletteController
     private readonly Func<IReadOnlyList<MnemonicListRow>> _rows;
     private readonly Action<MnemonicPaletteView> _show;
     private readonly Action<MnemonicPaletteView> _hide;
+    private readonly Func<IReadOnlyList<string>> _recent;
     private MnemonicPaletteView? _view;
 
     public MnemonicPaletteController(
         Func<IReadOnlyList<MnemonicListRow>> rows,
         Action<MnemonicPaletteView> show,
-        Action<MnemonicPaletteView> hide)
+        Action<MnemonicPaletteView> hide,
+        Func<IReadOnlyList<string>>? recent = null)
     {
         _rows = rows ?? throw new ArgumentNullException(nameof(rows));
+        _recent = recent ?? (static () => []);
         _show = show ?? throw new ArgumentNullException(nameof(show));
         _hide = hide ?? throw new ArgumentNullException(nameof(hide));
     }
@@ -78,7 +81,7 @@ public sealed class MnemonicPaletteController
         }
 
         // The palette's own entry is left out: choosing it from inside the palette would only reopen it.
-        var view = new MnemonicPaletteView(_rows().Where(row => row.CommandId != MnemonicTable.PaletteCommandId));
+        var view = new MnemonicPaletteView(_rows().Where(row => row.CommandId != MnemonicTable.PaletteCommandId), _recent());
         view.Dismissed += (_, _) =>
         {
             if (ReferenceEquals(_view, view))

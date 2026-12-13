@@ -410,6 +410,13 @@ internal static class Program
                 {
                     TabRoot = () => paneArea.Content as Control ?? paneView,
                     Keys = MnemonicKeySettings.Read(keySettings.GetValue, MnemonicKeySettings.WindowsLeaderKey),
+                    // The palette lists every command this head ships, loaded or not, and marks what cannot run here (doc 41 principle 2);
+                    // the theme commands (Space t, doc 100 section 3.2) write client.theme into the visual settings.
+                    Catalog = MnemonicCatalog.FromModules(
+                        [.. modules.OfType<IClientModule>(), new SupportBundleClientModule(), new SharedWireModule(), new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule()],
+                        loaded.Loaded.Select(m => m.Id),
+                        id => id == SupportBundleClientModule.SaveCommandId || router.IsHandled(id) || (dispatcher?.Handles(id) ?? false)),
+                    VisualSettings = settings,
                 };
                 var head = await MnemonicHeadHost.AttachAsync(
                     window,

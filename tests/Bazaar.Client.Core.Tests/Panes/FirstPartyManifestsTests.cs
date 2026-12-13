@@ -90,7 +90,10 @@ public class FirstPartyManifestsTests
         var contributed = Bazaar.Ex.MnemonicAssignment.FromContributions(ClientModuleHost.Load(FirstParty(), _host).Commands);
         // Shell-owned core commands (doc 41 section 5): the shell handles remap itself, so no module contributes it.
         var shellIds = new[] { Bazaar.Ex.NavigationDefaults.UnreadCommandId, Bazaar.Ex.NavigationDefaults.SettingsCommandId, Bazaar.Ex.NavigationDefaults.RemapCommandId };
-        var moduleOwned = Bazaar.Ex.NavigationDefaults.Assignments.Where(a => !shellIds.Contains(a.CommandId));
+        // The window commands (w, wc, wi, wr, wp) and the theme commands (Space t) are the shell's too (doc 100 section 3.3).
+        var moduleOwned = Bazaar.Ex.NavigationDefaults.Assignments.Where(a => !shellIds.Contains(a.CommandId)
+            && !a.CommandId.StartsWith(Bazaar.Ex.NavigationDefaults.WindowMenuCommandId, StringComparison.Ordinal)
+            && !a.CommandId.StartsWith(Bazaar.Ex.NavigationDefaults.ThemeCommandPrefix, StringComparison.Ordinal));
 
         Assert.Equal(
             moduleOwned.OrderBy(a => a.Mnemonic, StringComparer.Ordinal),

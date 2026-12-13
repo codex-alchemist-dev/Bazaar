@@ -11,8 +11,10 @@ namespace Bazaar.Ex.Head;
 
 /// <summary>
 /// The palette's view (doc 100 section 3.1): a query box over the filtered mnemonic list, on the overlay surface with the large radius
-/// and a hairline. Each result is a 44 px row with the title on the left and its key sequence on the right as a mono chip; the pick is
-/// drawn with the selected state and a 2 px accent bar. Typing narrows the rows with <see cref="MnemonicPalette"/>; Up and Down move the
+/// and a hairline. Each result is a 44 px row with the title on the left and, on the right, the module it comes from (mono, muted) and its
+/// key sequence as a mono chip (doc 41 principle 2). A command that cannot run here keeps its row with the title muted and the words
+/// "Not available" (or "Not loaded" when its module is not loaded); choosing it runs nothing, the shell says why. The pick is drawn with
+/// the selected state and a 2 px accent bar. Typing narrows the rows with <see cref="MnemonicPalette"/>; Up and Down move the
 /// pick; Enter raises <see cref="CommandSelected"/>; Escape raises <see cref="Dismissed"/>. It holds no command logic, so the head decides
 /// what a selection does. Every colour, size and family comes from theme tokens.
 /// </summary>
@@ -25,6 +27,7 @@ public sealed class MnemonicPaletteView : Border
     public const int VisibleRows = 8;
 
     private readonly IReadOnlyList<MnemonicListRow> _rows;
+    private readonly IReadOnlyList<string> _recent;
     private readonly TextBox _query = new();
     private readonly StackPanel _list = new();
     private readonly ScrollViewer _scroll = new();
@@ -36,9 +39,17 @@ public sealed class MnemonicPaletteView : Border
     private bool _settingQuery;
 
     public MnemonicPaletteView(IEnumerable<MnemonicListRow> rows)
+        : this(rows, [])
+    {
+    }
+
+    /// <summary>A palette over <paramref name="rows"/> with the commands in <paramref name="recent"/> (most recent first) boosted.</summary>
+    public MnemonicPaletteView(IEnumerable<MnemonicListRow> rows, IReadOnlyList<string> recent)
     {
         ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(recent);
         _rows = rows.ToList();
+        _recent = recent;
         _shown = _rows;
 
         MaxWidth = SheetMaxWidth;
@@ -84,6 +95,9 @@ public sealed class MnemonicPaletteView : Border
 
         Refresh();
     }
+
+    /// <summary>What a screen reader says for <paramref name="row"/>: command, mnemonic, module and availability in one line.</summary>
+    public static string AccessibleNameOf(MnemonicListRow row) => Row.AccessibleName(row);
 
     /// <summary>Moves keyboard focus to the query box, as the head does when the palette opens.</summary>
     public void FocusQuery() => _query.Focus();
@@ -166,7 +180,7 @@ public sealed class MnemonicPaletteView : Border
 
     private void Refresh()
     {
-        _shown = MnemonicPalette.Filter(_rows, Query);
+        _shown = MnemonicPalette.Filter(_rows, Query, _recent);
         _list.Children.Clear();
         _shownRows.Clear();
         for (var i = 0; i < _shown.Count; i++)
@@ -261,19 +275,34 @@ public sealed class MnemonicPaletteView : Border
             _fill = new Border { IsVisible = false }.Brush(BackgroundProperty, "color.state.selected");
             var title = new TextBlock { Text = row.Title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }
                 .Number(TextBlock.FontSizeProperty, "font.size.body")
-                .Brush(TextBlock.ForegroundProperty, "color.text.primary");
+                .Brush(TextBlock.ForegroundProperty, row.Available ? "color.text.primary" : "color.text.muted");
+            var module = new TextBlock { Text = row.Module, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }
+                .Family(TextBlock.FontFamilyProperty, "font.family.mono")
+                .Number(TextBlock.FontSizeProperty, "font.size.caption")
+                .Brush(TextBlock.ForegroundProperty, "color.text.muted");
             var keys = KeyChip.Row(WhichKey.Typable(row.Mnemonic));
             keys.HorizontalAlignment = HorizontalAlignment.Right;
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            Grid.SetColumn(keys, 1);
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto") };
+            Grid.SetColumn(module, 1);
+            Grid.SetColumn(keys, 3);
             grid.Children.Add(title);
+            grid.Children.Add(module);
+            if (!row.Available)
+            {
+                var state = new TextBlock { Text = StateText(row), VerticalAlignment = VerticalAlignment.Center }
+                    .Number(TextBlock.FontSizeProperty, "font.size.caption")
+                    .Brush(TextBlock.ForegroundProperty, "color.text.secondary");
+                Grid.SetColumn(state, 2);
+                grid.Children.Add(state);
+            }
+
             grid.Children.Add(keys);
             grid.With((g, v) => { g.Margin = new Thickness(v("space.lg"), 0); g.ColumnSpacing = v("space.md"); }, "space.lg", "space.md");
 
             // Transparent, not null, so the whole row takes the pointer.
             View = new Border { Background = Brushes.Transparent, Child = new Panel { Children = { _hover, _fill, grid, _bar } } }
                 .Number(HeightProperty, "layout.listrow.height");
-            Avalonia.Automation.AutomationProperties.SetName(View, row.Title);
+            Avalonia.Automation.AutomationProperties.SetName(View, AccessibleName(row));
             View.PointerEntered += (_, _) => _hover.IsVisible = true;
             View.PointerExited += (_, _) => _hover.IsVisible = false;
             View.PointerPressed += (_, e) =>
@@ -288,6 +317,16 @@ public sealed class MnemonicPaletteView : Border
         }
 
         public Border View { get; }
+
+        /// <summary>The words beside an unavailable row.</summary>
+        public static string StateText(MnemonicListRow row) => row.Loaded ? "Not available" : "Not loaded";
+
+        /// <summary>
+        /// What a screen reader says for a row (doc 41 principle 7): the command and its mnemonic in one line, then its module and, when
+        /// it cannot run here, that it is not available.
+        /// </summary>
+        public static string AccessibleName(MnemonicListRow row) =>
+            $"{row.Title}, {WhichKey.Typable(row.Mnemonic)}, {row.Module}" + (row.Available ? string.Empty : ", " + StateText(row).ToLowerInvariant());
 
         public void SetSelected(bool selected)
         {
