@@ -17,6 +17,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
+    <!-- The real bundled themes, the applier and the fonts, for the chat frames (doc 101 section 7). -->
+    <ProjectReference Include="..\..\src\Bazaar.Client.Theme.Avalonia\Bazaar.Client.Theme.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat\Bazaar.Client.Chat.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat.Abstractions\Bazaar.Client.Chat.Abstractions.csproj" />

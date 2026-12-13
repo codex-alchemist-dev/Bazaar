@@ -21,6 +21,7 @@ public sealed class ButtonMotion : IDisposable
     private readonly bool _send;
     private bool _armed;
     private bool _launching;
+    private readonly object? _original;
 
     private ButtonMotion(Button button, TextBox? draft, MotionSettings settings, Func<Control, IFrameDriver> driverFactory)
     {
@@ -32,6 +33,9 @@ public sealed class ButtonMotion : IDisposable
         button.Transitions = null;
 
         var original = button.Content;
+        _original = original;
+        // Detach a control content (an icon) from the button's presenter before the grid adopts it.
+        button.Content = null;
         _root = new Grid { ClipToBounds = true };
 
         Border? fill = null;
@@ -64,7 +68,9 @@ public sealed class ButtonMotion : IDisposable
         if (fill is not null && draft is not null)
         {
             Send = new SendButtonAnimator(button, fill, settings, driver);
-            Send.Arm(false);
+            // A draft that already holds text (a view loaded again) starts armed, so the fill matches the text.
+            _armed = !string.IsNullOrWhiteSpace(draft.Text);
+            Send.Arm(_armed);
             Send.Completed += OnSendCompleted;
             _draft = draft;
             draft.PropertyChanged += OnDraftChanged;
@@ -122,6 +128,13 @@ public sealed class ButtonMotion : IDisposable
         Press.Dispose();
         Ripple.Dispose();
         Send?.Dispose();
+
+        // The button gets its own content back, so a later motion (the view loaded again) wraps it once instead of nesting layers.
+        if (ReferenceEquals(_button.Content, _root))
+        {
+            _root.Children.Clear();
+            _button.Content = _original;
+        }
     }
 
     private static Border Overlay(string brushResource)

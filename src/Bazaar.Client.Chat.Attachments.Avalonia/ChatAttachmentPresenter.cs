@@ -8,6 +8,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Client.Chat.Avalonia;
+using Bazaar.Client.Icons;
 using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Chat.Attachments.Avalonia;
@@ -90,8 +91,8 @@ public sealed class ChatAttachmentPresenter : IChatAttachmentPresenter
     {
         private readonly ChatAttachmentPresenter _owner;
         private readonly IChatAttachmentDraft _draft;
-        private readonly WrapPanel _pending = new() { Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 8 };
-        private readonly StackPanel _chooser = new() { Orientation = Orientation.Horizontal, IsVisible = false, Spacing = 8 };
+        private readonly WrapPanel _pending = new() { Orientation = Orientation.Horizontal };
+        private readonly StackPanel _chooser = new() { Orientation = Orientation.Horizontal, IsVisible = false };
         private readonly StackPanel _picker = new() { Orientation = Orientation.Vertical, IsVisible = false };
         private readonly ItemsControl _cardList = new();
         private readonly TextBlock _status;
@@ -104,24 +105,21 @@ public sealed class ChatAttachmentPresenter : IChatAttachmentPresenter
             _status = ThemeVisuals.Muted(string.Empty, small: true);
             _status.IsVisible = false;
 
-            AttachButton = ThemeVisuals.Secondary(new Button { Content = "+", VerticalAlignment = VerticalAlignment.Stretch });
-            global::Avalonia.Automation.AutomationProperties.SetName(AttachButton, "Attach");
+            AttachButton = AttachmentVisuals.IconButton(IconKind.Attach, "Attach");
             ToolTip.SetTip(AttachButton, "Attach a card or a file");
             AttachButton.Click += (_, _) => _chooser.IsVisible = !_chooser.IsVisible;
 
             ThemeBinding.BindLength(_chooser, "space.sm", gap => _chooser.Spacing = gap);
             if (owner.Services.Cards is not null)
             {
-                CardButton = ThemeVisuals.Secondary(new Button { Content = "▣ Card" });
-                global::Avalonia.Automation.AutomationProperties.SetName(CardButton, "Attach a card");
+                CardButton = AttachmentVisuals.IconTextButton(IconKind.Board, "Card", "Attach a card");
                 CardButton.Click += async (_, _) => await OpenCardPickerAsync();
                 _chooser.Children.Add(CardButton);
             }
 
             if (owner.Services.Blobs is not null)
             {
-                FileButton = ThemeVisuals.Secondary(new Button { Content = "▤ File" });
-                global::Avalonia.Automation.AutomationProperties.SetName(FileButton, "Attach a file");
+                FileButton = AttachmentVisuals.IconTextButton(IconKind.Attach, "File", "Attach a file");
                 FileButton.Click += async (_, _) => await PickFileAsync();
                 _chooser.Children.Add(FileButton);
             }
@@ -147,7 +145,7 @@ public sealed class ChatAttachmentPresenter : IChatAttachmentPresenter
             ThemeBinding.BindLength(_pending, "space.sm", gap => { _pending.ItemSpacing = gap; _pending.LineSpacing = gap; });
             global::Avalonia.Automation.AutomationProperties.SetName(_pending, "Waiting attachments");
 
-            var tray = new StackPanel { Orientation = Orientation.Vertical, Spacing = 4 };
+            var tray = new StackPanel { Orientation = Orientation.Vertical };
             ThemeBinding.BindLength(tray, "space.xs", gap => tray.Spacing = gap);
             tray.Children.Add(pickerTile);
             tray.Children.Add(_chooser);
@@ -275,17 +273,13 @@ public sealed class ChatAttachmentPresenter : IChatAttachmentPresenter
         private Control CardRow(CardChoice card)
         {
             var chip = ChatAttachmentDisplay.Describe(new ChatAttachment("task", card.Id.ToString("D"), "{}") { Label = card.Title }) with { State = card.State };
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            if (chip.StateHue >= 0)
-            {
-                var stripe = new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(2) };
-                ThemeBinding.BindBrush(stripe, Border.BackgroundProperty, $"color.hue.{chip.StateHue}");
-                row.Children.Add(stripe);
-            }
-
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            ThemeBinding.BindLength(row, "space.sm", gap => row.Spacing = gap);
+            row.Children.Add(AttachmentVisuals.Icon(IconKind.Board));
             row.Children.Add(new TextBlock { Text = card.Title, VerticalAlignment = VerticalAlignment.Center });
-            if (chip.StateLabel is { } state) row.Children.Add(ThemeVisuals.Pill(state, "color.badge.system"));
-            var button = new Button { Content = row, HorizontalAlignment = HorizontalAlignment.Stretch, Background = global::Avalonia.Media.Brushes.Transparent };
+            if (chip.StateLabel is { } state) row.Children.Add(AttachmentVisuals.StateWord(state));
+            var button = new Button { Content = row, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+            button.Classes.Add("subtle");
             global::Avalonia.Automation.AutomationProperties.SetName(button, "Card " + card.Title);
             button.Click += (_, _) => PickCard(card);
             return button;
@@ -299,21 +293,14 @@ public sealed class ChatAttachmentPresenter : IChatAttachmentPresenter
             foreach (ChatAttachment attachment in _draft.PendingAttachments)
             {
                 AttachmentChip chip = ChatAttachmentDisplay.Describe(attachment);
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-                var glyph = new TextBlock { Text = chip.Glyph, VerticalAlignment = VerticalAlignment.Center };
-                ThemeBinding.BindBrush(glyph, TextBlock.ForegroundProperty, "color.text.accent");
-                row.Children.Add(glyph);
-                row.Children.Add(new TextBlock { Text = chip.Title, VerticalAlignment = VerticalAlignment.Center, FontWeight = global::Avalonia.Media.FontWeight.SemiBold });
-                var remove = new Button { Content = "×", Padding = new Thickness(6, 0), Background = global::Avalonia.Media.Brushes.Transparent };
-                global::Avalonia.Automation.AutomationProperties.SetName(remove, "Remove " + chip.Title);
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                ThemeBinding.BindLength(row, "space.xs", gap => row.Spacing = gap);
+                row.Children.Add(AttachmentVisuals.Icon(AttachmentVisuals.KindIcon(attachment)));
+                row.Children.Add(AttachmentVisuals.Title(chip.Title, ThemeVisuals.ReadingMeasure(ThemeVisuals.BodySize) / 2));
+                var remove = AttachmentVisuals.IconButton(IconKind.Close, "Remove " + chip.Title, ThemeVisuals.LabelSize, "space.xs");
                 remove.Click += (_, _) => _draft.Detach(attachment);
                 row.Children.Add(remove);
-                var border = new Border { Child = row, BorderThickness = new Thickness(1), Padding = new Thickness(8, 2), CornerRadius = new CornerRadius(6) };
-                ThemeBinding.BindBrush(border, Border.BackgroundProperty, "color.background.surface");
-                ThemeBinding.BindBrush(border, Border.BorderBrushProperty, "color.accent.default");
-                ThemeBinding.BindRadius(border, "radius.sm");
-                ThemeBinding.BindPadding(border, "space.sm", "space.xs");
-                _pending.Children.Add(border);
+                _pending.Children.Add(AttachmentVisuals.Chip(row));
             }
 
             _pending.IsVisible = _pending.Children.Count > 0;
