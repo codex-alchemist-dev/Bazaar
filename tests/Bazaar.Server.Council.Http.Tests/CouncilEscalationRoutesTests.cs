@@ -74,6 +74,8 @@ public sealed class CouncilEscalationRoutesTests : IAsyncLifetime
 
         public Task<IReadOnlyList<Guid>> ListVotesDueAsync(DateTimeOffset now, int limit, CancellationToken ct) => throw new NotSupportedException();
 
+        public Task<int> CountVotesOpenedByAsync(string proposerId, DateTimeOffset since, CancellationToken ct) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<Guid>> ListDecidedSinceAsync(DateTimeOffset since, int limit, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<Guid>> ListUndeliveredMembershipDecisionsAsync(int limit, CancellationToken ct) => throw new NotSupportedException();

@@ -25,7 +25,7 @@ public sealed class ApprovalsPaneModule : IPaneModule
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(context);
 
-        registry.Register(PaneKinds.Approvals, descriptor => new ApprovalsPaneViewModel(descriptor, context.Get<ApprovalGate>(), context.Get<IPendingApprovalSource>(), context.Get<ToolGrantGate>(), context.Get<IPendingToolGrantSource>(), context.Get<IGrantApplySender>(), context.Get<IGitHubAppKeyUploadClient>()));
+        registry.Register(PaneKinds.Approvals, descriptor => new ApprovalsPaneViewModel(descriptor, context.Get<ApprovalGate>(), context.Get<IPendingApprovalSource>(), context.Get<ToolGrantGate>(), context.Get<IPendingToolGrantSource>(), context.Get<IGrantApplySender>(), context.Get<IGitHubAppKeyUploadClient>(), context.Get<Bazaar.Client.OwnerId.Avalonia.EnrolDeviceViewModel>()));
         registry.RegisterView<ApprovalsPaneViewModel>(pane =>
         {
             _ = pane.RefreshAsync();

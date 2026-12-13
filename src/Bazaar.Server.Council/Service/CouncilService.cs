@@ -57,6 +57,7 @@ public sealed partial class CouncilService : ICouncilService
     private readonly IDecidedVoteSink[] _decidedVoteSinks;
     private readonly ILogger<CouncilService> _logger;
     private readonly ICouncilVoteRequestSink? _voteRequests;
+    private readonly ICouncilVoteAnnouncer[] _announcers;
     private readonly ICouncilReasoningCipher? _cipher;
 
     /// <summary>
@@ -77,7 +78,8 @@ public sealed partial class CouncilService : ICouncilService
         ILogger<CouncilService>? logger = null,
         ICouncilReasoningCipher? cipher = null,
         ICouncilVoteRequestSink? voteRequests = null,
-        IEnumerable<IDecidedVoteSink>? decidedVoteSinks = null)
+        IEnumerable<IDecidedVoteSink>? decidedVoteSinks = null,
+        IEnumerable<ICouncilVoteAnnouncer>? announcers = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _gcEvents = gcEvents ?? throw new ArgumentNullException(nameof(gcEvents));
@@ -91,6 +93,7 @@ public sealed partial class CouncilService : ICouncilService
         _decidedVoteSinks = decidedVoteSinks?.ToArray() ?? [];
         _logger = logger ?? NullLogger<CouncilService>.Instance;
         _voteRequests = voteRequests;
+        _announcers = announcers?.ToArray() ?? [];
         _cipher = cipher;
         _options.Validate();
     }
@@ -178,8 +181,46 @@ public sealed partial class CouncilService : ICouncilService
     /// vote and its council.open event are already durable, and the sink is idempotent, so a failure is logged and never
     /// undoes or fails the open.
     /// </summary>
+    private async Task AnnounceResultAsync(CouncilVoteRecord vote, CouncilVoteStage stage, IReadOnlyDictionary<string, int> counts, string? choice, string? decidedBy, string? escalationReason, CancellationToken ct)
+    {
+        if (_announcers.Length == 0)
+        {
+            return;
+        }
+
+        var result = new CouncilVoteResult(vote.VoteId, vote.GcId, stage, vote.SubjectRef, vote.ProposerId, counts, choice, decidedBy, escalationReason, vote.EligibleVoterIds.Order(StringComparer.Ordinal).ToArray());
+        foreach (var announcer in _announcers)
+        {
+            try
+            {
+                await announcer.AnnounceResultAsync(result, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogAnnounceResultFailed(_logger, ex, vote.VoteId, stage);
+            }
+        }
+    }
+
     private async Task RequestBallotsAsync(CouncilVoteRecord vote, BallotPhase phase, CancellationToken ct)
     {
+        var voters = vote.EligibleVoterIds.Order(StringComparer.Ordinal).ToArray();
+
+        // The visible line goes first, so the voters read the motion in the chat before their private request arrives.
+        foreach (var announcer in _announcers)
+        {
+            try
+            {
+                await announcer.AnnounceAsync(
+                    new CouncilVoteAnnouncement(vote.VoteId, vote.GcId, phase, vote.SubjectRef, vote.ProposerId, vote.Options, voters, vote.DeadlineAt),
+                    ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogAnnounceFailed(_logger, ex, vote.VoteId, phase);
+            }
+        }
+
         if (_voteRequests is null)
         {
             return;
@@ -187,9 +228,7 @@ public sealed partial class CouncilService : ICouncilService
 
         try
         {
-            await _voteRequests.RequestBallotsAsync(
-                new CouncilBallotRequest(vote.VoteId, vote.GcId, phase, vote.EligibleVoterIds.Order(StringComparer.Ordinal).ToArray(), vote.DeadlineAt),
-                ct);
+            await _voteRequests.RequestBallotsAsync(new CouncilBallotRequest(vote.VoteId, vote.GcId, phase, voters, vote.DeadlineAt), ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -512,6 +551,8 @@ public sealed partial class CouncilService : ICouncilService
             .ToDictionary(reason => reason.VoterId, StringComparer.Ordinal);
         await AppendReasonsAsync(revealed, order.Where(sealedByVoter.ContainsKey).Select(voterId => sealedByVoter[voterId]), "reveal", ct);
 
+        // The counts are public at the reveal (doc 10: tally and reasons are revealed together); the line carries the counts only.
+        await AnnounceResultAsync(revealed, CouncilVoteStage.Revealed, decision.Counts, null, null, null, ct);
         await ApplyTallyAsync(revealed, decision, ct);
     }
 
@@ -561,10 +602,14 @@ public sealed partial class CouncilService : ICouncilService
         var reason = decision.Reason ?? (vote.MotionClass == MotionClass.BiggerChange
             ? EscalationReason.NotUnanimous
             : EscalationReason.NoDecisiveResult);
-        _ = await TransitionAsync(
+        var escalated = await TransitionAsync(
             vote.VoteId,
             _ => new TransitionPlan(VoteEvent.Escalate, $"escalated: {Wire(reason)}"),
             ct);
+        if (escalated is not null)
+        {
+            await AnnounceResultAsync(escalated, CouncilVoteStage.Escalated, decision.Counts, null, null, Wire(reason), ct);
+        }
     }
 
     private async Task<TallyDecision> DecideRoundAsync(
@@ -736,6 +781,7 @@ public sealed partial class CouncilService : ICouncilService
             $"decision:{decided.VoteId:D}",
             ct);
 
+        await AnnounceResultAsync(decided, CouncilVoteStage.Decided, finalCounts, choice, decidedBy, null, ct);
         await DeliverMembershipOutcomeAsync(decided, choice, decidedBy, vaultNo, finalCounts, ct);
         await DeliverDecidedVoteAsync(decided, choice, decidedBy, finalCounts, ct);
     }
@@ -841,6 +887,12 @@ public sealed partial class CouncilService : ICouncilService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Membership sink {Sink} failed for Council vote {VoteId}; the sweeper will re-drive it.")]
     private static partial void LogSinkFailed(ILogger logger, Exception ex, Guid voteId, string sink);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not post the {Stage} result line for Council vote {VoteId}; the vote carries on without it.")]
+    private static partial void LogAnnounceResultFailed(ILogger logger, Exception ex, Guid voteId, CouncilVoteStage stage);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not post the {Phase} vote line for Council vote {VoteId}; the vote carries on without it.")]
+    private static partial void LogAnnounceFailed(ILogger logger, Exception ex, Guid voteId, BallotPhase phase);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not request {Phase} ballots for Council vote {VoteId}; voters are not woken for this round.")]
     private static partial void LogBallotRequestFailed(ILogger logger, Exception ex, Guid voteId, BallotPhase phase);
