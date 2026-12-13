@@ -10,16 +10,18 @@ namespace Bazaar.Server.CodingReview.Reviewer;
 /// provider/model reference, else the reviewer agent's default route; the gateway applies that agent's own model policy and records the usage under it.
 /// A tool call, a gateway failure, an over-long reply or an unreadable verdict is an exception or a non-approval, never an approval.
 /// </summary>
-internal sealed class GatewayReviewerSession(IModelGateway gateway, ReviewerAgentSource reviewer, ReviewerOptions options) : IReviewerSession
+internal sealed class GatewayReviewerSession(IModelGateway gateway, ReviewerAgentSource reviewer, ReviewerOptions options, IServiceProvider? services = null) : IReviewerSession
 {
     public async Task<ReviewerSessionResult> RunAsync(ReviewerSessionRequest request, CancellationToken cancellationToken)
     {
         var agent = await reviewer.ResolveAsync(cancellationToken).ConfigureAwait(false);
         var route = request.ReviewerModelId.Contains('/', StringComparison.Ordinal) ? request.ReviewerModelId : "";
+        var author = services is null ? null : await new ReviewAuthorSource(services).FindAsync(request.Context.PullRequest, cancellationToken).ConfigureAwait(false);
+        var blind = BlindedText.Build(request.Context, services?.GetService(typeof(Bazaar.Server.Reputation.IReviewPacketBuilder)) as Bazaar.Server.Reputation.IReviewPacketBuilder, author?.Identity);
         var modelRequest = new ModelRequest(
             agent.ToString("D"),
             route,
-            [new ModelMessage(ModelRole.System, ReviewPrompt.SystemText), new ModelMessage(ModelRole.User, ReviewPrompt.User(request.Context))],
+            [new ModelMessage(ModelRole.System, ReviewPrompt.SystemText), new ModelMessage(ModelRole.User, ReviewPrompt.User(request.Context, blind))],
             Tools: [],
             TurnId: Guid.NewGuid().ToString("D"),
             MaxOutputTokens: options.MaxOutputTokens,
