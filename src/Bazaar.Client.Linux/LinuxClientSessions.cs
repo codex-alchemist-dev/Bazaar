@@ -33,7 +33,7 @@ internal static class LinuxClientSessions
         var provider = _provider.Value;
         try
         {
-            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(3)); // not motion: the session read budget
             provider.InitializeAsync(budget.Token).GetAwaiter().GetResult();
         }
         catch (Exception exception) when (exception is OperationCanceledException or IOException or InvalidOperationException)
@@ -125,7 +125,7 @@ internal static class LinuxClientSessions
         try
         {
             using var http = ClientServer.Current.CreateHttpClient();
-            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(8)); // not motion: the session write budget
             return (await new HttpSignInService(http, store, "linux", ProductVersion.Informational).RefreshAsync(budget.Token).ConfigureAwait(false)).Succeeded;
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)

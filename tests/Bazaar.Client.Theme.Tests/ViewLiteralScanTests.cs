@@ -51,7 +51,6 @@ public partial class ViewLiteralScanTests
     [
         "src/Bazaar.Client.Skills.Avalonia",
         "src/Bazaar.Client.Vault.Avalonia",
-        "src/Bazaar.Client.Linux",
         "src/Bazaar.Client.Windows",
     ];
 

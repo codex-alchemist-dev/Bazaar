@@ -89,7 +89,7 @@ internal static class Program
             CurrentEndpoint();
             LinuxClientSessions.StartCredential(Console.Error.WriteLine);
             var projectId = new ProjectSelection(OrgDirectoryProjectSource.Create(Bazaar.Client.Abstractions.Server.ClientServer.Current), new FileProjectSelectionStore(paths.ProjectSelectionFile))
-                .ResolveWithinAsync(TimeSpan.FromSeconds(3), Console.Error.WriteLine)
+                .ResolveWithinAsync(TimeSpan.FromSeconds(3), Console.Error.WriteLine) // not motion: the theme resolve budget at start
                 .GetAwaiter()
                 .GetResult();
             exitCode = BuildAvaloniaApp(() => { LinuxTheme.ApplyAtStart(args, Environment.GetEnvironmentVariable, Console.Error.WriteLine); return LauncherHost.HideWhenPreloading(CreateMainWindow(settings, paths, args, updates, projectId), preloadStart); }, backend).StartWithClassicDesktopLifetime(args);
@@ -121,7 +121,7 @@ internal static class Program
         try
         {
             // A short budget: with no running instance the connect fails at once, so a cold start pays almost nothing.
-            return LaunchPipe.TryForwardAsync(pipeName, request, TimeSpan.FromMilliseconds(300), CancellationToken.None)
+            return LaunchPipe.TryForwardAsync(pipeName, request, TimeSpan.FromMilliseconds(300), CancellationToken.None) // not motion: the single-instance hand-off budget
                 .GetAwaiter()
                 .GetResult();
         }
