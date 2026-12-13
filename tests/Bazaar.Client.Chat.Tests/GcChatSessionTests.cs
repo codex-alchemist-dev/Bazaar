@@ -137,6 +137,24 @@ public class GcChatSessionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Connecting_loads_the_newest_page_so_a_reopened_chat_is_not_empty()
+    {
+        // Doc 27: history pages backward with gc.history. The cursor only replays what came after it.
+        await _session.StartAsync(TestContext.Current.CancellationToken);
+        await Until(() => _transport.Count == 1 && _transport.Latest.SentOfType(WireTypes.GcHistory).Any());
+
+        var request = _transport.Latest.SentOfType(WireTypes.GcHistory).First();
+        var asked = _transport.Codec.DecodePayload<GcHistory>(request);
+        Assert.Equal(_gc, asked.GcId);
+        Assert.Equal(GcChatSession.HistoryPageSize, asked.Limit);
+        _transport.Latest.Push(new Envelope(1, WireTypes.GcHistory, EnvelopeKind.Response, null, request.Id, null, null,
+            DateTimeOffset.UnixEpoch, _transport.Codec.EncodePayload(new GcPage([Msg(1, 1, "earlier"), Msg(2, 1, "later")], false))));
+
+        await Until(() => _timeline.Lines().Count == 2);
+        Assert.Equal(["earlier", "later"], _timeline.Lines().Select(l => l.Text));
+    }
+
+    [Fact]
     public async Task Status_reports_connected_then_closed_after_disposal()
     {
         Assert.Equal("Connecting", _session.Status);

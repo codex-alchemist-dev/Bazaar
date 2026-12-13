@@ -110,6 +110,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
     private readonly SharedWireClient _sharedWire;
+    private readonly LinuxConnectionFeed _connectionFeed;
     private readonly Bazaar.Client.Services.ClientServiceComposition _clientServices;
     private readonly PresenceReceiver _presence;
     private PaneModelFeeds _feeds = new();
@@ -147,6 +148,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         // Agent presence rides the panes' socket (docs/design/23): the Presence pane and the head's other presence views read it.
         _presence = PresenceWiring.Attach(_sharedWire.Client);
         _sharedWire.Start();
+        _connectionFeed = LinuxConnectionFeed.Follow(_sharedWire.Client, StatusBar);
         // Client modules with no pane (offline sync) start in the background once this device is signed in (docs/design/56 section 9, PROPOSED).
         _clientServices = Bazaar.Client.Services.ClientServiceComposition.Create(
             Bazaar.Distribution.DistributionManifest.ReadEmbedded(typeof(LinuxModules).Assembly, LinuxModules.ManifestResource),
@@ -428,6 +430,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
         _presence.Dispose();
+        _connectionFeed.Dispose();
         await _clientServices.DisposeAsync().ConfigureAwait(false);
         await _sharedWire.DisposeAsync().ConfigureAwait(false);
         await _gcChats.DisposeAsync().ConfigureAwait(false);
@@ -653,19 +656,25 @@ internal sealed class LinuxHead : IAsyncDisposable
     // A command from the keys or the palette. One no module runs here shows a notice in the status bar (doc 100 section 3.5).
     private async Task RunKeyCommandAsync(MnemonicCommand command)
     {
+        // A rail command (ngc1, topgc, unread) the key layer already carried out opened the chat in the centre column and moved there
+        // (doc 100 section 3.5). Running it again would open the GC list as a second rail in the pane area, as the Windows head avoids too.
+        if (command.Navigated)
+        {
+            return;
+        }
+
         try
         {
             await _commands.RunAsync(command.CommandId).ConfigureAwait(true);
         }
         catch (NavigationException ex)
         {
-            // A command a module contributed but cannot run now (disabled, its pane missing) says why; one nobody contributed says so,
-            // unless the key layer already carried it out on the rail.
+            // A command a module contributed but cannot run now (disabled, its pane missing) says why; one nobody contributed says so.
             if (Loaded.Commands.Any(c => string.Equals(c.Id, command.CommandId, StringComparison.Ordinal)))
             {
                 StatusBar.Notice = ex.Message;
             }
-            else if (!command.Navigated)
+            else
             {
                 StatusBar.Notice = MnemonicStatusFeed.NoHandler(WhichKey.KeyLabel(command.Typed));
             }

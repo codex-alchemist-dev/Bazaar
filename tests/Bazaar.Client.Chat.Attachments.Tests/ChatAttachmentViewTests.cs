@@ -122,6 +122,25 @@ public class ChatAttachmentViewTests
     }
 
     [AvaloniaFact]
+    public async Task A_second_view_of_the_same_chat_takes_the_attach_button_and_tray_without_a_crash()
+    {
+        // The rail, ngc1 and topgc open a new chat view for a chat that may still be shown; the presenter keeps one button and tray per
+        // draft, so the new view must take them from the old one (a control has one parent).
+        var (model, _, window, presenter, _, _) = Build();
+        var second = (ChatView)new AttachmentsChatViewFactory(ChatViewFactory.Instance, presenter).Create(model);
+        window.Content = new StackPanel { Children = { new ContentControl { Content = window.Content is ChatView first ? Detach(window, first) : null }, second } };
+        await SettleAsync();
+
+        Assert.Single(second.GetVisualDescendants().OfType<Button>(), b => global::Avalonia.Automation.AutomationProperties.GetName(b) == "Attach");
+    }
+
+    private static ChatView Detach(Window window, ChatView view)
+    {
+        window.Content = null;
+        return view;
+    }
+
+    [AvaloniaFact]
     public async Task The_owner_attaches_a_card_and_a_file_and_can_remove_one()
     {
         var (model, view, window, presenter, _, blobs) = Build();

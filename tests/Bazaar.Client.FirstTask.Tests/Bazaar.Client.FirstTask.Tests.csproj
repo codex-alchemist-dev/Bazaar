@@ -18,4 +18,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.FirstTask.Avalonia\Bazaar.Client.FirstTask.Avalonia.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The real bundled themes, the applier and the fonts, for the first-run frames (doc 101 section 7). -->
+    <ProjectReference Include="..\..\src\Bazaar.Client.Theme.Avalonia\Bazaar.Client.Theme.Avalonia.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The first-run test helpers (bundled theme, page window, frames, Tab order), kept in the sign-in tests. -->
+    <Compile Include="..\Bazaar.Client.SignIn.Tests\FirstRun\FirstRunFrames.cs" Link="FirstRun\FirstRunFrames.cs" />
+  </ItemGroup>
 </Project>

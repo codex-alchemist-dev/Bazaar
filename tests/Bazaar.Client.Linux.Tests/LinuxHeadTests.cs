@@ -12,6 +12,7 @@ using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Portability.Avalonia;
 using Bazaar.Client.Presence;
 using Bazaar.Client.TimeMachine;
+using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Linux.Tests;
@@ -263,5 +264,33 @@ public sealed class LinuxHeadTests : IDisposable
 
         Assert.Equal(Path.Combine(_state, "preferences.json"), new LinuxPaths(_state).PreferencesFile);
         Assert.NotNull(head.Preferences);
+    }
+
+    [Fact]
+    public void Every_mnemonic_the_full_head_can_compose_builds_one_table()
+    {
+        // Doc 100 section 3.3: load-time validation fails a mnemonic that begins with a reserved key (g, i, ?, :), and one
+        // bad mnemonic turns every mnemonic in the head off. The unit-test head composes fewer modules than a head with a
+        // server, so this collects the commands of every module the Linux head ships, not only those this test can load.
+        var modules = LinuxModules.Create().OfType<IClientModule>()
+            .Append(new LinuxHeadModule())
+            .Append(new Bazaar.SupportBundle.SupportBundleClientModule())
+            .Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule());
+        var commands = new List<ClientCommandContribution>();
+        foreach (var module in modules)
+        {
+            var builder = new ClientModuleBuilder(module.Manifest);
+            module.Register(builder);
+            commands.AddRange(builder.Contributions);
+        }
+
+        var resolution = Bazaar.Ex.MnemonicResolver.Resolve(Bazaar.Ex.Head.MnemonicHeadSetup.Combine(commands));
+        Assert.True(resolution.IsValid, string.Join("\n", resolution.Errors));
+        // A default that starts with a reserved key is dropped with only a log notice, which leaves the command palette-only.
+        Assert.Empty(resolution.Notices.Where(n => n.Key.EndsWith("|reserved", StringComparison.Ordinal)).Select(n => n.Message));
+        var table = Bazaar.Client.Input.MnemonicTable.Create(
+            Bazaar.Ex.MnemonicKeyOptions.Default.PaletteKeys,
+            resolution.Effective.Select(a => new Bazaar.Client.Input.MnemonicBinding(a.Mnemonic, a.CommandId)));
+        Assert.True(table.Table is not null, string.Join("\n", table.Errors));
     }
 }
