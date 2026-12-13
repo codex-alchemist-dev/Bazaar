@@ -1,4 +1,5 @@
 using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Client.Presence;
 using Bazaar.Client.Presence.Abstractions;
 using Bazaar.Contracts.Wire;
@@ -88,13 +89,23 @@ public sealed class GcChatSession : IAsyncDisposable
 
     /// <summary>Sends a message to the group chat and marks it as this client's own.</summary>
     /// <exception cref="WireRequestException">The server refused the message.</exception>
-    public async Task SendAsync(string text, CancellationToken cancellationToken = default)
+    public Task SendAsync(string text, CancellationToken cancellationToken = default) => SendAsync(text, null, cancellationToken);
+
+    /// <summary>
+    /// Sends a message with attachments (wire 1.6, docs/design/01 "Attachments"): the server writes the message and its references together,
+    /// or refuses both.
+    /// </summary>
+    /// <exception cref="WireRequestException">The server refused the message or an attachment.</exception>
+    public async Task SendAsync(string text, IReadOnlyList<ChatAttachment>? attachments, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
         // A typed @name that names a member becomes a structured span (docs/design/01 "Mentions"); text that names nobody is sent plain.
         var spans = ChatMentions.Compose(text, Roster.Members());
+        List<WirePostRef>? refs = attachments is { Count: > 0 }
+            ? [.. attachments.Select(a => new WirePostRef(a.Kind, a.Id, a.MediaType, a.Kind == "blob" ? a.Label : null))]
+            : null;
         var sent = await _client.RequestAsync<GcSend, GcSendResult>(
-            WireTypes.GcSend, new GcSend(_settings.GcId, text, null, null, spans.Count > 0 ? spans : null), cancellationToken);
+            WireTypes.GcSend, new GcSend(_settings.GcId, text, null, null, spans.Count > 0 ? spans : null, refs), cancellationToken);
         Timeline.MarkOwn(sent.N);
         Raise();
     }

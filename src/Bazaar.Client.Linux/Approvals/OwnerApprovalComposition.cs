@@ -38,7 +38,7 @@ internal static class OwnerApprovalComposition
             return MergeSessionResolver
                 .ComposeAsync(
                     context, sessions, new HttpWhoAmIClient(endpoint.CreateHttpClient()), platform,
-                    cancellationToken: budget.Token, toolGrants: HttpToolGrantClient.Create(endpoint))
+                    cancellationToken: budget.Token, toolGrants: HttpToolGrantClient.Create(endpoint), skills: Bazaar.Client.Skills.HttpSkillsClient.Create(endpoint))
                 .GetAwaiter()
                 .GetResult();
         }

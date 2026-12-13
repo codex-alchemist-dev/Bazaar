@@ -22,6 +22,12 @@ public sealed record ChatLine(long N, Guid AuthorId, string Author, string Time,
     /// </summary>
     public IReadOnlyList<ChatTextSegment> Segments { get; init; } = new ChatTextRuns([]);
 
+    /// <summary>The message's attachments (docs/design/27, GC message pipeline item 6), in the server's <c>(kind, id)</c> order. Empty when none.</summary>
+    public IReadOnlyList<ChatAttachment> Attachments { get; init; } = ChatAttachmentList.Empty;
+
+    /// <summary>True when the message has attachments.</summary>
+    public bool HasAttachments => Attachments.Count > 0;
+
     /// <summary>Role badge text such as <c>owner</c>; null while the client has no role for the author.</summary>
     public string? Role { get; init; }
 

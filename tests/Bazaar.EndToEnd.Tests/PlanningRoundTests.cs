@@ -10,10 +10,32 @@ namespace Bazaar.EndToEnd.Tests;
 /// the engineer in it, the planner's turn calls <c>kanban.create_task</c> there, dispatch offers the unassigned Ready card to the engineer, and the
 /// engineer claims it.
 /// </summary>
-public sealed class PlanningRoundTests(PlanningRoundFixture env) : IClassFixture<PlanningRoundFixture>
+public sealed class PlanningRoundTests(PlanningRoundFixture env) : PlanningRoundChecks(env), IClassFixture<PlanningRoundFixture>
 {
     [Fact]
-    public async Task One_planning_fire_opens_a_gc_and_yields_a_card_that_another_agent_claims()
+    public Task One_planning_fire_opens_a_gc_and_yields_a_card_that_another_agent_claims() => RunAsync();
+}
+
+/// <summary>
+/// The first objective written by setup (docs/design/38, "First objective on install" [PROPOSED]): the same round as above, but the roadmap rows come from the
+/// real setup step, real git and the real Vault indexer instead of a hand-made insert. It also asserts the GC messages the round leaves, as the owner
+/// rule (GCs are visual) asks.
+/// </summary>
+public sealed class FirstObjectivePlanningTests(FirstObjectiveFixture env) : PlanningRoundChecks(env), IClassFixture<FirstObjectiveFixture>
+{
+    [Fact]
+    public async Task A_fresh_company_with_a_setup_written_objective_gets_a_planning_gc_and_a_card_linked_to_it()
+    {
+        await RunAsync();
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Equal("objective", await ScalarAsync("SELECT frontmatter->>'kind' FROM vault_docs WHERE vault_id = $1 AND path = $2", [EndToEndFixture.IntakeVaultId, PlanningRoundFixture.Objective], ct));
+        Assert.Equal(PlanningRoundFixture.Objective, await ScalarAsync("SELECT l.ref FROM task_links l JOIN tasks t ON t.id = l.task_id WHERE t.project_id = $1 AND l.kind = 'vault_doc'", [EndToEndFixture.IntakeProjectId], ct));
+    }
+}
+
+public abstract class PlanningRoundChecks(PlanningRoundFixture env)
+{
+    protected async Task RunAsync()
     {
         env.RequireRunning();
         var planner = EndToEndFixture.LaneOf("planning-a");
@@ -58,6 +80,16 @@ public sealed class PlanningRoundTests(PlanningRoundFixture env) : IClassFixture
         Assert.Equal("agent:" + planner.AgentId.ToString("D"), await ScalarAsync("SELECT actor FROM task_events WHERE task_id = $1 AND kind = 'task.created'", cardId, cts.Token));
         Assert.Equal("2", await ScalarAsync("SELECT count(*)::text FROM gc_member WHERE gc_id = $1 AND principal_id IN ($2, $3) AND left_seq IS NULL", originGc, planner.AgentId, worker.AgentId, cts.Token));
 
+        // GCs are visual (owner rule 2026-12-12): the round leaves its words in the GC the fire opened, not only a card.
+        string? said = null;
+        for (var i = 0; i < 60 && said is null; i++)
+        {
+            said = await ScalarAsync("SELECT 'yes' FROM gc_message WHERE gc_id = $1 AND author_id = $2 LIMIT 1", [originGc, planner.AgentId], cts.Token);
+            if (said is null) await Task.Delay(500, cts.Token);
+        }
+
+        Assert.True(said is not null, await DiagnosticsAsync("The planner left no message in the planning GC.", cts.Token));
+
         // The planner's turn showed the trigger's purpose, marked untrusted (doc 38, "Purpose in the woken turn's context").
         Assert.Contains(env.Model.Requests, r => r.Body.Contains("trigger purpose (untrusted agent-written text)", StringComparison.Ordinal) && r.Body.Contains("Planning round.", StringComparison.Ordinal));
 
@@ -81,11 +113,11 @@ public sealed class PlanningRoundTests(PlanningRoundFixture env) : IClassFixture
         Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM ryusei_trigger WHERE $1 = ANY (target_agent_ids)", planner.AgentId, cts.Token));
     }
 
-    private async Task<string?> ScalarAsync(string sql, object arg, CancellationToken ct) => await ScalarAsync(sql, [arg], ct);
+    protected async Task<string?> ScalarAsync(string sql, object arg, CancellationToken ct) => await ScalarAsync(sql, [arg], ct);
 
     private async Task<string?> ScalarAsync(string sql, object arg, object arg2, object arg3, CancellationToken ct) => await ScalarAsync(sql, [arg, arg2, arg3], ct);
 
-    private async Task<string?> ScalarAsync(string sql, object[] args, CancellationToken ct)
+    protected async Task<string?> ScalarAsync(string sql, object[] args, CancellationToken ct)
     {
         await using var cmd = env.Db.CreateCommand(sql);
         foreach (var a in args)

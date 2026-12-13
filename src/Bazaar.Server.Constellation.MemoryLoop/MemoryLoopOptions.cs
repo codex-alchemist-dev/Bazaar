@@ -29,6 +29,9 @@ public sealed record MemoryLoopOptions
     /// <summary>False (the default): the consolidation pass spends model tokens and needs a route the operator grants, so it is opt-in.</summary>
     public bool ConsolidationEnabled { get; init; }
 
+    /// <summary>True when the dreaming pass is switched on (<c>Bazaar:MemoryLoop:Dreaming:Enabled</c>, off by default, doc 08 section 7.5). The pass itself lives in the memory-inbox module; here it only makes the worker run and the rest trigger queue the agent.</summary>
+    public bool DreamingEnabled { get; init; }
+
     /// <summary>Most episodes one run reads, oldest first, so a backlog drains over several runs. At least 1.</summary>
     public int MaxEpisodes { get; init; } = DefaultMaxEpisodes;
 
@@ -59,6 +62,7 @@ public sealed record MemoryLoopOptions
             EpisodesEnabled = !bool.TryParse(section["EpisodesEnabled"], out var episodes) || episodes,
             RecallEnabled = !bool.TryParse(recall["Enabled"], out var recallOn) || recallOn,
             ConsolidationEnabled = bool.TryParse(consolidation["Enabled"], out var on) && on,
+            DreamingEnabled = bool.TryParse(section.GetSection("Dreaming")["Enabled"], out var dream) && dream,
             MaxEpisodes = Whole(consolidation["MaxEpisodes"], 1, DefaultMaxEpisodes),
             MaxMinutes = Whole(consolidation["MaxMinutes"], 1, 10),
             MaxTokens = Whole(consolidation["MaxTokens"], 1, 50000),

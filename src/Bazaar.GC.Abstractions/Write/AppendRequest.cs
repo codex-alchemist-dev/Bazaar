@@ -123,6 +123,32 @@ public sealed record AppendRequest(
     /// message row once, at insert, so the cost chip can join usage on it; a repeat of an earlier key keeps the original row.
     /// </summary>
     public Guid? TurnId { get; init; }
+
+    /// <summary>
+    /// [PROPOSED, docs/design/01 "References in one transaction"] The message's attachments. The writer seals each snapshot and inserts the
+    /// <c>entry_ref</c> rows in the transaction of the message event, at its seq, so the two are never visible apart. Only a first message
+    /// version (kind <c>message</c>) may carry them; at most <see cref="AppendRef.MaxPerMessage"/>, no duplicate <c>(kind, id)</c>. A repeat of
+    /// an earlier key returns the original event and writes no second set.
+    /// </summary>
+    public IReadOnlyList<AppendRef> Refs { get; init; } = [];
+}
+
+/// <summary>
+/// [PROPOSED] One attachment written with a message (docs/design/01 "Attachments"): an <c>entry_ref</c> row whose seq is the message's.
+/// </summary>
+/// <param name="Kind">One of the <c>entry_ref</c> kinds: <c>pr</c>, <c>task</c>, <c>vault_doc</c>, <c>gc</c>, <c>blob</c>, <c>decision</c>.</param>
+/// <param name="Id">The target's id within its kind, 1 to <see cref="MaxIdLength"/> characters.</param>
+/// <param name="SnapshotJson">The target's state frozen at post, as a JSON object (<c>{}</c> when there is nothing to freeze).</param>
+public sealed record AppendRef(string Kind, string Id, string SnapshotJson)
+{
+    /// <summary>The ceiling of <c>gc.refs_max_per_message</c>: the most references one message may carry.</summary>
+    public const int MaxPerMessage = 20;
+
+    /// <summary>Longest accepted <see cref="Id"/>.</summary>
+    public const int MaxIdLength = 300;
+
+    /// <summary>The kinds an <c>entry_ref</c> row accepts.</summary>
+    public static IReadOnlyList<string> Kinds { get; } = ["pr", "task", "vault_doc", "gc", "blob", "decision"];
 }
 
 /// <summary>[PROPOSED] How an event changes the archived state of its GC.</summary>

@@ -125,7 +125,7 @@ public sealed class Bazaar_Client_Chat_Abstractions_ApiContract : ModuleApiSurfa
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Client.Chat.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 2, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Client.Chat.Abstractions");
 }
@@ -521,7 +521,7 @@ public sealed class Bazaar_GC_Abstractions_ApiContract : ModuleApiSurfaceContrac
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.GC.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.GC.Abstractions");
 }
@@ -710,7 +710,7 @@ public sealed class Bazaar_Server_Agents_Abstractions_ApiContract : ModuleApiSur
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.Agents.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 7, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 8, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Agents.Abstractions");
 }
@@ -926,7 +926,7 @@ public sealed class Bazaar_Server_CodingWorkspace_Abstractions_ApiContract : Mod
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.CodingWorkspace.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.CodingWorkspace.Abstractions");
 }
@@ -2294,7 +2294,7 @@ public sealed class Bazaar_Server_Vms_Abstractions_ApiContract : ModuleApiSurfac
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.Vms.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 3, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 4, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.Vms.Abstractions");
 }
@@ -2330,7 +2330,7 @@ public sealed class Bazaar_Server_WhatIf_Abstractions_ApiContract : ModuleApiSur
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Server.WhatIf.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 2, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Server.WhatIf.Abstractions");
 }
@@ -2393,7 +2393,7 @@ public sealed class Bazaar_Skills_Abstractions_ApiContract : ModuleApiSurfaceCon
 {
     protected override Assembly ModuleAssembly => Assembly.Load("Bazaar.Skills.Abstractions");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Skills.Abstractions");
 }

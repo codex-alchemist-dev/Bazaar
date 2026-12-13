@@ -22,6 +22,10 @@ namespace Bazaar.Contracts.Wire;
 /// <param name="CostAmount">What the turn that wrote the message cost [PROPOSED, doc 02, doc 23]. Null with <paramref name="CostUnit"/> when unknown, never zero for unknown. Wire 1.1.</param>
 /// <param name="CostUnit">Unit of <paramref name="CostAmount"/>, such as <c>usd</c>. Null when the amount is null. Wire 1.1.</param>
 /// <param name="AuthorName">Display name of the author [PROPOSED, doc 02]: the agent row's name or the human's display name. Null when unknown. Wire 1.1.</param>
+/// <param name="Refs">
+/// [PROPOSED, wire 1.6] The message's attachments (docs/design/01 "Attachments", doc 02 "Message references on the wire"), ordered by
+/// <c>(kind, id)</c>. Null when the message has none.
+/// </param>
 [WirePayload(WireTypes.GcMessage)]
 public sealed record WireGcMessage(
     Guid GcId,
@@ -39,7 +43,24 @@ public sealed record WireGcMessage(
     string? AuthorModel = null,
     decimal? CostAmount = null,
     string? CostUnit = null,
-    string? AuthorName = null);
+    string? AuthorName = null,
+    IReadOnlyList<WireEntryRef>? Refs = null);
+
+/// <summary>
+/// [PROPOSED, wire 1.6] One attachment of a message as the stream shows it: an <c>entry_ref</c> row (docs/design/01 "Attachments").
+/// </summary>
+/// <param name="Kind">One of <c>pr</c>, <c>task</c>, <c>vault_doc</c>, <c>gc</c>, <c>blob</c>, <c>decision</c>.</param>
+/// <param name="Id">The target's id within its kind (a card id, a PR URL, a Vault path, a blob hash).</param>
+/// <param name="Snapshot">The target's state frozen at post, as JSON object text (<c>{}</c> when nothing was frozen). Read only the fields you know.</param>
+[WirePayload]
+public sealed record WireEntryRef(string Kind, string Id, string Snapshot);
+
+/// <summary>[PROPOSED, wire 1.6] One attachment a <c>gc.send</c> asks for. The server makes the snapshot; the client sends only the id.</summary>
+/// <param name="Kind">One of the <c>entry_ref</c> kinds.</param>
+/// <param name="Id">The target's id: a card id, an https PR URL, a Vault path, or the hash <c>POST /blobs</c> returned.</param>
+/// <param name="MediaType">A hint for a blob's media type. The server never trusts it.</param>
+[WirePayload]
+public sealed record WirePostRef(string Kind, string Id, string? MediaType = null, string? Name = null);
 
 /// <summary>Request <c>gc.send</c>. The envelope <c>id</c> is the idempotency key.</summary>
 /// <param name="GcId">The group chat.</param>
@@ -51,8 +72,12 @@ public sealed record WireGcMessage(
 /// server derives the message's mentions from the valid spans and ignores <paramref name="Mentions"/>; an invalid span is
 /// dropped and its text stays plain. When null the id-only behaviour of <paramref name="Mentions"/> is unchanged.
 /// </param>
+/// <param name="Refs">
+/// [PROPOSED, wire 1.6] Attachments written with the message in one transaction (docs/design/01 "Attachments"). A bad list (unknown
+/// kind, duplicate, over <c>gc.refs_max_per_message</c>, a target the sender cannot see) refuses the whole send.
+/// </param>
 [WirePayload(WireTypes.GcSend)]
-public sealed record GcSend(Guid GcId, string Text, IReadOnlyList<Guid>? Mentions, long? ReplyToN, IReadOnlyList<WireMentionSpan>? MentionSpans = null);
+public sealed record GcSend(Guid GcId, string Text, IReadOnlyList<Guid>? Mentions, long? ReplyToN, IReadOnlyList<WireMentionSpan>? MentionSpans = null, IReadOnlyList<WirePostRef>? Refs = null);
 
 /// <summary>
 /// [PROPOSED, wire 1.4] One structured mention in a <c>gc.send</c> body: the text slice <c>[Start, Start + Length)</c> is the

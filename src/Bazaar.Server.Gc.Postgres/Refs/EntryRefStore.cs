@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Bazaar.Contracts.Wire;
 using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.ColumnSeal.Postgres;
@@ -13,7 +14,7 @@ namespace Bazaar.Server.Gc.Postgres;
 /// also written to the plain <c>media_type</c> column (class E) because the blob reference graph filters on it in SQL. Rows from before
 /// migration gc/0010 hold a plain snapshot and no <c>media_type</c>; they are read as they are stored.
 /// </summary>
-public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sealer) : IEntryRefStore
+public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sealer) : IEntryRefStore, IGcMessageRefSource
 {
     /// <summary>The seal context of a snapshot: bound to the table, column, the row's key and its GC, so a value cannot be moved to another row.</summary>
     public static ColumnSealContext ContextFor(Guid gcId, long seq, string refKind, string refId) =>
@@ -31,7 +32,7 @@ public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sea
 
     // The primary key is (gc_id, seq, ref_kind, ref_id), so ON CONFLICT names the key and DO NOTHING keeps the first snapshot.
     // Rows affected is 1 for a new row and 0 for a repeat.
-    private const string _insertSql = """
+    internal const string InsertSql = """
         INSERT INTO entry_ref (gc_id, seq, ref_kind, ref_id, snapshot, media_type, snapshot_ct, snapshot_nonce, snapshot_key_id)
         VALUES ($1, $2, $3, $4, NULL, $5, $6, $7, $8)
         ON CONFLICT (gc_id, seq, ref_kind, ref_id) DO NOTHING
@@ -43,6 +44,14 @@ public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sea
         FROM entry_ref
         WHERE gc_id = $1 AND seq = $2
         ORDER BY ref_kind COLLATE "C", ref_id COLLATE "C"
+        """;
+
+    // One query for a page of messages (doc 01, "read side"): the same order as _readSql.
+    private const string _readManySql = """
+        SELECT seq, ref_kind, ref_id, snapshot::text, snapshot_ct, snapshot_nonce, snapshot_key_id
+        FROM entry_ref
+        WHERE gc_id = $1 AND seq = ANY($2)
+        ORDER BY seq, ref_kind COLLATE "C", ref_id COLLATE "C"
         """;
 
     /// <inheritdoc />
@@ -58,7 +67,7 @@ public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sea
         var sealedSnapshot = await SealedJson.SealAsync(
             sealer, entryRef.SnapshotJson, ContextFor(entryRef.GcId, entryRef.Seq, entryRef.RefKind, entryRef.RefId), ct).ConfigureAwait(false);
 
-        await using var cmd = dataSource.CreateCommand(_insertSql);
+        await using var cmd = dataSource.CreateCommand(InsertSql);
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = entryRef.GcId });
         cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = entryRef.Seq });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = entryRef.RefKind });
@@ -91,6 +100,49 @@ public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sea
         return refs;
     }
 
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyDictionary<long, IReadOnlyList<WireEntryRef>>> GetRefsAsync(Guid gcId, IReadOnlyCollection<long> seqs, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(seqs);
+        var result = new Dictionary<long, IReadOnlyList<WireEntryRef>>();
+        if (seqs.Count == 0)
+            return result;
+
+        // Rows are read first and unsealed after the reader closes: unsealing may fetch a key through the same pool.
+        var rows = new List<(long Seq, string Kind, string Id, string? Plain, byte[]? Ct, byte[]? Nonce, Guid KeyId)>();
+        await using (var cmd = dataSource.CreateCommand(_readManySql))
+        {
+            cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gcId });
+            cmd.Parameters.Add(new NpgsqlParameter<long[]> { TypedValue = [.. seqs.Distinct()] });
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                rows.Add((
+                    reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
+                    reader.IsDBNull(3) ? null : reader.GetString(3),
+                    reader.IsDBNull(4) ? null : reader.GetFieldValue<byte[]>(4),
+                    reader.IsDBNull(5) ? null : reader.GetFieldValue<byte[]>(5),
+                    reader.IsDBNull(6) ? Guid.Empty : reader.GetGuid(6)));
+            }
+        }
+
+        foreach (var (seq, kind, id, plain, ciphertext, nonce, keyId) in rows)
+        {
+            var snapshot = plain;
+            if (ciphertext is not null)
+            {
+                var opened = await sealer.OpenAsync(new SealedColumnValue(ciphertext, nonce ?? [], keyId), ContextFor(gcId, seq, kind, id), ct).ConfigureAwait(false);
+                snapshot = System.Text.Encoding.UTF8.GetString(opened);
+            }
+
+            if (!result.TryGetValue(seq, out var list))
+                result[seq] = list = new List<WireEntryRef>();
+            ((List<WireEntryRef>)list).Add(new WireEntryRef(kind, id, snapshot ?? "{}"));
+        }
+
+        return result;
+    }
+
     /// <summary>The snapshot's top-level <c>mediaType</c> string, or null when it has none (the value is a media type, not content).</summary>
     public static string? MediaTypeOf(string snapshotJson)
     {
@@ -100,4 +152,12 @@ public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sea
                 ? value.GetString()
                 : null;
     }
+}
+
+/// <summary>The read side of a host with no column sealer: no message carries attachments on a read.</summary>
+internal sealed class NoGcMessageRefSource : IGcMessageRefSource
+{
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyDictionary<long, IReadOnlyList<WireEntryRef>>> GetRefsAsync(Guid gcId, IReadOnlyCollection<long> seqs, CancellationToken ct) =>
+        ValueTask.FromResult<IReadOnlyDictionary<long, IReadOnlyList<WireEntryRef>>>(new Dictionary<long, IReadOnlyList<WireEntryRef>>());
 }

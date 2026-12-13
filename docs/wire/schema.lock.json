@@ -1,6 +1,6 @@
 {
-  "protocol": { "major": 1, "minor": 5 },
-  "hash": "sha256:0b30f8838b610ea52a9c6e45c018a4f673d1feb2381bc06dc6e5e3ec99a0c56b",
+  "protocol": { "major": 1, "minor": 6 },
+  "hash": "sha256:2cbfc6dcbe9ffab522dd507d77e7770ba887163ef091cd27a0bd1f603ff70433",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -1396,7 +1396,8 @@
         { "n": 2, "name": "text", "type": "string", "nullable": false, "default": false },
         { "n": 3, "name": "mentions", "type": "list<guid>", "nullable": true, "default": false },
         { "n": 4, "name": "replyToN", "type": "int64", "nullable": true, "default": false },
-        { "n": 5, "name": "mentionSpans", "type": "list<ref:Bazaar.Contracts.Wire.WireMentionSpan>", "nullable": true, "default": true }
+        { "n": 5, "name": "mentionSpans", "type": "list<ref:Bazaar.Contracts.Wire.WireMentionSpan>", "nullable": true, "default": true },
+        { "n": 6, "name": "refs", "type": "list<ref:Bazaar.Contracts.Wire.WirePostRef>", "nullable": true, "default": true }
       ]
     },
     {
@@ -1711,6 +1712,16 @@
       ]
     },
     {
+      "name": "Bazaar.Contracts.Wire.WireEntryRef",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "kind", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "id", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "snapshot", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
       "name": "Bazaar.Contracts.Wire.WireError",
       "kind": "record",
       "payload": true,
@@ -1740,7 +1751,8 @@
         { "n": 13, "name": "authorModel", "type": "string", "nullable": true, "default": true },
         { "n": 14, "name": "costAmount", "type": "decimal", "nullable": true, "default": true },
         { "n": 15, "name": "costUnit", "type": "string", "nullable": true, "default": true },
-        { "n": 16, "name": "authorName", "type": "string", "nullable": true, "default": true }
+        { "n": 16, "name": "authorName", "type": "string", "nullable": true, "default": true },
+        { "n": 17, "name": "refs", "type": "list<ref:Bazaar.Contracts.Wire.WireEntryRef>", "nullable": true, "default": true }
       ]
     },
     {
@@ -1783,6 +1795,17 @@
         { "n": 2, "name": "endpoint", "type": "string", "nullable": false, "default": false },
         { "n": 3, "name": "alpn", "type": "string", "nullable": true, "default": false },
         { "n": 4, "name": "codecs", "type": "list<string>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.WirePostRef",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "kind", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "id", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "mediaType", "type": "string", "nullable": true, "default": true },
+        { "n": 4, "name": "name", "type": "string", "nullable": true, "default": true }
       ]
     },
     {

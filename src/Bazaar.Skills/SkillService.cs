@@ -78,6 +78,28 @@ public enum SkillLoadOutcome
 /// <summary>A loaded skill: the text and how to treat it.</summary>
 public sealed record SkillLoadResult(SkillLoadOutcome Outcome, string? Text = null, string? Digest = null, SkillSourceTrust? Trust = null);
 
+/// <summary>Why <see cref="SkillService.ReadVersionFilesAsync"/> did or did not return files (doc 99 section 3.8, PROPOSED).</summary>
+public enum SkillFilesOutcome
+{
+    /// <summary>The Vault files hash to the requested digest; they are returned.</summary>
+    Found,
+
+    /// <summary>The module is off.</summary>
+    Disabled,
+
+    /// <summary>No such version, or the folder is gone.</summary>
+    NotFound,
+
+    /// <summary>The Vault files no longer hash to the requested digest (a superseded version, or files edited since registration). No text is served.</summary>
+    TextChanged,
+
+    /// <summary>The Vault files break a size ceiling. No text is served.</summary>
+    TooLarge,
+}
+
+/// <summary>The files of one version for the owner's review view, served only when they hash to the version's digest.</summary>
+public sealed record SkillFilesResult(SkillFilesOutcome Outcome, SkillVersion? Version = null, IReadOnlyList<SkillFile>? Files = null);
+
 /// <summary>One line of an agent's skill index.</summary>
 public sealed record SkillIndexEntry(string Name, string Description);
 
@@ -226,6 +248,55 @@ public sealed partial class SkillService(
 
     /// <summary>Owner removes a grant.</summary>
     public Task UngrantAsync(Guid agentId, string name, string actor, CancellationToken ct) => store.UngrantAsync(agentId, name, actor, ct);
+
+    /// <summary>The skill folder names in the Vault that are valid skill names, sorted. No text. Empty when the module is off.</summary>
+    public async Task<IReadOnlyList<string>> ListFolderNamesAsync(CancellationToken ct)
+    {
+        if (!(await settings.GetAsync(ct).ConfigureAwait(false)).Enabled)
+        {
+            return [];
+        }
+
+        return [.. (await files.ListNamesAsync(ct).ConfigureAwait(false)).Where(SkillDigest.IsValidName).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>The skill names granted to one agent, sorted. Grants are off by default, so usually empty.</summary>
+    public async Task<IReadOnlyList<string>> ListGrantsAsync(Guid agentId, CancellationToken ct) =>
+        [.. (await store.ListGrantsAsync(agentId, ct).ConfigureAwait(false)).Order(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// The files of one version for the owner's review view (doc 99 section 3.8, PROPOSED). Reads the Vault folder, applies the ceilings and recomputes
+    /// the digest; the files are returned only when they hash to <paramref name="digest"/>, so the owner reads exactly what an approval would bind.
+    /// Reading changes no state and writes no audit row.
+    /// </summary>
+    public async Task<SkillFilesResult> ReadVersionFilesAsync(string name, string digest, CancellationToken ct)
+    {
+        var s = await settings.GetAsync(ct).ConfigureAwait(false);
+        if (!s.Enabled)
+        {
+            return new SkillFilesResult(SkillFilesOutcome.Disabled);
+        }
+
+        if (!SkillDigest.IsValidName(name) || await store.FindAsync(name, digest, ct).ConfigureAwait(false) is not { } version)
+        {
+            return new SkillFilesResult(SkillFilesOutcome.NotFound);
+        }
+
+        var read = await files.ReadAsync(name, s.Ceilings.MaxFileBytes, s.Ceilings.MaxFiles, ct).ConfigureAwait(false);
+        if (read is null)
+        {
+            return new SkillFilesResult(SkillFilesOutcome.NotFound, version);
+        }
+
+        if (s.Ceilings.Violation(read) is not null)
+        {
+            return new SkillFilesResult(SkillFilesOutcome.TooLarge, version);
+        }
+
+        return string.Equals(SkillDigest.Compute(read), version.Digest, StringComparison.Ordinal)
+            ? new SkillFilesResult(SkillFilesOutcome.Found, version, [.. read.OrderBy(f => f.Path, StringComparer.Ordinal)])
+            : new SkillFilesResult(SkillFilesOutcome.TextChanged, version);
+    }
 
     /// <summary>The short index for one agent: granted skills that have an approved version. Empty when the module is off or nothing is granted.</summary>
     public async Task<IReadOnlyList<SkillIndexEntry>> IndexForAsync(Guid agentId, CancellationToken ct)

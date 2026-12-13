@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Bazaar.Accessibility;
-using Bazaar.Client.Linux.Approvals;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.Abstractions.Wire;
@@ -16,6 +15,7 @@ using Bazaar.Client.Chat;
 using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Client.Chat.Avalonia;
 using Bazaar.Client.ColdArchive;
+using Bazaar.Client.CompanyGrowth.Avalonia;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Client.Core;
@@ -27,6 +27,7 @@ using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.Hive;
 using Bazaar.Client.LayoutHost;
+using Bazaar.Client.Linux.Approvals;
 using Bazaar.Client.Linux.Constellation;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Modules;
@@ -46,7 +47,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
-using Bazaar.Client.CompanyGrowth.Avalonia;
+using Bazaar.Client.Skills.Avalonia;
 using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
@@ -200,8 +201,12 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithSoulProfiles(ClientServer.Current)
             .WithCompanyGrowth(ClientServer.Current)
             .WithOwnerApproval(ClientServer.Current, LinuxClientSessions.Store, () => Window, log)
+            .WithSkills(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
-        context = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(_gcList);
+        // Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).
+        var chats = Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
+            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, _sharedWire.Requester, options.ProjectId);
+        context = context.With<IChatViewFactory>(chats).With(_gcList);
         if (_gcChats.Current is { } running)
         {
             context = context.With<IChatViewModel>(running.Model);
@@ -209,7 +214,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
         Loaded = ClientModuleHost.Load(
-            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()),
+            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()).Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule()),
             ClientHostFacts.Current(),
             log);
         if (showAthanor)

@@ -65,6 +65,17 @@ public interface ICodingTaskWorkspace
     /// <param name="cancellationToken">Cancellation.</param>
     Task<CodingTaskWorktree> OpenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Like <see cref="OpenAsync"/>, but adopts a worktree directory that already exists for this agent, repo and task, as after a host
+    /// restart (doc 17, "Reopen after a restart"). A task already open in this process is still refused.
+    /// </summary>
+    /// <param name="agentId">The agent that will write.</param>
+    /// <param name="taskId">The task id.</param>
+    /// <param name="repoId">The repo id, or null for the operator's default.</param>
+    /// <param name="gcId">The group chat for the commit trailer, or null to use the task id.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<CodingTaskWorktree> ReopenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default);
+
     /// <summary>Unregisters the worktree and releases its locks. The directory and branch stay. An unknown key is a no-op.</summary>
     Task CloseAsync(string worktreeKey, CancellationToken cancellationToken = default);
 

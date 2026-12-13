@@ -4,8 +4,8 @@ using System.Text;
 namespace Bazaar.EndToEnd.Tests.Harness;
 
 /// <summary>
-/// A throwaway git repository with one failing test, standing in for the repository named by the future
-/// <c>Coding:Harness:Repo</c> setting (GAPS.md, gap 9). The worktree per task comes from the real flow
+/// A throwaway git repository with one failing test, standing in for the repository named by the
+/// <c>Coding:Harness:Repo</c> setting (GAPS.md, gap 9, closed). The worktree per task comes from the real flow
 /// (<see cref="TaskWorkspaceFlow"/>). Uses the real <c>git</c> and <c>sh</c>; nothing here fakes either.
 /// </summary>
 public sealed class SampleRepo : IDisposable

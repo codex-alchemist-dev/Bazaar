@@ -2,7 +2,10 @@
 # Fresh-install proof: a card in Ready, claimed and coded by a hired engineer in the process guest, on a clean managed Linux install.
 # Docs section this implements: docs/design/34 "Fresh-install proof" (PROPOSED), docs/runbooks/card-to-merge.md.
 #
-#   sudo scripts/proof/card-to-merge.sh [--out DIR] [--timeout-seconds N] [--skip-install] [--skip-grant] [--no-forge]
+#   sudo scripts/proof/card-to-merge.sh [--out DIR] [--timeout-seconds N] [--skip-install] [--skip-grant] [--no-forge] [--team]
+#
+# --team runs the team loop instead (tests/Bazaar.InstallProof/Team.cs): the planner opens a chat and hands the card over in it, the engineer loads an approved skill,
+# codes and moves the card to Review, the reviewer is asked in the chat (and asked again), reviews, and the card reaches Done. Every hand-off must be a chat message.
 #
 # Steps: install (Setup.Coding + Setup.Team on, Claude lane on a scripted model) -> restart with the proof's dev token and talent-pool-http ->
 # driver `grant` (owner device signs the work-loop bundle once, hires the roster) -> sample repo, guest agent, work-share mount point ->
@@ -19,6 +22,7 @@ SKIP_INSTALL=0
 FORGE=1
 SKIP_GRANT=0
 FORGE_PORT=7392
+TEAM=0
 MODEL_PORT=7391
 STATUS_PORT=7390
 DB_PORT=54320
@@ -32,6 +36,7 @@ while [ $# -gt 0 ]; do
     --skip-install) SKIP_INSTALL=1; shift ;;
     --skip-grant) SKIP_GRANT=1; shift ;;
     --no-forge) FORGE=0; shift ;;
+    --team) TEAM=1; shift ;;
     *) echo "unknown option $1" >&2; exit 64 ;;
   esac
 done
@@ -82,9 +87,14 @@ start_host() { # extra host args follow
 }
 
 MODULE_ARGS=()
-for m in setup-coding setup-team ryusei-intake ryusei-dispatch ryusei-card-links ryusei-pr-done vm-transport-process-guest; do MODULE_ARGS+=("--Cdax:Modules:$m:Enabled=true"); done
+EXTRA_MODULES=()
+[ "$TEAM" = 1 ] && EXTRA_MODULES=(skills skills-http skills-postgres team-chat gc-ping ryusei-peer-review)
+for m in "${EXTRA_MODULES[@]}" setup-coding setup-team ryusei-intake ryusei-dispatch ryusei-card-links ryusei-pr-done vm-transport-process-guest; do MODULE_ARGS+=("--Cdax:Modules:$m:Enabled=true"); done
 LANE_ARGS=(--Bazaar:Gateway:ClaudeLane:Enabled=true --Bazaar:Gateway:ClaudeLane:PooledModels:0=stub-model --Bazaar:Gateway:FreeLlmApi:Enabled=true
   "--Bazaar:Gateway:FreeLlmApi:BaseUrl=http://127.0.0.1:$MODEL_PORT/v1" --Bazaar:Gateway:FreeLlmApi:ApiKey=env:PROOF_FREELLM_KEY --Bazaar:Gateway:FreeLlmApi:DefaultModel=stub-model)
+
+TEAM_ARGS=()
+[ "$TEAM" = 1 ] && TEAM_ARGS=(--Bazaar:PeerReview:ReAskAfter=00:00:45 --Bazaar:PeerReview:PassInterval=00:00:10)
 
 step "driver build"
 (cd "$REPO" && DOTNET_CLI_USE_MSBUILD_SERVER=0 dotnet build tests/Bazaar.InstallProof -c Release -o "$DRIVER" 2>&1 | tail -3)
@@ -144,11 +154,13 @@ step "host with the proof dev token and the talent pool routes"
 start_host "$OWNER"
 
 step "owner device signs the work-loop bundle; the roster is hired"
-if [ "$SKIP_GRANT" = 0 ]; then
+if [ "$SKIP_GRANT" = 1 ] || { [ "$SKIP_INSTALL" = 1 ] && [ -f "$OUT/roster.json" ]; }; then echo "roster already hired"; else
   dotnet "$DRIVER/Bazaar.InstallProof.dll" grant --base "http://127.0.0.1:$STATUS_PORT" --token $DEV_TOKEN --db "$DB" --out "$OUT" --model-port "$MODEL_PORT"
 fi
 ENG=$("${PSQL[@]}" -c "select agent_id from agent where name='Backend Engineer' limit 1")
 echo "engineer $ENG"
+ARCH=$("${PSQL[@]}" -c "select agent_id from agent where role='Architect' limit 1")
+REV=$("${PSQL[@]}" -c "select agent_id from agent where role='Reviewer' limit 1")
 
 if [ "$FORGE" = 1 ]; then
   step "GitHub Apps (the operator's github-app import, doc 21 and doc 14): the engineer's own App and the owner's merge App"
@@ -174,16 +186,31 @@ step "stand-ins (see GAPS.md)"
 dotnet "$DRIVER/Bazaar.InstallProof.dll" seed --db "$DB" --engineer "$ENG"
 
 step "host with the coding harness and the process guest"
+# Hire writes no harness model record (round 1B gap); the engineer and the reviewer, the two agents that call coding tools that need one, get it here.
 start_host "$OWNER" \
   --Coding:Harness:Enabled=true --Coding:Harness:Repo=sample "--Coding:Workspace:Root=$R/work" --Coding:Workspace:DefaultBranch=main \
   --Coding:Workspace:Repos:0:Id=sample --Coding:Workspace:Repos:0:DefaultBranch=main "--Coding:Workspace:Repos:0:ClonePath=$R/main" \
   --Coding:Workspace:Repos:0:Owner=acme --Coding:Workspace:Repos:0:Name=sample --Coding:Workspace:Repos:0:InstallationId=11 --Coding:Workspace:Repos:0:RepositoryId=99 \
   "--Coding:Harness:Models:$ENG:ModelId=stub-model" "--Coding:Harness:Models:$ENG:Name=Backend Engineer" "--Coding:Harness:Models:$ENG:Email=engineer@bazaar.invalid" "--Coding:Harness:Models:$ENG:Whitelist:0=stub-model" \
+  "--Coding:Harness:Models:$REV:ModelId=stub-model" "--Coding:Harness:Models:$REV:Name=Reviewer" "--Coding:Harness:Models:$REV:Email=reviewer@bazaar.invalid" "--Coding:Harness:Models:$REV:Whitelist:0=stub-model" \
   --Coding:Harness:Git:AppNoreplyEmail=bazaar-app@users.noreply.invalid \
   --Coding:Harness:Checks:Commands:0:Tool=sample-build --Coding:Harness:Checks:Commands:0:Kind=Build --Coding:Harness:Checks:Commands:0:Argv:0=sh --Coding:Harness:Checks:Commands:0:Argv:1=-n --Coding:Harness:Checks:Commands:0:Argv:2=src/add.sh \
   --Coding:Harness:Checks:Commands:1:Tool=sample-tests --Coding:Harness:Checks:Commands:1:Kind=Test --Coding:Harness:Checks:Commands:1:Argv:0=sh --Coding:Harness:Checks:Commands:1:Argv:1=tests/test.sh \
   "--VmMounts:AgentsRoot=$R/vm-agents" --Vms:ProcessGuest:Enabled=true --Vms:ProcessGuest:AcknowledgeNoIsolation=true "--Vms:ProcessGuest:AgentCommand=$PREFIX/guest/Bazaar.Guest.Agent.dll" \
-  "--Vms:ProcessGuest:Guests:0:AgentId=$ENG" --Vms:ProcessGuest:Guests:0:VmId=50a40000-0000-4000-8000-0000000004a1
+  "${TEAM_ARGS[@]}" "--Vms:ProcessGuest:Guests:0:AgentId=$ENG" --Vms:ProcessGuest:Guests:0:VmId=50a40000-0000-4000-8000-0000000004a1
+
+if [ "$TEAM" = 1 ]; then
+  step "skill folder in the Vault (the owner approves it in the driver)"
+  S=$PREFIX/data/vault/skills/fix-add-notes
+  runuser -u bazaar -- mkdir -p "$S"
+  printf -- '---\nname: fix-add-notes\ndescription: How to fix the add script in the sample repo.\n---\n\nThe add script lives in src/add.sh. It must print the sum of its two arguments. Run the checks before committing.\n' | runuser -u bazaar -- tee "$S/SKILL.md" >/dev/null
+  step "team loop"
+  pkill -f Bazaar.InstallProof.dll 2>/dev/null || true
+  rc=0
+  dotnet "$DRIVER/Bazaar.InstallProof.dll" team --ws "ws://127.0.0.1:$STATUS_PORT/ws" --base "http://127.0.0.1:$STATUS_PORT" --token $DEV_TOKEN --db "$DB" --engineer "$ENG" --architect "$ARCH" --reviewer "$REV" \
+    --repo "$R/main" --intake "$PREFIX/data/config/intake.json" --out "$OUT" --model-port "$MODEL_PORT" --timeout-seconds "$TIMEOUT" | tee "$OUT/team.out" || rc=$?
+  exit $rc
+fi
 
 step "card Ready to Review"
 pkill -f "Bazaar.InstallProof.dll run" 2>/dev/null || true
