@@ -73,4 +73,21 @@ public sealed class VmLifecycleContainmentTests
 
         Assert.Equal(VmState.Running, Assert.IsType<VmOperationResult.Applied>(result).State);
     }
+
+    [Theory]
+    [InlineData(VmOs.Android)]
+    [InlineData(VmOs.Ios)]
+    [InlineData(VmOs.MacOs)]
+    public async Task A_device_guest_start_is_refused_fail_closed_because_no_guard_or_guest_link_knows_it(VmOs os)
+    {
+        var h = new LifecycleHarness();
+        var vm = h.AddVm(VmState.Stopped, os);
+
+        var result = await h.Service.StartAsync(vm.Id, Ct);
+
+        var refused = Assert.IsType<VmOperationResult.Refused>(result);
+        Assert.Equal(VmRefusalReason.StartGuardRefused, refused.Refusal.Reason);
+        Assert.Equal(0, h.Backend.CallCount("Start"));
+        Assert.Equal(VmState.Stopped, h.Store.StateOf(vm.Id));
+    }
 }
