@@ -6,6 +6,7 @@ using Bazaar.Contracts.Gateway;
 using Bazaar.LoopGuard.Abstractions;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Turns.Posting;
+using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
@@ -44,9 +45,12 @@ namespace Bazaar.Server.Agents.Turns.Tools;
 /// chain both stages are skipped.
 /// </para>
 /// <para>
-/// Grants: the dispatch context carries no verified grant yet. The approval lookup belongs to the approval flow
-/// (<c>ApprovalService.VerifyGrantAsync</c>) and is wired in a later package. Until then a Tier 2 call returns
-/// PendingApproval and never runs from this path.
+/// Grants (doc 15, "Approval flow"): with an <see cref="IToolGrantBroker"/>, a call the policy engine (or a hook Ask) holds for approval
+/// first looks for a grant bound to its own dispatch hash: approved by the owner's signed decision, not expired, not consumed. A
+/// verified grant goes into <see cref="DispatchContext.Grant"/> and the policy engine decides again (a grant never lifts a Deny, and a
+/// hard-tainted Tier 2 call runs only because of it). The grant is consumed once the call ran. With no grant the call returns
+/// PendingApproval and an owner request is filed through the broker (one live request per hash), its id written to the audit record.
+/// Without a broker nothing is looked up or filed and a Tier 2 call stays at PendingApproval.
 /// </para>
 /// </remarks>
 public sealed partial class ToolDispatcher(
@@ -61,7 +65,8 @@ public sealed partial class ToolDispatcher(
     ILogger<ToolDispatcher>? logger = null,
     IToolHookChain? hooks = null,
     ILoopGuard? loopGuard = null,
-    ILoopTripHandler? loopTrips = null) : IToolDispatcher
+    ILoopTripHandler? loopTrips = null,
+    IToolGrantBroker? grants = null) : IToolDispatcher
 {
     private const string _readerTurnReason = "reader turn";
     private const string _unknownToolReason = "unknown tool";
@@ -84,6 +89,9 @@ public sealed partial class ToolDispatcher(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A taint-raised listener failed for session {SessionId}.")]
     private static partial void LogTaintListenerFailed(ILogger logger, Exception exception, Guid sessionId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The approval grant {Step} failed for agent {AgentId}; the call is treated as having no grant.")]
+    private static partial void LogGrantFailed(ILogger logger, Exception exception, string step, string agentId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Recording the {Kind} trip of agent {AgentId} failed.")]
     private static partial void LogTripRecordFailed(ILogger logger, Exception exception, string kind, Guid agentId);
@@ -133,6 +141,7 @@ public sealed partial class ToolDispatcher(
             Now: _time.GetUtcNow());
         var decision = _policy.Evaluate(context);
         string? hookNote = null;
+        VerifiedApproval? grant = null;
 
         // Hooks run after the policy engine (doc 80 section 6.4a). A policy Deny is final, so the chain is not asked.
         if (hooks is not null && decision.Outcome != PolicyOutcome.Deny)
@@ -173,7 +182,14 @@ public sealed partial class ToolDispatcher(
             // original arguments never covers these (doc 80 section 6.4a rule 4), and the card shows the hook's reason.
             if (hookOutcome.Verdict == HookVerdict.Ask)
             {
-                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, HookReason(hookOutcome), cancellationToken, ToolDenialMapper.ForHook(hookOutcome.Verdict), ApprovalFor(context, HookApprovalNote.For(hookOutcome)));
+                // An approval bound to these exact final arguments (and taint) answers the Ask; any other call stays held.
+                grant = await FindGrantAsync(context, cancellationToken);
+                if (grant is null)
+                {
+                    return await PendAsync(request, context, argsHash, start, HookReason(hookOutcome), ToolDenialMapper.ForHook(hookOutcome.Verdict), HookApprovalNote.For(hookOutcome), cancellationToken);
+                }
+
+                context = context with { Grant = grant };
             }
         }
 
@@ -183,7 +199,24 @@ public sealed partial class ToolDispatcher(
                 break;
 
             case PolicyOutcome.RequireApproval:
-                return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, decision.Reason.ToString(), cancellationToken, ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason), ApprovalFor(context, null));
+            {
+                grant ??= await FindGrantAsync(context, cancellationToken);
+                if (grant is not null)
+                {
+                    // The engine decides again with the grant in the context: it covers only the same agent, tool and hash, and never a Deny.
+                    var withGrant = context with { Grant = grant };
+                    if (TryProbe(withGrant) is { Outcome: PolicyOutcome.Allow, Reason: PolicyReason.ApprovedByGrant } approved)
+                    {
+                        context = withGrant;
+                        decision = approved;
+                        break;
+                    }
+
+                    grant = null;
+                }
+
+                return await PendAsync(request, context, argsHash, start, decision.Reason.ToString(), ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason), null, cancellationToken);
+            }
 
             case PolicyOutcome.Deny:
                 return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, decision.Reason.ToString(), cancellationToken, ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason));
@@ -230,6 +263,11 @@ public sealed partial class ToolDispatcher(
         }
 
         await _inFlight.CompleteAsync(callKey, cancellationToken);
+        if (grant is not null)
+        {
+            await ConsumeGrantAsync(request, grant, cancellationToken);
+        }
+
         var reason = failure ?? hookNote ?? decision.Reason.ToString();
 
         // The fixed failure result is the dispatcher's own text, not the tool's, so it adds no taint.
@@ -367,6 +405,77 @@ public sealed partial class ToolDispatcher(
         }
     }
 
+    private async Task<VerifiedApproval?> FindGrantAsync(DispatchContext context, CancellationToken cancellationToken)
+    {
+        if (grants is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await grants.FindGrantAsync(context, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Fail closed: a lookup that cannot answer is no grant.
+            LogGrantFailed(_log, ex, "lookup", context.AgentId);
+            return null;
+        }
+    }
+
+    private PolicyDecision? TryProbe(DispatchContext context)
+    {
+        try
+        {
+            return _policy.Probe(context);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    private async Task ConsumeGrantAsync(ToolDispatchRequest request, VerifiedApproval grant, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await grants!.ConsumeAsync(grant.ApprovalId, _time.GetUtcNow(), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The call ran. A grant that stays unconsumed still expires, and the approval row shows it, so the result is not withheld.
+            LogGrantFailed(_log, ex, "consume", request.AgentId.ToString("D"));
+        }
+    }
+
+    /// <summary>Holds the call for the owner: files the request (one per hash), then returns PendingApproval. A filing failure never changes the verdict.</summary>
+    private async Task<ToolDispatchResult> PendAsync(
+        ToolDispatchRequest request,
+        DispatchContext context,
+        string argsHash,
+        long start,
+        string reason,
+        ToolDenial denial,
+        string? note,
+        CancellationToken cancellationToken)
+    {
+        Guid? approvalId = null;
+        if (grants is not null)
+        {
+            try
+            {
+                approvalId = await grants.FileAsync(context, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogGrantFailed(_log, ex, "file", context.AgentId);
+            }
+        }
+
+        return await StopAsync(request, argsHash, start, ToolDispatchOutcome.PendingApproval, reason, cancellationToken, denial, ApprovalFor(context, note), approvalId);
+    }
+
     /// <summary>Writes the audit record for a call that did not run, then returns its result.</summary>
     private async Task<ToolDispatchResult> StopAsync(
         ToolDispatchRequest request,
@@ -376,9 +485,10 @@ public sealed partial class ToolDispatcher(
         string reason,
         CancellationToken cancellationToken,
         ToolDenial? denial = null,
-        (string Hash, string? Note)? approval = null)
+        (string Hash, string? Note)? approval = null,
+        Guid? approvalId = null)
     {
-        await WriteAuditAsync(request, argsHash, start, outcome, reason, cancellationToken);
+        await WriteAuditAsync(request, argsHash, start, outcome, reason, cancellationToken, approvalId);
         return new ToolDispatchResult(outcome, Reason: reason, Denial: denial, ApprovalArgsHash: approval?.Hash, ApprovalNote: approval?.Note);
     }
 
@@ -401,7 +511,8 @@ public sealed partial class ToolDispatcher(
         long start,
         ToolDispatchOutcome outcome,
         string reason,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? approvalId = null)
     {
         // Arguments are never logged, only their hash, so a secret in an argument cannot reach the audit trail.
         var payload = new JsonObject
@@ -415,6 +526,10 @@ public sealed partial class ToolDispatcher(
             ["reason"] = reason,
             ["duration_ms"] = (long)_time.GetElapsedTime(start).TotalMilliseconds,
         };
+        if (approvalId is { } id)
+        {
+            payload["approval_id"] = id.ToString("D");
+        }
 
         await _auditLog.AppendAsync(
             new AuditEntry(_time.GetUtcNow(), $"agent:{request.AgentId:D}", _auditKind, payload.ToJsonString()),
