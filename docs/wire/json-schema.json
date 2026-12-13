@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.7, schema hash sha256:9353d6354f6b076751b09383f926beb223d23e801240ceafc20b2ff5b0c84df6. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.7, schema hash sha256:96fbb3e4324cb59f3c92e3485095fa248845edd1f322d5fad7dae586e15bbd0f. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 7 },
-  "x-schemaHash": "sha256:9353d6354f6b076751b09383f926beb223d23e801240ceafc20b2ff5b0c84df6",
+  "x-schemaHash": "sha256:96fbb3e4324cb59f3c92e3485095fa248845edd1f322d5fad7dae586e15bbd0f",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -799,7 +799,9 @@
         "tokenBudget": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
         "maxHits": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
         "alreadyInContext": { "anyOf": [ { "type": "array", "items": { "type": "string" } }, { "type": "null" } ] },
-        "includeHistory": { "type": "boolean" }
+        "includeHistory": { "type": "boolean" },
+        "includeCompany": { "type": "boolean" },
+        "trigger": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
       },
       "required": ["agentId", "queryText", "tokenBudget", "maxHits"],
       "additionalProperties": true

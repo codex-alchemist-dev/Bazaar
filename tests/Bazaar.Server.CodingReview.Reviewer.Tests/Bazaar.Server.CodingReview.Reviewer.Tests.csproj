@@ -13,5 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingReview.Reviewer\Bazaar.Server.CodingReview.Reviewer.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Reputation\Bazaar.Server.Reputation.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.ReviewLedger\Bazaar.Server.ReviewLedger.csproj" />
   </ItemGroup>
 </Project>

@@ -5,6 +5,7 @@ public sealed class InMemoryMemorySpool : IMemorySpool
 {
     private readonly object _sync = new();
     private readonly List<MemoryWriteItem> _items = [];
+    private readonly List<QuarantinedMemoryWrite> _quarantined = [];
 
     /// <summary>Number of stored writes.</summary>
     public int Count
@@ -58,6 +59,35 @@ public sealed class InMemoryMemorySpool : IMemorySpool
         lock (_sync)
         {
             return Task.FromResult<IReadOnlyList<MemoryWriteItem>>(_items.ToList());
+        }
+    }
+
+    /// <inheritdoc />
+    public Task QuarantineAsync(IReadOnlyCollection<Guid> writeIds, string reason, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(writeIds);
+        ct.ThrowIfCancellationRequested();
+        var ids = writeIds.ToHashSet();
+        lock (_sync)
+        {
+            foreach (var item in _items.Where(i => ids.Contains(i.WriteId)).ToList())
+            {
+                _quarantined.Add(new QuarantinedMemoryWrite(item, reason));
+            }
+
+            _items.RemoveAll(i => ids.Contains(i.WriteId));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<QuarantinedMemoryWrite>> ReadQuarantinedAsync(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        lock (_sync)
+        {
+            return Task.FromResult<IReadOnlyList<QuarantinedMemoryWrite>>(_quarantined.ToList());
         }
     }
 }

@@ -120,6 +120,28 @@ public sealed class PostgresApprovalStoreTests
     }
 
     [Fact]
+    public async Task The_chat_the_note_and_the_revoked_status_round_trip()
+    {
+        SkipWithoutDatabase();
+        await using var db = await ApprovalTestDb.CreateAsync(Ct);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
+        var gc = Guid.NewGuid();
+        var pending = NewPending(Guid.NewGuid()) with { GcId = gc, Note = "OwnerApprovalRequired" };
+        await store.InsertAsync(pending, Ct);
+        var approved = Approved(pending, signatureSeed: 5);
+        Assert.True(await store.TryReplaceAsync(pending.Id, ApprovalStatus.Pending, approved, Ct));
+        var revoked = approved with { Status = ApprovalStatus.Revoked, DecidedAt = _t0.AddMinutes(9), Signature = Signature(6) };
+        Assert.True(await store.TryReplaceAsync(pending.Id, ApprovalStatus.Approved, revoked, Ct));
+
+        var read = await store.GetAsync(pending.Id, Ct);
+
+        Assert.Equal(ApprovalStatus.Revoked, read?.Status);
+        Assert.Equal(gc, read?.GcId);
+        Assert.Equal("OwnerApprovalRequired", read?.Note);
+        Assert.Null(await store.FindAsync("agent:charles", "github.merge", Hash(7), ApprovalStatus.Approved, _t0.AddHours(1), Ct));
+    }
+
+    [Fact]
     public async Task Insert_then_get_round_trips_every_field()
     {
         SkipWithoutDatabase();

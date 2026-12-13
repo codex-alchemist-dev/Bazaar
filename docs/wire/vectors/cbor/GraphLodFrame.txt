@@ -1,7 +1,7 @@
 Golden frame: GraphLodFrame
 Codec: cbor (binary)
 Protocol: 1.7
-Schema hash: sha256:9353d6354f6b076751b09383f926beb223d23e801240ceafc20b2ff5b0c84df6
+Schema hash: sha256:96fbb3e4324cb59f3c92e3485095fa248845edd1f322d5fad7dae586e15bbd0f
 Payload record: Bazaar.Contracts.Graph.GraphLodFrame
 Envelope: v=1 t=graph.lod k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 301 bytes

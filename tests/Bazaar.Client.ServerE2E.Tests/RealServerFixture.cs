@@ -153,6 +153,34 @@ public class RealServerFixture : PgFixture, IAsyncLifetime
         HttpUri = new Uri($"http://127.0.0.1:{port}/");
     }
 
+    /// <summary>Runs one of the host's operator commands (for example <c>enrol-code</c>) against the same database and settings, and returns its exit code and standard output.</summary>
+    public async Task<(int ExitCode, string Output)> RunHostCommandAsync(params string[] arguments)
+    {
+        var start = new ProcessStartInfo("dotnet")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(HostLocator.HostAssembly())!,
+        };
+        start.ArgumentList.Add(HostLocator.HostAssembly());
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach (var (key, value) in _environment)
+        {
+            start.Environment[key] = value;
+        }
+
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync().WaitAsync(TimeSpan.FromMinutes(2));
+        return (process.ExitCode, await output + await error);
+    }
+
     /// <summary>Stops the host and starts it again on the same database and port, the way an operator restarts it after setup.</summary>
     public async Task RestartHostAsync()
     {

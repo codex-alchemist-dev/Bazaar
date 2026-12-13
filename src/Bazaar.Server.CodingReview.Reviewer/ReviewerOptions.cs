@@ -10,6 +10,9 @@ namespace Bazaar.Server.CodingReview.Reviewer;
 /// </summary>
 public sealed record ReviewerOptions(Guid? AgentId, string Role, int MaxOutputTokens, int MaxReplyChars, IReadOnlyDictionary<string, string> Families)
 {
+    /// <summary>The reputation tag a recorded review carries (<c>Tag</c>, default "general"; doc 11 tags by touched path are not built yet).</summary>
+    public string Tag { get; init; } = "general";
+
     /// <summary>The configuration section.</summary>
     public const string Section = "Coding:Review:Reviewer";
 
@@ -33,7 +36,10 @@ public sealed record ReviewerOptions(Guid? AgentId, string Role, int MaxOutputTo
             string.IsNullOrWhiteSpace(role) ? "Reviewer" : role.Trim(),
             Read(configuration, "MaxOutputTokens", 1500),
             Read(configuration, "MaxReplyChars", 8000),
-            families);
+            families)
+        {
+            Tag = string.IsNullOrWhiteSpace(configuration[$"{Section}:Tag"]) ? "general" : configuration[$"{Section}:Tag"]!.Trim(),
+        };
     }
 
     /// <summary>The family of a model: the configured one, else the text before its first '/' or '-', else the id.</summary>

@@ -396,6 +396,7 @@
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Dispatch/Bazaar.RyuseiFuda.Dispatch.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Anchor/Bazaar.RyuseiFuda.Anchor.csproj" />
+    <Project Path="src/Bazaar.Server.Security.ApprovalNotices/Bazaar.Server.Security.ApprovalNotices.csproj" />
     <Project Path="src/Bazaar.Server.TeamChat/Bazaar.Server.TeamChat.csproj" />
     <Project Path="src/Bazaar.Server.TeamChat.Abstractions/Bazaar.Server.TeamChat.Abstractions.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.AssignLine/Bazaar.RyuseiFuda.AssignLine.csproj" />
@@ -1320,6 +1321,7 @@
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Dispatch.Tests/Bazaar.RyuseiFuda.Dispatch.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Anchor.Tests/Bazaar.RyuseiFuda.Anchor.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Security.ApprovalNotices.Tests/Bazaar.Server.Security.ApprovalNotices.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TeamChat.Tests/Bazaar.Server.TeamChat.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.AssignLine.Tests/Bazaar.RyuseiFuda.AssignLine.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Revive.Tests/Bazaar.RyuseiFuda.Revive.Tests.csproj" />
@@ -1444,6 +1446,8 @@
     <Project Path="src/Bazaar.Server.OwnerRecovery.Http/Bazaar.Server.OwnerRecovery.Http.csproj" />
     <Project Path="src/Bazaar.Server.DeviceEnrolment.WebAuthn/Bazaar.Server.DeviceEnrolment.WebAuthn.csproj" />
     <Project Path="src/Bazaar.Server.DeviceEnrolment.Tpm/Bazaar.Server.DeviceEnrolment.Tpm.csproj" />
+    <Project Path="src/Bazaar.Server.DeviceEnrolment.Android/Bazaar.Server.DeviceEnrolment.Android.csproj" />
+    <Project Path="tests/Bazaar.Server.DeviceEnrolment.Android.Tests/Bazaar.Server.DeviceEnrolment.Android.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DeviceEnrolment.Tpm.Tests/Bazaar.Server.DeviceEnrolment.Tpm.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DeviceEnrolment.WebAuthn.Tests/Bazaar.Server.DeviceEnrolment.WebAuthn.Tests.csproj" />
     <Project Path="src/Bazaar.Server.DeviceEnrolment.Postgres/Bazaar.Server.DeviceEnrolment.Postgres.csproj" />

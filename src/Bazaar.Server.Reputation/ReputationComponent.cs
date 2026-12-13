@@ -3,11 +3,12 @@ using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Reputation;
 
 /// <summary>
-/// The reputation module. Declares identity and edges only; its services are registered by host composition, so this adds no registration.
+/// The reputation module. Declares identity and edges; the blind review packet builder is registered here (doc 11, "Review packet"), the rest by host composition.
 /// </summary>
 public sealed class ReputationComponent : ICdaxModule
 {
@@ -27,5 +28,6 @@ public sealed class ReputationComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.TryAddSingleton<IReviewPacketBuilder>(sp => new BlindReviewPacketBuilder(sp.GetService<TimeProvider>()));
     }
 }

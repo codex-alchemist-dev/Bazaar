@@ -33,6 +33,7 @@ public static class ApprovalEndpoints
         ArgumentNullException.ThrowIfNull(guard);
         routes.MapGet(ApprovalRoutes.Pending, Route(guard, PendingAsync));
         routes.MapPost(ApprovalRoutes.DecisionTemplate, Route(guard, DecideAsync));
+        routes.MapPost(ApprovalRoutes.RevokeTemplate, Route(guard, RevokeAsync));
         return routes;
     }
 
@@ -57,7 +58,12 @@ public static class ApprovalEndpoints
         return Results.Json(cards, ApprovalContractsJsonContext.Default.ApprovalCardDtoArray);
     }
 
-    private static async Task<IResult> DecideAsync(HttpContext http)
+    // Doc 15 "Chat lines, note and revoke" (PROPOSED): the owner's signed Deny over an approved, unused approval withdraws it.
+    private static Task<IResult> RevokeAsync(HttpContext http) => DecideAsync(http, revoke: true);
+
+    private static Task<IResult> DecideAsync(HttpContext http) => DecideAsync(http, revoke: false);
+
+    private static async Task<IResult> DecideAsync(HttpContext http, bool revoke)
     {
         var service = http.RequestServices.GetService<ApprovalService>();
         if (service is null)
@@ -84,7 +90,14 @@ public static class ApprovalEndpoints
 
         var now = http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
         var command = mapped.Command;
-        var result = await service.DecideAsync(command.ApprovalId, command.Decision, command.DeviceId, command.Signature, now, http.RequestAborted).ConfigureAwait(false);
+        if (revoke && command.Decision != ApprovalDecision.Deny)
+        {
+            return Status(StatusCodes.Status400BadRequest);
+        }
+
+        var result = revoke
+            ? await service.RevokeAsync(command.ApprovalId, command.DeviceId, command.Signature, now, http.RequestAborted).ConfigureAwait(false)
+            : await service.DecideAsync(command.ApprovalId, command.Decision, command.DeviceId, command.Signature, now, http.RequestAborted).ConfigureAwait(false);
         return result.Outcome switch
         {
             ApprovalService.DecisionOutcome.Recorded or ApprovalService.DecisionOutcome.AlreadyDecided => Status(StatusCodes.Status204NoContent),
