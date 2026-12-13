@@ -19,7 +19,7 @@ namespace Bazaar.Client.Dashboard;
 /// The queue is a keyboard list (<see cref="Selection"/>) the head registers for the panes region. Everything is built from the
 /// <see cref="ThemeVisuals"/> blocks and theme tokens.
 /// </summary>
-public sealed class DashboardView : UserControl
+public sealed class DashboardView : UserControl, Bazaar.Client.Focus.ISelectableHost
 {
     /// <summary>The name of each queue row, so tests and automation can find them.</summary>
     public const string QueueRowName = "Dashboard.QueueRow";
@@ -101,6 +101,9 @@ public sealed class DashboardView : UserControl
     /// region while the dashboard tab is active.
     /// </summary>
     public QueueSelection Selection => _selection;
+
+    /// <inheritdoc />
+    Bazaar.Client.Focus.ISelectable? Bazaar.Client.Focus.ISelectableHost.Selection => _selection;
 
     /// <summary>The column every section sits in.</summary>
     public StackPanel Column => _root;

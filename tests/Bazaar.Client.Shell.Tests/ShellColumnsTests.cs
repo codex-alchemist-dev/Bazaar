@@ -10,6 +10,7 @@ using Bazaar.Client.Posture;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Theme.Avalonia;
+using ISelectable = Bazaar.Client.Focus.ISelectable;
 
 namespace Bazaar.Client.Shell.Tests;
 
@@ -209,6 +210,56 @@ public class ShellColumnsTests
         Assert.Equal(1500, shell.Bounds.Width);
         visuals.Dispose();
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Chat_and_panes_follow_their_column_content_unless_the_head_registered_its_own()
+    {
+        ThemeApplier.Apply(Application.Current!, BundledThemes.Load("void"));
+        var regions = new RegionMap();
+        var railList = new FakeList(5);
+        regions.Register(FocusRegion.Rail, railList);
+        var board = new HostPane(new FakeList(3));
+        var vault = new HostPane(new FakeList(1));
+        var body = new ContentControl { Content = board };
+        using var shell = new ShellColumns(new Border(), new HostPane(new FakeList(7)), body, new StatusBarModel(), regions);
+
+        Assert.Same(railList, regions.SelectableOf(FocusRegion.Rail));
+        Assert.Equal(7, regions.SelectableOf(FocusRegion.Chat)!.Count);
+        var panes = regions.SelectableOf(FocusRegion.Panes)!;
+        Assert.Equal(3, panes.Count);
+
+        body.Content = vault;
+        Assert.Equal(1, panes.Count);
+        regions.Focus(FocusRegion.Panes);
+        regions.MoveSelection(1);
+        Assert.Equal(0, vault.List.Selected);
+    }
+
+    private sealed class HostPane(FakeList list) : Border, ISelectableHost
+    {
+        public FakeList List { get; } = list;
+
+        public ISelectable? Selection => List;
+    }
+
+    private sealed class FakeList(int count) : ISelectable
+    {
+        public int Count { get; } = count;
+
+        public int Selected { get; private set; } = -1;
+
+        public event EventHandler? Changed;
+
+        public void Select(int index)
+        {
+            Selected = index;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void Activate()
+        {
+        }
     }
 
     private sealed class FixedSource(MaterialEnvironment env) : IMaterialEnvironmentSource

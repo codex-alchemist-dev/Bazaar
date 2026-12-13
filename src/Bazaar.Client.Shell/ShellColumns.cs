@@ -72,6 +72,9 @@ public sealed class ShellColumns : Panel, IDisposable
         _rail = Column(rail, RailName, FocusRegion.Rail, "color.background.surface");
         _chat = Column(chat, ChatName, FocusRegion.Chat, "color.background.base");
         _panes = Column(panes, PanesName, FocusRegion.Panes, "color.background.surface");
+        Follow(FocusRegion.Rail, rail);
+        Follow(FocusRegion.Chat, chat);
+        Follow(FocusRegion.Panes, panes);
         ThemeBinding.BindBrush(this, BackgroundProperty, "color.background.base");
 
         // Child order sets the ring's drawing order: the chat's ring is drawn last, so its accent edge is never under a neighbour's
@@ -92,6 +95,16 @@ public sealed class ShellColumns : Panel, IDisposable
             InvalidateMeasure();
         }));
         Regions.ActiveChanged += OnActiveChanged;
+    }
+
+    // A region the head has not given a selectable follows whatever its column shows (doc 100 section 3.3): the pane tab in front,
+    // the open chat. Each view joins by implementing ISelectableHost, so a tab switch needs no re-registration.
+    private void Follow(FocusRegion region, Control? content)
+    {
+        if (content is not null && Regions.SelectableOf(region) is null)
+        {
+            Regions.Register(region, new PaneSelectable(content));
+        }
     }
 
     /// <summary>The region map the columns are tagged for and follow.</summary>
