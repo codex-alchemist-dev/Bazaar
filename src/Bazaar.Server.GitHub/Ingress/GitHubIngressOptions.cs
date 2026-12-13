@@ -10,6 +10,12 @@ public sealed class GitHubIngressOptions
     /// <summary>The installation whose token reads the events. Zero means not configured.</summary>
     public long InstallationId { get; init; }
 
+    /// <summary>
+    /// The agent whose own App reads the watched repositories (<c>Bazaar:GitHub:Ingress:AgentId</c>; doc 14: one App per agent, so a read has an App only through an agent and
+    /// its repository lease). Without it the poll asks for no agent and no token is minted [PROPOSED, doc 21 "Ingress"].
+    /// </summary>
+    public string? AgentId { get; init; }
+
     /// <summary>Watched repositories as <c>owner/name</c>.</summary>
     public IReadOnlyList<string> Repositories { get; init; } = [];
 

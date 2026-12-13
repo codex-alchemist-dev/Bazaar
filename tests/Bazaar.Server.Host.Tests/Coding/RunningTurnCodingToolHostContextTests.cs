@@ -234,4 +234,68 @@ public sealed class RunningTurnCodingToolHostContextTests : IDisposable
     {
         public IWorktreeFiles? FilesFor(CodingWorktree worktree) => null;
     }
+
+    private sealed class FakePolicies(AgentModelPolicyFacts? facts) : IAgentModelPolicyLookup
+    {
+        public int Calls { get; private set; }
+
+        public AgentModelPolicyFacts? Facts { get; set; } = facts;
+
+        public Task<AgentModelPolicyFacts?> GetAsync(string agentId, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(Facts);
+        }
+    }
+
+    [Fact]
+    public void A_hired_agent_without_a_configured_entry_gets_its_record_from_its_stored_policy()
+    {
+        var policies = new FakePolicies(new AgentModelPolicyFacts("p/fast", ["p/fast", "p/big"]));
+        var source = new PolicyBackedCodingAgentModels(new ConfiguredCodingAgentModels(new Dictionary<string, CodingAgentModel>()), policies, "credit@example.test", TimeProvider.System);
+        var ctx = new RunningTurnCodingToolHostContext(_registry, _worktrees, source);
+        using var turn = Turn();
+
+        Assert.Equal("p/fast", ctx.ModelIdFor(_agent.ToString()));
+        var identity = ctx.CommitModelFor(_agent.ToString());
+        Assert.Equal("p/fast", identity.Name);
+        Assert.Equal("credit@example.test", identity.Email);
+        Assert.Equal(["p/big", "p/fast"], source.Find(_agent.ToString())!.ModelWhitelist.Order().ToArray());
+        Assert.Single(source.All());
+        Assert.Equal(1, policies.Calls);
+    }
+
+    [Fact]
+    public void A_configured_entry_wins_over_the_stored_policy_and_no_policy_still_fails_closed()
+    {
+        var policies = new FakePolicies(null);
+        var configured = new ConfiguredCodingAgentModels(new Dictionary<string, CodingAgentModel> { [_agent.ToString()] = Model() });
+        var source = new PolicyBackedCodingAgentModels(configured, policies, "credit@example.test", TimeProvider.System);
+        Assert.Equal("claude-sonnet-5-5", source.Find(_agent.ToString())!.ModelId);
+        Assert.Equal(0, policies.Calls);
+
+        var none = new PolicyBackedCodingAgentModels(new ConfiguredCodingAgentModels(new Dictionary<string, CodingAgentModel>()), policies, "credit@example.test", TimeProvider.System);
+        Assert.Null(none.Find(Guid.NewGuid().ToString()));
+    }
+
+    [Fact]
+    public void Registration_derives_records_only_when_the_credit_email_is_set()
+    {
+        var withEmail = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Coding:Harness:Enabled"] = "true",
+            ["Coding:Harness:ModelCreditEmail"] = "credit@example.test",
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddSingleton<IAgentModelPolicyLookup>(new FakePolicies(new AgentModelPolicyFacts(null, ["p/only"])));
+        services.AddBazaarCodingToolHostContext(withEmail);
+        using var sp = services.BuildServiceProvider();
+        Assert.Equal("p/only", sp.GetRequiredService<ICodingAgentModels>().Find("a1")!.ModelId);
+
+        var without = new ServiceCollection();
+        without.AddSingleton<IAgentModelPolicyLookup>(new FakePolicies(new AgentModelPolicyFacts(null, ["p/only"])));
+        without.AddBazaarCodingToolHostContext(new ConfigurationBuilder().Build());
+        using var sp2 = without.BuildServiceProvider();
+        Assert.Null(sp2.GetRequiredService<ICodingAgentModels>().Find("a1"));
+    }
 }

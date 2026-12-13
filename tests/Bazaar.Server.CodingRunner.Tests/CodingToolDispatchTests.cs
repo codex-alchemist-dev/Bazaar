@@ -48,7 +48,8 @@ public sealed class CodingToolDispatchTests
             Assert.Equal(offer.Name is "read" or "list" or "glob" or "edit" or "patch" or "search" or "repo_map" or "git_diff", autonomous);
         }
 
-        Assert.Equal(CapabilityClass.Push, CodingToolDispatchExtensions.Offers.Single(o => o.Name == "git_push_draft_pr").Capability.Class);
+        // Doc 17 (Tool handlers table): push and draft PR are Post; the host push gate adds the Push-class approval (tool "git.push").
+        Assert.Equal(CapabilityClass.Post, CodingToolDispatchExtensions.Offers.Single(o => o.Name == "git_push_draft_pr").Capability.Class);
     }
 
     [Fact]

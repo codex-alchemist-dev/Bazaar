@@ -104,7 +104,7 @@ public sealed class StatusEndpointsTests
             }
 
             // The owner's approval decision, containment undo and the device enrolment routes are POST routes the clients call (doc 29, doc 32 section 5b).
-            foreach (var route in new[] { "/approvals/11111111-1111-1111-1111-111111111111/decision", "/anomaly/containments/11111111-1111-1111-1111-111111111111/undo", "/enrol/challenge", "/enrol/complete" })
+            foreach (var route in new[] { "/approvals/11111111-1111-1111-1111-111111111111/decision", "/anomaly/containments/11111111-1111-1111-1111-111111111111/undo", "/enrol/challenge", "/enrol/complete", "/git/github/repos/acme/sample/prs/7/merge" })
             {
                 var post = await client.PostAsync(route, new StringContent("{}"), TestContext.Current.CancellationToken);
                 Assert.NotEqual(HttpStatusCode.MethodNotAllowed, post.StatusCode);
@@ -291,6 +291,24 @@ public sealed class StatusEndpointsTests
             Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.DeleteAsync($"/skills/alpha/grants/{Guid.NewGuid()}", ct)).StatusCode);
             Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.PatchAsync("/skills/alpha/register", new StringContent("{}"), ct)).StatusCode);
             Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.PostAsync("/skillsx", new StringContent("{}"), ct)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Memory_inbox_routes_take_post_but_not_put_delete_or_patch()
+    {
+        var (app, client, _) = await StartAsync();
+        await using (app)
+        {
+            // Doc 08 section 7.7: the owner's decision and erase routes are POSTs. No route is mapped in this test app, so a method the gate lets through reaches routing (404).
+            var ct = TestContext.Current.CancellationToken;
+            var id = Guid.NewGuid();
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.PostAsync($"/memory/inbox/{id}/promote", new StringContent("{}"), ct)).StatusCode);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.PostAsync($"/memory/inbox/{id}/reject", new StringContent("{}"), ct)).StatusCode);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.PostAsync("/memory/erase", new StringContent("{}"), ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.PutAsync("/memory/erase", new StringContent("{}"), ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.DeleteAsync($"/memory/inbox/{id}", ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.PostAsync("/memory/other", new StringContent("{}"), ct)).StatusCode);
         }
     }
 

@@ -29,7 +29,7 @@ public sealed class ReviveWorld(TaskService tasks, IBoardDirectoryReader boards,
 
                 if (await tasks.GetTaskAsync(card.Id, ct).ConfigureAwait(false) is { State: TaskState.InProgress } record)
                 {
-                    result.Add(new ReviveCard(record.Id, owner, record.Version, record.UpdatedAt));
+                    result.Add(new ReviveCard(record.Id, owner, record.Version, record.UpdatedAt, record.OriginGcId, record.Title));
                 }
             }
         }
@@ -43,7 +43,9 @@ public sealed class ReviveWorld(TaskService tasks, IBoardDirectoryReader boards,
 
     /// <inheritdoc />
     public async Task<bool> HasQueuedWorkAsync(Guid agentId, CancellationToken ct) =>
-        await inbox.CountAsync(agentId, InboxState.Pending, ct).ConfigureAwait(false) > 0
+        // Queued work is a claimed item or a pending item that is already due. A pending digest row waits for the next digest
+        // time (hours away), so it is not work the agent will do now and must not hold back a stalled card's re-wake.
+        (await inbox.PeekDueAsync(agentId, 1, ct).ConfigureAwait(false)).Count > 0
         || await inbox.CountAsync(agentId, InboxState.Claimed, ct).ConfigureAwait(false) > 0;
 
     /// <inheritdoc />

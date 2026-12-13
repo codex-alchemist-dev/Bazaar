@@ -17,7 +17,7 @@ public sealed class CodingRunnerComponent : ICdaxModule
         // Soft: without coding-permissions or coding-git the runner refuses every call (fail closed, nothing runs unchecked), the git
         // tools answer "unavailable" and the module still starts. The edge to coding-permissions is soft because the stand-in is a deny.
         DependsOn: [],
-        SoftDependsOn: ["coding-permissions", "coding-git", "agent-turns", "coding-edit", "coding-review", "coding-store", "coding-workspace", "repomap", "subagents", "verification"],
+        SoftDependsOn: ["coding-permissions", "coding-git", "agent-turns", "coding-edit", "coding-review", "coding-store", "coding-workspace", "repomap", "subagents", "verification", "gateway"],
         Provides: ["coding-runner:tools"],
         // Soft: each tool whose service is missing answers "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
         Description: "Tool runner for agent coding. Dispatches coding tools through the permission and git ports.",
