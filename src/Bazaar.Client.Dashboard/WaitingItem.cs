@@ -65,8 +65,9 @@ public sealed record WaitingItem(
 {
     /// <summary>
     /// The mnemonic of the existing command that opens where this item lives, shown as the row's key: <c>pulls</c> for a review,
-    /// <c>kanban</c> for a card, <c>council</c> for a decision, <c>unread</c> for a mention. Null when no command opens it (approvals,
-    /// account requests and ward stays have none yet); the row is still opened with <c>Enter</c>.
+    /// <c>kanban</c> for a card, <c>council</c> for a decision, <c>unread</c> for a mention (it opens the first chat with unread
+    /// messages, doc 100 section 3.5). <c>Enter</c> on the row runs this key through the head's key layer (<see cref="DashboardDrill"/>).
+    /// Null when no command opens it (approvals, account requests and ward stays have none yet).
     /// </summary>
     public string? Keys => KeysOverride ?? Kind switch
     {
@@ -77,13 +78,33 @@ public sealed record WaitingItem(
         _ => null,
     };
 
-    /// <summary>The pane that opening the row brings into view, or null when it has none.</summary>
+    /// <summary>
+    /// The pane that opening the row brings into view when it has no key, or null when it has none: approvals open the Approvals pane
+    /// (doc 100 section 4, "each drilling into its pane or chat"). Account requests and ward stays have no pane in any client yet.
+    /// </summary>
     public string? PaneKind => PaneOverride ?? Kind switch
     {
         WaitingKind.Review => PaneKinds.PullRequests,
         WaitingKind.Card => PaneKinds.Kanban,
         WaitingKind.Decision => PaneKinds.Council,
+        WaitingKind.Approval => PaneKinds.Approvals,
         _ => null,
+    };
+
+    /// <summary>
+    /// The status-bar notice when nothing in this client opens the row (doc 100 section 3.5: a missing handler shows a notice, it does
+    /// not fail in the log), such as "No pane in this client shows approvals".
+    /// </summary>
+    public string NothingOpensNotice => "No pane in this client shows " + Kind switch
+    {
+        WaitingKind.Approval => "approvals",
+        WaitingKind.Decision => "Council decisions",
+        WaitingKind.Account => "account requests",
+        WaitingKind.Review => "pull requests",
+        WaitingKind.Card => "the board",
+        WaitingKind.Ward => "the Psych Ward",
+        WaitingKind.Mention => "your unread chats",
+        _ => "this item",
     };
 
     /// <summary>How soon it needs the person: 0 blocks someone's work (approvals, decisions, accounts), 1 waits on a review, 2 is to read.</summary>

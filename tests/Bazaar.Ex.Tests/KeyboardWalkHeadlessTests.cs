@@ -317,6 +317,35 @@ public class KeyboardWalkHeadlessTests
     }
 
     [AvaloniaFact]
+    public async Task RunMnemonic_runs_a_key_as_if_typed_and_reports_a_key_that_names_nothing()
+    {
+        // A dashboard row runs the key it shows (doc 100 section 4): unread opens the first unread chat and moves to the chat region,
+        // exactly as typing it and pressing Enter would.
+        var rail = new FakeRail(count: 4, mostRecent: 3, firstUnread: 1);
+        var w = await StartAsync(rail);
+        w.Targets.Regions.Focus(FocusRegion.Panes);
+
+        Assert.True(w.Host.Shell.RunMnemonic("unread"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal([1], rail.Opened);
+        Assert.Equal(FocusRegion.Chat, w.Targets.Regions.Active);
+
+        // A module command reaches the head the same way.
+        Assert.True(w.Host.Shell.RunMnemonic("dashview"));
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.Contains("test.dashboard", w.Ran);
+
+        // A key no command has runs nothing and says so to the caller, which picks the fallback and the words.
+        var noticeBefore = w.Bar.Notice;
+        var ranBefore = w.Ran.ToArray();
+        Assert.False(w.Host.Shell.RunMnemonic("approvals"));
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.Equal(noticeBefore, w.Bar.Notice);
+        Assert.Equal(ranBefore, w.Ran);
+        w.Host.Dispose();
+    }
+
+    [AvaloniaFact]
     public async Task Enter_and_Esc_with_no_region_active_stay_unhandled_for_the_window()
     {
         var w = await StartAsync();

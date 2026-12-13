@@ -12,8 +12,9 @@ using ISelectable = Bazaar.Client.Focus.ISelectable;
 
 namespace Bazaar.Client.Settings;
 
-// The Skills, Vault and Settings panes each carry a copy of this file (revamp unit B8): ThemeVisuals has no list-detail block, and the
-// three projects share no view library. Keep the copies in step.
+// The Vault and Settings panes each carry a copy of this file, and the Skills pane a copy of RowSelection and PaneBlocks (revamp unit
+// B8): ThemeVisuals has no list-detail block, and the three projects share no view library. Keep the copies in step. The Skills pane's
+// ListDetail differs: doc 99 section 3.8 gives it its own narrow layout (below 820 pixels, the detail below the list).
 
 /// <summary>
 /// The list-plus-detail layout (doc 100 section 4, doc 101 section 1.1). Wide: the list column (about a third of the pane, between the

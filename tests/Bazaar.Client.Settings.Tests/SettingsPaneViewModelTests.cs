@@ -30,8 +30,24 @@ public class SettingsPaneViewModelTests
         Assert.Equal("Days between drills.", days.Description);
         Assert.Equal("7", days.DefaultText);
         Assert.Equal("Install", days.ScopeText);
-        Assert.Equal("Operator", days.WhoMayChangeText);
+        Assert.Equal("An operator may change this", days.WhoMayChangeText);
         Assert.True(days.IsDefault);
+    }
+
+    [Fact]
+    public async Task Roles_read_as_plain_words_never_as_an_enum_list()
+    {
+        // Doc 03 gives each key a "who may change" role; SettingRole is flags, so one key can name several (doc 101 section 1.1 plain copy).
+        Assert.Equal("the owner or an operator", SettingRowViewModel.RoleWords(SettingRole.Owner | SettingRole.Operator, "or"));
+        Assert.Equal("the owner and an operator", SettingRowViewModel.RoleWords(SettingRole.Operator | SettingRole.Owner, "and"));
+        Assert.Equal("the owner", SettingRowViewModel.RoleWords(SettingRole.Owner, "or"));
+        Assert.Equal("no one", SettingRowViewModel.RoleWords(SettingRole.None, "or"));
+
+        var (pane, _) = await LoadAsync(Operator);
+        Assert.EndsWith("Signed in as an operator.", pane.StatusText, StringComparison.Ordinal);
+        var (nobody, _) = await LoadAsync(Nobody);
+        Assert.EndsWith("Signed in with no role.", nobody.StatusText, StringComparison.Ordinal);
+        Assert.Equal("Read-only: only an operator may change this; you are signed in with no role.", Row(nobody, "backup.days").ReadOnlyReason);
     }
 
     [Fact]
@@ -66,8 +82,7 @@ public class SettingsPaneViewModelTests
 
         var name = Row(pane, "mail.name");
         Assert.False(name.CanEdit);
-        Assert.Contains("only Owner may change this", name.ReadOnlyReason);
-        Assert.Contains("Operator", name.ReadOnlyReason);
+        Assert.Equal("Read-only: only the owner may change this; you are signed in as an operator.", name.ReadOnlyReason);
 
         name.Draft = "x";
         await name.SaveAsync(TestContext.Current.CancellationToken);

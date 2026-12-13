@@ -96,6 +96,26 @@ public sealed class MnemonicShell : IDisposable
     /// <summary>Closes the palette if it is open; the router returns to Normal mode.</summary>
     public void ClosePalette() => _palette.Close();
 
+    /// <summary>
+    /// Runs <paramref name="typed"/> as if the person typed it and pressed Enter: the command it names goes the same way as a typed one
+    /// (the rail commands carried out here, the rest raised through <see cref="CommandRequested"/> for the head, which shows a notice when
+    /// nothing runs it, doc 100 section 3.5). Returns false, and runs nothing, when no command has that key sequence now (a remap moved
+    /// it, or no module contributed it); the caller decides what to say. A dashboard row runs the key it shows this way (doc 100
+    /// section 4).
+    /// </summary>
+    public bool RunMnemonic(string typed)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(typed);
+        var row = _runtime.Rows.FirstOrDefault(r => string.Equals(r.Mnemonic, typed, StringComparison.Ordinal));
+        if (row is null)
+        {
+            return false;
+        }
+
+        Route(new MnemonicCommand(row.CommandId, 0, typed));
+        return true;
+    }
+
     public void Dispose()
     {
         _runtime.Changed -= OnRuntimeChanged;

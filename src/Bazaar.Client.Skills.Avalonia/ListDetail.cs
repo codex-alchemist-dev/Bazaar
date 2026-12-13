@@ -1,8 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Interactivity;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Bazaar.Client.Icons;
@@ -12,41 +11,39 @@ using ISelectable = Bazaar.Client.Focus.ISelectable;
 
 namespace Bazaar.Client.Skills.Avalonia;
 
-// The Skills, Vault and Settings panes each carry a copy of this file (revamp unit B8): ThemeVisuals has no list-detail block, and the
-// three projects share no view library. Keep the copies in step.
+// The Skills, Vault and Settings panes each carry a copy of RowSelection and PaneBlocks below (revamp unit B8): ThemeVisuals has no
+// list-detail block, and the three projects share no view library. Keep those copies in step. ListDetail itself differs here: the
+// Skills pane has its own narrow layout in doc 99 section 3.8 (one column, the detail below the list), the other two do not.
 
 /// <summary>
-/// The list-plus-detail layout (doc 100 section 4, doc 101 section 1.1). Wide: the list column (about a third of the pane, between the
-/// sidebar and side-sheet widths) beside the detail, split by a subtle hairline, each scrolling on its own. Below
-/// <see cref="NarrowWidth"/> one shows at a time: the list, until a row is opened (<see cref="OpenDetail"/>), then the detail, until
-/// Esc or the back hint returns (<see cref="ShowList"/>). Both stay in the tree and only their visibility changes, so typed text and
-/// focus survive a resize.
+/// The Skills pane's list-plus-detail layout (doc 99 section 3.8 "Layout", doc 100 section 4, doc 101 section 1.1). Wide: the list
+/// column (about a third of the pane, between the sidebar and side-sheet widths) on the left and the selected version on the right,
+/// split by a subtle hairline, each scrolling on its own. Below <see cref="NarrowWidth"/> (the pane beside the chat): one column, the
+/// detail below the list under a hairline, the whole column scrolling as one, and opening a row (<see cref="OpenDetail"/>) scrolls the
+/// detail into view. The parts never change parent, only their grid cells, so focus survives a resize.
 /// </summary>
 internal sealed class ListDetail : Border
 {
-    /// <summary>Below this width the detail replaces the list.</summary>
-    internal const double NarrowWidth = 700;
+    /// <summary>Below this width the pane is one column with the detail below the list (doc 99 section 3.8: "Below 820 pixels").</summary>
+    internal const double NarrowWidth = 820;
 
     // The list column's share of a wide pane, before the sidebar and side-sheet widths clamp it.
     private const double _listShare = 0.36;
 
-    private readonly ColumnDefinition _listColumn = new(GridLength.Auto);
-    private readonly ColumnDefinition _dividerColumn = new(GridLength.Auto);
-    private readonly ColumnDefinition _detailColumn = new(GridLength.Star);
+    private readonly Grid _grid = new();
+    private readonly ScrollViewer _column;
     private readonly DockPanel _list;
     private readonly Border _divider;
-    private readonly DockPanel _detail;
-    private readonly Border _back;
+    private readonly Border _detail;
     private double _width;
     private double _minList;
     private double _maxList;
-    private bool _detailOpen;
+    private bool _scrollToDetail;
 
     /// <param name="listHeader">Stays at the top of the list column (a heading, a search box).</param>
     /// <param name="listBody">Scrolls under the header; rows sit flush to the column edges.</param>
-    /// <param name="detail">The detail content; it scrolls and gets the pane's reading margins.</param>
-    /// <param name="backLabel">What the narrow back hint says, such as "Back to skills".</param>
-    internal ListDetail(Control listHeader, Control listBody, Control detail, string backLabel)
+    /// <param name="detail">The detail content; it gets the pane's reading margins.</param>
+    internal ListDetail(Control listHeader, Control listBody, Control detail)
     {
         // The header lines up with the row text (the rows' medium side space) and sits a large space below the pane's top edge.
         var header = new Border { Child = listHeader };
@@ -55,27 +52,23 @@ internal sealed class ListDetail : Border
         ThemeBinding.BindLength(header, "space.md", x => { side = x; Pad(); });
         ThemeBinding.BindLength(header, "space.lg", x => { top = x; Pad(); });
         DockPanel.SetDock(header, Dock.Top);
-        _list = new DockPanel { Children = { header, new ScrollViewer { Content = listBody } } };
+        ListScroller = new ScrollViewer { Content = listBody };
+        _list = new DockPanel { Children = { header, ListScroller } };
 
-        _divider = new Border { Width = 1, IsHitTestVisible = false };
+        _divider = new Border { IsHitTestVisible = false };
         ThemeBinding.BindBrush(_divider, BackgroundProperty, "color.border.subtle");
-        Grid.SetColumn(_divider, 1);
 
-        _back = new Border { Child = ThemeVisuals.KeyHintLine(("Esc", backLabel)), Name = "BackHint", IsVisible = false };
-        ThemeBinding.BindPadding(_back, "space.xl", "space.md");
-        _back.Tapped += (_, _) => ShowList();
-        DockPanel.SetDock(_back, Dock.Top);
         var margin = new Border { Child = detail };
         ThemeBinding.BindPadding(margin, "space.xl", "space.lg");
         DetailScroller = new ScrollViewer { Content = margin };
-        _detail = new DockPanel { Children = { _back, DetailScroller } };
-        Grid.SetColumn(_detail, 2);
+        _detail = new Border { Child = DetailScroller };
 
-        var grid = new Grid { Children = { _list, _divider, _detail } };
-        grid.ColumnDefinitions.Add(_listColumn);
-        grid.ColumnDefinitions.Add(_dividerColumn);
-        grid.ColumnDefinitions.Add(_detailColumn);
-        Child = grid;
+        _grid.Children.Add(_list);
+        _grid.Children.Add(_divider);
+        _grid.Children.Add(_detail);
+        // The one-column layout scrolls as a whole; the wide layout turns this scroller off so each column scrolls on its own.
+        _column = new ScrollViewer { Content = _grid, Name = "SkillsColumn", HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Child = _column;
         ThemeBinding.BindBrush(this, BackgroundProperty, "color.background.surface");
         ThemeBinding.BindLength(this, "layout.sidebar.width.expanded", x => { _minList = x; Arrange(); });
         ThemeBinding.BindLength(this, "layout.sheet.side.width", x => { _maxList = x; Arrange(); });
@@ -84,46 +77,42 @@ internal sealed class ListDetail : Border
             _width = e.NewSize.Width;
             Arrange();
         };
-        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
+        LayoutUpdated += (_, _) => ScrollToDetail();
         Arrange();
     }
 
-    /// <summary>The detail column's scroller, for a pane that scrolls a part of its detail to the top.</summary>
+    /// <summary>The list column's scroller (in the one-column layout it grows with the list and the whole column scrolls).</summary>
+    internal ScrollViewer ListScroller { get; }
+
+    /// <summary>The detail column's scroller (in the one-column layout it grows with the detail and the whole column scrolls).</summary>
     internal ScrollViewer DetailScroller { get; }
 
-    /// <summary>True below <see cref="NarrowWidth"/>. A pane that has not been measured yet counts as wide.</summary>
+    /// <summary>The scroller of the one-column layout; it does not scroll in the wide layout.</summary>
+    internal ScrollViewer Column => _column;
+
+    /// <summary>The detail's top edge in the one-column layout, measured from the top of the column.</summary>
+    internal double DetailTop => _detail.Bounds.Top;
+
+    /// <summary>True below <see cref="NarrowWidth"/>: one column, the detail below the list. A pane not measured yet counts as wide.</summary>
     internal bool IsNarrow => _width > 0 && _width < NarrowWidth;
 
-    /// <summary>True when the narrow layout shows the detail instead of the list.</summary>
-    internal bool ShowsDetail => IsNarrow && _detailOpen;
-
-    /// <summary>Shows the detail: in the narrow layout it replaces the list; in the wide layout it is always shown.</summary>
+    /// <summary>A row was opened: in the one-column layout the detail scrolls into view once the layout has settled; wide, nothing moves.</summary>
     internal void OpenDetail()
     {
-        _detailOpen = true;
-        Arrange();
+        _scrollToDetail = IsNarrow;
+        ScrollToDetail();
     }
 
-    /// <summary>Back to the list in the narrow layout. Returns false when the list already shows.</summary>
-    internal bool ShowList()
+    // Runs after each layout pass while a scroll is owed, so the detail's position is the laid-out one.
+    private void ScrollToDetail()
     {
-        if (!ShowsDetail)
+        if (!_scrollToDetail || !IsNarrow || _detail.Bounds.Height <= 0)
         {
-            _detailOpen = false;
-            return false;
+            return;
         }
 
-        _detailOpen = false;
-        Arrange();
-        return true;
-    }
-
-    private void OnKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape && ShowList())
-        {
-            e.Handled = true;
-        }
+        _scrollToDetail = false;
+        _column.Offset = new Vector(0, _detail.Bounds.Top);
     }
 
     private void Arrange()
@@ -132,18 +121,46 @@ internal sealed class ListDetail : Border
         {
             var share = _width > 0 ? _width * _listShare : _maxList;
             var list = _maxList > 0 ? Math.Clamp(share, Math.Min(_minList, _maxList), _maxList) : share;
-            _listColumn.Width = list > 0 ? new GridLength(list) : GridLength.Auto;
-            _detailColumn.Width = GridLength.Star;
-            _list.IsVisible = _divider.IsVisible = _detail.IsVisible = true;
-            _back.IsVisible = false;
+            Cells(
+                columns: [list > 0 ? new GridLength(list) : GridLength.Auto, new GridLength(1), GridLength.Star],
+                rows: [GridLength.Star]);
+            Place(_list, 0, 0);
+            Place(_divider, 0, 1);
+            Place(_detail, 0, 2);
+            _column.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            _column.Offset = default;
+            // A scroll owed to a row opened while narrow is dropped: it must not fire on a later return to the narrow layout.
+            _scrollToDetail = false;
             return;
         }
 
-        _list.IsVisible = !_detailOpen;
-        _detail.IsVisible = _back.IsVisible = _detailOpen;
-        _divider.IsVisible = false;
-        _listColumn.Width = _detailOpen ? new GridLength(0) : GridLength.Star;
-        _detailColumn.Width = _detailOpen ? GridLength.Star : new GridLength(0);
+        Cells(columns: [GridLength.Star], rows: [GridLength.Auto, new GridLength(1), GridLength.Auto]);
+        Place(_list, 0, 0);
+        Place(_divider, 1, 0);
+        Place(_detail, 2, 0);
+        _column.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+    }
+
+    // Replaces the grid's rows and columns only when their sizes change, so a resize inside one layout does not rebuild them.
+    private void Cells(GridLength[] columns, GridLength[] rows)
+    {
+        if (!_grid.ColumnDefinitions.Select(c => c.Width).SequenceEqual(columns))
+        {
+            _grid.ColumnDefinitions.Clear();
+            foreach (var width in columns) _grid.ColumnDefinitions.Add(new ColumnDefinition(width));
+        }
+
+        if (!_grid.RowDefinitions.Select(r => r.Height).SequenceEqual(rows))
+        {
+            _grid.RowDefinitions.Clear();
+            foreach (var height in rows) _grid.RowDefinitions.Add(new RowDefinition(height));
+        }
+    }
+
+    private static void Place(Control control, int row, int column)
+    {
+        Grid.SetRow(control, row);
+        Grid.SetColumn(control, column);
     }
 }
 

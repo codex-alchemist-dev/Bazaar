@@ -13,15 +13,17 @@ using ISelectableHost = Bazaar.Client.Focus.ISelectableHost;
 namespace Bazaar.Client.Skills.Avalonia;
 
 /// <summary>
-/// The body of the Skills pane as a list plus detail (doc 100 section 4, doc 101 section 1.1). The list holds the versions grouped by
-/// state, one 44 px row each (name, what it does, short digest), then the Vault folders not yet registered. The detail holds the
-/// selected version: its name and state as a word, what it does, its facts (source and taint, digest, size, signer), the actions, the
-/// grant list once approved, and the files, shown only after they hash to the digest on this device. Skill text is shown in read-only
-/// boxes, never rendered as markup or links. The list and the detail are rebuilt when the model changes; they hold no typed fields.
+/// The body of the Skills pane as a list plus detail (doc 99 section 3.8, doc 100 section 4, doc 101 section 1.1). The list holds the
+/// versions grouped by state, one 44 px row each (name, description, short digest, source trust shown as its taint, and size), then
+/// the Vault folders not yet registered. The detail holds the selected version: its name and state as a word, what it does, its facts
+/// (source and taint, digest, size, signer), the actions, the grant list once approved (a Grant or Remove toggle per agent), and the
+/// files, shown only after they hash to the digest on this device. Skill text is shown in read-only boxes, never rendered as markup or
+/// links. Wide, the detail sits right of the list; below 820 pixels it sits below the list and scrolls into view when a row is opened.
+/// The list and the detail are rebuilt when the model changes; they hold no typed fields.
 /// </summary>
 public sealed class SkillsPaneView : Border, ISelectableHost
 {
-    /// <summary>Below this width the detail replaces the list (Esc returns).</summary>
+    /// <summary>Below this width the pane is one column with the detail below the list (doc 99 section 3.8).</summary>
     public const double NarrowWidth = ListDetail.NarrowWidth;
 
     // What the pane is for, the purpose line of its empty states.
@@ -55,7 +57,7 @@ public sealed class SkillsPaneView : Border, ISelectableHost
         _count.VerticalAlignment = heading.VerticalAlignment = VerticalAlignment.Center;
         var header = new StackPanel { Orientation = Orientation.Horizontal, Children = { heading, _count } };
         ThemeBinding.BindLength(header, "space.sm", x => header.Spacing = x);
-        _layout = new ListDetail(header, _listBody, _detail, "Back to skills") { Name = "SkillsLayout" };
+        _layout = new ListDetail(header, _listBody, _detail) { Name = "SkillsLayout" };
 
         Fill();
         model.PropertyChanged += (_, e) =>
@@ -79,16 +81,13 @@ public sealed class SkillsPaneView : Border, ISelectableHost
 
     /// <summary>
     /// The version list for the panes region (doc 100 section 3.3): <c>j</c>/<c>k</c> select a version and load its files, <c>Enter</c>
-    /// opens the detail (in the narrow layout it replaces the list). The shell's panes region finds it through
+    /// opens the detail (in the narrow layout it scrolls the detail below the list into view). The shell's panes region finds it through
     /// <see cref="ISelectableHost"/> while this pane is the shown one.
     /// </summary>
     public ISelectable Selection => _selection;
 
-    /// <summary>True when the narrow layout shows the detail instead of the list.</summary>
-    public bool ShowsDetail => _layout?.ShowsDetail ?? false;
-
-    /// <summary>Back to the list in the narrow layout, as Esc does inside the pane. Returns false when the list already shows.</summary>
-    public bool ShowList() => _layout?.ShowList() ?? false;
+    /// <summary>True below <see cref="NarrowWidth"/>: one column, the detail below the list.</summary>
+    public bool IsNarrow => _layout?.IsNarrow ?? false;
 
     internal static Control Create(SkillsPaneViewModel pane) => new SkillsPaneView(pane);
 
@@ -184,7 +183,7 @@ public sealed class SkillsPaneView : Border, ISelectableHost
             version.Name,
             version.Description ?? "No description in SKILL.md",
             PaneBlocks.Icon(StateIcon(version.State)),
-            PaneBlocks.MonoCaption(version.ShortDigest[..Math.Min(7, version.ShortDigest.Length)]));
+            RowFacts(version));
         row.IsSelected = model.Selected is { } s && s.Name == version.Name && s.Digest == version.Digest;
         var button = PaneBlocks.RowButton(row, $"SkillRow-{version.Name}-{version.ShortDigest}", $"{version.Name}, {StateName(version.State)}");
         button.IsEnabled = !model.Busy;
@@ -195,6 +194,33 @@ public sealed class SkillsPaneView : Border, ISelectableHost
         };
         return button;
     }
+
+    // The right side of a list row (doc 99 section 3.8 "List"): the short digest on top, the source trust as its taint and the size
+    // below, each in its own position (no joined meta string). Machine values in mono, the taint word in caption text.
+    private static StackPanel RowFacts(SkillVersionInfo version)
+    {
+        var digest = PaneBlocks.MonoCaption(version.ShortDigest[..Math.Min(7, version.ShortDigest.Length)]);
+        digest.HorizontalAlignment = HorizontalAlignment.Right;
+        var trust = ThemeVisuals.Caption(TrustWord(version.Source));
+        trust.Name = "RowTrust";
+        var size = PaneBlocks.MonoCaption(Size(version.SizeBytes));
+        size.Name = "RowSize";
+        trust.VerticalAlignment = size.VerticalAlignment = VerticalAlignment.Center;
+        var line = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { trust, size } };
+        ThemeBinding.BindLength(line, "space.sm", x => line.Spacing = x);
+        return new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { digest, line } };
+    }
+
+    /// <summary>
+    /// The source trust as its taint, the short word a list row shows (doc 99 section 3.8: "source trust (shown as its taint: owner,
+    /// external = hard taint, agent = soft taint)").
+    /// </summary>
+    internal static string TrustWord(string source) => source switch
+    {
+        "owner" => "Owner",
+        "agent" => "Soft taint",
+        _ => "Hard taint",
+    };
 
     private void FillDetail(SkillsViewModel model)
     {
@@ -312,7 +338,8 @@ public sealed class SkillsPaneView : Border, ISelectableHost
 
     private static StackPanel Grants(SkillsViewModel model)
     {
-        var body = new StackPanel();
+        // Held to the reading measure, so each toggle stays near the agent it acts on in a wide pane.
+        var body = new StackPanel { MaxWidth = ThemeVisuals.ReadingMeasure(ThemeVisuals.BodySize), HorizontalAlignment = HorizontalAlignment.Left };
         ThemeBinding.BindLength(body, "space.sm", x => body.Spacing = x);
         body.Children.Add(ThemeVisuals.Heading("Who may load it"));
         body.Children.Add(ThemeVisuals.Muted("Grants are off by default. Granting posts nothing in a chat; tell the agent yourself if it should use the skill."));
@@ -323,19 +350,31 @@ public sealed class SkillsPaneView : Border, ISelectableHost
             body.Children.Add(none);
         }
 
+        // One line per agent: the name, then a Grant or Remove toggle (doc 99 section 3.8 "Grants") that sends PUT or DELETE
+        // /skills/{name}/grants/{agentId}. The model reloads the grants after each answer and the list is rebuilt from them.
         foreach (var agent in model.Agents)
         {
             var granted = model.IsGranted(agent.Id);
-            var box = new CheckBox { Name = "Grant-" + agent.Id, Content = agent.Name, IsChecked = granted, IsEnabled = model.CanGrant };
-            var id = agent.Id;
-            box.IsCheckedChanged += async (_, _) =>
+            var toggle = ThemeVisuals.Secondary(new Button
             {
-                if ((box.IsChecked == true) != granted)
-                {
-                    await model.SetGrantAsync(id, box.IsChecked == true);
-                }
-            };
-            body.Children.Add(box);
+                Name = "Grant-" + agent.Id,
+                Content = granted ? "Remove" : "Grant",
+                IsEnabled = model.CanGrant,
+            });
+            AutomationProperties.SetName(toggle, granted ? $"Remove {agent.Name}'s grant" : $"Grant {agent.Name}");
+            var id = agent.Id;
+            toggle.Click += async (_, _) => await model.SetGrantAsync(id, !granted);
+            var name = ThemeVisuals.Body(agent.Name);
+            name.VerticalAlignment = VerticalAlignment.Center;
+            var state = ThemeVisuals.Caption(granted ? "May load it" : "Not granted");
+            state.Name = "GrantState-" + agent.Id;
+            state.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(toggle, Dock.Right);
+            var words = new StackPanel { Orientation = Orientation.Horizontal, Children = { name, state } };
+            ThemeBinding.BindLength(words, "space.md", x => words.Spacing = x);
+            var line = new DockPanel { Children = { toggle, words } };
+            ThemeBinding.BindLength(line, "layout.listrow.height", h => line.MinHeight = h);
+            body.Children.Add(line);
         }
 
         return body;
