@@ -9,6 +9,7 @@ using Bazaar.Contracts.Releases;
 using Bazaar.Contracts.Roadmap;
 using Bazaar.Contracts.Ryusei;
 using Bazaar.Contracts.TimeMachine;
+using Bazaar.Contracts.Vms;
 
 namespace Bazaar.Contracts.Wire;
 
@@ -118,6 +119,8 @@ namespace Bazaar.Contracts.Wire;
 [JsonSerializable(typeof(RyuseiTriggerChangeReply))]
 [JsonSerializable(typeof(RyuseiTriggerListRequest))]
 [JsonSerializable(typeof(RyuseiTriggerListReply))]
+[JsonSerializable(typeof(DeviceListRequest))]
+[JsonSerializable(typeof(DeviceListReply))]
 [JsonSerializable(typeof(HiveGrantChangeRequest))]
 [JsonSerializable(typeof(HiveGrantChangeReply))]
 [JsonSerializable(typeof(PrListRequest))]

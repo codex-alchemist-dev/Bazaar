@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.6, schema hash sha256:2cbfc6dcbe9ffab522dd507d77e7770ba887163ef091cd27a0bd1f603ff70433. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
-  "x-protocol": { "major": 1, "minor": 6 },
-  "x-schemaHash": "sha256:2cbfc6dcbe9ffab522dd507d77e7770ba887163ef091cd27a0bd1f603ff70433",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.7, schema hash sha256:9353d6354f6b076751b09383f926beb223d23e801240ceafc20b2ff5b0c84df6. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "x-protocol": { "major": 1, "minor": 7 },
+  "x-schemaHash": "sha256:9353d6354f6b076751b09383f926beb223d23e801240ceafc20b2ff5b0c84df6",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -63,6 +63,7 @@
     "ui.changed": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiChanged" },
     "ui.get": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiGet" },
     "unsubscribe": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Unsubscribe" },
+    "vms.devices.list": { "$ref": "#/$defs/Bazaar.Contracts.Vms.DeviceListRequest" },
     "welcome": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Welcome" }
   },
   "$defs": {
@@ -1109,6 +1110,53 @@
         "commit": { "type": "string" }
       },
       "required": ["commit"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Vms.DeviceGuestInfo": {
+      "type": "object",
+      "properties": {
+        "vmId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "kind": { "type": "string" },
+        "guestOs": { "type": "string" },
+        "state": { "type": "string" }
+      },
+      "required": ["vmId", "kind", "guestOs", "state"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Vms.DeviceListReply": {
+      "type": "object",
+      "properties": {
+        "providers": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Vms.DeviceProviderInfo" } },
+        "guests": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Vms.DeviceGuestInfo" } }
+      },
+      "required": ["providers", "guests"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Vms.DeviceListRequest": {
+      "type": "object",
+      "properties": {
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Vms.DeviceProviderInfo": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string" },
+        "guestOs": { "type": "string" },
+        "usable": { "type": "boolean" },
+        "reason": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "isolation": { "type": "string" },
+        "headless": { "type": "boolean" },
+        "save": { "type": "boolean" },
+        "checkpoint": { "type": "boolean" },
+        "restore": { "type": "boolean" },
+        "egressEnforced": { "type": "boolean" },
+        "maxConcurrentInstances": { "anyOf": [ { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }, { "type": "null" } ] },
+        "running": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "restartRequired": { "anyOf": [ { "type": "array", "items": { "type": "string" } }, { "type": "null" } ] }
+      },
+      "required": ["kind", "guestOs", "usable", "isolation", "headless", "save", "checkpoint", "restore", "egressEnforced", "running"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.ErasureEraseReply": {

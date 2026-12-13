@@ -1,7 +1,7 @@
 Golden frame: GcHistory
 Codec: cbor (binary)
-Protocol: 1.6
-Schema hash: sha256:2cbfc6dcbe9ffab522dd507d77e7770ba887163ef091cd27a0bd1f603ff70433
+Protocol: 1.7
+Schema hash: sha256:9353d6354f6b076751b09383f926beb223d23e801240ceafc20b2ff5b0c84df6
 Payload record: Bazaar.Contracts.Wire.GcHistory
 Envelope: v=1 t=gc.history k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 174 bytes
