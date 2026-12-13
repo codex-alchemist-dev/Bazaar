@@ -46,13 +46,12 @@ public static class VolumeHostConfigFile
                 writer.WriteEndObject();
             }
 
-            // Doc 61 and DECISIONS-LOG round 30: on a production install the Vault (Soul charters, agent memory) is sealed, and its plaintext
+            // Doc 61 and DECISIONS-LOG round 30: the Vault (Soul charters, agent memory) is always sealed. On a production install its running
             // mount lives on the encrypted volume this setup created, so setup may attest that. A development instance is left alone.
             if (descriptor.InstanceClass == InstanceClass.Production)
             {
                 var mountRoot = Path.Combine(dataRoot, "vault-mount");
                 writer.WriteStartObject("SealedVault");
-                writer.WriteBoolean("Enabled", true);
                 writer.WriteString("Name", "company");
                 writer.WriteString("MountRoot", mountRoot);
                 writer.WriteBoolean("MountRootAttested", true);

@@ -11,10 +11,10 @@ namespace Bazaar.Server.PsychWard.Tests;
 
 public class GcWardJournalTests
 {
-    private static readonly GcPrincipal _owner = new(Guid.Parse("00000000-0000-7000-8000-0000000000f0"), PrincipalKind.Owner, "Boss");
-    private static readonly GcPrincipal _agent = new(Guid.Parse("00000000-0000-7000-8000-00000000000a"), PrincipalKind.Agent, "Charles");
+    internal static readonly GcPrincipal _owner = new(Guid.Parse("00000000-0000-7000-8000-0000000000f0"), PrincipalKind.Owner, "Boss");
+    internal static readonly GcPrincipal _agent = new(Guid.Parse("00000000-0000-7000-8000-00000000000a"), PrincipalKind.Agent, "Charles");
 
-    private sealed class FakeProvisioner : IGcProvisioner
+    internal sealed class FakeProvisioner : IGcProvisioner
     {
         public Dictionary<Guid, (string Type, string Title, IReadOnlyDictionary<string, string>? Meta, List<Guid> Members)> Gcs { get; } = [];
 
@@ -51,7 +51,7 @@ public class GcWardJournalTests
         }
     }
 
-    private sealed class FakeWriter : IGcLogWriter
+    internal sealed class FakeWriter : IGcLogWriter
     {
         public List<AppendRequest> Appended { get; } = [];
 
@@ -70,7 +70,7 @@ public class GcWardJournalTests
             throw new NotSupportedException();
     }
 
-    private sealed class FakeDirectory : IWardPrincipalDirectory
+    internal sealed class FakeDirectory : IWardPrincipalDirectory
     {
         public Task<GcPrincipal?> GetOwnerAsync(CancellationToken ct) => Task.FromResult<GcPrincipal?>(_owner);
 

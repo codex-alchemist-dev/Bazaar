@@ -57,20 +57,7 @@ public sealed class MemoryLoopEndToEndTests
         }
     }
 
-    private static void InitVaultRepository(string path)
-    {
-        Directory.CreateDirectory(path);
-        using var repo = new Repository(Repository.Init(path));
-        repo.Refs.UpdateTarget("HEAD", "refs/heads/main");
-        repo.Config.Set("core.autocrlf", "false");
-        File.WriteAllText(Path.Combine(path, "Index.md"), "# Vault\n");
-        File.WriteAllText(Path.Combine(path, ".gitattributes"), "* text=auto eol=lf\n");
-        Commands.Stage(repo, "*");
-        var who = new Signature("Writer", "writer@example.invalid", DateTimeOffset.UtcNow);
-        repo.Commit("initial", who, who);
-    }
-
-    private static Dictionary<string, string?> Config(string dataRoot, string vaultPath, bool consolidation) => new()
+    private static Dictionary<string, string?> Config(string dataRoot, string vaultPath, bool consolidation) => new Dictionary<string, string?>
     {
         ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
         ["Bazaar:Host:DataRoot"] = dataRoot,
@@ -86,7 +73,7 @@ public sealed class MemoryLoopEndToEndTests
         ["Memory:Batch:IdleSeconds"] = "3600",
         ["Memory:Batch:TickSeconds"] = "3600",
         ["Bazaar:MemoryLoop:Consolidation:Enabled"] = consolidation ? "true" : "false",
-    };
+    }.WithMount(dataRoot);
 
     private static IHost Build(IConfiguration configuration, FakeGateway gateway)
     {
@@ -120,8 +107,7 @@ public sealed class MemoryLoopEndToEndTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await PgTestDatabase.CreateAsync("hostmemloop", (_, _) => Task.CompletedTask, ct);
         var dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-host-memloop-" + Guid.NewGuid().ToString("N"));
-        var vaultPath = Path.Combine(dataRoot, "vault");
-        InitVaultRepository(vaultPath);
+        var vaultPath = SealedVaultTestRig.VaultPath(dataRoot);
         Environment.SetEnvironmentVariable(_dbEnv, db.ConnectionString);
         Environment.SetEnvironmentVariable(_tokenEnv, "dev-secret-for-memory-loop-test");
         try
@@ -133,6 +119,7 @@ public sealed class MemoryLoopEndToEndTests
             var gateway = new FakeGateway();
             using var host = Build(configuration, gateway);
             var sp = host.Services;
+            await SealedVaultTestRig.SeedAsync(sp, vaultPath, ct);
             var agent = await sp.GetRequiredService<IAgentStore>().CreateAsync("Charles", null, ct);
             var activity = sp.GetRequiredService<ITurnActivitySink>();
             var transitions = sp.GetRequiredService<IAvailabilityTransitionSink>();
@@ -225,8 +212,7 @@ public sealed class MemoryLoopEndToEndTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await PgTestDatabase.CreateAsync("hostmemloopoff", (_, _) => Task.CompletedTask, ct);
         var dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-host-memloopoff-" + Guid.NewGuid().ToString("N"));
-        var vaultPath = Path.Combine(dataRoot, "vault");
-        InitVaultRepository(vaultPath);
+        var vaultPath = SealedVaultTestRig.VaultPath(dataRoot);
         Environment.SetEnvironmentVariable(_dbEnv, db.ConnectionString);
         Environment.SetEnvironmentVariable(_tokenEnv, "dev-secret-for-memory-loop-off-test");
         try
@@ -238,6 +224,7 @@ public sealed class MemoryLoopEndToEndTests
             var gateway = new FakeGateway();
             using var host = Build(configuration, gateway);
             var sp = host.Services;
+            await SealedVaultTestRig.SeedAsync(sp, vaultPath, ct);
             var agent = await sp.GetRequiredService<IAgentStore>().CreateAsync("Mina", null, ct);
             var turn = Guid.NewGuid();
             var now = DateTimeOffset.UtcNow;
