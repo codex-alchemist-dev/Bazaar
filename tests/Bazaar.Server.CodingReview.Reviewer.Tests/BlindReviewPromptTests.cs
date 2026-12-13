@@ -5,7 +5,7 @@ namespace Bazaar.Server.CodingReview.Reviewer.Tests;
 
 public sealed class BlindReviewPromptTests
 {
-    private static readonly AuthorIdentity Author = new("6f9c2c1e-0000-4000-8000-000000000001", "Charles", "Haiku 5.5", "haiku");
+    private static readonly AuthorIdentity _author = new("6f9c2c1e-0000-4000-8000-000000000001", "Charles", "Haiku 5.5", "haiku");
 
     [Fact]
     public void The_prompt_has_no_author_name_even_without_a_packet_builder()
@@ -22,10 +22,10 @@ public sealed class BlindReviewPromptTests
     [Fact]
     public void The_packet_builder_scrubs_the_author_name_badge_and_id_from_card_and_chat_text()
     {
-        var blind = BlindedText.Build(Context(), new BlindReviewPacketBuilder(), Author);
+        var blind = BlindedText.Build(Context(), new BlindReviewPacketBuilder(), _author);
         var text = ReviewPrompt.User(Context(), blind);
 
-        foreach (var secret in new[] { "Charles", "Haiku 5.5", Author.AgentId, "Dana" })
+        foreach (var secret in new[] { "Charles", "Haiku 5.5", _author.AgentId, "Dana" })
         {
             Assert.DoesNotContain(secret, text, StringComparison.OrdinalIgnoreCase);
         }
@@ -48,7 +48,7 @@ public sealed class BlindReviewPromptTests
             new ReviewPullRequestRef("owner/repo", 7, "base1", "head1"),
             [],
             [],
-            new TaskCardSummary(UntrustedText.From(UntrustedTextSource.TaskCard, "Parser by Charles"), UntrustedText.From(UntrustedTextSource.TaskCard, "Charles (Haiku 5.5) owns " + Author.AgentId)),
+            new TaskCardSummary(UntrustedText.From(UntrustedTextSource.TaskCard, "Parser by Charles"), UntrustedText.From(UntrustedTextSource.TaskCard, "Charles (Haiku 5.5) owns " + _author.AgentId)),
             new GcThreadExcerpt(
             [
                 new GcThreadLine("Dana", UntrustedText.From(UntrustedTextSource.GcThread, "Please add the parser.")),
