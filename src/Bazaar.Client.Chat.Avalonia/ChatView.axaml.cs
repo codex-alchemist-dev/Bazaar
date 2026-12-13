@@ -30,7 +30,7 @@ namespace Bazaar.Client.Chat;
 /// composer, a sunken well with the send and attach icon buttons. Its DataContext is an <see cref="IChatViewModel"/>. The message list is
 /// keyboard-selectable through <see cref="Selection"/> (region <see cref="FocusRegion.Chat"/>); activating a message opens its actions.
 /// </summary>
-public sealed partial class ChatView : UserControl
+public sealed partial class ChatView : UserControl, ISelectableHost
 {
     /// <summary>The longest gap between two messages of one author that still groups them (setting <c>client.gc.group_window_min</c>).</summary>
     public static readonly StyledProperty<TimeSpan> GroupWindowProperty =

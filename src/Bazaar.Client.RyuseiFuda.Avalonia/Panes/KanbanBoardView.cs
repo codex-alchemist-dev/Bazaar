@@ -24,7 +24,7 @@ namespace Bazaar.Client.RyuseiFuda.Panes;
 /// <see cref="Selection"/> with the head's region map for <see cref="FocusRegion.Panes"/>, and <c>j</c>/<c>k</c> walk the cards in
 /// reading order (down a lane, then on to the next lane); the selected card shows the focus ring and is kept in view.
 /// </summary>
-public sealed class KanbanBoardView : Border
+public sealed class KanbanBoardView : Border, ISelectableHost
 {
     /// <summary>A lane's width: a card title of a few words fits on two lines, and four lanes show beside the chat at 1500 px.</summary>
     public const double LaneWidth = 280;

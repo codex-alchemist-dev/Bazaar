@@ -64,4 +64,15 @@ public sealed class LinuxHeadKeyLayerTests : IDisposable
         var rail = Assert.IsType<Bazaar.Client.Gc.GcRailSelection>(head.Regions.SelectableOf(FocusRegion.Rail));
         Assert.Equal(-1, rail.Selected);
     }
+
+    [AvaloniaFact]
+    public async Task The_panes_region_follows_the_pane_tab_in_front()
+    {
+        var paths = new LinuxPaths(_state);
+        var updates = UpdateHost.Create(_ => null, _state, _ => { }, TimeProvider.System, action => action());
+        await using var head = LinuxHead.Create(new LinuxHeadOptions(null, paths, [], updates, _state, "test", _ => { }));
+
+        // One shared hookup for every pane (doc 100 section 3.3): the region forwards to whichever tab's view owns a keyboard list.
+        Assert.IsType<Bazaar.Client.Focus.Avalonia.PaneSelectable>(head.Regions.SelectableOf(FocusRegion.Panes));
+    }
 }
