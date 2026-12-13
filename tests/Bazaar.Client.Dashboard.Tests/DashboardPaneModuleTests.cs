@@ -152,7 +152,7 @@ public class DashboardPaneModuleTests
 
         var texts = DashboardPaneView.Create(pane).GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text ?? string.Empty).ToArray();
 
-        Assert.Equal(["Waiting on you", "2", "2 approvals are waiting for your answer", "While you were away", "9 unread", "9 unread messages in 3 chats."], texts);
+        Assert.Equal(["Needs you", "2", "2 approvals are waiting for your answer", "While you were away", "9 unread", "9 unread messages in 3 chats."], texts);
     }
 
     [AvaloniaFact]
@@ -165,7 +165,7 @@ public class DashboardPaneModuleTests
 
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text).ToArray();
         Assert.Equal("Start", texts[0]);
-        Assert.Contains("Waiting on you", texts);
+        Assert.Contains("Needs you", texts);
         Assert.Equal(1, DashboardPaneView.SelectionOf(view)!.Count);
         Assert.Null(DashboardPaneView.SelectionOf(new Border()));
     }

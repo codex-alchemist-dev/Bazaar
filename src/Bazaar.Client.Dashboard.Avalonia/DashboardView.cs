@@ -27,11 +27,11 @@ public sealed class DashboardView : UserControl, Bazaar.Client.Focus.ISelectable
     /// <summary>The name of each calm section's panel.</summary>
     public const string SectionName = "Dashboard.Section";
 
-    /// <summary>The heading of the decision queue.</summary>
-    public const string QueueHeading = "Waiting on you";
+    /// <summary>The heading of the decision queue, the top band doc 100 section 4 names "Needs you".</summary>
+    public const string QueueHeading = "Needs you";
 
     /// <summary>The queue's empty state.</summary>
-    public const string QueueEmpty = "Nothing is waiting on you.";
+    public const string QueueEmpty = "Nothing needs you right now.";
 
     /// <summary>The size of an actor's avatar in a queue row.</summary>
     public const double AvatarSize = 28;
