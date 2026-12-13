@@ -217,6 +217,7 @@ public sealed class GcChatSession : IAsyncDisposable
     private void OnConnected()
     {
         _ = Task.Run(() => RefreshRosterAsync(_cts.Token));
+        _ = Task.Run(() => LoadNewestPageAsync(_cts.Token));
         _ = Task.Run(() => RefreshReactionsAsync(_cts.Token));
         _ = Task.Run(async () =>
         {
@@ -245,6 +246,35 @@ public sealed class GcChatSession : IAsyncDisposable
                 WireTypes.GcMembers, new GcMembersRequest(_settings.GcId), timeout.Token);
             Roster.Replace(reply.Items);
             Raise();
+        }
+        catch (Exception ex) when (ex is WireRequestException or OperationCanceledException)
+        {
+        }
+    }
+
+    /// <summary>How many of the newest messages a chat loads when it connects (doc 27: history pages backward with <c>gc.history</c>).</summary>
+    public const int HistoryPageSize = 50;
+
+    /// <summary>
+    /// Loads the newest page of the chat (doc 27 "GC message pipeline"; doc 02 <c>gc.history { before, limit }</c>). The stored cursor
+    /// only replays what came after it, so a chat opened again, or opened for the first time on a device whose cursor is ahead, would
+    /// otherwise start empty. The timeline drops versions it already holds. A refused or lost page leaves the timeline as it was.
+    /// </summary>
+    public async Task LoadNewestPageAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
+            var page = await _client.RequestAsync<GcHistory, GcPage>(
+                WireTypes.GcHistory, new GcHistory(_settings.GcId, long.MaxValue, HistoryPageSize), timeout.Token);
+            var changed = false;
+            foreach (var message in page.Items.Where(m => m.GcId == _settings.GcId))
+            {
+                changed |= Timeline.Apply(message);
+            }
+
+            if (changed) Raise();
         }
         catch (Exception ex) when (ex is WireRequestException or OperationCanceledException)
         {
