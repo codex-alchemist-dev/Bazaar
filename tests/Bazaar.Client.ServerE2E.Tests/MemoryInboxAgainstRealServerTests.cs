@@ -147,8 +147,14 @@ public sealed class MemoryInboxAgainstRealServerTests(MemoryInboxCompanyFixture 
             Screenshots.Save(w, "40-memory-inbox-list");
 
             // Read the correction beside the note on disk: read-only text under the untrusted label, and a diff.
-            Click(w, "InboxRow-" + promote.Id.ToString("N"));
-            await WaitForAsync(() => Find<TextBox>(w, "ProposedText") is not null, () => Failure("The proposed text never showed.", w, log));
+            // Keyboard only (doc 100 section 3): Enter opens the newest row, j walks down the list to the correction.
+            var layout = Find<Border>(w, "InboxLayout")!;
+            Press(layout, global::Avalonia.Input.Key.Enter);
+            await WaitForAsync(() => TextOf(w, "SelectedTitle") == "Retry policy", () => Failure("Enter never opened the first row.", w, log));
+            Press(layout, global::Avalonia.Input.Key.J);
+            await WaitForAsync(() => TextOf(w, "SelectedTitle") == "Missed the standup", () => Failure("j never moved to the second row.", w, log));
+            Press(layout, global::Avalonia.Input.Key.J);
+            await WaitForAsync(() => Find<TextBox>(w, "ProposedText") is not null && TextOf(w, "SelectedTitle") == "Standup habit", () => Failure("The proposed text never showed.", w, log));
             Assert.True(Find<TextBox>(w, "ProposedText")!.IsReadOnly);
             Assert.Contains("Post the standup note in the project GC before 9.", Find<TextBox>(w, "ProposedText")!.Text, StringComparison.Ordinal);
             Assert.Contains("Post the standup note before 9.", Find<TextBox>(w, "CurrentText")!.Text, StringComparison.Ordinal);
@@ -287,6 +293,12 @@ public sealed class MemoryInboxAgainstRealServerTests(MemoryInboxCompanyFixture 
     private static T? Find<T>(Control root, string name) where T : Control => root.GetVisualDescendants().OfType<T>().FirstOrDefault(c => c.Name == name);
 
     private static string TextOf(Control root, string name) => Find<TextBlock>(root, name)?.Text ?? "";
+
+    private static void Press(Control target, global::Avalonia.Input.Key key)
+    {
+        Dispatcher.UIThread.RunJobs();
+        target.RaiseEvent(new global::Avalonia.Input.KeyEventArgs { RoutedEvent = global::Avalonia.Input.InputElement.KeyDownEvent, Key = key });
+    }
 
     private static void Click(Control root, string name)
     {

@@ -118,6 +118,49 @@ public sealed class MemoryInboxPaneTests
         await WaitAsync(() => !model.ShowErase);
     }
 
+    [AvaloniaFact]
+    public async Task J_and_k_move_the_selected_row_with_counts_and_G_and_gg_jump_and_typing_in_a_box_is_left_alone()
+    {
+        var port = new FakeInboxPort();
+        var items = Enumerable.Range(1, 5).Select(i => port.Add("Item " + i)).ToList();
+        var model = new MemoryInboxViewModel(port);
+        var window = new Window { Content = MemoryInboxPaneView.Create(Pane(model)), Width = 1100, Height = 800 };
+        window.Show();
+        await WaitAsync(() => model.Items.Count == 5);
+        var host = Find<Border>(window, "InboxLayout")!;
+
+        async Task Press(global::Avalonia.Input.Key key, global::Avalonia.Input.KeyModifiers mods = global::Avalonia.Input.KeyModifiers.None, Control? from = null)
+        {
+            (from ?? host).RaiseEvent(new global::Avalonia.Input.KeyEventArgs { RoutedEvent = global::Avalonia.Input.InputElement.KeyDownEvent, Key = key, KeyModifiers = mods });
+            for (var i = 0; i < 5; i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                await Task.Delay(20);
+            }
+        }
+
+        await Press(global::Avalonia.Input.Key.Enter);
+        await WaitAsync(() => model.Selected?.Title == "Item 1");
+        await Press(global::Avalonia.Input.Key.D2);
+        await Press(global::Avalonia.Input.Key.J);
+        await WaitAsync(() => model.Selected?.Title == "Item 3");
+        await Press(global::Avalonia.Input.Key.K);
+        await WaitAsync(() => model.Selected?.Title == "Item 2");
+        await Press(global::Avalonia.Input.Key.G, global::Avalonia.Input.KeyModifiers.Shift);
+        await WaitAsync(() => model.Selected?.Title == "Item 5");
+        await Press(global::Avalonia.Input.Key.G);
+        await Press(global::Avalonia.Input.Key.G);
+        await WaitAsync(() => model.Selected?.Title == "Item 1");
+
+        // i focuses the reject box; j typed there does not move the selection.
+        await WaitAsync(() => Find<TextBox>(window, "RejectReason") is not null);
+        await Press(global::Avalonia.Input.Key.I);
+        var box = Find<TextBox>(window, "RejectReason")!;
+        Assert.True(box.IsFocused);
+        await Press(global::Avalonia.Input.Key.J, from: box);
+        Assert.Equal("Item 1", model.Selected!.Title);
+    }
+
     private sealed class Org : Bazaar.Client.Org.IOrgSnapshotSource
     {
         public Task<Bazaar.Client.Org.OrgSnapshot> GetSnapshotAsync(CancellationToken cancellationToken) =>

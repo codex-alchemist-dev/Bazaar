@@ -74,6 +74,7 @@ internal static class MemoryInboxPaneView
         object? shown = null;
         void Fill()
         {
+            var hadFocus = host.IsKeyboardFocusWithin;
             FillList(list, model);
             FillDetail(detail, model);
             object? now = model.ShowErase ? "erase" : model.Selected;
@@ -83,15 +84,111 @@ internal static class MemoryInboxPaneView
             }
 
             shown = now;
+
+            // A rebuild removes the focused button; keep the keyboard on the pane so j and k keep working.
+            if (hadFocus)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!host.IsKeyboardFocusWithin)
+                    {
+                        host.Focus();
+                    }
+                }, DispatcherPriority.Background);
+            }
         }
 
-        // Keyboard: Escape closes the erase form (Tab and Shift+Tab walk the controls, Enter presses the focused button; no Ctrl chords, doc 29/41).
-        host.KeyDown += (_, e) =>
+        // Keyboard (doc 100 section 3, PROPOSED: Vim is the reference, no Ctrl chords). Normal mode is "focus is not in a text box": j and k move the
+        // selected row, gg and G go to the first and last, a leading count repeats (cap 999), Enter opens the first row when none is open, i focuses the
+        // text box of the open item or form, and Escape leaves a text box (back to Normal) or, in Normal, closes the erase form. Until the shell's key
+        // layer lands the pane handles these itself; the shell then owns the router and calls the same model methods.
+        host.Focusable = true;
+        var count = 0;
+        var pendingG = false;
+        host.KeyDown += async (_, e) =>
         {
-            if (e.Key == global::Avalonia.Input.Key.Escape && model.ShowErase && !model.Busy)
+            var typing = e.Source is TextBox;
+            if (e.Key == global::Avalonia.Input.Key.Escape)
             {
-                model.CloseErase();
+                if (typing)
+                {
+                    host.Focus();
+                }
+                else if (model.ShowErase && !model.Busy)
+                {
+                    model.CloseErase();
+                }
+
+                count = 0;
+                pendingG = false;
                 e.Handled = true;
+                return;
+            }
+
+            if (typing || model.Busy || e.KeyModifiers.HasFlag(global::Avalonia.Input.KeyModifiers.Control) || e.KeyModifiers.HasFlag(global::Avalonia.Input.KeyModifiers.Alt))
+            {
+                return;
+            }
+
+            var key = e.Key;
+            if (key is >= global::Avalonia.Input.Key.D0 and <= global::Avalonia.Input.Key.D9 && !(count == 0 && key == global::Avalonia.Input.Key.D0))
+            {
+                count = Math.Min(999, (count * 10) + (key - global::Avalonia.Input.Key.D0));
+                e.Handled = true;
+                return;
+            }
+
+            var steps = Math.Max(1, count);
+            var items = model.Items;
+            var at = model.Selected is { } sel ? items.ToList().FindIndex(i => i.Id == sel.Id) : -1;
+            int? target = null;
+            var shift = e.KeyModifiers.HasFlag(global::Avalonia.Input.KeyModifiers.Shift);
+            if (key == global::Avalonia.Input.Key.J)
+            {
+                target = Math.Min(items.Count - 1, at + steps);
+            }
+            else if (key == global::Avalonia.Input.Key.K)
+            {
+                target = Math.Max(0, (at < 0 ? items.Count : at) - steps);
+            }
+            else if (key == global::Avalonia.Input.Key.G && shift)
+            {
+                target = items.Count - 1;
+            }
+            else if (key == global::Avalonia.Input.Key.G)
+            {
+                if (pendingG)
+                {
+                    target = 0;
+                    pendingG = false;
+                }
+                else
+                {
+                    pendingG = true;
+                    e.Handled = true;
+                    return;
+                }
+            }
+            else if (key == global::Avalonia.Input.Key.Enter && model.Selected is null && items.Count > 0)
+            {
+                target = 0;
+            }
+            else if (key == global::Avalonia.Input.Key.I)
+            {
+                var box = Find(detail, "RejectReason") ?? Find(detail, "ErasePaths") ?? Find(detail, "EraseBefore") ?? Find(detail, "EraseConfirmBox");
+                box?.Focus();
+                e.Handled = true;
+                count = 0;
+                pendingG = false;
+                return;
+            }
+
+            count = 0;
+            pendingG = false;
+            if (target is { } index && index >= 0 && index < items.Count)
+            {
+                e.Handled = true;
+                await model.SelectAsync(items[index]);
             }
         };
 
@@ -115,6 +212,9 @@ internal static class MemoryInboxPaneView
         _ = model.LoadAsync();
         return host;
     }
+
+    private static TextBox? Find(Control root, string name) =>
+        global::Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root).OfType<TextBox>().FirstOrDefault(t => t.Name == name);
 
     private static void FillList(StackPanel list, MemoryInboxViewModel model)
     {
