@@ -668,6 +668,8 @@ message MemoryContextRequest {
   int32 max_hits = 5;
   StringList already_in_context = 6;
   bool include_history = 7;
+  bool include_company = 8;
+  optional string trigger = 9;
 }
 
 message MemoryContextResult {
