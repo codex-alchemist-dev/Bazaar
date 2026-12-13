@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Generated from a Bazaar theme (schemaVersion 3, base dark). Do not edit; regenerate from the theme file. -->
+  <!-- Generated from a Bazaar theme (schemaVersion 4, base dark). Do not edit; regenerate from the theme file. -->
   <Color x:Key="Bazaar.color.background.base">#161A22</Color>
   <SolidColorBrush x:Key="Bazaar.brush.color.background.base" Color="{StaticResource Bazaar.color.background.base}" />
   <Color x:Key="Bazaar.color.background.surface">#1F242E</Color>
@@ -187,4 +187,23 @@
   <x:Double x:Key="Bazaar.layout.listrow.height">44</x:Double>
   <x:Double x:Key="Bazaar.layout.tabstrip.height">40</x:Double>
   <x:Double x:Key="Bazaar.layout.statusbar.height">28</x:Double>
+  <x:Double x:Key="Bazaar.font.size.phone.body">15</x:Double>
+  <x:Double x:Key="Bazaar.font.size.phone.small">12</x:Double>
+  <x:Double x:Key="Bazaar.font.size.phone.heading">18</x:Double>
+  <x:Double x:Key="Bazaar.font.size.phone.title">22</x:Double>
+  <x:Double x:Key="Bazaar.font.lineheight.phone.body">22</x:Double>
+  <Color x:Key="Bazaar.Strip.Surface.Color">#1F242E</Color>
+  <SolidColorBrush x:Key="Bazaar.Strip.Surface" Color="{StaticResource Bazaar.Strip.Surface.Color}" />
+  <Color x:Key="Bazaar.Strip.Text.Color">#E6E9EF</Color>
+  <SolidColorBrush x:Key="Bazaar.Strip.Text" Color="{StaticResource Bazaar.Strip.Text.Color}" />
+  <Color x:Key="Bazaar.Strip.TextMuted.Color">#A3ABB9</Color>
+  <SolidColorBrush x:Key="Bazaar.Strip.TextMuted" Color="{StaticResource Bazaar.Strip.TextMuted.Color}" />
+  <Color x:Key="Bazaar.Accent.Color">#A1BCFF</Color>
+  <SolidColorBrush x:Key="Bazaar.Accent" Color="{StaticResource Bazaar.Accent.Color}" />
+  <Color x:Key="Bazaar.Coach.Surface.Color">#2E3441</Color>
+  <SolidColorBrush x:Key="Bazaar.Coach.Surface" Color="{StaticResource Bazaar.Coach.Surface.Color}" />
+  <Color x:Key="Bazaar.Coach.Text.Color">#E6E9EF</Color>
+  <SolidColorBrush x:Key="Bazaar.Coach.Text" Color="{StaticResource Bazaar.Coach.Text.Color}" />
+  <Color x:Key="Bazaar.Coach.Scrim.Color">#161A22</Color>
+  <SolidColorBrush x:Key="Bazaar.Coach.Scrim" Color="{StaticResource Bazaar.Coach.Scrim.Color}" />
 </ResourceDictionary>

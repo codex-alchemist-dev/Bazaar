@@ -8,7 +8,7 @@ namespace Bazaar.Client.Theme;
 /// take the doc 93 initial values. schemaVersion 3 tokens (the semantic layer) are derived from the file's own colours, so an
 /// imported theme keeps its palette: surfaces step from its surface, borders from its border, states from its accent and text.
 /// Every derived colour that a contrast rule covers is searched until it passes, with a fallback that passes by construction
-/// whenever the file's own version 1 pairs pass.
+/// whenever the file's own version 1 pairs pass. schemaVersion 4 tokens (the phone type scale) take the doc 93 values.
 /// </summary>
 public static class ThemeDefaults
 {
@@ -17,7 +17,7 @@ public static class ThemeDefaults
     private static readonly string[] _blackAndWhite = ["#000000", "#FFFFFF"];
 
     /// <summary>
-    /// Fills every schemaVersion 2 and 3 token that <paramref name="tokens"/> lacks; same as
+    /// Fills every schemaVersion 2, 3 and 4 token that <paramref name="tokens"/> lacks; same as
     /// <see cref="Fill(Dictionary{string, string}, ThemeBase, int)"/> from version 1.
     /// </summary>
     public static void Fill(Dictionary<string, string> tokens, ThemeBase polarity) => Fill(tokens, polarity, 1);
@@ -38,6 +38,24 @@ public static class ThemeDefaults
         {
             FillV3(tokens, polarity);
         }
+
+        if (fromVersion < 4)
+        {
+            FillV4(tokens);
+        }
+    }
+
+    /// <summary>
+    /// The schemaVersion 4 phone type scale: the doc 93 values (body 15 on a 22 line, small 12, heading 18, title 22; doc 101
+    /// section 6.1). They are type sizes, not colours, so nothing in an older file argues for other values.
+    /// </summary>
+    private static void FillV4(Dictionary<string, string> tokens)
+    {
+        tokens["font.size.phone.body"] = "15";
+        tokens["font.size.phone.small"] = "12";
+        tokens["font.size.phone.heading"] = "18";
+        tokens["font.size.phone.title"] = "22";
+        tokens["font.lineheight.phone.body"] = "22";
     }
 
     private static void FillV2(Dictionary<string, string> tokens, ThemeBase polarity)

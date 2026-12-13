@@ -42,17 +42,25 @@ public sealed class CoachOverlay : Grid
         _frames = frames;
         _options = options ?? PhoneCoachOptions.Default;
 
-        _glyph = new TextBlock { FontSize = _options.CoachTitleSize * 2, HorizontalAlignment = HorizontalAlignment.Center };
-        _title = new TextBlock { FontSize = _options.CoachTitleSize, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
-        _body = new TextBlock { FontSize = _options.CoachBodySize, TextWrapping = TextWrapping.Wrap };
-        _progress = new TextBlock { FontSize = _options.CoachBodySize, Opacity = _options.MutedOpacity, VerticalAlignment = VerticalAlignment.Center };
+        // Phone type only (doc 101 section 6.1): the gesture glyph at twice the heading, the prompt title as a phone heading, the body
+        // at 15 on a 22 line, the step count in the small size.
+        _glyph = new TextBlock { FontSize = ThemeVisuals.PhoneHeadingSize * 2, HorizontalAlignment = HorizontalAlignment.Center };
+        ThemeBinding.BindLength(_glyph, "font.size.phone.heading", size => _glyph.FontSize = size * 2);
+        _title = ThemeVisuals.PhoneHeading("");
+        _body = ThemeVisuals.PhoneBody("");
+        _body.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _progress = ThemeVisuals.PhoneSmall("");
+        _progress.VerticalAlignment = VerticalAlignment.Center;
+        // The step counter takes the coach text colour like the rest of the card, dimmed so it stays quieter than the prompt.
+        _progress.Opacity = _options.MutedOpacity;
         foreach (var block in new[] { _glyph, _title, _body, _progress })
         {
             ThemeTokens.Bind(block, TextBlock.ForegroundProperty, PhoneCoachOptions.CoachTextToken);
         }
 
-        _skip = new Button { Content = "Skip" };
-        _next = new Button { Content = "Next", Classes = { "primary" } };
+        // Both buttons are phone targets (48 dp, pressed fill, no hover); Next is the card's one primary action.
+        _skip = ThemeVisuals.PhoneSecondary(new Button { Content = "Skip" });
+        _next = ThemeVisuals.PhonePrimary(new Button { Content = "Next" });
         AutomationProperties.SetName(_skip, "Skip the tour");
         _skip.Click += (_, _) => _controller.Dismiss();
         _next.Click += (_, _) => _controller.Next();

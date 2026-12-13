@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Bazaar.Client.Theme.Avalonia;
 
 /// <summary>
-/// The schemaVersion 3 tokens of the desktop design language (doc 100 section 4, doc 93 Theme file additions) and how each is
-/// derived from older tokens when a theme does not carry it. The applier fills every missing one, so a key such as
+/// The schemaVersion 3 tokens of the desktop design language (doc 100 section 4, doc 93 Theme file additions), the schemaVersion 4
+/// phone type scale (doc 101 section 6.1), and how each is derived from older tokens when a theme does not carry it. The applier fills every missing one, so a key such as
 /// <c>Bazaar.brush.color.surface.raised</c> always resolves, whichever schema version the loaded theme file was written for.
 /// Derivations only use tokens every schemaVersion 2 theme holds, or tokens earlier in <see cref="All"/>.
 /// </summary>
@@ -81,6 +81,12 @@ public static class ThemeTokenFallbacks
         Number("layout.listrow.height", TokenKind.Number, _ => 44),
         Number("layout.tabstrip.height", TokenKind.Number, _ => 40),
         Number("layout.statusbar.height", TokenKind.Number, _ => 28),
+        // The schemaVersion 4 phone type scale (doc 93: body 15/22 on phone, small 12, headings 22 and 18; doc 101 section 6.1).
+        Number("font.size.phone.body", TokenKind.Number, _ => 15),
+        Number("font.size.phone.small", TokenKind.Number, _ => 12),
+        Number("font.size.phone.heading", TokenKind.Number, _ => 18),
+        Number("font.size.phone.title", TokenKind.Number, _ => 22),
+        Number("font.lineheight.phone.body", TokenKind.Number, _ => 22),
     ];
 
     /// <summary>

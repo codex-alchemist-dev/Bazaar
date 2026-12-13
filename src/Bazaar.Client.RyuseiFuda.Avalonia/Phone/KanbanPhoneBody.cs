@@ -25,7 +25,7 @@ public static class KanbanPhoneBody
 
         if (projectId is not { } id)
         {
-            var empty = Bazaar.Client.Motion.Avalonia.ThemeVisuals.Muted(NoProjectText);
+            var empty = Bazaar.Client.Motion.Avalonia.ThemeVisuals.PhoneBodyType(Bazaar.Client.Motion.Avalonia.ThemeVisuals.Muted(NoProjectText));
             empty.HorizontalAlignment = HorizontalAlignment.Left;
             Bazaar.Client.Motion.Avalonia.ThemeBinding.BindLength(empty, "space.md", pad => empty.Margin = new Avalonia.Thickness(pad));
             return empty;

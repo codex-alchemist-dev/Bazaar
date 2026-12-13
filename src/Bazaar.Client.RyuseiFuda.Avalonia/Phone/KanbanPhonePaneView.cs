@@ -12,7 +12,8 @@ namespace Bazaar.Client.RyuseiFuda.Phone;
 /// <summary>
 /// Builds the phone body of <see cref="KanbanPhonePaneViewModel"/>: the status line, then the five columns one under another.
 /// Each card has one button per other column; a press calls the view model's revision-checked move. The body redraws on
-/// the view model's <see cref="KanbanPhonePaneViewModel.Changed"/> event, so a conflict or a refusal shows at once.
+/// the view model's <see cref="KanbanPhonePaneViewModel.Changed"/> event, so a conflict or a refusal shows at once. Phone type and
+/// targets only (doc 101 section 6.1): headings 18, body 15 on a 22 line, small 12, and every move button at least 48 dp.
 /// </summary>
 public static class KanbanPhonePaneView
 {
@@ -32,7 +33,7 @@ public static class KanbanPhonePaneView
             body.Children.Clear();
             if (pane.Status is { } status)
             {
-                var line = ThemeVisuals.Body(status);
+                var line = ThemeVisuals.PhoneBody(status);
                 line.FontWeight = FontWeight.SemiBold;
                 line.Name = "BoardStatus";
                 body.Children.Add(line);
@@ -53,13 +54,13 @@ public static class KanbanPhonePaneView
     {
         var stack = new StackPanel();
         ThemeBinding.BindLength(stack, "space.sm", gap => stack.Spacing = gap);
-        var title = ThemeVisuals.Heading($"{column.Title} ({column.Cards.Count})");
+        var title = ThemeVisuals.PhoneHeading($"{column.Title} ({column.Cards.Count})");
         title.Classes.Add("column-title");
         stack.Children.Add(title);
 
         if (column.Cards.Count == 0)
         {
-            stack.Children.Add(ThemeVisuals.Caption("No cards"));
+            stack.Children.Add(ThemeVisuals.PhoneSmall("No cards"));
         }
 
         foreach (var card in column.Cards)
@@ -74,25 +75,25 @@ public static class KanbanPhonePaneView
     {
         var content = new StackPanel();
         ThemeBinding.BindLength(content, "space.sm", gap => content.Spacing = gap);
-        var title = ThemeVisuals.Body(card.Title);
+        var title = ThemeVisuals.PhoneBody(card.Title);
         title.FontWeight = FontWeight.Medium;
         content.Children.Add(title);
 
         if (card.Blocked)
         {
-            content.Children.Add(ThemeVisuals.StatePill("Blocked", PillState.Failing));
+            content.Children.Add(ThemeVisuals.PhoneStatePill("Blocked", PillState.Failing));
         }
 
         if (card.BlockerTitles.Count > 0)
         {
-            content.Children.Add(ThemeVisuals.Caption($"Blocked by {string.Join(", ", card.BlockerTitles)}"));
+            content.Children.Add(ThemeVisuals.PhoneSmall($"Blocked by {string.Join(", ", card.BlockerTitles)}"));
         }
 
         var moves = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var target in KanbanStates.All.Where(state => state != card.State))
         {
             var targetTitle = KanbanStates.TitleOf(target);
-            var button = ThemeVisuals.Secondary(new Button { Content = $"To {targetTitle}", IsEnabled = !pane.IsBusy });
+            var button = ThemeVisuals.PhoneSecondary(new Button { Content = $"To {targetTitle}", IsEnabled = !pane.IsBusy });
             ThemeBinding.BindLength(button, "space.sm", gap => button.Margin = new Thickness(0, 0, gap, gap));
             AutomationProperties.SetName(button, $"Move {card.Title} to {targetTitle}");
             button.Click += (_, _) => _ = pane.MoveAsync(card.Id, target);

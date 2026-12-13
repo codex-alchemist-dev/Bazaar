@@ -6,8 +6,8 @@ using Avalonia.Media;
 namespace Bazaar.Client.PhoneCoach.Avalonia.Tests;
 
 /// <summary>
-/// The strip, the peek and the coach bind to the theme's real token brushes (doc 101 section 2), so they follow the running theme
-/// and a live switch instead of falling back to fixed system colours.
+/// The strip, the peek and the coach bind to the theme's real token brushes through the doc 93 alias keys (doc 101 sections 2 and
+/// 6.1), so they follow the running theme and a live switch instead of falling back to fixed system colours.
 /// </summary>
 public class PhoneCoachThemeTests
 {
@@ -15,8 +15,19 @@ public class PhoneCoachThemeTests
 
     private static IBrush Token(string key) => (IBrush)Application.Current!.FindResource(key)!;
 
+    private static double Number(string key) => (double)Application.Current!.FindResource(key)!;
+
+    // The strip is translucent chrome (doc 93 Materials, doc 101 section 6.1): the Strip.Surface alias colour at the material opacity.
+    private static void AssertStripMaterial(ChatNameStrip strip)
+    {
+        var brush = Assert.IsType<ISolidColorBrush>(strip.Background, exactMatch: false);
+        Assert.Equal(((ISolidColorBrush)Token(PhoneCoachOptions.StripSurfaceToken)).Color, brush.Color);
+        Assert.Equal(((ISolidColorBrush)Token("Bazaar.brush.material.tint")).Color, brush.Color);
+        Assert.Equal(Number("Bazaar.material.opacity"), brush.Opacity);
+    }
+
     [AvaloniaFact]
-    public void Strip_takes_the_surface_and_text_tokens_and_follows_a_theme_switch()
+    public void Strip_takes_the_material_and_the_strip_aliases_and_follows_a_theme_switch()
     {
         ThemedFrames.Apply("void");
         var strip = new ChatNameStrip();
@@ -24,13 +35,34 @@ public class PhoneCoachThemeTests
         window.Show();
         strip.Update(ChatStrip.From(_names, 1));
 
-        Assert.Same(Token("Bazaar.brush.color.background.surface"), strip.Background);
-        Assert.Same(Token("Bazaar.brush.color.text.primary"), ((TextBlock)strip.NameButtons[1].Content!).Foreground);
-        Assert.Same(Token("Bazaar.brush.color.text.secondary"), ((TextBlock)strip.NameButtons[0].Content!).Foreground);
+        AssertStripMaterial(strip);
+        Assert.Same(Token(PhoneCoachOptions.StripTextToken), ((TextBlock)strip.NameButtons[1].Content!).Foreground);
+        Assert.Same(Token(PhoneCoachOptions.StripMutedToken), ((TextBlock)strip.NameButtons[0].Content!).Foreground);
+        Assert.Equal(((ISolidColorBrush)Token("Bazaar.brush.color.text.primary")).Color, ((ISolidColorBrush)Token(PhoneCoachOptions.StripTextToken)).Color);
 
         ThemedFrames.Apply("paper");
-        Assert.Same(Token("Bazaar.brush.color.background.surface"), strip.Background);
-        Assert.Same(Token("Bazaar.brush.color.text.primary"), ((TextBlock)strip.NameButtons[1].Content!).Foreground);
+        AssertStripMaterial(strip);
+        Assert.Same(Token(PhoneCoachOptions.StripTextToken), ((TextBlock)strip.NameButtons[1].Content!).Foreground);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Strip_names_are_48_dp_targets_in_the_phone_body_type()
+    {
+        ThemedFrames.Apply("graphite");
+        var strip = new ChatNameStrip();
+        var window = new Window { Content = strip, Width = 412, Height = 200 };
+        window.Show();
+        strip.Update(ChatStrip.From(_names, 1));
+        window.UpdateLayout();
+
+        Assert.True(strip.Bounds.Height >= 48);
+        Assert.All(strip.NameButtons, b =>
+        {
+            Assert.True(b.Bounds.Height >= 48 && b.Bounds.Width >= 48, $"{b.Bounds.Width}x{b.Bounds.Height}");
+            var label = (TextBlock)b.Content!;
+            Assert.Equal(Number("Bazaar.font.size.phone.body"), label.FontSize);
+        });
         window.Close();
     }
 

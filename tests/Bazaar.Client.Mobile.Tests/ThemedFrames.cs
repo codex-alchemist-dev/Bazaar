@@ -42,19 +42,25 @@ internal static class ThemedFrames
         try
         {
             shown?.Invoke();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            using var bitmap = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The headless platform produced no frame.");
-            AssertNotBlank(bitmap, name);
-            if (Environment.GetEnvironmentVariable(DirectoryVariable) is { Length: > 0 } directory)
-            {
-                Directory.CreateDirectory(directory);
-                using var file = File.Create(Path.Combine(directory, name + ".png"));
-                bitmap.Save(file, new PngBitmapEncoderOptions());
-            }
+            Capture(window, name);
         }
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>Saves the rendered frame of an already shown <paramref name="window"/> as <paramref name="name"/>.png.</summary>
+    public static void Capture(Window window, string name)
+    {
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        using var bitmap = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The headless platform produced no frame.");
+        AssertNotBlank(bitmap, name);
+        if (Environment.GetEnvironmentVariable(DirectoryVariable) is { Length: > 0 } directory)
+        {
+            Directory.CreateDirectory(directory);
+            using var file = File.Create(Path.Combine(directory, name + ".png"));
+            bitmap.Save(file, new PngBitmapEncoderOptions());
         }
     }
 

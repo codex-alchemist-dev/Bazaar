@@ -45,17 +45,18 @@ public sealed record ContrastPair(string Foreground, string Background);
 
 /// <summary>
 /// The required token list (docs/design/27-client-architecture.md, Theme file; docs/design/93-client-visual-system-and-motion.md,
-/// Theme file additions; docs/design/100-desktop-shell-navigation-and-design-language.md, section 4). Each version is additive:
-/// schemaVersion 2 adds the hue, material, motion and layout tokens, schemaVersion 3 the semantic layer (surface ladder,
-/// border, text, accent and state roles, focus ring, elevation, type scale and row sizes). An older file is migrated by
-/// filling the newer tokens (<see cref="ThemeDefaults"/>): version 2 tokens take defaults, version 3 tokens are derived from
-/// the file's own colours. A file must hold exactly the tokens of its own version, so unknown tokens are rejected and a typo
+/// Theme file additions; docs/design/100-desktop-shell-navigation-and-design-language.md, section 4;
+/// docs/design/101-ui-revamp-tokens-control-themes-icons.md, sections 2 and 6.1). Each version is additive: schemaVersion 2
+/// adds the hue, material, motion and layout tokens, schemaVersion 3 the semantic layer (surface ladder, border, text, accent
+/// and state roles, focus ring, elevation, type scale and row sizes), schemaVersion 4 the phone type scale. An older file is
+/// migrated by filling the newer tokens (<see cref="ThemeDefaults"/>): version 2 tokens take defaults, version 3 tokens are
+/// derived from the file's own colours, version 4 tokens take the doc 93 phone scale. A file must hold exactly the tokens of its own version, so unknown tokens are rejected and a typo
 /// cannot pass silently.
 /// </summary>
 public static class ThemeTokens
 {
     /// <summary>The current schema version; every loaded theme is migrated to it.</summary>
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 4;
 
     /// <summary>The oldest schema version this build still reads (and migrates).</summary>
     public const int MinSchemaVersion = 1;
@@ -105,6 +106,28 @@ public static class ThemeTokens
 
     /// <summary>Largest accepted length token value, in pixels.</summary>
     public const int MaxLength = 256;
+
+    /// <summary>Smallest and largest accepted phone type size (<c>font.size.phone.*</c>), in device-independent pixels.</summary>
+    public const double MinPhoneTypeSize = 8.0;
+
+    /// <inheritdoc cref="MinPhoneTypeSize"/>
+    public const double MaxPhoneTypeSize = 64.0;
+
+    /// <summary>Largest accepted phone line height (<c>font.lineheight.phone.*</c>), in device-independent pixels.</summary>
+    public const double MaxPhoneLineHeight = 96.0;
+
+    /// <summary>
+    /// The phone type scale (schemaVersion 4; doc 93 "Type, spacing and shape": body 15/22 on phone, small 12, headings 22 and 18;
+    /// doc 101 section 6.1). Phone views read only these; the desktop ramp is unchanged.
+    /// </summary>
+    public static readonly IReadOnlyList<string> PhoneTypeTokens =
+    [
+        "font.size.phone.body",
+        "font.size.phone.small",
+        "font.size.phone.heading",
+        "font.size.phone.title",
+        "font.lineheight.phone.body",
+    ];
 
     /// <summary>Allowed values of material.mode; they mirror the client.materials setting (auto, translucent, opaque).</summary>
     public static readonly IReadOnlyList<string> MaterialModes = ["auto", "translucent", "opaque"];
@@ -223,6 +246,11 @@ public static class ThemeTokens
         new("layout.listrow.height", TokenKind.Number, 3, 0.0, MaxLayoutExtent),
         new("layout.tabstrip.height", TokenKind.Number, 3, 0.0, MaxLayoutExtent),
         new("layout.statusbar.height", TokenKind.Number, 3, 0.0, MaxLayoutExtent),
+        new("font.size.phone.body", TokenKind.Number, 4, MinPhoneTypeSize, MaxPhoneTypeSize),
+        new("font.size.phone.small", TokenKind.Number, 4, MinPhoneTypeSize, MaxPhoneTypeSize),
+        new("font.size.phone.heading", TokenKind.Number, 4, MinPhoneTypeSize, MaxPhoneTypeSize),
+        new("font.size.phone.title", TokenKind.Number, 4, MinPhoneTypeSize, MaxPhoneTypeSize),
+        new("font.lineheight.phone.body", TokenKind.Number, 4, MinPhoneTypeSize, MaxPhoneLineHeight),
     ];
 
     private static IEnumerable<TokenSpec> HueSpecs()
