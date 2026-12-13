@@ -134,13 +134,12 @@ step "stand-ins (see GAPS.md)"
 dotnet "$DRIVER/Bazaar.InstallProof.dll" seed --db "$DB" --engineer "$ENG"
 
 step "host with the coding harness and the process guest"
-# Hire writes no harness model record (round 1B gap); the engineer and the reviewer, the two agents that call coding tools that need one, get it here.
+# No Coding:Harness:Models entries: a hired agent's model record is derived from the model policy hire wrote (doc 17, "Model record of a hired agent"); only the credit email is set.
 start_host "$OWNER" \
   --Coding:Harness:Enabled=true --Coding:Harness:Repo=sample "--Coding:Workspace:Root=$R/work" --Coding:Workspace:DefaultBranch=main \
   --Coding:Workspace:Repos:0:Id=sample --Coding:Workspace:Repos:0:DefaultBranch=main "--Coding:Workspace:Repos:0:ClonePath=$R/main" \
   --Coding:Workspace:Repos:0:Owner=acme --Coding:Workspace:Repos:0:Name=sample --Coding:Workspace:Repos:0:InstallationId=11 --Coding:Workspace:Repos:0:RepositoryId=99 \
-  "--Coding:Harness:Models:$ENG:ModelId=stub-model" "--Coding:Harness:Models:$ENG:Name=Backend Engineer" "--Coding:Harness:Models:$ENG:Email=engineer@bazaar.invalid" "--Coding:Harness:Models:$ENG:Whitelist:0=stub-model" \
-  "--Coding:Harness:Models:$REV:ModelId=stub-model" "--Coding:Harness:Models:$REV:Name=Reviewer" "--Coding:Harness:Models:$REV:Email=reviewer@bazaar.invalid" "--Coding:Harness:Models:$REV:Whitelist:0=stub-model" \
+  --Coding:Harness:ModelCreditEmail=models@bazaar.invalid \
   --Coding:Harness:Git:AppNoreplyEmail=bazaar-app@users.noreply.invalid \
   --Coding:Harness:Checks:Commands:0:Tool=sample-build --Coding:Harness:Checks:Commands:0:Kind=Build --Coding:Harness:Checks:Commands:0:Argv:0=sh --Coding:Harness:Checks:Commands:0:Argv:1=-n --Coding:Harness:Checks:Commands:0:Argv:2=src/add.sh \
   --Coding:Harness:Checks:Commands:1:Tool=sample-tests --Coding:Harness:Checks:Commands:1:Kind=Test --Coding:Harness:Checks:Commands:1:Argv:0=sh --Coding:Harness:Checks:Commands:1:Argv:1=tests/test.sh \
