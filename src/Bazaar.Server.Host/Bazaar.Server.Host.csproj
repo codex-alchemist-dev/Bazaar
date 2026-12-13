@@ -272,6 +272,11 @@
     <ProjectReference Include="..\Bazaar.ModuleRebuild.Component\Bazaar.ModuleRebuild.Component.csproj" />
     <ProjectReference Include="..\Bazaar.ModulePermissions\Bazaar.ModulePermissions.csproj" />
     <ProjectReference Include="..\Bazaar.ModulePermissions.Audit\Bazaar.ModulePermissions.Audit.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.Fs\Bazaar.ModulePermissions.Fs.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.Http\Bazaar.ModulePermissions.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.Secrets\Bazaar.ModulePermissions.Secrets.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.Process\Bazaar.ModulePermissions.Process.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.HostServices\Bazaar.ModulePermissions.HostServices.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Postgres\Bazaar.Server.Setup.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Host\Bazaar.Server.Setup.Host.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Probes\Bazaar.Server.Setup.Probes.csproj" />
@@ -595,6 +600,7 @@
     <ProjectReference Include="..\Bazaar.Server.Council.Http\Bazaar.Server.Council.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.Hosting\Bazaar.Server.Council.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.AgentTools\Bazaar.Server.Council.AgentTools.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Council.GcLine\Bazaar.Server.Council.GcLine.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.SiteAccess\Bazaar.Server.Council.SiteAccess.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.SiteAccess.Postgres\Bazaar.Server.Council.SiteAccess.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc.Archive\Bazaar.Server.Gc.Archive.csproj" />

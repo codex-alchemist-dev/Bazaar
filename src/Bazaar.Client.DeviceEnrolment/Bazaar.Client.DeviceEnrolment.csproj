@@ -6,6 +6,8 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.OwnerId\Bazaar.Client.OwnerId.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SignIn.Abstractions\Bazaar.Client.SignIn.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.DeviceEnrolment.Abstractions\Bazaar.Client.DeviceEnrolment.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.DeviceApproval.Abstractions\Bazaar.DeviceApproval.Abstractions.csproj" />
   </ItemGroup>
