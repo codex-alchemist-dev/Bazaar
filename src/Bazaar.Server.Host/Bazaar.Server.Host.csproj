@@ -594,6 +594,7 @@
     <ProjectReference Include="..\Bazaar.Server.Council.Http\Bazaar.Server.Council.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.Hosting\Bazaar.Server.Council.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.AgentTools\Bazaar.Server.Council.AgentTools.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Council.GcLine\Bazaar.Server.Council.GcLine.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.SiteAccess\Bazaar.Server.Council.SiteAccess.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.SiteAccess.Postgres\Bazaar.Server.Council.SiteAccess.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc.Archive\Bazaar.Server.Gc.Archive.csproj" />

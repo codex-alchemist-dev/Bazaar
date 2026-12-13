@@ -212,3 +212,33 @@ public interface ICouncilVoteRequestSink
     /// <summary>Requests a ballot from each voter in <paramref name="request"/>.</summary>
     Task RequestBallotsAsync(CouncilBallotRequest request, CancellationToken ct);
 }
+
+/// <summary>What the Council says in the GC when a round opens (doc 10, "Visible vote line" [PROPOSED]). It names the motion and the voters, never a ballot.</summary>
+/// <param name="VoteId">The vote.</param>
+/// <param name="GcId">The GC the vote runs in.</param>
+/// <param name="Phase">Independent at open; follow-up when the follow-up round starts.</param>
+/// <param name="SubjectRef">The motion's subject, as the proposer wrote it.</param>
+/// <param name="ProposerId">The proposer's id (an agent id when it is a guid; it does not vote).</param>
+/// <param name="Options">The motion's options, in order.</param>
+/// <param name="VoterIds">The eligible voters' ids, ordered.</param>
+/// <param name="DeadlineAt">The round's deadline.</param>
+public sealed record CouncilVoteAnnouncement(
+    Guid VoteId,
+    Guid GcId,
+    BallotPhase Phase,
+    string SubjectRef,
+    string ProposerId,
+    IReadOnlyList<string> Options,
+    IReadOnlyList<string> VoterIds,
+    DateTimeOffset DeadlineAt);
+
+/// <summary>
+/// Optional port that makes a round visible in the vote's GC (doc 10, "Visible vote line" [PROPOSED]; owner ruling 2026-12-12: GCs are visual, agents
+/// communicate by chat). Implemented by <c>Bazaar.Server.Council.GcLine</c> over the visible-ping port. Must be idempotent per (vote, phase). Any number
+/// may be registered; without one nothing is posted. A failure is logged and never undoes the open.
+/// </summary>
+public interface ICouncilVoteAnnouncer
+{
+    /// <summary>Posts the line for <paramref name="announcement"/>.</summary>
+    Task AnnounceAsync(CouncilVoteAnnouncement announcement, CancellationToken ct);
+}
