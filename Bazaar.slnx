@@ -925,6 +925,8 @@
     <Project Path="src/Bazaar.Server.Vms.HyperV/Bazaar.Server.Vms.HyperV.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf.Abstractions/Bazaar.Server.WhatIf.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf/Bazaar.Server.WhatIf.csproj" />
+    <Project Path="src/Bazaar.Server.Vms.Devices.Abstractions/Bazaar.Server.Vms.Devices.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Vms.MacNode.Abstractions/Bazaar.Server.Vms.MacNode.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Vms.Kvm/Bazaar.Server.Vms.Kvm.csproj" />
     <Project Path="src/Bazaar.Server.VmEnvironment/Bazaar.Server.VmEnvironment.csproj" />
     <Project Path="src/Bazaar.Server.VmEnvironment.Abstractions/Bazaar.Server.VmEnvironment.Abstractions.csproj" />
@@ -1800,6 +1802,8 @@
     <Project Path="tests/Bazaar.Client.DesktopChrome.Tests/Bazaar.Client.DesktopChrome.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.HyperV.Tests/Bazaar.Server.Vms.HyperV.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.HyperV.RealHostTests/Bazaar.Server.Vms.HyperV.RealHostTests.csproj" />
+    <Project Path="tests/Bazaar.Server.Vms.Devices.Abstractions.Tests/Bazaar.Server.Vms.Devices.Abstractions.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Vms.MacNode.Abstractions.Tests/Bazaar.Server.Vms.MacNode.Abstractions.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.Kvm.Tests/Bazaar.Server.Vms.Kvm.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEnvironment.Tests/Bazaar.Server.VmEnvironment.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEnvironment.Postgres.Tests/Bazaar.Server.VmEnvironment.Postgres.Tests.csproj" />

@@ -6,12 +6,19 @@ namespace Bazaar.Server.Vms.Ports;
 /// <summary>Pure mapping from the VM module's records to the types other modules see (<c>Bazaar.Server.Vms.Abstractions</c>).</summary>
 public static class AgentVmMapping
 {
-    /// <summary>Maps a guest OS.</summary>
-    public static VmGuestOs ToGuestOs(VmOs os) => os switch
+    /// <summary>
+    /// Maps a guest OS. Only the Windows and Linux guests have a place in <see cref="VmGuestOs"/>: a device guest (Android, iOS, macOS,
+    /// doc 62) is refused here rather than mislabelled as a Linux guest, until the device provider modules extend the contract.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The OS has no <see cref="VmGuestOs"/> value.</exception>
+    public static VmGuestOs ToGuestOs(VmOs os) => TryToGuestOs(os) ?? throw new ArgumentOutOfRangeException(nameof(os), os, "No agent-VM guest OS exists for this OS.");
+
+    /// <summary>Maps a guest OS, or returns null for a device guest that <see cref="VmGuestOs"/> does not name.</summary>
+    public static VmGuestOs? TryToGuestOs(VmOs os) => os switch
     {
         VmOs.Windows => VmGuestOs.Windows,
         VmOs.Linux => VmGuestOs.Linux,
-        _ => throw new ArgumentOutOfRangeException(nameof(os), os, "Unknown guest OS."),
+        _ => null,
     };
 
     /// <summary>
@@ -40,10 +47,12 @@ public static class AgentVmMapping
         ArgumentNullException.ThrowIfNull(record);
         if (ToRunState(record.State) is not { } state)
             return null;
+        if (TryToGuestOs(record.Os) is not { } guestOs)
+            return null; // A device guest is not part of the Windows/Linux agent-VM view (doc 62 section 4).
 
         var backendRef = string.IsNullOrWhiteSpace(record.BackendRef) ? null : record.BackendRef;
         if (state == VmRunState.Running && backendRef is null)
             state = VmRunState.Other;
-        return new AgentVmInfo(record.Id, record.AgentId, ToGuestOs(record.Os), backendRef, state, record.MemoryMb, canSaveState, record.GuestInterface);
+        return new AgentVmInfo(record.Id, record.AgentId, guestOs, backendRef, state, record.MemoryMb, canSaveState, record.GuestInterface);
     }
 }

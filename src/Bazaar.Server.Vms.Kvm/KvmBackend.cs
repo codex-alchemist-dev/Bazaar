@@ -52,6 +52,12 @@ public sealed class KvmBackend : IVmBackend, IVmProvider
             throw new NotSupportedException("The KVM provider cannot create Windows guests yet: no guest transport exists for them on a Linux host.");
         }
 
+        // Only Linux guests (and, later, Windows) run on KVM. A device guest (Android, iOS, macOS) belongs to its own provider (doc 62): refuse before the host is touched.
+        if (spec.Os is not (VmOs.Windows or VmOs.Linux))
+        {
+            throw new NotSupportedException($"The KVM provider cannot create a {spec.Os} guest.");
+        }
+
         if (spec.Vcpu < 1)
         {
             throw new ArgumentOutOfRangeException(nameof(spec), "A VM needs at least one virtual CPU.");

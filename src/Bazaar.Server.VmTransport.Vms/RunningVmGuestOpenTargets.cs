@@ -62,6 +62,12 @@ public sealed class RunningVmGuestOpenTargets(IRunningVmSource vms, IGuestNonceL
             return null;
         }
 
+        // The guest channel serves Windows and Linux guests only; a device guest (doc 62) is never an open target.
+        if (record.Os is not (VmOs.Windows or VmOs.Linux))
+        {
+            return null;
+        }
+
         bool pending;
         try
         {

@@ -26,7 +26,7 @@ public sealed class CallInComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["alerts"],
         Provides: ["feature:work-life-alert-callin"],
-        SoftDependsOn: ["work-life-postgres", "work-life-scheduler", "agent-turns", "gc", "tabula"],
+        SoftDependsOn: ["work-life-postgres", "work-life-scheduler", "agent-turns", "gc", "tabula", "gc-ping"],
         Description: "Calls an agent in at night when the same red alert repeats unanswered; the primary, else its cover.",
         Tags: ["company"]);
 
@@ -65,7 +65,8 @@ public sealed class CallInComponent : ICdaxModule
             sp.GetService<ICoverResolver>(),
             sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
             sp.GetService<Bazaar.Server.Setup.FirstRun.IGeneralGcReader>(),
-            sp.GetService<Bazaar.Server.Security.Audit.IAuditLog>()));
+            sp.GetService<Bazaar.Server.Security.Audit.IAuditLog>(),
+            sp.GetService<Bazaar.Server.GcPing.IGcPinger>()));
         services.TryAddSingleton(sp => new CallInPass(sp.GetRequiredService<ICallInWorld>(), sp.GetRequiredService<CallInRegistry>(), sp.GetRequiredService<CallInOptions>(), sp.GetRequiredService<TimeProvider>()));
         services.AddHostedServiceOrIdle(
             "work-life-alert-callin", "pass",
