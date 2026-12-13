@@ -180,6 +180,13 @@ public sealed class SealedGitProvider : IGitProvider, ISealedVault, IAsyncDispos
     public Task<IReadOnlyList<DiffEntry>> DiffAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
         ReadAsync(repoPath, () => _inner.DiffAsync(repoPath, oldSha, newSha, ct), ct);
 
+    // The interface defaults throw NotSupportedException, so a wrapper that does not forward these breaks the review tool's diff of a PR's two commits.
+    public Task<IReadOnlyList<WorkingTreeChange>> DiffCommitsAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
+        ReadAsync(repoPath, () => _inner.DiffCommitsAsync(repoPath, oldSha, newSha, ct), ct);
+
+    public Task<IReadOnlyList<WorkingTreeChange>> DiffWorkingTreeAsync(string checkoutPath, string baseRef, CancellationToken ct) =>
+        ReadAsync(checkoutPath, () => _inner.DiffWorkingTreeAsync(checkoutPath, baseRef, ct), ct);
+
     public Task<string> ResolveCommitAsync(string repoPath, string commitish, CancellationToken ct) =>
         ReadAsync(repoPath, () => _inner.ResolveCommitAsync(repoPath, commitish, ct), ct);
 

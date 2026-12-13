@@ -95,6 +95,11 @@ public sealed class BlindReviewTests(CodingEndToEndFixture env) : IClassFixture<
 
             Assert.Contains("owner/Sample#" + _prNumber, posted.Text, StringComparison.Ordinal);
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            var log = env.Host.Log;
+            Assert.Fail("No review was posted in the card's chat.\n" + string.Join('\n', log.Split('\n').Where(l => (l.Contains("Exception", StringComparison.Ordinal) || l.Contains("handler threw", StringComparison.Ordinal)) && !l.Contains("GitHub", StringComparison.Ordinal)).TakeLast(12)));
+        }
         finally
         {
             await cts.CancelAsync();
