@@ -115,10 +115,10 @@ public static class StatusEndpoints
         && rest.Value is { } tail && tail.EndsWith("/merge", StringComparison.OrdinalIgnoreCase)
         && tail.Contains("/repos/", StringComparison.OrdinalIgnoreCase) && tail.Contains("/prs/", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The owner approval decision route (<c>POST /approvals/{id}/decision</c>, doc 29 Approvals); <c>GET /approvals/pending</c> is a plain GET.</summary>
+    /// <summary>The owner approval decision route (<c>POST /approvals/{id}/decision</c> and <c>POST /approvals/{id}/revoke</c>, doc 29 Approvals, doc 15 PROPOSED); <c>GET /approvals/pending</c> is a plain GET.</summary>
     private static bool IsApprovalDecisionRoute(PathString path) =>
         path.StartsWithSegments("/approvals", StringComparison.OrdinalIgnoreCase, out var rest)
-        && rest.Value is { } tail && tail.EndsWith("/decision", StringComparison.OrdinalIgnoreCase);
+        && rest.Value is { } tail && (tail.EndsWith("/decision", StringComparison.OrdinalIgnoreCase) || tail.EndsWith("/revoke", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The provisioning API (doc 45 section 1.9): <c>POST /setup/plans</c>, <c>POST /setup/plans/{hash}/apply</c>, <c>GET /setup/status</c>. Each route runs its own access gate.</summary>
     private static bool IsSetupRoute(PathString path) => path.StartsWithSegments("/setup");

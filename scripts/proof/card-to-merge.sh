@@ -89,7 +89,7 @@ start_host() { # extra host args follow
 MODULE_ARGS=()
 EXTRA_MODULES=()
 [ "$TEAM" = 1 ] && EXTRA_MODULES=(skills skills-http skills-postgres team-chat gc-ping ryusei-peer-review)
-for m in "${EXTRA_MODULES[@]}" setup-coding setup-team ryusei-intake ryusei-dispatch ryusei-card-links ryusei-pr-done vm-transport-process-guest; do MODULE_ARGS+=("--Cdax:Modules:$m:Enabled=true"); done
+for m in "${EXTRA_MODULES[@]}" setup-coding setup-team ryusei-intake ryusei-dispatch ryusei-card-links ryusei-assign-line ryusei-pr-done vm-transport-process-guest; do MODULE_ARGS+=("--Cdax:Modules:$m:Enabled=true"); done
 LANE_ARGS=(--Bazaar:Gateway:ClaudeLane:Enabled=true --Bazaar:Gateway:ClaudeLane:PooledModels:0=stub-model --Bazaar:Gateway:FreeLlmApi:Enabled=true
   "--Bazaar:Gateway:FreeLlmApi:BaseUrl=http://127.0.0.1:$MODEL_PORT/v1" --Bazaar:Gateway:FreeLlmApi:ApiKey=env:PROOF_FREELLM_KEY --Bazaar:Gateway:FreeLlmApi:DefaultModel=stub-model)
 

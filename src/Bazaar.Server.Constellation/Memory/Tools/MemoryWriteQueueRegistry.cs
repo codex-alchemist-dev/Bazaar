@@ -36,7 +36,7 @@ public sealed class MemoryWriteQueueRegistry : IDisposable
         {
             if (!_queues.TryGetValue(agentId, out var queue))
             {
-                queue = new MemoryWriteQueue(agentId, _sink, _spool, _time, _idleSeconds, _maxWrites);
+                queue = new MemoryWriteQueue(agentId, _sink, _spool, _time, _idleSeconds, _maxWrites, MemoryWritePaths.Refusal);
                 _queues[agentId] = queue;
             }
 
