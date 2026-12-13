@@ -104,6 +104,32 @@ public sealed class GcWardJournal(
     }
 
     /// <inheritdoc />
+    public async Task RefusedAsync(WardStay stay, string capability, string tool, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(stay);
+        ArgumentException.ThrowIfNullOrWhiteSpace(capability);
+
+        if (await EnsureWardGcAsync(stay, cancellationToken).ConfigureAwait(false) is not { } gcId)
+        {
+            return;
+        }
+
+        var noun = capability switch { "push" => "push", "merge" => "merge", _ => "public post" };
+        var payload = new JsonObject
+        {
+            ["action"] = "ward_refused",
+            ["stay_id"] = stay.Id.ToString("D"),
+            ["agent_id"] = stay.AgentId.ToString("D"),
+            ["capability"] = capability,
+            ["tool"] = tool,
+            ["text"] = $"Refused a {noun} ({tool}): the agent is in the Psych Ward until the owner or an allowed reviewer discharges it.",
+            ["refused_at"] = at,
+        };
+        var bucket = at.ToUnixTimeSeconds() / 60;
+        await AppendAsync(gcId, payload, $"ward:{stay.Id:N}:refused:{capability}:{bucket}", cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task VentWrittenAsync(VentDraft vent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(vent);

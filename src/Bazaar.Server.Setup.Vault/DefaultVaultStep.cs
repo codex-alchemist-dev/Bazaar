@@ -6,9 +6,10 @@ namespace Bazaar.Server.Setup.Vault;
 /// <summary>
 /// Setup step <c>vault.default</c> (doc 45 step 13a, PROPOSED): gives a fresh install its default Vault, so agent memory and the
 /// Constellation graph have somewhere to live without the operator choosing keys first. It makes the git repository
-/// <c>&lt;dataRoot&gt;/vault</c> with one first commit, picks a Vault id once, and writes <see cref="DefaultVaultHostConfig"/> for the
+/// <c>&lt;dataRoot&gt;/vault-mount/vault</c> with one first commit, picks a Vault id once, and writes <see cref="DefaultVaultHostConfig"/> for the
 /// host to read at its next start. It does nothing when the operator already set <c>Memory:Vault:RepoPath</c> to a repository of their own.
-/// It runs before the Constitution seed, which finds the keys through the same file. A second apply keeps the id and makes no commit.
+/// The Vault is always sealed (doc 61): the repository sits inside the sealed Vault's mount root, and the git provider the step receives
+/// is the sealed one, so no plaintext copy is ever left on disk. It runs before the Constitution seed, which finds the keys through the same file. A second apply keeps the id and makes no commit.
 /// </summary>
 public sealed class DefaultVaultStep(Func<string> dataRoot, Func<string, string?> setting, IGitProvider? git) : ISetupStep
 {
@@ -26,6 +27,12 @@ public sealed class DefaultVaultStep(Func<string> dataRoot, Func<string, string?
 
     /// <summary>The agent author email format.</summary>
     public const string AuthorEmailFormat = "{agent}@bazaar.invalid";
+
+    /// <summary>The sealed Vault's mount root under the data root (doc 61, <c>SealedVaultComponent.DefaultMountFolder</c>).</summary>
+    public const string MountFolder = "vault-mount";
+
+    /// <summary>The Vault folder inside the mount root.</summary>
+    public const string RepoFolder = "vault";
 
     private const string _firstCommit = "Create the default Vault\n\nBazaar-Setup: vault.default\n";
 
@@ -48,7 +55,7 @@ public sealed class DefaultVaultStep(Func<string> dataRoot, Func<string, string?
             return new SetupStepResult(false, "Bazaar:Host:DataRoot is not set, so the default Vault has nowhere to live.");
         }
 
-        var repo = Path.Combine(root, "vault");
+        var repo = Path.Combine(root, MountFolder, RepoFolder);
         var configured = setting(DefaultVaultHostConfig.RepoPathKey);
         var ours = DefaultVaultHostConfig.ReadValue(root, DefaultVaultHostConfig.RepoPathKey);
         if (!string.IsNullOrWhiteSpace(configured) && !string.Equals(configured, ours, StringComparison.Ordinal))
@@ -64,7 +71,6 @@ public sealed class DefaultVaultStep(Func<string> dataRoot, Func<string, string?
         var vaultId = Guid.TryParse(DefaultVaultHostConfig.ReadValue(root, DefaultVaultHostConfig.VaultIdKey), out var existing) ? existing : Guid.CreateVersion7();
         try
         {
-            Directory.CreateDirectory(repo);
             await git.EnsureRepositoryAsync(repo, cancellationToken).ConfigureAwait(false);
             if (!await HasCommitAsync(repo, cancellationToken).ConfigureAwait(false))
             {

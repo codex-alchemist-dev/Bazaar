@@ -22,7 +22,8 @@ public sealed record ApprovalScope(string Description, bool PerAction);
 /// <param name="Outcome">Allow, require approval, or deny.</param>
 /// <param name="Reason">Why. Empty for a plain allow.</param>
 /// <param name="Scope">Set only for <see cref="PermissionOutcome.RequireApproval"/>.</param>
-public sealed record PermissionDecision(PermissionOutcome Outcome, string Reason, ApprovalScope? Scope = null)
+/// <param name="Code">A stable machine-readable denial code (see <see cref="PermissionDenialCodes"/>), or null for an untyped decision.</param>
+public sealed record PermissionDecision(PermissionOutcome Outcome, string Reason, ApprovalScope? Scope = null, string? Code = null)
 {
     /// <summary>The call may run.</summary>
     public static PermissionDecision Allow(string reason = "") => new(PermissionOutcome.Allow, reason);
@@ -36,4 +37,18 @@ public sealed record PermissionDecision(PermissionOutcome Outcome, string Reason
 
     /// <summary>The call is refused.</summary>
     public static PermissionDecision Deny(string reason) => new(PermissionOutcome.Deny, reason);
+
+    /// <summary>The call is refused for a typed reason that callers can recognise without parsing text.</summary>
+    public static PermissionDecision Deny(string reason, string code)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        return new(PermissionOutcome.Deny, reason, null, code);
+    }
+}
+
+/// <summary>Stable codes carried by <see cref="PermissionDecision.Code"/>.</summary>
+public static class PermissionDenialCodes
+{
+    /// <summary>The agent is admitted to the Psych Ward, which refuses pushes, merges and public posts (doc 26 section 1).</summary>
+    public const string PsychWard = "psych_ward";
 }
