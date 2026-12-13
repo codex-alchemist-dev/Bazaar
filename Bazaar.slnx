@@ -1391,6 +1391,7 @@
     <Project Path="tests/Bazaar.Client.Materials.Tests/Bazaar.Client.Materials.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Dashboard.Tests/Bazaar.Client.Dashboard.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.DeviceEnrolment.Tests/Bazaar.Client.DeviceEnrolment.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.DeviceEnrolment.ServerTests/Bazaar.Client.DeviceEnrolment.ServerTests.csproj" />
     <Project Path="tests/Bazaar.Client.DefaultApp.Linux.Tests/Bazaar.Client.DefaultApp.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.DefaultApp.Windows.Tests/Bazaar.Client.DefaultApp.Windows.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Gc.Tests/Bazaar.Client.Gc.Tests.csproj" />

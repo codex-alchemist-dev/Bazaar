@@ -51,6 +51,11 @@
     <ProjectReference Include="..\Bazaar.Client.Approvals\Bazaar.Client.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Approvals.Avalonia\Bazaar.Client.Approvals.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Approvals.Http\Bazaar.Client.Approvals.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.OwnerId\Bazaar.Client.OwnerId.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.OwnerId.Avalonia\Bazaar.Client.OwnerId.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.DeviceEnrolment\Bazaar.Client.DeviceEnrolment.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.DeviceEnrolment.Abstractions\Bazaar.Client.DeviceEnrolment.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.DeviceApproval.Abstractions\Bazaar.DeviceApproval.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Approvals.Phone\Bazaar.Client.Approvals.Phone.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Approvals.Phone.Avalonia\Bazaar.Client.Approvals.Phone.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.TalentPool.Http\Bazaar.Client.TalentPool.Http.csproj" />
