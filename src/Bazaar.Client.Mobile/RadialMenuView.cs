@@ -39,9 +39,6 @@ public sealed class RadialMenuView : Canvas
     /// <summary>The theme resource key for the label text on the highlighted disc.</summary>
     public const string HighlightTextToken = "Bazaar.brush.color.text.on.accent";
 
-    // A sector disc is wide enough for a two-line label such as "Approvals" at the body size.
-    private const double _sectorDiameterDp = 88;
-
     private readonly RadialGeometry _geometry;
     private readonly IReadOnlyList<string> _sectorIds;
     private readonly List<Border> _sectorViews = [];
@@ -58,10 +55,11 @@ public sealed class RadialMenuView : Canvas
 
         _centre = Label(CentreLabel, geometry.CentreRadiusDp * 2);
         Place(_centre, new GesturePoint(0, 0), geometry.CentreRadiusDp * 2);
+        // The geometry sizes and spaces the sector discs, so each one is a separate target clear of the centre (doc 93, 48 dp targets).
         for (var i = 0; i < sectorIds.Count; i++)
         {
-            var view = Label(sectorIds[i], _sectorDiameterDp);
-            Place(view, geometry.SectorCentre(i), _sectorDiameterDp);
+            var view = Label(sectorIds[i], geometry.SectorDiameterDp);
+            Place(view, geometry.SectorCentre(i), geometry.SectorDiameterDp);
             _sectorViews.Add(view);
         }
     }

@@ -314,6 +314,7 @@ public class PhoneSpecTests
         Flush();
 
         Assert.Equal(AndroidSettings.DefaultRadialSectors[0], shell.Gestures.Radial.HighlightedSector);
+        RadialMenuViewLayoutTests.AssertSeparateDiscsInside(shell.Gestures.Radial, window, $"folded shell, {theme}");
         ThemedFrames.Capture(window, $"phone-shell-radial-{theme}");
         window.MouseUp(press + new Point(0, -100), MouseButton.Left);
         window.Close();
