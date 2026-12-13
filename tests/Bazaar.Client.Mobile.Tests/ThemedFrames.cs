@@ -16,7 +16,10 @@ internal static class ThemedFrames
 {
     public const string DirectoryVariable = "BAZAAR_SCREENSHOT_DIR";
 
-    /// <summary>Applies the bundled theme <paramref name="name"/> (void, graphite or paper) over the stock Fluent theme, as the heads do.</summary>
+    /// <summary>
+    /// Applies the bundled theme <paramref name="name"/> (void, graphite or paper) over the stock Fluent theme with the phone profile, as
+    /// the Android head does.
+    /// </summary>
     public static void Apply(string name)
     {
         var app = Application.Current ?? throw new InvalidOperationException("No Avalonia application.");
@@ -25,7 +28,7 @@ internal static class ThemedFrames
             app.Styles.Add(new FluentTheme());
         }
 
-        ThemeApplier.Apply(app, BundledThemes.Load(name));
+        ThemeApplier.Apply(app, BundledThemes.Load(name), ThemeProfile.Phone);
     }
 
     /// <summary>

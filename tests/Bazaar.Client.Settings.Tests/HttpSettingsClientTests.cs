@@ -155,8 +155,8 @@ public class HttpSettingsClientTests
         var view = SettingsPaneView.Create(pane);
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty).ToArray();
 
-        Assert.Contains("host", texts);
-        Assert.Contains("backup", texts);
+        Assert.Contains("Host", texts);
+        Assert.Contains("Backup", texts);
         Assert.Contains(texts, t => t.Contains("host.flag", StringComparison.Ordinal));
         Assert.Contains(texts, t => t.Contains("A switch.", StringComparison.Ordinal));
     }
