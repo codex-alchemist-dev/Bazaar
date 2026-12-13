@@ -28,6 +28,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
     private readonly IKanbanWaitSink? _waitSink;
     private readonly Action<Exception>? _onWaitSinkFailure;
     private readonly IReadOnlyList<IKanbanChangeObserver> _changeObservers;
+    private readonly IReadOnlyList<IKanbanTransitionObserver> _transitionObservers;
     private readonly TimeProvider _time;
     private readonly IAssignAnnouncer? _assignAnnouncer;
 
@@ -37,6 +38,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
     /// (the <c>gc</c> table). <paramref name="waitSink"/> is optional: with it, a card an agent holds that becomes blocked on an unmet
     /// prerequisite, or is freed, is reported after the change commits (doc 12, doc 23). A sink failure never fails the change and goes to
     /// <paramref name="onWaitSinkFailure"/>. <paramref name="changeObservers"/> hear about every committed card write on the board's project, under the same best-effort rule.
+    /// <paramref name="transitionObservers"/> hear about every committed transition after its reason line is written, under the same best-effort rule (doc 12, "Forge steps in the card's chat").
     /// <paramref name="policy"/> supplies the settings for the task's project on each call (doc 12, Settings). Without it, <paramref name="options"/> applies to every project.
     /// </summary>
     public TaskService(
@@ -49,7 +51,8 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
         TimeProvider? time = null,
         IEnumerable<IKanbanChangeObserver>? changeObservers = null,
         ITaskPolicySource? policy = null,
-        IAssignAnnouncer? assignAnnouncer = null)
+        IAssignAnnouncer? assignAnnouncer = null,
+        IEnumerable<IKanbanTransitionObserver>? transitionObservers = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
@@ -62,6 +65,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
         _time = time ?? TimeProvider.System;
         _changeObservers = changeObservers is null ? [] : [.. changeObservers];
         _assignAnnouncer = assignAnnouncer;
+        _transitionObservers = transitionObservers is null ? [] : [.. transitionObservers];
     }
 
     /// <summary>
@@ -578,33 +582,59 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
     /// </summary>
     private async Task PostReasonLinesAsync(IReadOnlyList<KanbanReasonLine> lines, TaskActor actor, CancellationToken ct)
     {
-        if (_gcLog is null)
+        foreach (var line in lines)
+        {
+            if (_gcLog is not null)
+            {
+                await AppendReasonLineAsync(line, actor, ct).ConfigureAwait(false);
+            }
+
+            await NotifyTransitionAsync(line, ct).ConfigureAwait(false);
+        }
+    }
+
+    private async Task AppendReasonLineAsync(KanbanReasonLine line, TaskActor actor, CancellationToken ct)
+    {
+        var request = new AppendRequest(line.GcId, GcEventKinds.System, AuthorKind.System, TaskActor.SystemActor.Id,
+            SourceTrust.System, $"kanban:{line.TaskId:D}:{line.EventSeq}")
+        {
+            PayloadJson = KanbanPayload.Build(
+                ("kind", "kanban.reason"),
+                ("task_id", line.TaskId.ToString("D")),
+                ("task_event_seq", line.EventSeq.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                ("title", line.Title),
+                ("from", line.From),
+                ("to", line.To),
+                ("reason", line.Reason),
+                ("actor", actor.ToText())),
+        };
+        try
+        {
+            await _gcLog!.AppendAsync(request, ct).ConfigureAwait(false);
+        }
+        catch (GcArchivedException)
+        {
+            // Archived GCs take no new events; the board change stands without its line.
+        }
+    }
+
+    private async Task NotifyTransitionAsync(KanbanReasonLine line, CancellationToken ct)
+    {
+        if (_transitionObservers.Count == 0)
         {
             return;
         }
 
-        foreach (var line in lines)
+        var notice = new KanbanTransitionNotice(line.TaskId, line.GcId, line.Title, line.From, line.To, line.Reason, line.EventSeq);
+        foreach (var observer in _transitionObservers)
         {
-            var request = new AppendRequest(line.GcId, GcEventKinds.System, AuthorKind.System, TaskActor.SystemActor.Id,
-                SourceTrust.System, $"kanban:{line.TaskId:D}:{line.EventSeq}")
-            {
-                PayloadJson = KanbanPayload.Build(
-                    ("kind", "kanban.reason"),
-                    ("task_id", line.TaskId.ToString("D")),
-                    ("task_event_seq", line.EventSeq.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                    ("title", line.Title),
-                    ("from", line.From),
-                    ("to", line.To),
-                    ("reason", line.Reason),
-                    ("actor", actor.ToText())),
-            };
             try
             {
-                await _gcLog.AppendAsync(request, ct).ConfigureAwait(false);
+                await observer.OnTransitionAsync(notice, ct).ConfigureAwait(false);
             }
-            catch (GcArchivedException)
+            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
             {
-                // Archived GCs take no new events; the board change stands without its line.
+                _onWaitSinkFailure?.Invoke(ex);
             }
         }
     }

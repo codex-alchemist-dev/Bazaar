@@ -163,6 +163,12 @@ public sealed class Proof(Options o)
         var head = pull.GetProperty("head").GetProperty("sha").GetString()!;
         Console.WriteLine($"pull request {prRef} draft={pull.GetProperty("draft").GetBoolean()} head {head[..7]}");
 
+        // Every forge step is a visible line in the card's chat (doc 12, "Forge steps in the card's chat"): the draft PR and the review request exist before the merge.
+        if (!await ExpectChatLinesAsync(client, [$"Draft pull request {prRef} opened for card", "Review requested: card"], ct))
+        {
+            return 1;
+        }
+
         var merge = await device.MergeAsync(http, "github", owner, repo, number, head, "Fix add so it adds (#" + number + ")", "Signed-off-by: Owner <owner@bazaar.invalid>", ct);
         Console.WriteLine($"owner-signed merge: HTTP {merge.Status} {merge.Body}");
         if (merge.Status != 200)
@@ -171,9 +177,43 @@ public sealed class Proof(Options o)
         }
 
         var done = await WatchAsync(card, "done", ct);
+        if (done == 0 && !await ExpectChatLinesAsync(client, [$"Pull request {prRef} was merged, so card"], ct))
+        {
+            return 1;
+        }
+
         var mainLog = (await GitAsync(["--git-dir", o.Require("forge-bare"), "log", "main", "--oneline", "-3"], ct)).Trim();
         Console.WriteLine("forge main: " + mainLog);
         return done;
+    }
+
+    /// <summary>Reads the card's origin chat over the wire until every wanted line is in it (they are posted after the step commits, so a short wait is normal).</summary>
+    private static async Task<bool> ExpectChatLinesAsync(WireClient client, string[] wanted, CancellationToken ct)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(90);
+        string[] missing;
+        while (true)
+        {
+            var page = await client.RequestAsync<GcHistory, GcPage>(WireTypes.GcHistory, new GcHistory(Seed.ProofGc, long.MaxValue, 200), ct);
+            missing = [.. wanted.Where(w => !page.Items.Any(m => m.Text.Contains(w, StringComparison.Ordinal)))];
+            if (missing.Length == 0)
+            {
+                foreach (var w in wanted)
+                {
+                    Console.WriteLine("chat line over the wire: " + page.Items.First(m => m.Text.Contains(w, StringComparison.Ordinal)).Text);
+                }
+
+                return true;
+            }
+
+            if (DateTimeOffset.UtcNow > deadline)
+            {
+                Console.WriteLine("FAIL missing chat lines: " + string.Join(" | ", missing));
+                return false;
+            }
+
+            await Task.Delay(2000, ct);
+        }
     }
 
     private static HttpClientHandler TrustingHandler(string pemFile)
