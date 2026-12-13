@@ -45,7 +45,24 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         var wakes = await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct);
         Assert.True(wakes == "1", await DiagnosticsAsync("Expected exactly one resume wake, saw " + wakes, ct));
 
-        var reply = await ReadUntilAsync(client, m => m.AuthorId == a.AgentId, cts.Token);
+        // Two visible lines, in either order: the system's note that the owner is being woken (it does not mention the agent, so the wake is not doubled), and the agent's own reply.
+        WireGcMessage? note = null, reply = null;
+        while (note is null || reply is null)
+        {
+            var message = await client.Messages.ReadAsync(cts.Token);
+            if (message.AuthorId == a.AgentId)
+            {
+                reply ??= message;
+            }
+            else if (message.Text.Contains("is being woken to carry on", StringComparison.Ordinal) && message.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal))
+            {
+                note ??= message;
+            }
+        }
+
+        Assert.True(note.Text.Contains("Stalled work", StringComparison.Ordinal), "note: " + note.Text);
+        Assert.True(note.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal), "note: " + note.Text);
+        Assert.Empty(note.Mentions);
         Assert.False(string.IsNullOrWhiteSpace(reply.Text), "The resumed agent said nothing in the card's chat.");
         await StopAsync(cts, run);
 
@@ -73,6 +90,11 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         }
 
         // No call is queued for this card, so every turn on it ends with a plain reply and the card never changes.
+        var client = NewClient();
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(200));
+        var run = client.RunAsync(cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + a.GcId.ToString("D"), cts.Token);
         await InsertCardAsync(cardId, a.AgentId, a.GcId, ct);
 
         var state = await WaitForStateAsync(cardId, "ready", 120, ct);
@@ -80,8 +102,13 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         Assert.True(int.Parse(await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct) ?? "0", CultureInfo.InvariantCulture) >= 2,
             await DiagnosticsAsync("Handed back before the minimum number of resumes.", ct));
 
-        // The hand-back leaves a system line in the card's chat (doc 12 transition table: "GC line"), from the system actor, and it says why. It is a `system` event with
-        // the reason in its payload (TaskService reason lines), not a text message, so it is read from the log and not from the message stream.
+        // The hand-back is a message in the card's chat that a client's message stream carries: it names the card and why, and does not mention the agent (owner ruling 2026-12-12).
+        // The reason line of the board's own transition is a `system` event with the reason in its payload; it stays in the log as well.
+        var line = await ReadUntilAsync(client, m => m.Text.Contains("is back in Ready", StringComparison.Ordinal) && m.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal), cts.Token);
+        Assert.Contains("stalled: no progress", line.Text, StringComparison.Ordinal);
+        Assert.Contains(cardId.ToString("D"), line.Text, StringComparison.Ordinal);
+        Assert.Empty(line.Mentions);
+        await StopAsync(cts, run);
         Assert.Equal("1", await ScalarAsync(
             "SELECT count(*)::text FROM gc_event WHERE gc_id = $1 AND kind = 'system' AND author_kind = 'system' AND payload->>'to' = 'ready' AND payload->>'reason' LIKE 'stalled: no progress%' AND payload->>'task_id' = $2::text",
             a.GcId, cardId, ct));
