@@ -34,6 +34,8 @@ public sealed partial class ModuleActivationHost : IDisposable
     private readonly ILogger<ModuleActivationHost> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private readonly Dictionary<string, ModuleActivation> _state = new(StringComparer.Ordinal);
+    private readonly IModuleHostServicesFactory? _servicesFactory;
+    private readonly Dictionary<string, IModuleHostServices> _services = new(StringComparer.Ordinal);
 
     /// <param name="manifests">Every component manifest of this host. The order and the hard edges come from <see cref="ComponentGraph"/>.</param>
     /// <param name="healthContracts">The health contracts the host's modules registered (doc 46 section 10). A module with none does not load.</param>
@@ -47,7 +49,8 @@ public sealed partial class ModuleActivationHost : IDisposable
         IOwnerApprovalVerifier owner,
         IModulePermissionRegistry registry,
         IConfiguration configuration,
-        ILogger<ModuleActivationHost> logger)
+        ILogger<ModuleActivationHost> logger,
+        IModuleHostServicesFactory? servicesFactory = null)
     {
         ArgumentNullException.ThrowIfNull(manifests);
         ArgumentNullException.ThrowIfNull(healthContracts);
@@ -70,10 +73,29 @@ public sealed partial class ModuleActivationHost : IDisposable
         _registry = registry;
         _configuration = configuration;
         _logger = logger;
+        _servicesFactory = servicesFactory;
     }
 
     /// <inheritdoc />
     public void Dispose() => _lock.Dispose();
+
+    /// <summary>
+    /// The guarded host services handed to one running module (doc 48 section 1.1): made by <see cref="IModuleHostServicesFactory"/>
+    /// right after the module's set is put in force, and dropped when it is taken away. Null when the module is not active or the
+    /// host composed no factory.
+    /// </summary>
+    public IModuleHostServices? HostServicesOf(string moduleId)
+    {
+        _lock.Wait();
+        try
+        {
+            return _services.GetValueOrDefault(moduleId);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
 
     /// <summary>The state of every module the host has handled, in dependency order.</summary>
     public IReadOnlyList<ModuleActivation> Snapshot()
@@ -281,6 +303,11 @@ public sealed partial class ModuleActivationHost : IDisposable
                     LogIgnored(_logger, id, summary.Ignored.Count);
                 }
 
+                if (_servicesFactory is not null)
+                {
+                    _services[id] = _servicesFactory.CreateFor(id);
+                }
+
                 LogActivated(_logger, id, summary.Granted.Count);
                 return Set(new ModuleActivation(id, ModuleActivationStatus.Active, Granted: summary.Granted, Ignored: summary.Ignored));
 
@@ -324,6 +351,7 @@ public sealed partial class ModuleActivationHost : IDisposable
     private ModuleActivation Stop(string moduleId, ModuleDeactivationReason reason)
     {
         _registry.Deactivate(moduleId);
+        _services.Remove(moduleId);
         LogDeactivated(_logger, moduleId, reason.ToString());
         return Set(new ModuleActivation(moduleId, ModuleActivationStatus.Deactivated, reason, Detail: reason.ToString()));
     }

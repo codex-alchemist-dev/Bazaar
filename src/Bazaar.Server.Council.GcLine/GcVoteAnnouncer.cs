@@ -19,14 +19,28 @@ public sealed class GcVoteAnnouncer(Func<IGcPinger?> pingerSource) : ICouncilVot
         }
 
         // The body is sealed with a participant's key: the proposer when it is an agent, otherwise the first voter.
-        Guid? sealAs = Guid.TryParse(announcement.ProposerId, out var proposer)
-            ? proposer
-            : announcement.VoterIds.Select(v => Guid.TryParse(v, out var id) ? id : (Guid?)null).FirstOrDefault(id => id is not null);
-        if (sealAs is not { } agent)
+        if (SealAs(announcement.ProposerId, announcement.VoterIds) is not { } agent)
         {
             return;
         }
 
         await pinger.PostAsync(announcement.GcId, agent, CouncilVoteLine.Key(announcement.VoteId, announcement.Phase), CouncilVoteLine.Parts(announcement), ct).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public async Task AnnounceResultAsync(CouncilVoteResult result, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (pingerSource() is not { } pinger || SealAs(result.ProposerId, result.VoterIds) is not { } agent)
+        {
+            return;
+        }
+
+        await pinger.PostAsync(result.GcId, agent, CouncilVoteLine.Key(result.VoteId, result.Stage), CouncilVoteLine.Parts(result), ct).ConfigureAwait(false);
+    }
+
+    private static Guid? SealAs(string proposerId, IReadOnlyList<string> voterIds) =>
+        Guid.TryParse(proposerId, out var proposer)
+            ? proposer
+            : voterIds.Select(v => Guid.TryParse(v, out var id) ? id : (Guid?)null).FirstOrDefault(id => id is not null);
 }

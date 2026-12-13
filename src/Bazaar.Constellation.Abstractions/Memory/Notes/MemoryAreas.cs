@@ -39,6 +39,20 @@ public static partial class MemoryAreas
     [GeneratedRegex("^[0-9A-Za-z]{26}\\z")]
     private static partial Regex UlidRegex();
 
+    /// <summary>
+    /// True for <c>company/candidates/&lt;ulid&gt;.md</c>, the staging path of an agent's company proposal (doc 08 6.3 step 6). It is not a
+    /// memory area: <see cref="CheckPath"/> still rejects it, so no retrieval or index rule treats a candidate as a note. Only the write
+    /// guard accepts it, for the proposal itself.
+    /// </summary>
+    public static bool IsCompanyCandidatePath(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        const string prefix = "company/candidates/";
+        return path.StartsWith(prefix, StringComparison.Ordinal)
+            && path.EndsWith(".md", StringComparison.Ordinal)
+            && UlidRegex().IsMatch(path[prefix.Length..^3]);
+    }
+
     /// <summary>The folder under the scope root that holds a kind, or null for hive notes.</summary>
     public static string? FolderFor(MemoryKind kind) => kind switch
     {

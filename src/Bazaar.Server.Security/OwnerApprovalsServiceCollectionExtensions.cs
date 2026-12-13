@@ -31,7 +31,7 @@ public static class OwnerApprovalsServiceCollectionExtensions
         // dispatcher then keeps a Tier 2 call at PendingApproval.
         services.TryAddSingleton<IApprovalGrantLookup>(sp => sp.GetRequiredService<IApprovalStore>() as IApprovalGrantLookup
             ?? throw new InvalidOperationException("The registered approval store cannot look an approval up by hash."));
-        services.TryAddSingleton<IToolGrantBroker>(sp => new ApprovalServiceToolGrantBroker(sp.GetRequiredService<ApprovalService>(), sp.GetRequiredService<IApprovalGrantLookup>()));
+        services.TryAddSingleton<IToolGrantBroker>(sp => new ApprovalServiceToolGrantBroker(sp.GetRequiredService<ApprovalService>(), sp.GetRequiredService<IApprovalGrantLookup>(), sp.GetService<IApprovalNotifier>()));
         return services.AddOwnerApprovalEnqueue();
     }
 }

@@ -87,7 +87,7 @@ public sealed class DispatchWorld(
     /// <inheritdoc />
     public async Task<(DispatchAssignResult Result, long? Version)> AssignAsync(Guid taskId, Guid? agentId, long expectedVersion, CancellationToken ct)
     {
-        var r = await tasks.AssignAsync(taskId, agentId, TaskActor.SystemActor, expectedVersion, ct).ConfigureAwait(false);
+        var r = await tasks.AssignAsync(taskId, agentId, TaskActor.SystemActor, expectedVersion, new AssignOptions(Reason: "offered: Ready with no owner"), ct).ConfigureAwait(false);
         return r.Status switch
         {
             TransitionStatus.Applied => (DispatchAssignResult.Applied, r.Version),

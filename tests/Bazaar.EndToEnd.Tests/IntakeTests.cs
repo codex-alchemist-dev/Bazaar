@@ -41,6 +41,21 @@ public sealed class IntakeTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(150));
         var run = client.RunAsync(cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + planner.GcId.ToString("D"), cts.Token);
+        var lines = new System.Collections.Concurrent.ConcurrentQueue<WireGcMessage>();
+        var reader = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    lines.Enqueue(await client.Messages.ReadAsync(cts.Token));
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }, CancellationToken.None);
         try
         {
             await client.RequestAsync<GcSend, GcSendResult>(
@@ -58,6 +73,17 @@ public sealed class IntakeTests(EndToEndFixture env) : IClassFixture<EndToEndFix
             }
 
             Assert.True(cardId != default, await DiagnosticsAsync("The planner never created a card.", ct));
+
+            // The hand to the worker is said in the planner's chat (doc 12, "Visible assignment line"): one line, pinging the worker, with the reason.
+            for (var i = 0; i < 40 && !lines.Any(m => m.AuthorId == Guid.Empty && m.Text.Contains(": new card", StringComparison.Ordinal)); i++)
+            {
+                await Task.Delay(500, ct);
+            }
+
+            var assignLine = Assert.Single(lines, m => m.AuthorId == Guid.Empty && m.Text.Contains("assigned \"" + _title + "\" by ", StringComparison.Ordinal));
+            Assert.StartsWith("@itk-w", assignLine.Text, StringComparison.Ordinal);
+            Assert.Contains(worker.AgentId, assignLine.Mentions);
+            Assert.EndsWith(": new card", assignLine.Text, StringComparison.Ordinal);
 
             // The worker's claim: the card is Ready at version 2 and the assignment makes it 3. Queued by card id, so only the worker's turn takes it.
             env.Model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{cardId:D}}","to":"in_progress","expectedVersion":3,"reason":"Taking the release notes."}""", cardId.ToString("D"));
@@ -83,6 +109,7 @@ public sealed class IntakeTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         finally
         {
             await cts.CancelAsync();
+            await reader;
             try
             {
                 await run;
@@ -116,6 +143,8 @@ public sealed class IntakeTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         // The planner may hand the card to the worker only while the worker is a member of the card's origin GC (doc 12, Assign authority).
         seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0) ON CONFLICT DO NOTHING")
         { Parameters = { new() { Value = planner.GcId }, new() { Value = worker.AgentId } } });
+        seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO principal_handle (principal_id, principal_kind, handle) VALUES ($1, 'agent', 'itk-w') ON CONFLICT (principal_id) DO UPDATE SET handle = EXCLUDED.handle")
+        { Parameters = { new() { Value = worker.AgentId } } });
         seed.BatchCommands.Add(new NpgsqlBatchCommand("""
             INSERT INTO vault_docs (vault_id, path, title, type, area, frontmatter) VALUES
               ($1, 'roadmap/phases/p1.md', 'Phase one', 'plan', 'roadmap', '{"kind":"phase","status":"active"}'::jsonb),

@@ -120,10 +120,10 @@ public sealed class GitMemoryVault : IMemoryVault, IDisposable
         var targets = new List<(string Relative, string Content)>();
         foreach (var item in batch.Items)
         {
-            if (!VaultPath.TryParse(item.Path, out var path) || !path.Value.StartsWith(prefix, StringComparison.Ordinal))
+            if (!VaultPath.TryParse(item.Path, out var path) || MemoryWritePaths.Refusal(batch.AgentId, path.Value) is not null)
             {
-                // Nothing is written when any path is outside the agent's own private memory area.
-                return MemoryCommitResult.Failure($"A write is outside {prefix}.");
+                // Nothing is written when any path is outside the agent's own private memory area, a project memory area or the company candidate staging area.
+                return MemoryCommitResult.Failure($"A write is outside {prefix}, a project memory area and the company candidates.");
             }
 
             targets.Add((path.Value, item.Content));

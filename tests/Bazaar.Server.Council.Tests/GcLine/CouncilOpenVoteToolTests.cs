@@ -19,7 +19,7 @@ public class CouncilOpenVoteToolTests
     {
         var h = new CouncilHarness();
         h.AddAgents(_ada.ToString("D"), _cal.ToString("D"), _dot.ToString("D"));
-        return (h, new CouncilOpenVoteTool(h.CreateService(), h.Clock));
+        return (h, new CouncilOpenVoteTool(h.CreateService(), h.Clock, h.Store));
     }
 
     private static async Task<JsonElement> RunAsync(CouncilOpenVoteTool tool, object args, Guid? gc)
@@ -73,5 +73,29 @@ public class CouncilOpenVoteToolTests
 
         Assert.False((await RunAsync(tool, new { subject = "x" }, null)).GetProperty("opened").GetBoolean());
         Assert.False((await RunAsync(tool, new { subject = "  " }, h.GcId)).GetProperty("opened").GetBoolean());
+    }
+
+    private sealed class FixedLimit(int perDay) : ICouncilOpenLimitSource
+    {
+        public Task<int> GetOpenVotesPerAgentDayAsync(CancellationToken ct) => Task.FromResult(perDay);
+    }
+
+    [Fact]
+    public async Task The_per_day_setting_limits_how_many_votes_an_agent_may_open_and_another_agent_is_not_counted()
+    {
+        var h = new CouncilHarness();
+        h.AddAgents(_ada.ToString("D"), _cal.ToString("D"), _dot.ToString("D"));
+        var tool = new CouncilOpenVoteTool(h.CreateService(), h.Clock, h.Store, new FixedLimit(2));
+
+        Assert.True((await RunAsync(tool, new { subject = "one" }, h.GcId)).GetProperty("opened").GetBoolean());
+        Assert.True((await RunAsync(tool, new { subject = "two" }, h.GcId)).GetProperty("opened").GetBoolean());
+        var refused = await RunAsync(tool, new { subject = "three" }, h.GcId);
+
+        Assert.False(refused.GetProperty("opened").GetBoolean());
+        Assert.Contains("council.open_votes_per_agent_day", refused.GetProperty("error").GetString(), StringComparison.Ordinal);
+
+        // A day later the window has moved on.
+        h.Clock.Now = h.Clock.Now.AddHours(25);
+        Assert.True((await RunAsync(tool, new { subject = "three" }, h.GcId)).GetProperty("opened").GetBoolean());
     }
 }

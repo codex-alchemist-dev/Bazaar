@@ -13,7 +13,7 @@ public sealed class RepositoryAgentVmLookup(IEnvironmentVmReader reader) : IAgen
     public async ValueTask<IReadOnlyList<AgentVmInfo>> ListAsync(Guid agentId, CancellationToken ct)
     {
         var records = await reader.ListVmsForAgentAsync(agentId, ct).ConfigureAwait(false);
-        return [.. records.Select(r => new AgentVmInfo(
+        return [.. records.Where(r => r.Os is VmOs.Windows or VmOs.Linux).Select(r => new AgentVmInfo(
             r.Id,
             r.Os == VmOs.Windows ? GuestOs.Windows : GuestOs.Linux,
             r.BackendRef,

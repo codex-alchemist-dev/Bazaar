@@ -8,8 +8,9 @@ namespace Bazaar.EndToEnd.Tests;
 
 /// <summary>
 /// A Council vote is announced in the chat (docs/design/10, "Visible vote line" and "Agent tool to open a vote" [PROPOSED, 2026-12-13]; owner ruling 2026-12-12:
-/// agents communicate by chat). An agent with the <c>council.open_vote</c> grant calls a vote in its chat; the chat gets a line that mentions the two other
-/// agents, read back here over the wire; both voters answer in the chat; and no ballot (there is none yet) or reasoning is in the line.
+/// agents communicate by chat; "Visible vote result"). An agent with the <c>council.open_vote</c> grant calls a vote in its chat; the chat gets a line that mentions the three other
+/// agents, read back here over the wire; the voters cast their ballots through <c>council.cast_ballot</c>; the reveal and the decision each get a line with the counts and a
+/// mention of the proposer, and no reasoning or voter choice is in any line.
 /// </summary>
 public sealed class CouncilVoteLineTests(EndToEndFixture env) : IClassFixture<EndToEndFixture>
 {
@@ -22,6 +23,7 @@ public sealed class CouncilVoteLineTests(EndToEndFixture env) : IClassFixture<En
         var proposer = EndToEndFixture.LaneOf("vote-a");
         var bea = EndToEndFixture.LaneOf("vote-b");
         var cy = EndToEndFixture.LaneOf("vote-c");
+        var dee = EndToEndFixture.LaneOf("vote-d");
         var ct = TestContext.Current.CancellationToken;
 
         // Stand-ins (GAPS.md): no wire command grants tools or names handles, and the two voters are put into the proposer's chat directly.
@@ -39,12 +41,12 @@ public sealed class CouncilVoteLineTests(EndToEndFixture env) : IClassFixture<En
             }
 
             Sql("INSERT INTO agent_tool_grant (agent_id, tool, granted_by) VALUES ($1, 'council.open_vote', 'e2e-harness') ON CONFLICT DO NOTHING", proposer.AgentId);
-            foreach (var (lane, handle) in new[] { (proposer, "vote-a"), (bea, "vote-b"), (cy, "vote-c") })
+            foreach (var (lane, handle) in new[] { (proposer, "vote-a"), (bea, "vote-b"), (cy, "vote-c"), (dee, "vote-d") })
             {
                 Sql("INSERT INTO principal_handle (principal_id, principal_kind, handle) VALUES ($1, 'agent', $2) ON CONFLICT (principal_id) DO UPDATE SET handle = EXCLUDED.handle", lane.AgentId, handle);
             }
 
-            foreach (var voter in new[] { bea, cy })
+            foreach (var voter in new[] { bea, cy, dee })
             {
                 Sql("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0) ON CONFLICT DO NOTHING", proposer.GcId, voter.AgentId);
             }
@@ -53,7 +55,16 @@ public sealed class CouncilVoteLineTests(EndToEndFixture env) : IClassFixture<En
         }
 
         // The voters answer in a few plain words; the stub would otherwise echo the line, mentions included, and the loop guard would rightly stop them.
-        env.Model.AddScript(_marker, "Seen. I will read the motion and cast my ballot.");
+        env.Model.AddScript(_marker, "Seen. I have cast my ballot.");
+        // Each voter casts its own ballot (the tool takes the voter from the caller, so which turn takes which queued call does not matter): two yes, one no. Quorum is three ballots (doc 10).
+        foreach (var choice in new[] { "yes", "yes", "no" })
+        {
+            env.Model.QueueToolCallWithArguments(
+                "council.cast_ballot",
+                _ => $$"""{"vote_id":"{{VoteIdOf(proposer.GcId)}}","choice":"{{choice}}","reasoning":"The checklist helps us ship. The cost is small."}""",
+                _marker);
+        }
+
         env.Model.QueueToolCall(
             "council.open_vote",
             $$"""{"subject":"Adopt the new release checklist {{_marker}}","deadline_hours":24}""",
@@ -85,31 +96,28 @@ public sealed class CouncilVoteLineTests(EndToEndFixture env) : IClassFixture<En
 
             Assert.Contains("@vote-b", line.Text, StringComparison.Ordinal);
             Assert.Contains("@vote-c", line.Text, StringComparison.Ordinal);
+            Assert.Contains("@vote-d", line.Text, StringComparison.Ordinal);
             Assert.DoesNotContain("@vote-a", line.Text, StringComparison.Ordinal);
             Assert.Contains("Adopt the new release checklist", line.Text, StringComparison.Ordinal);
             Assert.Contains("sealed", line.Text, StringComparison.Ordinal);
 
             // The voters are mentioned for real (the wire message carries the mentions), so they wake as for any @mention, and they answer in the same chat.
-            Assert.Equal(new[] { bea.AgentId, cy.AgentId }.Order(), line.Mentions.Order());
+            Assert.Equal(new[] { bea.AgentId, cy.AgentId, dee.AgentId }.Order(), line.Mentions.Order());
 
-            var answered = new HashSet<Guid>();
-            while (answered.Count < 2)
-            {
-                var message = await client.Messages.ReadAsync(cts.Token);
-                if (message.AuthorId == bea.AgentId || message.AuthorId == cy.AgentId)
-                {
-                    answered.Add(message.AuthorId);
-                }
-            }
+            // Every voter's ballot goes in through the real tool. The reveal and the decision each get a line in the chat, read over the wire: the counts and the
+            // outcome, a mention of the proposer, and nothing about who voted what.
+            var revealed = await ReadLineAsync(client, "vote result ", cts.Token);
+            Assert.Contains("yes 2 / no 1", revealed.Text, StringComparison.Ordinal);
+            Assert.Equal([proposer.AgentId], revealed.Mentions.ToArray());
+            var decided = await ReadLineAsync(client, "vote decided ", cts.Token);
+            Assert.Contains("yes (yes 2 / no 1), by the tally.", decided.Text, StringComparison.Ordinal);
+            Assert.Equal([proposer.AgentId], decided.Mentions.ToArray());
+            Assert.DoesNotContain("The checklist helps us ship", revealed.Text + decided.Text, StringComparison.Ordinal);
 
-            // One vote, in Collecting, and no ballot has been written: the line cannot have leaked one.
-            await using var vote = env.Db.CreateCommand("SELECT count(*) FROM council_vote WHERE gc_id = $1 AND subject_ref LIKE '%' || $2 || '%'");
+            await using var vote = env.Db.CreateCommand("SELECT state FROM council_vote WHERE gc_id = $1 AND subject_ref LIKE '%' || $2 || '%'");
             vote.Parameters.AddWithValue(proposer.GcId);
             vote.Parameters.AddWithValue(_marker);
-            Assert.Equal(1L, await vote.ExecuteScalarAsync(ct));
-            await using var ballots = env.Db.CreateCommand("SELECT count(*) FROM council_ballot b JOIN council_vote v ON v.vote_id = b.vote_id WHERE v.gc_id = $1");
-            ballots.Parameters.AddWithValue(proposer.GcId);
-            Assert.Equal(0L, await ballots.ExecuteScalarAsync(ct));
+            Assert.Equal("decided", (string?)await vote.ExecuteScalarAsync(ct));
         }
         catch (OperationCanceledException)
         {
@@ -119,6 +127,26 @@ public sealed class CouncilVoteLineTests(EndToEndFixture env) : IClassFixture<En
         {
             await cts.CancelAsync();
             try { await run; } catch (OperationCanceledException) { }
+        }
+    }
+
+    private string VoteIdOf(Guid gc)
+    {
+        using var cmd = env.Db.CreateCommand("SELECT vote_id::text FROM council_vote WHERE gc_id = $1 AND subject_ref LIKE '%' || $2 || '%'");
+        cmd.Parameters.AddWithValue(gc);
+        cmd.Parameters.AddWithValue(_marker);
+        return (string?)cmd.ExecuteScalar() ?? "00000000-0000-0000-0000-000000000000";
+    }
+
+    private static async Task<WireGcMessage> ReadLineAsync(WireClient client, string prefix, CancellationToken ct)
+    {
+        while (true)
+        {
+            var message = await client.Messages.ReadAsync(ct);
+            if (message.Text.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return message;
+            }
         }
     }
 

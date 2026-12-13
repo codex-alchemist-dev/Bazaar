@@ -128,14 +128,33 @@ public sealed class MemoryToolService : IDisposable
                 project = request.Project;
                 owner = request.Project;
                 break;
+            case MemoryScope.Company:
+                // Doc 08 section 6.3: an agent's company write is a proposal. It is staged in company/candidates/<ulid>.md, never written
+                // straight into company/memory/, and it is not retrievable until admitted.
+                break;
         }
 
         var now = _time.GetUtcNow();
         var id = MemoryNoteIds.NewUlid(now);
-        var path = MemoryToolMapping.NotePath(scope, kind, owner ?? string.Empty, id, request.Title, DateOnly.FromDateTime(now.UtcDateTime));
+        var path = scope == MemoryScope.Company
+            ? MemoryWritePaths.CompanyCandidatePrefix + id + ".md"
+            : MemoryToolMapping.NotePath(scope, kind, owner ?? string.Empty, id, request.Title, DateOnly.FromDateTime(now.UtcDateTime));
         if (!VaultPath.TryParse(path, out var vaultPath))
         {
             return Fail<MemoryStoreResult>(MemoryToolErrorCode.Invalid, "The note path is not valid.");
+        }
+
+        // Doc 08 section 2: a project note is written by agents of that project. The same access rule that lets the agent read the
+        // project area decides; a non-member is refused here and nothing is queued.
+        if (scope == MemoryScope.Project && !_access.CanRead(caller.Principal, vaultPath!))
+        {
+            return Fail<MemoryStoreResult>(MemoryToolErrorCode.Forbidden, "The agent is not a member of that project, so the note was not saved.");
+        }
+
+        // Never queue a write the batch writer will refuse: it would be retried for ever and block this agent's later writes.
+        if (MemoryWritePaths.Refusal(request.AgentId, vaultPath!.Value) is { } pathRefusal)
+        {
+            return Fail<MemoryStoreResult>(MemoryToolErrorCode.Invalid, pathRefusal + " The note was not saved.");
         }
 
         var provenance = new MemoryWriteInput(origin, sessionState, InheritsExternal: false, caller.Actor);
