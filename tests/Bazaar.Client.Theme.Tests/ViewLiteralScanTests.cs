@@ -54,7 +54,6 @@ public partial class ViewLiteralScanTests
         "src/Bazaar.Client.Vault.Avalonia",
         "src/Bazaar.Client.Linux",
         "src/Bazaar.Client.Windows",
-        "src/Bazaar.Client.TimeMachine.Avalonia",
     ];
 
     /// <summary>
