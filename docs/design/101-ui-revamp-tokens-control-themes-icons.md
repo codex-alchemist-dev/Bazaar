@@ -96,6 +96,14 @@ The screens follow doc 100 sections 2 to 4: the three-column shell and status ba
 - **In-window notices.** Status notices become an in-window sheet over the main window instead of a separate OS window (doc 93 desktop motion: dialog fade and 6 px drop).
 - **Windows first-run.** The Windows first-run screen must survive `ShellVisuals.Install`. The audit found it is replaced there.
 
+## 6.1 Phone [PROPOSED]
+The phone keeps its own structure and behaviour (doc 29; doc 93 "Desktop and phone split"; doc 100 section 5). This doc changes only how the phone reads tokens. It brings no desktop structure, key model, focus ring, hover state or desktop density to the phone.
+- **Applier profile.** The Android head installs the same token dictionary, theme variant and Fluent mapping as the desktop heads (section 3). It does not install the desktop-only styles: hover fills, the keyboard focus ring and the 32 px row and control heights. Pressed fills stay. `ThemeApplier` takes the profile as an argument; desktop is the default.
+- **Phone type scale.** Doc 93 sets body 15/22 on the phone, small 12, and headings 22 and 18. The theme schema carries these as phone tokens next to the desktop ramp: `font.size.phone.body` 15, `font.size.phone.small` 12, `font.size.phone.heading` 18 and `font.size.phone.title` 22, with line heights `font.lineheight.phone.body` 22. Phone views read only the phone tokens. The desktop ramp (section 2) is unchanged.
+- **Targets.** Every phone control meets doc 93's 48 dp minimum. A headless test checks the phone views.
+- **Translucency.** Doc 93's materials rule holds: the top strip, the radial and sheets are translucent, tinted from tokens over what lies behind. Message lists stay opaque. Reduced transparency makes them opaque.
+- **Token names.** The `Bazaar.Strip.*`, `Bazaar.Coach.*` and `Bazaar.Accent` keys doc 93 names are installed as aliases of the shared semantic tokens. Phone code binds those keys, so doc 93 stays true and a theme still needs only one set of values.
+
 ## 7. Testing
 - **Pure:** the v3 validator (new contrast pairs, version 1 to 3 migration, unknown-token rejection), icon catalogue completeness and path grammar, key router and region map (doc 100 section 6).
 - **Headless:**

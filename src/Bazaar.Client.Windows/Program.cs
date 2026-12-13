@@ -229,6 +229,12 @@ internal static class Program
         // With --panes it shows the Kanban and Constellation panes instead of the start content (chat keeps running).
         Window CreateMainWindow()
         {
+            // Doc 101 section 1: the Bazaar token dictionary, the Fluent mapping and the control styles go in before any view is built, so
+            // every token lookup resolves. The theme is --theme or BAZAAR_THEME, else the person's client.theme, else Void; the window
+            // material reads the same applied name.
+            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], SettingsPath(), Console.Error.WriteLine);
+            Bazaar.Client.Theme.Avalonia.HeadTheme.Apply(Application.Current, Bazaar.Client.Theme.Avalonia.HeadTheme.ResolveName(args, Environment.GetEnvironmentVariable, settings.GetValue(ClientThemeSettings.Key)), Console.Error.WriteLine);
+            VisualSettings.AppliedThemeName = () => Bazaar.Client.Theme.Avalonia.HeadTheme.Current;
             if (chatSettings is not null)
             {
                 chat = gcChats.Start(chatSettings);
@@ -236,18 +242,24 @@ internal static class Program
 
             // The GC list fills the GC pane while no chat is open; it is fetched off the UI thread once the window exists.
             gcList.SetCurrentChat(chat?.Model, chatSettings?.GcId);
-            var token = ClientCredential.Current;
-            if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
+            // Loaded again when first run completes, since the owner has signed in by then (doc 101 section 6).
+            void LoadRail()
             {
-                gcList.ShowSignedOut();
+                var token = ClientCredential.Current;
+                if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
+                {
+                    gcList.ShowSignedOut();
+                }
+                else
+                {
+                    var server = EndpointWireClient.SocketUri(ClientServer.Current);
+                    _ = gcList.LoadAsync(
+                        ct => GcStartChoice.FetchAsync(server, token, WindowsChatSettings.DeviceClass, WindowsChatSettings.ClientBuild, TimeProvider.System, ct),
+                        action => Dispatcher.UIThread.Post(action));
+                }
             }
-            else
-            {
-                var server = EndpointWireClient.SocketUri(ClientServer.Current);
-                _ = gcList.LoadAsync(
-                    ct => GcStartChoice.FetchAsync(server, token, WindowsChatSettings.DeviceClass, WindowsChatSettings.ClientBuild, TimeProvider.System, ct),
-                    action => Dispatcher.UIThread.Post(action));
-            }
+
+            LoadRail();
 
             // The registry is built here, on the UI thread, because the editor hosts are Avalonia controls (doc 57 section 2.2).
             // The editor is composed only for --athanor, so a normal start pays nothing for the WebView2 probe (doc 40 budgets).
@@ -270,11 +282,9 @@ internal static class Program
             // The chat is the first slot of the posture layout and the panes the second, so a window of 600 dp or more shows both (doc 93).
             var chatView = window.Content as Control;
             Control? paneView = null;
+            // Doc 101 section 6, Windows first-run: the first-run screen is kept aside, not put in the window, so the window builds its
+            // shell as usual; the gate below shows the screen over the hidden shell until first run completes.
             var firstRun = FirstRunScreens.TryBuild(args);
-            if (firstRun is not null)
-            {
-                window.Content = firstRun;
-            }
 
             if (showAthanor)
             {
@@ -288,7 +298,7 @@ internal static class Program
             }
             else if (window.Content == chatView)
             {
-                // No flag and no first-run screen chose the panes: the layout document places them (doc 41 section 4.12).
+                // No flag chose the panes: the layout document places them (doc 41 section 4.12).
                 // With no layout the window keeps its plain start content, as before.
                 // The Terminal tab opens on a shell: a tab has no other moment to start one.
                 if (registry.Contains(PaneKinds.Terminal) && terminals.Sessions.Count == 0)
@@ -306,38 +316,45 @@ internal static class Program
             // Mica or acrylic on the window chrome and a flat desktop posture; the chat and panes are content and stay opaque (doc 93).
             // The person's theme, materials, density and motion level come from the client settings file; the OS reduced-motion flag
             // and the frame-budget monitor feed the same state (doc 93, Settings and Behaviour).
-            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], SettingsPath(), Console.Error.WriteLine);
             var motion = new MotionSettings(MotionPlatform.Desktop);
             var materials = new WindowsMaterialEnvironmentSource();
             // The desktop shell of doc 100 section 2, shared with Linux: the GC rail, the chat it has open and the pane area side by side
             // when wide, one at a time when compact, over the status bar. The key layer writes the status bar model and moves the region
-            // map. A first-run screen fills the window with no shell around it.
+            // map. A first-run screen fills the window with the shell hidden behind it until first run completes.
             var statusBar = new StatusBarModel();
             var regions = new RegionMap();
             // The rail answers j, k and Enter in its region (doc 100 section 3.3).
             regions.Register(FocusRegion.Rail, gcList.Selection);
             // The pane area: the layout's tabs, the panes a flag chose, or the pane a command opens (OpenKindAsync).
             var paneArea = new ContentControl { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
-            ShellVisuals visuals;
-            if (firstRun is null)
-            {
-                // The views the window shows now leave it first: a control has one parent.
-                window.Content = null;
-                paneArea.Content = paneView;
-                var conversation = GcPaneView.Conversation(gcList, ChatViews(sharedWire.Requester, projectId));
-                var columns = new ShellColumns(GcPaneView.Rail(gcList), conversation, paneArea, statusBar, regions);
-                columns.Follow(settings, action => Dispatcher.UIThread.Post(action));
-                visuals = ShellVisuals.InstallColumns(window, columns, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion);
-            }
-            else
-            {
-                visuals = ShellVisuals.Install(window, firstRun, null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None);
-            }
+            // The views the window shows now leave it first: a control has one parent.
+            window.Content = null;
+            paneArea.Content = paneView;
+            var conversation = GcPaneView.Conversation(gcList, ChatViews(sharedWire.Requester, projectId));
+            var columns = new ShellColumns(GcPaneView.Rail(gcList), conversation, paneArea, statusBar, regions);
+            columns.Follow(settings, action => Dispatcher.UIThread.Post(action));
+            var visuals = firstRun is null
+                ? ShellVisuals.InstallColumns(window, columns, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion)
+                : ShellVisuals.Install(window, FirstRunGate.Compose(firstRun, columns, LoadRail), null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None);
 
+            // A live switch of client.theme recolours every view and the window chrome (doc 93 Themes); an explicit choice wins over the
+            // start flag. The control styles drop their brush transitions while Windows asks for reduced motion (doc 101 section 3).
+            settings.Changed += (_, e) =>
+            {
+                if (e.Key == ClientThemeSettings.Key)
+                {
+                    Dispatcher.UIThread.Post(() => visuals.ApplyTheme(BundledThemes.Load(Bazaar.Client.Theme.Avalonia.HeadTheme.Apply(Application.Current, e.Value, Console.Error.WriteLine))));
+                }
+            };
             var reducedMotion = WindowsReducedMotion.Create();
+            var stillControls = Bazaar.Client.Theme.Avalonia.HeadTheme.FollowReducedMotion(Application.Current!, reducedMotion, action => Dispatcher.UIThread.Post(action));
             var binder = VisualSettingsBinder.Start(settings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
             window.Activated += (_, _) => reducedMotion.Refresh();
-            window.Closed += (_, _) => binder.Dispose();
+            window.Closed += (_, _) =>
+            {
+                binder.Dispose();
+                stillControls.Dispose();
+            };
 
             // A pane the server describes loads its model first (off the UI thread); the rest open as before.
             async Task OpenKindAsync(string kind, CancellationToken cancellationToken)
@@ -349,13 +366,10 @@ internal static class Program
             }
 
             // A pane opens in its tab when the layout has one, otherwise in the pane area, so the rail, chat and status bar stay.
+            // During first run the pane opens behind the gate, so the first-run screen keeps the window.
             void ShowPane(PaneDescriptor descriptor)
             {
-                if (firstRun is not null)
-                {
-                    window.ShowPanes([descriptor], registry);
-                }
-                else if (paneArea.Content is not Control layout || !LayoutRenderer.TrySelect(layout, descriptor.Kind))
+                if (paneArea.Content is not Control layout || !LayoutRenderer.TrySelect(layout, descriptor.Kind))
                 {
                     paneArea.Content = new ScrollViewer { Content = PaneHost.Build([descriptor], registry) };
                 }
@@ -363,10 +377,18 @@ internal static class Program
 
             paneSurface.Bind(registry.Contains, OpenKindAsync);
 
-            // The start screen is the dashboard of what changed while away (doc 28 section 1), unless the dev chat, first-run screens or a pane switch own the window.
-            if (chat is null && firstRun is null && !showPanes && !showAthanor && registry.Contains(PaneKinds.Dashboard))
+            // The start screen is the dashboard of what changed while away (doc 28 section 1), unless the dev chat or a pane switch own the
+            // window. After first run it opens as the shell shows, once the person is signed in.
+            if (chat is null && !showPanes && !showAthanor && registry.Contains(PaneKinds.Dashboard))
             {
-                _ = OpenKindAsync(PaneKinds.Dashboard, CancellationToken.None);
+                if (firstRun is null)
+                {
+                    _ = OpenKindAsync(PaneKinds.Dashboard, CancellationToken.None);
+                }
+                else
+                {
+                    firstRun.Then(() => _ = OpenKindAsync(PaneKinds.Dashboard, CancellationToken.None));
+                }
             }
 
             // Direction from the locale and the screen-reader live region wrap whatever the window now shows (doc 41c).
@@ -399,6 +421,12 @@ internal static class Program
                     log: Console.Error.WriteLine);
                 RouteCommands(head, router, dispatcher, modules);
                 dashboardDrill.Bind(head.Shell.RunMnemonic, notice => statusBar.Notice = notice);
+                // While first run lasts the key layer stands aside, focus or not, so no key reaches the shell hidden behind the gate.
+                if (firstRun is { IsCompleted: false })
+                {
+                    head.Shell.Suspended = true;
+                    firstRun.Then(() => head.Shell.Suspended = false);
+                }
             };
             return window;
         }

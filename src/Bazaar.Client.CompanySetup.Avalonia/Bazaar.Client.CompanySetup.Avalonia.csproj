@@ -8,5 +8,10 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.CompanySetup\Bazaar.Client.CompanySetup.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Motion.Avalonia\Bazaar.Client.Motion.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Icons.Avalonia\Bazaar.Client.Icons.Avalonia.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The first-run screens share one set of blocks (column, step indicator, step card, field, status line), kept in the sign-in view project. -->
+    <Compile Include="..\Bazaar.Client.SignIn.Avalonia\FirstRun\FirstRunBlocks.cs" Link="FirstRun\FirstRunBlocks.cs" />
   </ItemGroup>
 </Project>

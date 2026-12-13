@@ -11,49 +11,26 @@ namespace Bazaar.Client.Linux;
 /// The work is <see cref="ThemeApplier"/>'s: one dictionary in <c>Application.Resources.MergedDictionaries</c> with the keys
 /// <see cref="AvaloniaThemeGenerator"/> describes (<c>Bazaar.&lt;token&gt;</c>, and <c>Bazaar.brush.&lt;token&gt;</c> for colours) plus
 /// the Fluent keys mapped onto them, and the Bazaar control styles; a runtime switch swaps both and <c>DynamicResource</c> consumers
-/// and stock controls update live. This class picks the name (flag, environment, preference) and keeps the one applied last.
-/// Unknown names fall back to Void and are logged.
+/// and stock controls update live. The name choice (flag, environment, preference) and the Void fallback are
+/// <see cref="HeadTheme"/>'s, shared with the Windows and Android heads; this class keeps the Linux entry points.
 /// </summary>
 public static class LinuxTheme
 {
     /// <summary>Environment variable that overrides the flag and the preference.</summary>
-    public const string EnvironmentVariable = "BAZAAR_THEME";
+    public const string EnvironmentVariable = HeadTheme.EnvironmentVariable;
 
     /// <summary>The command-line flag, as <c>--theme name</c> or <c>--theme=name</c>.</summary>
-    public const string Flag = "--theme";
+    public const string Flag = HeadTheme.Flag;
 
     /// <summary>The name of the theme applied last (a bundled setting value), or null before any apply.</summary>
-    public static string? Current { get; private set; }
+    public static string? Current => HeadTheme.Current;
 
     /// <summary>
     /// Picks the requested theme name: the environment override first, then the flag, then the stored preference, else the default.
     /// The result may still be unknown; <see cref="Apply"/> falls back.
     /// </summary>
-    public static string ResolveName(IReadOnlyList<string> args, Func<string, string?> getEnvironmentVariable, string? preference = null)
-    {
-        ArgumentNullException.ThrowIfNull(args);
-        ArgumentNullException.ThrowIfNull(getEnvironmentVariable);
-        if (getEnvironmentVariable(EnvironmentVariable) is { } fromEnvironment && !string.IsNullOrWhiteSpace(fromEnvironment))
-        {
-            return fromEnvironment.Trim();
-        }
-
-        for (var i = 0; i < args.Count; i++)
-        {
-            var arg = args[i];
-            if (arg.StartsWith(Flag + "=", StringComparison.Ordinal))
-            {
-                return arg[(Flag.Length + 1)..].Trim();
-            }
-
-            if (arg == Flag && i + 1 < args.Count)
-            {
-                return args[i + 1].Trim();
-            }
-        }
-
-        return string.IsNullOrWhiteSpace(preference) ? BundledThemes.Default : preference.Trim();
-    }
+    public static string ResolveName(IReadOnlyList<string> args, Func<string, string?> getEnvironmentVariable, string? preference = null) =>
+        HeadTheme.ResolveName(args, getEnvironmentVariable, preference);
 
     /// <summary>Resolves the name from flag and environment and applies it to <see cref="Application.Current"/>. Call once at start.</summary>
     public static string ApplyAtStart(IReadOnlyList<string> args, Func<string, string?> getEnvironmentVariable, Action<string> log, string? preference = null) =>
@@ -66,22 +43,7 @@ public static class LinuxTheme
     public static string Apply(Application? app, string name, Action<string> log)
     {
         ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(log);
-        var normalised = name.Trim().ToLowerInvariant();
-        if (!BundledThemes.Names.Contains(normalised, StringComparer.Ordinal))
-        {
-            log($"Unknown theme '{name}'. Using '{BundledThemes.Default}'. Known themes: {string.Join(", ", BundledThemes.Names)}.");
-            normalised = BundledThemes.Default;
-        }
-
-        if (app is null)
-        {
-            return normalised;
-        }
-
-        ThemeApplier.Apply(app, BundledThemes.Load(normalised));
-        Current = normalised;
-        return normalised;
+        return HeadTheme.Apply(app, name, log);
     }
 
     /// <summary>Dark when the theme's base background is darker than mid grey, else light, so default control text contrasts with it.</summary>

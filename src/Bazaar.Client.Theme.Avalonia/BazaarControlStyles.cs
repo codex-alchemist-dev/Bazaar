@@ -18,7 +18,9 @@ namespace Bazaar.Client.Theme.Avalonia;
 /// type defaults on every top level, quiet buttons with a <c>primary</c> accent variant, list rows with an accent bar, quiet tabs,
 /// overlay tool tips and hairline separators. Colours come from the theme dictionary by dynamic resource, so a theme switch restyles
 /// live; sizes and the hover duration are read from the theme when the set is built, and the applier rebuilds it on every apply.
-/// With <c>reducedMotion</c> the set carries no transitions at all.
+/// With <c>reducedMotion</c> the set carries no transitions at all. The <see cref="ThemeProfile.Phone"/> profile leaves out what only
+/// a desktop has (doc 93 "Desktop and phone split"): the button padding that makes the 32 px row, every <c>:pointerover</c> state,
+/// the tab strip height and type, the tool tip styling and the keyboard focus ring with its adorner replacement.
 /// </summary>
 public sealed class BazaarControlStyles : Styles
 {
@@ -30,20 +32,33 @@ public sealed class BazaarControlStyles : Styles
     /// Builds the set for resolved tokens (see <see cref="ThemeTokenFallbacks.Resolve"/>). <paramref name="reducedMotion"/> is the
     /// preference from outside the theme (operating system or person); either it or the theme's token removes all transitions.
     /// </summary>
-    public BazaarControlStyles(IReadOnlyDictionary<string, string> tokens, bool reducedMotion = false)
+    public BazaarControlStyles(IReadOnlyDictionary<string, string> tokens, bool reducedMotion = false, ThemeProfile profile = ThemeProfile.Desktop)
     {
         ArgumentNullException.ThrowIfNull(tokens);
         _tokens = tokens;
+        Profile = profile;
         ReducedMotion = reducedMotion || (tokens.TryGetValue("reducedMotion", out var flag) && flag == "true");
         HoverDuration = ReducedMotion ? TimeSpan.Zero : TimeSpan.FromMilliseconds(N("motion.duration.hover"));
         AddTypography();
         AddButtons();
         AddFields();
         AddLists();
-        AddTabs();
+        if (!IsPhone)
+        {
+            AddTabs();
+        }
+
         AddOverlays();
-        AddFocusRings();
+        if (!IsPhone)
+        {
+            AddFocusRings();
+        }
     }
+
+    /// <summary>The device profile the set was built for.</summary>
+    public ThemeProfile Profile { get; }
+
+    private bool IsPhone => Profile == ThemeProfile.Phone;
 
     /// <summary>True when the theme or the outside preference asks for reduced motion; the set then holds no transitions.</summary>
     public bool ReducedMotion { get; }
@@ -101,12 +116,16 @@ public sealed class BazaarControlStyles : Styles
     private void AddButtons()
     {
         // Fluent's own 5/6 px vertical padding gives the 32 px row height at body size; no MinHeight, so a view's explicit Height
-        // still wins.
-        Add(
+        // still wins. A phone keeps Fluent's padding: its views size touch targets themselves (48 dp, doc 93).
+        var button = Add(
             x => x.OfType<Button>(),
-            (TemplatedControl.PaddingProperty, new Thickness(N("space.md"), 5, N("space.md"), 6)),
             (TemplatedControl.FontWeightProperty, FontWeight.Medium),
             (TemplatedControl.BorderThicknessProperty, new Thickness(1)));
+        if (!IsPhone)
+        {
+            button.Setters.Add(new Setter(TemplatedControl.PaddingProperty, new Thickness(N("space.md"), 5, N("space.md"), 6)));
+        }
+
         AddTransitions(
             x => x.OfType<Button>().Template().OfType<ContentPresenter>().Name(_contentPresenter),
             ContentPresenter.BackgroundProperty,
@@ -136,7 +155,7 @@ public sealed class BazaarControlStyles : Styles
 
         // danger: the quiet button with danger text, kept under hover and press.
         Add(x => x.OfType<Button>().Class(ThemeStyleClasses.Danger), (TemplatedControl.ForegroundProperty, TokenBrush("color.text.danger")));
-        foreach (var state in new[] { ":pointerover", ":pressed" })
+        foreach (var state in IsPhone ? new[] { ":pressed" } : [":pointerover", ":pressed"])
         {
             Add(
                 x => x.OfType<Button>().Class(ThemeStyleClasses.Danger).Class(state).Template().OfType<ContentPresenter>().Name(_contentPresenter),
@@ -146,6 +165,12 @@ public sealed class BazaarControlStyles : Styles
 
     private void AddPresenterState(string styleClass, string state, string background, string foreground, string? border)
     {
+        // A phone has no hover (doc 93 "Desktop and phone split").
+        if (IsPhone && state == ":pointerover")
+        {
+            return;
+        }
+
         var style = Add(
             x => x.OfType<Button>().Class(styleClass).Class(state).Template().OfType<ContentPresenter>().Name(_contentPresenter),
             (ContentPresenter.BackgroundProperty, Resource(background)),
@@ -197,16 +222,23 @@ public sealed class BazaarControlStyles : Styles
     private void AddOverlays()
     {
         Add(
-            x => x.OfType<ToolTip>(),
-            (TemplatedControl.CornerRadiusProperty, new CornerRadius(N("radius.sm"))),
-            (TemplatedControl.PaddingProperty, new Thickness(N("space.sm"), N("space.xs") + 2)),
-            (TemplatedControl.FontSizeProperty, N("font.size.label")));
-        Add(
             x => x.OfType<Separator>(),
             (TemplatedControl.BackgroundProperty, TokenBrush("color.border.subtle")),
             (Layoutable.HeightProperty, 1.0),
             (Layoutable.MinHeightProperty, 1.0),
             (Layoutable.MarginProperty, new Thickness(0, N("space.xs"))));
+
+        // Tool tips open on hover, so a phone has none to style.
+        if (IsPhone)
+        {
+            return;
+        }
+
+        Add(
+            x => x.OfType<ToolTip>(),
+            (TemplatedControl.CornerRadiusProperty, new CornerRadius(N("radius.sm"))),
+            (TemplatedControl.PaddingProperty, new Thickness(N("space.sm"), N("space.xs") + 2)),
+            (TemplatedControl.FontSizeProperty, N("font.size.label")));
     }
 
     // Keyboard focus (:focus-visible, never a pointer click) draws one ring in color.focus.ring, focus.ring.width wide, inside the

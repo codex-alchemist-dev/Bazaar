@@ -21,15 +21,16 @@ public static class ThemeApplier
 {
     /// <summary>
     /// Applies <paramref name="theme"/> to <paramref name="app"/>: replaces any dictionary and style set an earlier apply installed,
-    /// and sets the Fluent variant.
+    /// and sets the Fluent variant. <paramref name="profile"/> picks the control styles: the desktop set by default, or the phone set
+    /// without hover, focus ring and desktop control heights (<see cref="ThemeProfile.Phone"/>).
     /// </summary>
-    public static void Apply(Application app, ThemeDefinition theme)
+    public static void Apply(Application app, ThemeDefinition theme, ThemeProfile profile = ThemeProfile.Desktop)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(theme);
         var tokens = ThemeTokenFallbacks.Resolve(theme);
         var dark = IsDark(theme);
-        var dictionary = new BazaarThemeResources(theme.Name, tokens);
+        var dictionary = new BazaarThemeResources(theme.Name, tokens, profile);
         AddTokens(dictionary, tokens);
         FluentResources.AddTo(dictionary, tokens, dark);
 
@@ -46,7 +47,7 @@ public static class ThemeApplier
         }
 
         merged.Add(dictionary);
-        InstallStyles(app, tokens);
+        InstallStyles(app, tokens, profile);
     }
 
     /// <summary>
@@ -60,16 +61,16 @@ public static class ThemeApplier
         _reducedMotion.AddOrUpdate(app, new StrongBox<bool>(reduced));
         if (app.Resources.MergedDictionaries.OfType<BazaarThemeResources>().LastOrDefault() is { } applied)
         {
-            InstallStyles(app, applied.Tokens);
+            InstallStyles(app, applied.Tokens, applied.Profile);
         }
     }
 
     private static readonly ConditionalWeakTable<Application, StrongBox<bool>> _reducedMotion = [];
 
-    private static void InstallStyles(Application app, IReadOnlyDictionary<string, string> tokens)
+    private static void InstallStyles(Application app, IReadOnlyDictionary<string, string> tokens, ThemeProfile profile)
     {
         var reduced = _reducedMotion.TryGetValue(app, out var box) && box.Value;
-        var styles = new BazaarControlStyles(tokens, reduced);
+        var styles = new BazaarControlStyles(tokens, reduced, profile);
         for (var i = app.Styles.Count - 1; i >= 0; i--)
         {
             if (app.Styles[i] is BazaarControlStyles)
@@ -115,7 +116,7 @@ public static class ThemeApplier
     {
         ArgumentNullException.ThrowIfNull(theme);
         var tokens = ThemeTokenFallbacks.Resolve(theme);
-        var dictionary = new BazaarThemeResources(theme.Name, tokens);
+        var dictionary = new BazaarThemeResources(theme.Name, tokens, ThemeProfile.Desktop);
         AddTokens(dictionary, tokens);
         FluentResources.AddTo(dictionary, tokens, IsDark(theme));
         return dictionary;
@@ -190,10 +191,12 @@ public static class ThemeApplier
     }
 
     /// <summary>The marker type of the dictionary an apply installs, so the next apply finds and replaces it.</summary>
-    private sealed class BazaarThemeResources(string themeName, IReadOnlyDictionary<string, string> tokens) : ResourceDictionary
+    private sealed class BazaarThemeResources(string themeName, IReadOnlyDictionary<string, string> tokens, ThemeProfile profile) : ResourceDictionary
     {
         public string ThemeName { get; } = themeName;
 
         public IReadOnlyDictionary<string, string> Tokens { get; } = tokens;
+
+        public ThemeProfile Profile { get; } = profile;
     }
 }

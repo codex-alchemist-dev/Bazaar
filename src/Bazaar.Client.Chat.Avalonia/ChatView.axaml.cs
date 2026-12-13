@@ -329,11 +329,23 @@ public sealed partial class ChatView : UserControl, ISelectableHost
     {
         var presenter = AttachmentPresenter;
         var draft = DataContext as IChatAttachmentDraft;
-        AttachButtonSlot.Content = presenter is not null && draft is not null ? presenter.CreateAttachButton(draft) : null;
+        AttachButtonSlot.Content = Adopt(AttachButtonSlot, presenter is not null && draft is not null ? presenter.CreateAttachButton(draft) : null);
         AttachButtonSlot.IsVisible = AttachButtonSlot.Content is not null;
-        PendingTraySlot.Content = presenter is not null && draft is not null ? presenter.CreatePendingTray(draft) : null;
+        PendingTraySlot.Content = Adopt(PendingTraySlot, presenter is not null && draft is not null ? presenter.CreatePendingTray(draft) : null);
         PendingTraySlot.IsVisible = PendingTraySlot.Content is not null;
         foreach (var slot in Lines.GetVisualDescendants().OfType<ChatAttachmentSlot>()) slot.Redraw(force: true);
+    }
+
+    // The presenter keeps one button and one tray per draft, so a second view of the same chat (the chat reopened from the rail, ngc1 or
+    // topgc) gets controls an older view may still hold. A control has one parent: take it from the older slot first.
+    private static Control? Adopt(ContentControl slot, Control? control)
+    {
+        if (control?.Parent is ContentControl older && !ReferenceEquals(older, slot))
+        {
+            older.Content = null;
+        }
+
+        return control;
     }
 
     private void OnLinesTapped(object? sender, TappedEventArgs e)
