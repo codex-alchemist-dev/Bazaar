@@ -92,6 +92,7 @@ public static class StatusEndpoints
         || path.StartsWithSegments("/memory/inbox")
         || path.Equals("/memory/erase", StringComparison.Ordinal)
         || IsApprovalDecisionRoute(path)
+        || IsGitMergeRoute(path)
         || IsHealthReportRoute(path)
         || IsContainmentUndoRoute(path)
         || path.Equals("/enrol/challenge", StringComparison.OrdinalIgnoreCase)
@@ -107,6 +108,12 @@ public static class StatusEndpoints
     private static bool IsContainmentUndoRoute(PathString path) =>
         path.StartsWithSegments("/anomaly/containments", StringComparison.OrdinalIgnoreCase, out var rest)
         && rest.Value is { } tail && tail.EndsWith("/undo", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The owner-signed merge route (<c>POST /git/{provider}/repos/{owner}/{repo}/prs/{n}/merge</c>, doc 21 Merge request path). Without it the GET-only listener answers 405 and no merge could ever be sent.</summary>
+    private static bool IsGitMergeRoute(PathString path) =>
+        path.StartsWithSegments("/git", StringComparison.OrdinalIgnoreCase, out var rest)
+        && rest.Value is { } tail && tail.EndsWith("/merge", StringComparison.OrdinalIgnoreCase)
+        && tail.Contains("/repos/", StringComparison.OrdinalIgnoreCase) && tail.Contains("/prs/", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The owner approval decision route (<c>POST /approvals/{id}/decision</c>, doc 29 Approvals); <c>GET /approvals/pending</c> is a plain GET.</summary>
     private static bool IsApprovalDecisionRoute(PathString path) =>

@@ -27,7 +27,9 @@ This runbook covers the PostgreSQL base-plus-WAL path. The offsite copy, the Vau
 7. **Record** elapsed times, byte sizes and the target time in the drill log.
 8. **Stop** the restored server with `pg_ctl -m fast stop` and delete the scratch directory.
 
-## Recorded drill (2026-10-30, Linux, PostgreSQL 16 in the cloud sandbox)
+## Recorded drill (2026-10-30, Linux, PostgreSQL 16 in the cloud sandbox): historical
+
+Historical: this run was on PostgreSQL 16. The managed PostgreSQL 18 drill below (2026-12-12) is the current record.
 
 - Primary: 200 rows; base backup `pg_basebackup -F p -X stream --manifest-checksums=SHA256`; `pg_verifybackup` passed.
 - Target time between row 150 and row 151 (UTC).

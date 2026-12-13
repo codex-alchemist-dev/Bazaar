@@ -68,6 +68,24 @@ public sealed class RevivePassTests
             Task.FromResult<IReadOnlySet<(Guid TaskId, Guid AgentId)>>(new HashSet<(Guid TaskId, Guid AgentId)>());
     }
 
+    private sealed class FakeNotices : IReviveNotices
+    {
+        public readonly List<string> Said = [];
+        public bool Throw;
+
+        public Task ResumeAsync(ReviveCard card, int n, TimeSpan idleFor, CancellationToken ct)
+        {
+            Said.Add($"resume {n} {card.TaskId}");
+            return Throw ? throw new InvalidOperationException("chat down") : Task.CompletedTask;
+        }
+
+        public Task HandBackAsync(ReviveCard card, int resumes, string reason, CancellationToken ct)
+        {
+            Said.Add($"handback {resumes} {reason}");
+            return Throw ? throw new InvalidOperationException("chat down") : Task.CompletedTask;
+        }
+    }
+
     private RevivePass Pass() => new(_world, _options, _time, _ledger);
 
     private (Guid Task, Guid Agent) AddCard(long version = 1)
@@ -388,5 +406,29 @@ public sealed class RevivePassTests
 
         Assert.Empty(_world.Reassigned);
         Assert.Contains(task, _world.Cards.Keys);
+    }
+
+    [Fact]
+    public async Task A_resume_and_a_hand_back_each_say_so_in_the_chat_and_a_failed_line_changes_nothing()
+    {
+        _options.IdleGap = TimeSpan.FromMinutes(1);
+        _options.MaxGap = TimeSpan.FromMinutes(1);
+        _options.MaxResumesPerAgentPerHour = 10;
+        _options.MinResumesBeforeReassign = 2;
+        _options.ReassignAfter = TimeSpan.FromMinutes(10);
+        var notices = new FakeNotices { Throw = true };
+        var (task, _) = AddCard();
+        using var pass = new RevivePass(_world, _options, _time, _ledger, null, notices);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        for (var i = 0; i < 30 && _world.Reassigned.Count == 0; i++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(2));
+            await pass.RunAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Single(_world.Reassigned);
+        Assert.Equal(_world.Written.Count, notices.Said.Count(l => l.StartsWith("resume ", StringComparison.Ordinal)));
+        Assert.Contains(notices.Said, l => l.StartsWith("resume 1 " + task, StringComparison.Ordinal));
+        Assert.Single(notices.Said, l => l.StartsWith("handback ", StringComparison.Ordinal) && l.Contains("stalled: no progress", StringComparison.Ordinal));
     }
 }

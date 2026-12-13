@@ -50,6 +50,8 @@ public sealed class OwnerSignedMergeGate : IOwnerSignedMergeGate
         ArgumentNullException.ThrowIfNull(merge);
 
         var payload = approval.Payload;
+        // The forge reads and the merge write below act for the owner's signed approval, so they use the owner-class credential (doc 14, "Owner merge credential").
+        using var ownerCalls = OwnerCredentialScope.Use();
         try
         {
             if (!string.Equals(payload.HeadSha, merge.HeadSha, StringComparison.OrdinalIgnoreCase))
