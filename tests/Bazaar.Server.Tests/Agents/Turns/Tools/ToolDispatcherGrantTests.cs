@@ -38,7 +38,20 @@ public sealed class ToolDispatcherGrantTests : IDisposable
 
     public void Dispose() => _key.Dispose();
 
-    private ToolDispatcher Dispatcher(SessionTaint taint, FakeTool tool, string name, bool withBroker = true) =>
+    private sealed class Notices : IApprovalNotifier
+    {
+        public readonly List<(Guid Id, Guid? Gc, string? Note, Guid? Turn)> Filed = [];
+
+        public ValueTask FiledAsync(ApprovalRequest request, Guid? turnId, CancellationToken ct = default)
+        {
+            Filed.Add((request.Id, request.GcId, request.Note, turnId));
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask DecidedAsync(ApprovalRequest request, ApprovalOutcomeKind outcome, CancellationToken ct = default) => ValueTask.CompletedTask;
+    }
+
+    private ToolDispatcher Dispatcher(SessionTaint taint, FakeTool tool, string name, bool withBroker = true, IApprovalNotifier? notifier = null) =>
         new(
             new FakeToolRegistry((name, tool)),
             new ToolPolicyEngine(PolicyFixtures.Standard(), new InMemoryRateBucketStore(), PolicyOptions.Default),
@@ -46,7 +59,7 @@ public sealed class ToolDispatcherGrantTests : IDisposable
             new FakeInFlightCallStore(),
             _audit,
             new FixedClock(PolicyFixtures._now),
-            grants: withBroker ? new ApprovalServiceToolGrantBroker(_service, _store) : null);
+            grants: withBroker ? new ApprovalServiceToolGrantBroker(_service, _store, notifier) : null);
 
     private static ToolDispatchRequest Request(string tool, string args = "{}", string callId = "call-1") =>
         new(_agentId, _turnId, _sessionId, TurnRole.Actor, new ModelToolCall(callId, tool, args), Idempotent: false);
@@ -84,6 +97,24 @@ public sealed class ToolDispatcherGrantTests : IDisposable
         Assert.Equal("repo.push", row.Tool);
         Assert.Equal(Convert.ToHexStringLower(row.ArgsHash), first.ApprovalArgsHash);
         Assert.All(_audit.Entries, e => Assert.Contains($"\"approval_id\":\"{row.Id:D}\"", e.Payload));
+    }
+
+    [Fact]
+    public async Task A_request_from_a_gc_turn_records_the_chat_and_note_and_tells_the_chat_once()
+    {
+        var notices = new Notices();
+        var gc = Guid.NewGuid();
+        var dispatcher = Dispatcher(SessionTaint.Clean, new FakeTool(_ => Task.FromResult("{}")), "repo.push", notifier: notices);
+        var call = Request("repo.push") with { GcId = gc.ToString("D") };
+
+        await dispatcher.InvokeAsync(call, Ct);
+        await dispatcher.InvokeAsync(call with { Call = new ModelToolCall("call-2", "repo.push", "{}") }, Ct);
+
+        var row = await OnlyRowAsync(ApprovalStatus.Pending);
+        Assert.Equal(gc, row.GcId);
+        Assert.Equal("OwnerApprovalRequired", row.Note);
+        var filed = Assert.Single(notices.Filed);
+        Assert.Equal((row.Id, (Guid?)gc, (Guid?)_turnId), (filed.Id, filed.Gc, filed.Turn));
     }
 
     [Fact]
