@@ -22,6 +22,12 @@ public sealed class CallInOptions
     /// <summary>Agents called in per alert; doc key <c>schedule.red_alert_callin_max_agents</c>. Default 1 (the primary, else its cover).</summary>
     public int MaxAgents { get; set; } = 1;
 
+    /// <summary>
+    /// Seconds after the first call-in before one further call-in to the other agent (the cover when the first went to the primary, the primary when the first went to its cover),
+    /// when the alert is still Open. Default 3600; 0 turns the second call-in off. At most two call-ins per alert (doc 09).
+    /// </summary>
+    public int SecondCallInAfterSeconds { get; set; } = 3600;
+
     /// <summary>Tier key that counts. Doc: red only.</summary>
     public string TierKey { get; set; } = "red";
 
@@ -38,6 +44,7 @@ public sealed class CallInOptions
         ArgumentOutOfRangeException.ThrowIfLessThan(WindowMinutes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxAgents, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(PassIntervalSeconds, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(SecondCallInAfterSeconds, 0);
         ArgumentException.ThrowIfNullOrWhiteSpace(TierKey);
     }
 }

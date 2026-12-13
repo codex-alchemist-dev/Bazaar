@@ -6,6 +6,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Alerts;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.GcPing;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup.FirstRun;
 
@@ -24,7 +25,8 @@ public sealed class CallInWorld(
     ICoverResolver? cover = null,
     IGcLogWriter? gc = null,
     IGeneralGcReader? general = null,
-    IAuditLog? audit = null) : ICallInWorld
+    IAuditLog? audit = null,
+    IGcPinger? pinger = null) : ICallInWorld
 {
     /// <summary>The system author of call-in lines.</summary>
     public static readonly Guid SystemAuthorId = Guid.Parse("00000000-0000-7000-8000-0000000009c1");
@@ -35,7 +37,7 @@ public sealed class CallInWorld(
     public const string AuditKindPrefix = "work_life.callin.";
 
     /// <summary>The source ref of the wake for an alert.</summary>
-    public static string SourceRef(Guid alertId) => $"alert:{alertId:N}";
+    public static string SourceRef(Guid alertId, int ordinal = 1) => ordinal <= 1 ? $"alert:{alertId:N}" : $"alert:{alertId:N}:{ordinal}";
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RedAlertFacts>> ListRedAlertsAsync(CancellationToken ct)
@@ -90,12 +92,12 @@ public sealed class CallInWorld(
         cover is null ? null : await cover.ResolveCoverAsync(agentId, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<bool> EnqueueWakeAsync(Guid agentId, Guid alertId, CancellationToken ct) =>
-        inbox.EnqueueAsync(new InboxEnqueue(agentId, InboxKind.AlertCallIn, (short)InboxPriority.Rank(InboxKind.AlertCallIn), SourceRef: SourceRef(alertId)), ct);
+    public Task<bool> EnqueueWakeAsync(Guid agentId, Guid alertId, CancellationToken ct, int ordinal = 1) =>
+        inbox.EnqueueAsync(new InboxEnqueue(agentId, InboxKind.AlertCallIn, (short)InboxPriority.Rank(InboxKind.AlertCallIn), SourceRef: SourceRef(alertId, ordinal)), ct);
 
     /// <inheritdoc />
-    public async Task<bool> IsWakePendingAsync(Guid agentId, Guid alertId, CancellationToken ct) =>
-        (await inbox.PeekDueAsync(agentId, 100, ct).ConfigureAwait(false)).Any(r => r.Kind == InboxKind.AlertCallIn && r.SourceRef == SourceRef(alertId));
+    public async Task<bool> IsWakePendingAsync(Guid agentId, Guid alertId, CancellationToken ct, int ordinal = 1) =>
+        (await inbox.PeekDueAsync(agentId, 100, ct).ConfigureAwait(false)).Any(r => r.Kind == InboxKind.AlertCallIn && r.SourceRef == SourceRef(alertId, ordinal));
 
     /// <inheritdoc />
     public async Task<bool> HasLiveTurnAsync(Guid agentId, CancellationToken ct) =>
@@ -144,6 +146,19 @@ public sealed class CallInWorld(
                 }))),
             };
             await gc.AppendAsync(request, ct).ConfigureAwait(false);
+        }
+
+        // Owner ruling 2026-12-12: GCs are visual. The line above is a payload-only system event; the call-in and the refusal are also one real message in the
+        // General GC, authored by the system principal. It names the agent without mentioning them (the inbox item is the wake; a mention would wake them twice).
+        if (pinger is not null && general is not null && note.AgentId is { } agentId && note.Kind is "called_in" or "skipped"
+            && await general.GetGeneralGcIdAsync(ct).ConfigureAwait(false) is { } generalId)
+        {
+            var name = (await agents.GetListingAsync(agentId, ct).ConfigureAwait(false))?.Name ?? "an agent";
+            var kind = (await alerts.GetAsync(note.AlertId, ct).ConfigureAwait(false))?.Kind ?? "alert";
+            var text = note.Kind == "called_in"
+                ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Red alert {kind} (alert {note.AlertId:D}) was raised again and nobody answered it, so {name} is called in outside their shift ({note.Reason}, call-in {note.Ordinal} of 2).{(note.Ordinal >= 2 ? " This is the last call-in for this alert; if it stays unanswered it needs a person." : string.Empty)}")
+                : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Red alert {kind} (alert {note.AlertId:D}) is still unanswered and nobody else can be called in ({note.Reason}); it needs a person.");
+            await pinger.PostAsync(generalId, agentId, $"callin:{note.AlertId:N}:{note.Kind}:{note.Ordinal}", [PingPart.Text(text)], ct).ConfigureAwait(false);
         }
     }
 }
