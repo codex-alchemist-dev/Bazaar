@@ -270,10 +270,12 @@ internal static class Program
                 themeSync = AthanorHeadComposition.StartTheme(athanorOptions, athanor, Console.Error.WriteLine).Sync;
             }
 
+            // Dashboard rows drill into their pane or chat by running the key they show through the key layer, bound once it is attached (doc 100 section 4).
+            var dashboardDrill = new Bazaar.Client.Dashboard.DashboardDrill();
             var registry = FirstPartyPanes.CreateRegistry(
                 shipped,
                 report: message => Console.Error.WriteLine($"Bazaar: {message}"),
-                features: WithGcList(WithEditor(features, athanor), gcList, chat?.Model, sharedWire.Requester, projectId));
+                features: WithGcList(WithEditor(features, athanor), gcList, chat?.Model, sharedWire.Requester, projectId).With(dashboardDrill));
             CalcinatoTerminalPanes.RegisterView(registry);
 
             // The warm process (doc 40) builds the window hidden; a forwarded launch shows it.
@@ -425,6 +427,7 @@ internal static class Program
                     loaded.Commands,
                     log: Console.Error.WriteLine);
                 RouteCommands(head, router, dispatcher, modules);
+                dashboardDrill.Bind(head.Shell.RunMnemonic, notice => statusBar.Notice = notice);
                 // While first run lasts the key layer stands aside, focus or not, so no key reaches the shell hidden behind the gate.
                 if (firstRun is { IsCompleted: false })
                 {

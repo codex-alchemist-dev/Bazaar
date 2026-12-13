@@ -207,7 +207,7 @@ public sealed class VaultSearchView : UserControl, ISelectableHost
         ThemeBinding.BindLength(snippet, "font.size.small", x => snippet.FontSize = x);
         ThemeBinding.BindBrush(snippet, TextBlock.ForegroundProperty, "color.text.secondary");
         ThemeBinding.BindLength(snippet, "space.xs", x => snippet.Margin = new Thickness(0, x / 2, 0, 0));
-        VaultText.Fill(snippet, gist, terms);
+        VaultText.Fill(snippet, gist, terms, fragment: true);
         return snippet;
     }
 

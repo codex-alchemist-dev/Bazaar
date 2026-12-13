@@ -1,11 +1,12 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
-using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bazaar.Client.Focus.Avalonia;
 using Bazaar.Client.Motion.Avalonia;
+using Bazaar.Client.Org;
 using Bazaar.Client.Skills.Avalonia;
 using Bazaar.Contracts.Panes;
 
@@ -98,34 +99,157 @@ public sealed class SkillsPaneLayoutTests
         window.Close();
     }
 
+    // Realistic, plus an approved version whose files are in the Vault, and two agents from the org snapshot; Ada already holds it.
+    private static (FakeSkillsPort Port, SkillsViewModel Model) WithGrants()
+    {
+        var port = Realistic();
+        const string review = "# Code review\n\nCheck the house list before a person looks: tests with every change, no secrets, plain copy.\n";
+        var digest = port.AddFolder("code-review", review);
+        var at = port.Versions.FindIndex(v => v.Name == "code-review");
+        port.Versions[at] = port.Versions[at] with { Digest = digest, SizeBytes = review.Length };
+        port.Grants["agent-ada"] = ["code-review"];
+        return (port, new SkillsViewModel(port, org: new TwoAgents()));
+    }
+
+    private sealed class TwoAgents : IOrgSnapshotSource
+    {
+        public Task<OrgSnapshot> GetSnapshotAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new OrgSnapshot([], [new OrgAgentSummary("agent-ada", "Ada"), new OrgAgentSummary("agent-charles", "Charles")], []));
+    }
+
+    [AvaloniaTheory]
+    [InlineData("void")]
+    [InlineData("paper")]
+    public async Task Frames_at_760_wide_show_the_list_with_the_opened_version_below_it(string themeName)
+    {
+        using var theme = new BundledTheme(themeName);
+        var (port, model) = WithGrants();
+        var view = (SkillsPaneView)SkillsPaneView.Create(Pane(model));
+        var window = Show(view, 760);
+        await Until(() => model.Versions.Count == 6 && model.Agents.Count == 2);
+        Assert.True(view.IsNarrow);
+        Frames.Save(window, "skills-760-list-" + themeName);
+
+        Find<Button>(window, $"SkillRow-code-review-{port.Digest("code-review")[..12]}")!.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Until(() => Find<TextBox>(window, "File-SKILL.md") is not null);
+        Settle(window);
+
+        Assert.True(Find<ScrollViewer>(window, "SkillsColumn")!.Offset.Y > 0);
+        Frames.Save(window, "skills-760-opened-" + themeName);
+        window.Close();
+    }
+
     [AvaloniaFact]
-    public async Task Below_the_narrow_width_the_detail_replaces_the_list_and_escape_returns()
+    public async Task Below_820_pixels_the_detail_sits_below_the_list_and_scrolls_into_view_when_a_row_opens()
+    {
+        // Doc 99 section 3.8 "Layout": "Below 820 pixels (the pane beside the chat): one column, the detail below the list, scrolled into
+        // view on selection."
+        Assert.Equal(820, SkillsPaneView.NarrowWidth);
+        var port = Realistic();
+        var model = new SkillsViewModel(port);
+        var view = (SkillsPaneView)SkillsPaneView.Create(Pane(model));
+        var window = Show(view, 819, 600);
+        await Until(() => model.Versions.Count == 6);
+        var column = Find<ScrollViewer>(window, "SkillsColumn")!;
+        string RowName() => $"SkillRow-retry-policy-{port.Digest("retry-policy")[..12]}";
+
+        Assert.True(view.IsNarrow);
+        Assert.Equal(0, column.Offset.Y);
+        Assert.True(Find<TextBlock>(window, "DetailHint")!.IsEffectivelyVisible);
+
+        Find<Button>(window, RowName())!.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Until(() => Find<TextBox>(window, "File-SKILL.md") is not null);
+        Settle(window);
+
+        // Nothing is hidden: the list stays above the detail in the one column, and the column scrolled down to the detail.
+        var row = Find<Button>(window, RowName())!;
+        var name = Find<TextBlock>(window, "SelectedName")!;
+        Assert.True(row.IsEffectivelyVisible);
+        Assert.True(name.IsEffectivelyVisible);
+        var grid = (Visual)column.Content!;
+        Assert.True(row.TranslatePoint(default, grid)!.Value.Y < name.TranslatePoint(default, grid)!.Value.Y);
+        Assert.True(column.Offset.Y > 0);
+        var nameInView = name.TranslatePoint(default, column)!.Value.Y;
+        Assert.InRange(nameInView, 0, column.Viewport.Height / 2);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task At_820_pixels_and_wider_the_list_and_the_detail_sit_side_by_side_and_nothing_scrolls_the_pane()
     {
         var port = Realistic();
         var model = new SkillsViewModel(port);
         var view = (SkillsPaneView)SkillsPaneView.Create(Pane(model));
-        var window = Show(view, 600);
+        var window = Show(view, 820, 600);
         await Until(() => model.Versions.Count == 6);
-        var row = Find<Button>(window, $"SkillRow-retry-policy-{port.Digest("retry-policy")[..12]}")!;
-        Assert.True(row.IsEffectivelyVisible);
-        Assert.False(view.ShowsDetail);
 
-        row.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.False(view.IsNarrow);
+        Find<Button>(window, $"SkillRow-retry-policy-{port.Digest("retry-policy")[..12]}")!.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         await Until(() => Find<TextBox>(window, "File-SKILL.md") is not null);
-        Dispatcher.UIThread.RunJobs();
+        Settle(window);
 
-        // The list is rebuilt when the model changes, so the row is looked up again.
-        Assert.True(view.ShowsDetail);
-        Assert.False(Find<Button>(window, $"SkillRow-retry-policy-{port.Digest("retry-policy")[..12]}")!.IsEffectivelyVisible);
-        Assert.True(Find<TextBlock>(window, "SelectedName")!.IsEffectivelyVisible);
-
-        Find<TextBox>(window, "File-SKILL.md")!.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.False(view.ShowsDetail);
-        Assert.True(Find<Button>(window, $"SkillRow-retry-policy-{port.Digest("retry-policy")[..12]}")!.IsEffectivelyVisible);
-        Assert.False(view.ShowList());
+        var column = Find<ScrollViewer>(window, "SkillsColumn")!;
+        Assert.Equal(0, column.Offset.Y);
+        var grid = (Visual)column.Content!;
+        var row = Find<Button>(window, $"SkillRow-retry-policy-{port.Digest("retry-policy")[..12]}")!.TranslatePoint(default, grid)!.Value;
+        var name = Find<TextBlock>(window, "SelectedName")!.TranslatePoint(default, grid)!.Value;
+        Assert.True(name.X > row.X);
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Each_row_shows_name_description_digest_source_trust_and_size()
+    {
+        // Doc 99 section 3.8 "List": "each with name, short digest, source trust (shown as its taint: owner, external = hard taint,
+        // agent = soft taint), size and description."
+        var port = Realistic();
+        var model = new SkillsViewModel(port);
+        var window = Show(SkillsPaneView.Create(Pane(model)), 1000);
+        await Until(() => model.Versions.Count == 6);
+
+        var rows = window.GetVisualDescendants().OfType<ListRow>().ToDictionary(r => r.TitleText.Text!);
+        string[] Texts(ListRow row) => [.. row.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+        Assert.Equal(["luau-lint", "Runs the headless Luau checks and explains each warning in plain words.", "aaaaaaa", "Hard taint", "3.1 KB"], Texts(rows["luau-lint"]));
+        Assert.Equal(["vault-gardener", "Finds orphaned notes and suggests wiki-links between them.", "bbbbbbb", "Soft taint", "1.8 KB"], Texts(rows["vault-gardener"]));
+        Assert.Equal("Owner", Texts(rows["code-review"])[3]);
+        Assert.Equal("912 B", Texts(rows["standup-digest"])[4]);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Grants_are_a_grant_or_remove_toggle_that_sends_put_or_delete()
+    {
+        using var theme = new BundledTheme("void");
+        var (port, model) = WithGrants();
+        var window = Show(SkillsPaneView.Create(Pane(model)), 1000);
+        await Until(() => model.Versions.Count == 6 && model.Agents.Count == 2);
+        await model.SelectAsync(model.Versions.Single(v => v.Name == "code-review"));
+        Dispatcher.UIThread.RunJobs();
+
+        var ada = Find<Button>(window, "Grant-agent-ada")!;
+        var charles = Find<Button>(window, "Grant-agent-charles")!;
+        Assert.Equal("Remove", ada.Content);
+        Assert.Equal("Grant", charles.Content);
+        Assert.Empty(window.GetVisualDescendants().OfType<CheckBox>());
+        Frames.Save(window, "skills-grants-void");
+
+        charles.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Until(() => Find<Button>(window, "Grant-agent-charles") is { Content: "Remove" });
+        Find<Button>(window, "Grant-agent-ada")!.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Until(() => Find<Button>(window, "Grant-agent-ada") is { Content: "Grant" });
+
+        Assert.Equal(["grant code-review agent-charles", "ungrant code-review agent-ada"], port.Calls.Where(c => c.Contains("grant", StringComparison.Ordinal)));
+        window.Close();
+    }
+
+    // Lets the pane lay out and run what the layout queued, including the scroll owed to an opened row.
+    private static void Settle(Window window)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
     }
 
     [AvaloniaFact]
@@ -139,7 +263,8 @@ public sealed class SkillsPaneLayoutTests
         Assert.True(Find<TextBlock>(window, "DetailHint")!.IsEffectivelyVisible);
         Assert.True(Find<StackPanel>(window, "StateHeading-quarantined")!.IsEffectivelyVisible);
         view.Selection.Activate();
-        Assert.False(view.ShowsDetail);
+        Assert.False(view.IsNarrow);
+        Assert.Equal(0, Find<ScrollViewer>(window, "SkillsColumn")!.Offset.Y);
         window.Close();
     }
 
@@ -149,7 +274,7 @@ public sealed class SkillsPaneLayoutTests
         var port = Realistic();
         var model = new SkillsViewModel(port);
         var view = (SkillsPaneView)SkillsPaneView.Create(Pane(model));
-        var window = Show(view, 600);
+        var window = Show(view, 600, 500);
         await Until(() => model.Versions.Count == 6);
         var changes = 0;
         view.Selection.Changed += (_, _) => changes++;
@@ -167,10 +292,14 @@ public sealed class SkillsPaneLayoutTests
         Assert.Equal(2, view.Selection.Selected);
         Assert.True(changes > 0);
         Assert.Contains("files retry-policy", port.Calls);
-        Assert.False(view.ShowsDetail);
+        var column = Find<ScrollViewer>(window, "SkillsColumn")!;
+        Settle(window);
+        Assert.Equal(0, column.Offset.Y);
 
+        // Enter opens the selected version: in the one-column layout the detail below the list scrolls into view.
         view.Selection.Activate();
-        Assert.True(view.ShowsDetail);
+        Settle(window);
+        Assert.True(column.Offset.Y > 0);
         Assert.Throws<ArgumentOutOfRangeException>(() => view.Selection.Select(6));
         window.Close();
     }

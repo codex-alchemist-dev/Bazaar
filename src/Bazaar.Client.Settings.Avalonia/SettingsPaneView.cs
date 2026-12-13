@@ -115,13 +115,11 @@ public sealed class SettingsPaneView : Border, ISelectableHost
         return PaneBlocks.Sentence(rest.Replace('.', ' ').Replace('_', ' '));
     }
 
-    /// <summary>The scope as a caption: install-scope rows apply to the whole install, user-scope rows to the person alone.</summary>
-    internal static string ScopeOf(SettingRowViewModel row) => row.Definition.Scope.Name switch
-    {
-        "install" => "Install-wide",
-        "user" => "Personal",
-        var other => PaneBlocks.Sentence(other),
-    };
+    /// <summary>
+    /// The scope as a caption in the doc's own words, sentence case: "Install scope", "Project scope" or "Agent scope" (doc 03 "Settings
+    /// registry": a scope is install, project or agent). A level the server names that the docs do not is shown the same way.
+    /// </summary>
+    internal static string ScopeOf(SettingRowViewModel row) => PaneBlocks.Sentence(row.Definition.Scope.Name.Replace('_', ' ')) + " scope";
 
     private void Render()
     {
@@ -269,7 +267,7 @@ public sealed class SettingsPaneView : Border, ISelectableHost
 
         var key = PaneBlocks.MonoCaption(row.Name);
         var scope = ThemeVisuals.Caption(ScopeOf(row));
-        var who = ThemeVisuals.Caption(row.WhoMayChangeText + " may change");
+        var who = ThemeVisuals.Caption(row.WhoMayChangeText);
         var defaultValue = ThemeVisuals.Caption("Default " + row.DefaultText);
         var saved = ThemeVisuals.Caption("Saved value " + row.CurrentText);
         key.VerticalAlignment = scope.VerticalAlignment = who.VerticalAlignment = defaultValue.VerticalAlignment = saved.VerticalAlignment = VerticalAlignment.Center;

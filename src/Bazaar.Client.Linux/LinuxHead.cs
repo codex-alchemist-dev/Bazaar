@@ -219,6 +219,11 @@ internal sealed class LinuxHead : IAsyncDisposable
         var chats = Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
             ProfileCardChatViewFactory.ForEndpoint(chatViews, ClientServer.Current), ClientServer.Current, _sharedWire.Requester, options.ProjectId);
         context = context.With<IChatViewFactory>(chats).With(_gcList);
+        // Dashboard rows drill into their pane or chat by running the key they show through the key layer (doc 100 section 4); until the
+        // key layer is attached a row falls back to its pane.
+        var dashboardDrill = new Bazaar.Client.Dashboard.DashboardDrill();
+        dashboardDrill.Bind(keys => Keys?.Shell.RunMnemonic(keys) ?? false, notice => StatusBar.Notice = notice);
+        context = context.With(dashboardDrill);
         if (_gcChats.Current is { } running)
         {
             context = context.With<IChatViewModel>(running.Model);

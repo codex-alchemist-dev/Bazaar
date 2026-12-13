@@ -373,4 +373,45 @@ public sealed class VaultSearchViewTests
         Assert.Equal([(4, 12), (18, 5)], VaultText.Matches("the retry policy, RETRY", ["retry", "try policy"]));
         Assert.Empty(VaultText.Matches("nothing here", ["retry"]));
     }
+
+    [Fact]
+    public void A_wiki_link_inside_a_code_span_or_a_fence_is_not_a_link()
+    {
+        // Doc 18 section 3: "[[x]] in code spans and fences is not a link".
+        const string note = "See [[Approvals]] and `[[not a link]]` or ``a `[[tick]]` span``.\n" +
+            "```markdown\nWrite [[Target|alias]] to link.\n```\n" +
+            "~~~~\n[[Inside tildes]]\n~~~\nstill fenced [[Still code]]\n~~~~\n" +
+            "After: [[Gateway limits]], an escaped \\`[[Escaped tick]] and a lone ` before [[Last]].";
+
+        Assert.Equal(["Approvals", "Gateway limits", "Escaped tick", "Last"], VaultText.Links(note).Select(m => m.Groups[1].Value));
+        Assert.False(VaultText.HasWikiLinks("Only `[[code]]` here."));
+        Assert.False(VaultText.HasWikiLinks("```\n[[unclosed fence]] runs to the end"));
+        Assert.True(VaultText.HasWikiLinks("   ```\ncode\n   ```\n[[After the fence]]"));
+        // Four spaces is not a fence (it would be an indented code block, which doc 18 does not name), so the link stays.
+        Assert.True(VaultText.HasWikiLinks("    ```\n[[Not fenced]]"));
+        // Code binds before links: a link that runs into a code span is not a link either.
+        Assert.Empty(VaultText.Links("see [[a `b]]` here"));
+    }
+
+    [Fact]
+    public void A_snippet_cut_from_the_middle_of_a_fence_keeps_its_links_and_its_code_spans()
+    {
+        // A search snippet may start inside a fence, so its closing fence must not open one: only code spans per line count.
+        const string gist = "the tail of a code block\n```\nsee [[Roadmap]] and `[[in a span]]`";
+
+        Assert.Empty(VaultText.Links(gist));
+        Assert.Equal(["Roadmap"], VaultText.Links(gist, fragment: true).Select(m => m.Groups[1].Value));
+    }
+
+    [AvaloniaFact]
+    public void Fill_keeps_a_wiki_link_in_code_as_written_and_draws_the_others_as_links()
+    {
+        using var theme = new BundledTheme("void");
+        var block = new TextBlock();
+
+        VaultText.Fill(block, "Link [[Approvals]], not `[[Approvals]]`.", []);
+
+        Assert.Equal(["Approvals"], Runs(block).Where(r => r.Classes.Contains(VaultText.LinkClass)).Select(r => r.Text));
+        Assert.Contains(Runs(block), r => r.Text?.Contains("`[[Approvals]]`", StringComparison.Ordinal) == true);
+    }
 }

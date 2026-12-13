@@ -29,12 +29,13 @@ internal enum MailBackEnd
 /// </summary>
 public sealed class SettingsPaneLayoutTests
 {
-    // Three areas as a person sees them: their own client keys, the backup drill, and mail. One value is changed from its default.
-    private static readonly SettingKey<int> _hintDelay = new("client.hints.delay_ms", 500, SettingScope.User, SettingRole.Operator, "How long the leader key waits before it lists what comes next.", validate: v => v is < 0 or > 5000 ? "Use 0 to 5000 ms." : null);
-    private static readonly SettingKey<bool> _statusBar = new("client.status_bar", true, SettingScope.User, SettingRole.Operator, "Show the status bar with the mode, pending keys and connection.");
-    private static readonly SettingKey<int> _compactWidth = new("client.compact_width_px", 1200, SettingScope.User, SettingRole.Operator, "Below this window width the shell shows one column at a time.");
+    // Three areas as a person sees them: their own client keys (install scope, doc 100 section 3.6), the backup drill, and mail. One
+    // value is changed from its default; the backup target is chosen per project and either the owner or an operator may change it.
+    private static readonly SettingKey<int> _hintDelay = new("client.hints.delay_ms", 500, SettingScope.Install, SettingRole.Operator, "How long the leader key waits before it lists what comes next.", validate: v => v is < 0 or > 5000 ? "Use 0 to 5000 ms." : null);
+    private static readonly SettingKey<bool> _statusBar = new("client.status_bar", true, SettingScope.Install, SettingRole.Operator, "Show the status bar with the mode, pending keys and connection.");
+    private static readonly SettingKey<int> _compactWidth = new("client.compact_width_px", 1200, SettingScope.Install, SettingRole.Operator, "Below this window width the shell shows one column at a time.");
     private static readonly SettingKey<int> _backupDays = new("backup.days", 7, SettingScope.Install, SettingRole.Operator, "Days between restore drills.", validate: v => v is < 1 or > 90 ? "Days must be 1 to 90." : null);
-    private static readonly SettingKey<string> _backupTarget = new("backup.target", "local-disk", SettingScope.Install, SettingRole.Operator, "Where backups are written. Change it to an off-site store before going live.");
+    private static readonly SettingKey<string> _backupTarget = new("backup.target", "local-disk", SettingScope.Parse("project"), SettingRole.Owner | SettingRole.Operator, "Where backups are written. Change it to an off-site store before going live.");
     private static readonly SettingKey<MailBackEnd> _mailBackEnd = new("mail.back_end", MailBackEnd.BuiltIn, SettingScope.Install, SettingRole.Operator, "How agents send and receive external email.");
     private static readonly SettingKey<string> _mailDomain = new("mail.domain", "mail.example.org", SettingScope.Install, SettingRole.Owner, "The domain agents send from. Only the owner changes it.");
 
@@ -128,15 +129,18 @@ public sealed class SettingsPaneLayoutTests
 
         var hint = pane.Rows.Single(r => r.Name == "client.hints.delay_ms");
         var days = pane.Rows.Single(r => r.Name == "backup.days");
-        Assert.Equal("Personal", SettingsPaneView.ScopeOf(hint));
-        Assert.Equal("Install-wide", SettingsPaneView.ScopeOf(days));
+        Assert.Equal("Install scope", SettingsPaneView.ScopeOf(hint));
+        Assert.Equal("Install scope", SettingsPaneView.ScopeOf(days));
+        Assert.Equal("Project scope", SettingsPaneView.ScopeOf(pane.Rows.Single(r => r.Name == "backup.target")));
         Assert.Equal("Hints delay ms", SettingsPaneView.LabelOf(hint));
         Assert.Equal("Back end", SettingsPaneView.LabelOf(pane.Rows.Single(r => r.Name == "mail.back_end")));
         Assert.Equal("Cloudflare routing", SettingsPaneView.ChoiceText("cloudflare_routing"));
 
         var texts = view.GetLogicalDescendantsOfText();
-        Assert.Contains("Personal", texts);
-        Assert.Contains("Install-wide", texts);
+        Assert.Contains("Install scope", texts);
+        Assert.Contains("Project scope", texts);
+        Assert.DoesNotContain("Personal", texts);
+        Assert.DoesNotContain("Install-wide", texts);
         Assert.Contains("Client", texts);
         Assert.DoesNotContain(texts, t => t.Contains(" · ", StringComparison.Ordinal));
     }
@@ -243,7 +247,10 @@ public sealed class SettingsPaneLayoutTests
         TextBlock Saved() => row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.StartsWith("Saved value", StringComparison.Ordinal) == true);
 
         Assert.False(Saved().IsVisible);
-        Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Operator may change");
+        Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "An operator may change this");
+        var target = window.GetVisualDescendants().OfType<Border>().Single(b => AutomationProperties.GetName(b) == "backup.target");
+        Assert.Contains(target.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "The owner or an operator may change this");
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains("Owner, Operator", StringComparison.Ordinal) == true);
 
         row.GetVisualDescendants().OfType<TextBox>().Single().Text = "21";
         Assert.True(Saved().IsVisible);

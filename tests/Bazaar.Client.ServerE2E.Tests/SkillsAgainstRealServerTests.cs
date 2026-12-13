@@ -147,12 +147,12 @@ public sealed class SkillsAgainstRealServerTests(SkillsCompanyFixture server) : 
 
             // Grant to the hired agent: a grant row, and nothing posted in any chat.
             var messagesBefore = await ScalarAsync("SELECT count(*) FROM gc_message");
-            await WaitForAsync(() => Find<CheckBox>(window, "Grant-" + agentId.ToString("D")) is not null, () => Failure("The agent never showed in the grant list.", window, log));
-            Find<CheckBox>(window, "Grant-" + agentId.ToString("D"))!.IsChecked = true;
+            await WaitForAsync(() => Find<Button>(window, "Grant-" + agentId.ToString("D")) is { Content: "Grant" }, () => Failure("The agent never showed in the grant list.", window, log));
+            Click(window, "Grant-" + agentId.ToString("D"));
             await WaitForAsync(() => TextOf(window, "ActionNotice").Contains("Ada can now load retry-policy", StringComparison.Ordinal), () => Failure("The grant never finished.", window, log));
             Assert.Equal(1L, await ScalarAsync("SELECT count(*) FROM skill_grant WHERE agent_id = $1 AND name = 'retry-policy'", agentId));
             Assert.Equal(messagesBefore, await ScalarAsync("SELECT count(*) FROM gc_message"));
-            Assert.True(Find<CheckBox>(window, "Grant-" + agentId.ToString("D"))!.IsChecked);
+            Assert.Equal("Remove", Find<Button>(window, "Grant-" + agentId.ToString("D"))!.Content);
             Screenshots.Save(window, "35-skills-approved-and-granted");
 
             Click(window, "RevokeButton");
