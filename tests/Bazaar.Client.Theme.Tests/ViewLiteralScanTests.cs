@@ -49,7 +49,6 @@ public partial class ViewLiteralScanTests
     /// </summary>
     private static readonly string[] _pendingProjects =
     [
-        "src/Bazaar.Client.RyuseiFuda.Avalonia",
         "src/Bazaar.Client.Skills.Avalonia",
         "src/Bazaar.Client.Vault.Avalonia",
         "src/Bazaar.Client.Linux",

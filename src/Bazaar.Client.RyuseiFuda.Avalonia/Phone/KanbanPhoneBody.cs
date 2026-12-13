@@ -25,7 +25,10 @@ public static class KanbanPhoneBody
 
         if (projectId is not { } id)
         {
-            return new TextBlock { Text = NoProjectText, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Avalonia.Thickness(8), HorizontalAlignment = HorizontalAlignment.Left };
+            var empty = Bazaar.Client.Motion.Avalonia.ThemeVisuals.Muted(NoProjectText);
+            empty.HorizontalAlignment = HorizontalAlignment.Left;
+            Bazaar.Client.Motion.Avalonia.ThemeBinding.BindLength(empty, "space.md", pad => empty.Margin = new Avalonia.Thickness(pad));
+            return empty;
         }
 
         var pane = new KanbanPhonePaneViewModel(client, id);

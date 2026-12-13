@@ -10,7 +10,29 @@ using Bazaar.Contracts.Panes;
 namespace Bazaar.Client.RyuseiFuda.Panes;
 
 /// <summary>One card on the board. <see cref="IsBlocked"/> is the derived Blocked marking, not a column.</summary>
-public sealed record KanbanCard(Guid Id, string Title, bool IsBlocked);
+public sealed record KanbanCard(Guid Id, string Title, bool IsBlocked)
+{
+    /// <summary>The accountable member, or null when the card has no owner.</summary>
+    public KanbanCardOwner? Owner { get; init; }
+
+    /// <summary>When the card was created, for its age on the board, or null when the model does not say.</summary>
+    public DateTimeOffset? CreatedAt { get; init; }
+
+    /// <summary>How many attachments the card holds; 0 when none or when the model does not say.</summary>
+    public int AttachmentCount { get; init; }
+
+    /// <summary>The card's pull request, or null when it has none.</summary>
+    public KanbanCardPullRequest? PullRequest { get; init; }
+}
+
+/// <summary>
+/// A card's owner as the board shows it: a display name, or null when the model does not give one, and the member's index in the hue
+/// family (doc 101 section 1.1: the card stripe and the avatar ring take the member's hue).
+/// </summary>
+public sealed record KanbanCardOwner(Guid Id, string? Name, int Hue);
+
+/// <summary>A card's pull request: its number and its state, one of <c>open</c>, <c>draft</c>, <c>merged</c> or <c>closed</c>.</summary>
+public sealed record KanbanCardPullRequest(int Number, string State);
 
 /// <summary>One column in the fixed board order.</summary>
 public sealed record KanbanColumn(string Name, IReadOnlyList<KanbanCard> Cards);
@@ -22,23 +44,35 @@ public sealed record KanbanColumn(string Name, IReadOnlyList<KanbanCard> Cards);
 /// A card with a missing field, a bad id or any other state is left out and counted in <see cref="SkippedTaskCount"/>.
 /// A card may carry an optional <c>triggers</c> array of RyuseiFuda micro triggers (doc 38, layer 1 chips):
 /// <c>{ "id", "kind", "state", "nextFire", "purpose" }</c>. A malformed chip is left out; the card stays.
+/// A card may also carry optional display fields (doc 100 section 4 "Board"): <c>ownerName</c> and <c>ownerHue</c> for the owner's
+/// avatar and stripe, <c>createdAt</c> (ISO 8601) for its age, <c>attachmentCount</c>, and <c>pullRequest</c>
+/// (<c>{ "number", "state" }</c>, the state in any case). A missing or malformed display field is left out; the card stays. An owner
+/// without a name has a null <see cref="KanbanCardOwner.Name"/>, and without a hue takes one from its id.
 /// </summary>
 public sealed class KanbanPaneViewModel : IPaneViewModel
 {
     private static readonly string[] _states = ["backlog", "ready", "in_progress", "review", "done"];
 
+    private static readonly string[] _pullRequestStates = ["open", "draft", "merged", "closed"];
+
     private readonly Dictionary<Guid, IReadOnlyList<RyuseiTaskChip>> _chips = [];
+    private readonly Dictionary<Guid, KanbanCard> _details = [];
 
     /// <param name="descriptor">The board pane descriptor, with the board snapshot as its model.</param>
     /// <param name="triggersByTask">
     /// The owner's live chips by task id, from <see cref="RyuseiChipRules.ByTask"/>. When given, these are the chips shown on each
     /// card, and any <c>triggers</c> array in the snapshot is ignored. When null, the snapshot's array is read as before.
     /// </param>
-    public KanbanPaneViewModel(PaneDescriptor descriptor, IReadOnlyDictionary<Guid, IReadOnlyList<RyuseiTaskChip>>? triggersByTask = null)
+    /// <param name="clock">The clock card ages are measured against; the system clock when null.</param>
+    public KanbanPaneViewModel(
+        PaneDescriptor descriptor,
+        IReadOnlyDictionary<Guid, IReadOnlyList<RyuseiTaskChip>>? triggersByTask = null,
+        TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         Kind = descriptor.Kind;
         Title = descriptor.Title;
+        Clock = clock ?? TimeProvider.System;
 
         var cards = new List<KanbanBoardCard>();
         var skipped = 0;
@@ -47,6 +81,7 @@ public sealed class KanbanPaneViewModel : IPaneViewModel
             if (TryCard(element, out var card))
             {
                 cards.Add(card);
+                _details[card.Id] = ReadDetails(element, card);
                 _chips[card.Id] = triggersByTask is null
                     ? RyuseiChipRules.Visible(ReadChips(element))
                     : triggersByTask.TryGetValue(card.Id, out var joined) ? joined : [];
@@ -62,7 +97,7 @@ public sealed class KanbanPaneViewModel : IPaneViewModel
         Columns = board.Columns
             .Select(column => new KanbanColumn(
                 column.Title,
-                column.Cards.Select(card => new KanbanCard(card.Id, card.Title, card.Blocked)).ToList()))
+                column.Cards.Select(card => _details[card.Id] with { Title = card.Title, IsBlocked = card.Blocked }).ToList()))
             .ToArray();
         SkippedTaskCount = skipped;
     }
@@ -70,6 +105,9 @@ public sealed class KanbanPaneViewModel : IPaneViewModel
     public string Kind { get; }
 
     public string Title { get; }
+
+    /// <summary>The clock card ages are measured against.</summary>
+    public TimeProvider Clock { get; }
 
     /// <summary>All five columns, always in board order, even when empty.</summary>
     public IReadOnlyList<KanbanColumn> Columns { get; }
@@ -80,6 +118,53 @@ public sealed class KanbanPaneViewModel : IPaneViewModel
     /// <summary>The live trigger chips of one card (active and paused only), or none when the card has none.</summary>
     public IReadOnlyList<RyuseiTaskChip> ChipsFor(Guid cardId) =>
         _chips.TryGetValue(cardId, out var chips) ? chips : [];
+
+    /// <summary>The card with its optional display fields. A missing or malformed field is left at its default.</summary>
+    private static KanbanCard ReadDetails(JsonElement element, KanbanBoardCard card)
+    {
+        KanbanCardOwner? owner = null;
+        if (card.OwnerAgentId is { } ownerId)
+        {
+            string? name = TryText(element, "ownerName", out var given) ? given : null;
+            var hue = element.TryGetProperty("ownerHue", out var hueElement) && hueElement.ValueKind == JsonValueKind.Number &&
+                      hueElement.TryGetInt32(out var parsedHue) && parsedHue >= 0
+                ? parsedHue
+                : HueOf(ownerId);
+            owner = new KanbanCardOwner(ownerId, name, hue);
+        }
+
+        DateTimeOffset? createdAt = null;
+        if (TryText(element, "createdAt", out var created) &&
+            DateTimeOffset.TryParse(created, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsedCreated))
+        {
+            createdAt = parsedCreated;
+        }
+
+        var attachments = element.TryGetProperty("attachmentCount", out var count) && count.ValueKind == JsonValueKind.Number &&
+                          count.TryGetInt32(out var parsedCount) && parsedCount > 0
+            ? parsedCount
+            : 0;
+
+        KanbanCardPullRequest? pullRequest = null;
+        if (element.TryGetProperty("pullRequest", out var pr) && pr.ValueKind == JsonValueKind.Object &&
+            pr.TryGetProperty("number", out var number) && number.ValueKind == JsonValueKind.Number &&
+            number.TryGetInt32(out var parsedNumber) && parsedNumber > 0 &&
+            TryText(pr, "state", out var state) && Array.IndexOf(_pullRequestStates, state.ToLowerInvariant()) >= 0)
+        {
+            pullRequest = new KanbanCardPullRequest(parsedNumber, state.ToLowerInvariant());
+        }
+
+        return new KanbanCard(card.Id, card.Title, IsBlocked: false)
+        {
+            Owner = owner,
+            CreatedAt = createdAt,
+            AttachmentCount = attachments,
+            PullRequest = pullRequest,
+        };
+    }
+
+    /// <summary>A stable hue for an owner the model gives no hue: the last byte of the id, wrapped at the 12 hue tokens.</summary>
+    internal static int HueOf(Guid ownerId) => ownerId.ToByteArray()[15] % 12;
 
     /// <summary>Reads the optional <c>triggers</c> array. A missing array reads as empty; a bad chip is left out.</summary>
     private static List<RyuseiTaskChip> ReadChips(JsonElement card)
