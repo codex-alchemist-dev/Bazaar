@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.RyuseiFuda.Workday;
 
 namespace Bazaar.Client.RyuseiFuda.Phone;
@@ -14,30 +16,26 @@ namespace Bazaar.Client.RyuseiFuda.Phone;
 /// </summary>
 public static class KanbanPhonePaneView
 {
-    // Theme token for card borders (one theme file drives every head). A token the theme lacks falls back to transparent.
-    private const string _borderToken = "Bazaar.brush.color.border.default";
-    private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
-
     /// <summary>The pane body, scrollable so a long board fits a phone-height page.</summary>
     public static ScrollViewer Create(KanbanPhonePaneViewModel pane)
     {
         ArgumentNullException.ThrowIfNull(pane);
 
-        var body = new StackPanel { Spacing = 12, Margin = new Thickness(8) };
+        var body = new StackPanel();
+        ThemeBinding.BindLength(body, "space.lg", gap => body.Spacing = gap);
+        ThemeBinding.BindLength(body, "space.md", pad => body.Margin = new Thickness(pad));
         var scroll = new ScrollViewer { Content = body };
+        ThemeBinding.BindBrush(scroll, TemplatedControl.BackgroundProperty, "color.background.base");
 
         void Render()
         {
             body.Children.Clear();
             if (pane.Status is { } status)
             {
-                body.Children.Add(new TextBlock
-                {
-                    Text = status,
-                    TextWrapping = TextWrapping.Wrap,
-                    FontWeight = FontWeight.SemiBold,
-                    Name = "BoardStatus",
-                });
+                var line = ThemeVisuals.Body(status);
+                line.FontWeight = FontWeight.SemiBold;
+                line.Name = "BoardStatus";
+                body.Children.Add(line);
             }
 
             foreach (var column in pane.Columns)
@@ -53,17 +51,15 @@ public static class KanbanPhonePaneView
 
     private static StackPanel ColumnView(KanbanPhonePaneViewModel pane, KanbanPhoneColumn column)
     {
-        var stack = new StackPanel { Spacing = 6 };
-        stack.Children.Add(new TextBlock
-        {
-            Text = $"{column.Title} ({column.Cards.Count})",
-            FontWeight = FontWeight.SemiBold,
-            Classes = { "column-title" },
-        });
+        var stack = new StackPanel();
+        ThemeBinding.BindLength(stack, "space.sm", gap => stack.Spacing = gap);
+        var title = ThemeVisuals.Heading($"{column.Title} ({column.Cards.Count})");
+        title.Classes.Add("column-title");
+        stack.Children.Add(title);
 
         if (column.Cards.Count == 0)
         {
-            stack.Children.Add(new TextBlock { Text = "No cards", Opacity = 0.7 });
+            stack.Children.Add(ThemeVisuals.Caption("No cards"));
         }
 
         foreach (var card in column.Cards)
@@ -76,63 +72,37 @@ public static class KanbanPhonePaneView
 
     private static Border CardView(KanbanPhonePaneViewModel pane, KanbanPhoneCard card)
     {
-        var content = new StackPanel { Spacing = 4 };
-        content.Children.Add(new TextBlock
+        var content = new StackPanel();
+        ThemeBinding.BindLength(content, "space.sm", gap => content.Spacing = gap);
+        var title = ThemeVisuals.Body(card.Title);
+        title.FontWeight = FontWeight.Medium;
+        content.Children.Add(title);
+
+        if (card.Blocked)
         {
-            Text = card.Blocked ? $"{card.Title} [Blocked]" : card.Title,
-            TextWrapping = TextWrapping.Wrap,
-        });
+            content.Children.Add(ThemeVisuals.StatePill("Blocked", PillState.Failing));
+        }
 
         if (card.BlockerTitles.Count > 0)
         {
-            var blockers = new TextBlock
-            {
-                Text = $"Blocked by {string.Join(", ", card.BlockerTitles)}",
-                TextWrapping = TextWrapping.Wrap,
-                FontSize = 12,
-            };
-            SetThemeBrush(blockers, TextBlock.ForegroundProperty, _secondaryTextToken);
-            content.Children.Add(blockers);
+            content.Children.Add(ThemeVisuals.Caption($"Blocked by {string.Join(", ", card.BlockerTitles)}"));
         }
 
         var moves = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var target in KanbanStates.All.Where(state => state != card.State))
         {
-            var title = KanbanStates.TitleOf(target);
-            var button = new Button
-            {
-                Content = $"To {title}",
-                IsEnabled = !pane.IsBusy,
-                Margin = new Thickness(0, 0, 6, 6),
-            };
-            AutomationProperties.SetName(button, $"Move {card.Title} to {title}");
+            var targetTitle = KanbanStates.TitleOf(target);
+            var button = ThemeVisuals.Secondary(new Button { Content = $"To {targetTitle}", IsEnabled = !pane.IsBusy });
+            ThemeBinding.BindLength(button, "space.sm", gap => button.Margin = new Thickness(0, 0, gap, gap));
+            AutomationProperties.SetName(button, $"Move {card.Title} to {targetTitle}");
             button.Click += (_, _) => _ = pane.MoveAsync(card.Id, target);
             moves.Children.Add(button);
         }
 
         content.Children.Add(moves);
 
-        var border = new Border
-        {
-            Padding = new Thickness(8),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
-            Child = content,
-        };
-        SetThemeBrush(border, Border.BorderBrushProperty, _borderToken);
+        var border = ThemeVisuals.RaisedCard(content);
+        AutomationProperties.SetName(border, card.Blocked ? $"{card.Title}, blocked" : card.Title);
         return border;
-    }
-
-    /// <summary>
-    /// Sets a brush from a theme token. The token is read from the application resources when the view is built. A token the
-    /// theme does not define falls back to transparent, so the view still renders.
-    /// </summary>
-    private static void SetThemeBrush(AvaloniaObject target, AvaloniaProperty property, string token)
-    {
-        var app = Application.Current;
-        var brush = app is not null && app.TryGetResource(token, app.ActualThemeVariant, out var value) && value is IBrush found
-            ? found
-            : Brushes.Transparent;
-        target.SetValue(property, brush);
     }
 }

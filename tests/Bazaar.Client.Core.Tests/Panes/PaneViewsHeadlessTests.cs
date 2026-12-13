@@ -73,7 +73,14 @@ public class PaneViewsHeadlessTests
             Assert.True(lefts[k] - lefts[k - 1] >= 100, $"Column {k} starts {lefts[k] - lefts[k - 1]} px after the previous one.");
         }
 
-        Assert.True(lefts[^1] < 900, "The last column starts inside the pane.");
+        // Lanes keep their width (doc 100 section 4) and the board scrolls sideways when they are wider than the pane: scrolled to the
+        // end, the last lane's header is inside the viewport.
+        var board = Assert.Single(window.GetLogicalDescendants().OfType<KanbanBoardView>());
+        board.Scroll.Offset = new Avalonia.Vector(board.Scroll.Extent.Width - board.Scroll.Viewport.Width, 0);
+        window.UpdateLayout();
+        var done = headers.Single(h => h.Text == "Done");
+        var doneLeft = Avalonia.VisualExtensions.TranslatePoint(done, new Avalonia.Point(0, 0), board.Scroll)!.Value.X;
+        Assert.True(doneLeft >= 0 && doneLeft + done.Bounds.Width <= board.Scroll.Viewport.Width, $"Done starts at {doneLeft} px in a {board.Scroll.Viewport.Width} px viewport.");
         window.Close();
     }
 
