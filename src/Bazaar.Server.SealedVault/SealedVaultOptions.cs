@@ -13,12 +13,8 @@ namespace Bazaar.Server.SealedVault;
 /// vault write files into the checkout and the worktrees by path; so it must be inside <paramref name="MountRoot"/>.
 /// </param>
 /// <param name="WorktreeRoot">Where batch worktrees go (<c>Memory:Vault:WorktreeRoot</c>); must be inside <paramref name="MountRoot"/> and outside the checkout.</param>
-/// <param name="ImportFrom">
-/// An existing plaintext checkout to import once (verify, then wipe) before the first mount, outside <paramref name="MountRoot"/>. Null when
-/// none. When the folder no longer exists the import is done and this is ignored.
-/// </param>
 /// <param name="AdoptStaleMount">Operator-approved recovery of a stale mount with unsealed refs (see <see cref="SealedGitMountRequest.AdoptStaleMount"/>). Default false.</param>
-public sealed record SealedVaultOptions(string Name, string MountRoot, string RepoPath, string WorktreeRoot, string? ImportFrom = null, bool AdoptStaleMount = false)
+public sealed record SealedVaultOptions(string Name, string MountRoot, string RepoPath, string WorktreeRoot, bool AdoptStaleMount = false)
 {
     /// <summary>Checks the paths and returns a copy with canonical paths (links resolved). Throws <see cref="InvalidOperationException"/> naming the problem.</summary>
     public SealedVaultOptions Normalised()
@@ -35,7 +31,6 @@ public sealed record SealedVaultOptions(string Name, string MountRoot, string Re
         var root = SealedPaths.Canonicalize(MountRoot);
         var repo = SealedPaths.Canonicalize(RepoPath);
         var worktrees = SealedPaths.Canonicalize(WorktreeRoot);
-        var import = string.IsNullOrWhiteSpace(ImportFrom) ? null : SealedPaths.Canonicalize(ImportFrom);
 
         if (!SealedPaths.IsStrictlyInside(repo, root))
         {
@@ -47,11 +42,6 @@ public sealed record SealedVaultOptions(string Name, string MountRoot, string Re
             throw new InvalidOperationException("The Vault worktree root must be inside the sealed Vault mount root and outside the checkout.");
         }
 
-        if (import is not null && (SealedPaths.IsAtOrInside(import, root) || SealedPaths.IsStrictlyInside(root, import)))
-        {
-            throw new InvalidOperationException("The plaintext import source must be outside the sealed Vault mount root.");
-        }
-
-        return this with { MountRoot = root, RepoPath = repo, WorktreeRoot = worktrees, ImportFrom = import };
+        return this with { MountRoot = root, RepoPath = repo, WorktreeRoot = worktrees };
     }
 }

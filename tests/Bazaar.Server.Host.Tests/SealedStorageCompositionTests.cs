@@ -30,7 +30,7 @@ public sealed class SealedStorageCompositionTests : IDisposable
         }
     }
 
-    private Dictionary<string, string?> Settings(bool vaultEnabled)
+    private Dictionary<string, string?> Settings()
     {
         var settings = new Dictionary<string, string?>
         {
@@ -42,15 +42,10 @@ public sealed class SealedStorageCompositionTests : IDisposable
             ["Memory:Vault:WriterEmail"] = "writer@example.test",
             ["Memory:Vault:AuthorEmailFormat"] = "{agent}@example.test",
         };
-        if (vaultEnabled)
-        {
-            settings["Bazaar:SealedVault:Enabled"] = "true";
-            settings["Bazaar:SealedVault:Name"] = "company";
-            settings["Bazaar:SealedVault:MountRoot"] = Path.Combine(_root, "mount");
-            settings["Bazaar:SealedVault:MountRootAttested"] = "true";
-            settings["Bazaar:SealedGit:TempRoot"] = Path.Combine(_root, "mount", "tmp");
-        }
-
+        settings["Bazaar:SealedVault:Name"] = "company";
+        settings["Bazaar:SealedVault:MountRoot"] = Path.Combine(_root, "mount");
+        settings["Bazaar:SealedVault:MountRootAttested"] = "true";
+        settings["Bazaar:SealedGit:TempRoot"] = Path.Combine(_root, "mount", "tmp");
         return settings;
     }
 
@@ -80,38 +75,39 @@ public sealed class SealedStorageCompositionTests : IDisposable
     }
 
     [Fact]
-    public async Task The_default_host_registers_the_store_the_factory_and_the_host_sink_and_leaves_the_vault_unsealed()
+    public async Task The_default_host_registers_the_store_the_factory_and_the_host_sink_and_always_seals_the_vault()
     {
-        var services = Compose(Settings(vaultEnabled: false));
+        var services = Compose(Settings());
 
         Assert.Contains(services, d => d.ServiceType == typeof(ISealedStore));
         Assert.Contains(services, d => d.ServiceType == typeof(ISealedGitRepoFactory));
         Assert.Contains(services, d => d.ServiceType == typeof(ISealAnchor));
         Assert.Contains(services, d => d.ServiceType == typeof(ISealAuditSink));
-        Assert.DoesNotContain(services, d => d.ServiceType == typeof(ISealedVault));
+        Assert.Contains(services, d => d.ServiceType == typeof(ISealedVault));
 
         await using var sp = services.BuildServiceProvider();
-        Assert.IsType<GitOperationErrorMapping>(sp.GetRequiredService<IGitProvider>());
+        Assert.IsType<SealedGitProvider>(sp.GetRequiredService<IGitProvider>());
         // The audit-log anchor module layers over the local counter-file anchor (doc 61 work package 6).
         Assert.IsType<Bazaar.Server.SealedStorage.AuditAnchor.AuditLogSealAnchor>(sp.GetRequiredService<ISealAnchor>());
     }
 
     [Fact]
-    public void A_host_with_no_vault_path_starts_with_the_sealed_vault_disabled()
+    public void A_host_with_only_a_data_root_seals_the_default_vault_location()
     {
-        var settings = Settings(vaultEnabled: false);
+        var settings = Settings();
         settings.Remove("Memory:Vault:RepoPath");
+        settings.Remove("Bazaar:SealedVault:MountRoot");
 
         var services = Compose(settings);
 
         Assert.Contains(services, d => d.ServiceType == typeof(ISealedStore));
-        Assert.DoesNotContain(services, d => d.ServiceType == typeof(ISealedVault));
+        Assert.Contains(services, d => d.ServiceType == typeof(ISealedVault));
     }
 
     [Fact]
     public void A_lease_timeout_that_is_not_a_positive_time_span_fails_the_start()
     {
-        var settings = Settings(vaultEnabled: false);
+        var settings = Settings();
         settings["Bazaar:SealedGit:LeaseTimeout"] = "soon";
 
         var ex = Assert.Throws<InvalidOperationException>(() => Compose(settings));
@@ -120,9 +116,9 @@ public sealed class SealedStorageCompositionTests : IDisposable
     }
 
     [Fact]
-    public async Task The_sealed_vault_enabled_replaces_the_git_provider_with_the_decorator()
+    public async Task The_sealed_vault_replaces_the_git_provider_with_the_decorator()
     {
-        var services = Compose(Settings(vaultEnabled: true));
+        var services = Compose(Settings());
 
         // The database and managed Postgres services are async-only, so the container must be disposed asynchronously.
         await using var sp = services.BuildServiceProvider();

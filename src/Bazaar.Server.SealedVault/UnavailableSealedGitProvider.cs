@@ -53,6 +53,10 @@ public sealed class UnavailableSealedGitProvider(IGitProvider inner, SealedVault
         IsVault(checkoutPath) ? Refuse<string>() : _inner.CommitAsync(checkoutPath, message, author, ct);
 
     /// <inheritdoc />
+    public Task EnsureRepositoryAsync(string repoPath, CancellationToken ct) =>
+        IsVault(repoPath) ? Refuse<bool>() : _inner.EnsureRepositoryAsync(repoPath, ct);
+
+    /// <inheritdoc />
     public Task<MergeResult> MergeAsync(string checkoutPath, string branch, GitIdentity author, CancellationToken ct, string? message = null) =>
         IsVault(checkoutPath) ? Refuse<MergeResult>() : _inner.MergeAsync(checkoutPath, branch, author, ct, message);
 
