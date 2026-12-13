@@ -1,5 +1,5 @@
 ; Bazaar wire payloads for the CBOR codec, protocol 1.7 (RFC 8610).
-; Schema hash sha256:9353d6354f6b076751b09383f926beb223d23e801240ceafc20b2ff5b0c84df6.
+; Schema hash sha256:96fbb3e4324cb59f3c92e3485095fa248845edd1f322d5fad7dae586e15bbd0f.
 ; Map keys are text. Absent keys mean null or the default. Readers ignore unknown keys. Generated; do not edit.
 
 envelope = {
@@ -558,6 +558,8 @@ memory-context-request = {
   maxHits: -2147483648..2147483647,  ; 5
   ? alreadyInContext: [* tstr],  ; 6
   ? includeHistory: bool,  ; 7
+  ? includeCompany: bool,  ; 8
+  ? trigger: tstr,  ; 9
   * tstr => any
 }
 memory-context-result = {

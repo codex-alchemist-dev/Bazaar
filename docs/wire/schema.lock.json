@@ -1,6 +1,6 @@
 {
   "protocol": { "major": 1, "minor": 7 },
-  "hash": "sha256:9353d6354f6b076751b09383f926beb223d23e801240ceafc20b2ff5b0c84df6",
+  "hash": "sha256:96fbb3e4324cb59f3c92e3485095fa248845edd1f322d5fad7dae586e15bbd0f",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -888,7 +888,9 @@
         { "n": 4, "name": "tokenBudget", "type": "int32", "nullable": false, "default": false },
         { "n": 5, "name": "maxHits", "type": "int32", "nullable": false, "default": false },
         { "n": 6, "name": "alreadyInContext", "type": "list<string>", "nullable": true, "default": false },
-        { "n": 7, "name": "includeHistory", "type": "bool", "nullable": false, "default": true }
+        { "n": 7, "name": "includeHistory", "type": "bool", "nullable": false, "default": true },
+        { "n": 8, "name": "includeCompany", "type": "bool", "nullable": false, "default": true },
+        { "n": 9, "name": "trigger", "type": "string", "nullable": true, "default": true }
       ]
     },
     {
