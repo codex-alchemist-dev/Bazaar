@@ -299,6 +299,7 @@
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget\Bazaar.Server.Reimport.KanbanTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Dispatch\Bazaar.RyuseiFuda.Dispatch.csproj" />
+    <ProjectReference Include="..\Bazaar.RyuseiFuda.AssignLine\Bazaar.RyuseiFuda.AssignLine.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Revive\Bazaar.RyuseiFuda.Revive.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.PeerReview\Bazaar.RyuseiFuda.PeerReview.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcPing\Bazaar.Server.GcPing.csproj" />
@@ -311,6 +312,7 @@
     <ProjectReference Include="..\Bazaar.Skills.Http\Bazaar.Skills.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Skills.Postgres\Bazaar.Skills.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Anchor\Bazaar.RyuseiFuda.Anchor.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Security.ApprovalNotices\Bazaar.Server.Security.ApprovalNotices.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TeamChat\Bazaar.Server.TeamChat.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.OwnCards\Bazaar.RyuseiFuda.OwnCards.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.PlanningRound\Bazaar.RyuseiFuda.PlanningRound.csproj" />

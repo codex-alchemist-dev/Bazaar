@@ -29,9 +29,9 @@ public sealed class CouncilAgentToolsComponent : ICdaxModule
         Description: "Gives agents the council.cast_ballot tool and sends vote requests to their inboxes when a Council vote opens.",
         Tags: ["agents", "approvals"]);
 
-    /// <summary>The policy entry for <c>council.open_vote</c> (doc 15, Enforcement): autonomous with a notice from an actor session; the quota is doc 10's <c>council.open_votes_per_agent_day</c> default.</summary>
+    /// <summary>The policy entry for <c>council.open_vote</c> (doc 15, Enforcement): autonomous with a notice from an actor session. The per-day limit is the tool's own (<c>council.open_votes_per_agent_day</c>); this rate is only a runaway backstop.</summary>
     public static ToolCapability OpenVoteCapability { get; } = new(
-        CouncilToolNames.OpenVote, ToolTier.AutonomousWithNotice, CapabilityClass.Exec, SessionRoles.Actor, new RateRule(5, TimeSpan.FromHours(24)));
+        CouncilToolNames.OpenVote, ToolTier.AutonomousWithNotice, CapabilityClass.Exec, SessionRoles.Actor, new RateRule(30, TimeSpan.FromHours(1)));
 
     /// <summary>The policy entry for <c>council.cast_ballot</c>: autonomous with a notice from an actor session. The Council itself refuses a second ballot in a phase.</summary>
     public static ToolCapability CastBallotCapability { get; } = new(
@@ -49,7 +49,7 @@ public sealed class CouncilAgentToolsComponent : ICdaxModule
             sp.GetRequiredService<ICouncilService>(), sp.GetRequiredService<ICouncilStore>()));
         services.AddSingleton(sp => new ToolRegistration(CouncilToolNames.CastBallot, sp.GetRequiredService<CouncilCastBallotTool>()));
         services.AddSingleton(CouncilCastBallotTool.Definition);
-        services.TryAddSingleton(sp => new CouncilOpenVoteTool(sp.GetRequiredService<ICouncilService>(), sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.TryAddSingleton(sp => new CouncilOpenVoteTool(sp.GetRequiredService<ICouncilService>(), sp.GetService<TimeProvider>() ?? TimeProvider.System, sp.GetRequiredService<ICouncilStore>(), sp.GetService<ICouncilOpenLimitSource>()));
         services.AddSingleton(sp => new ToolRegistration(CouncilToolNames.OpenVote, sp.GetRequiredService<CouncilOpenVoteTool>()));
         services.AddSingleton(CouncilOpenVoteTool.Definition);
         // Policy (doc 15) fails closed for a tool with no capability, so neither tool ran on a real host before this.

@@ -80,23 +80,56 @@ public class CouncilVoteLineTests
     }
 
     [Fact]
-    public async Task Ballots_never_reach_the_GC_line_and_a_follow_up_round_gets_its_own_line()
+    public async Task Ballots_never_reach_the_GC_and_the_reveal_and_decision_get_their_own_lines_with_counts_only()
+    {
+        var (h, pinger, service) = NewRig();
+        var voteId = await service.OpenAsync(_ada.ToString("D"), h.Motion(proposer: _ada.ToString("D")), CancellationToken.None);
+
+        await service.SubmitBallotAsync(voteId, _cal.ToString("D"), Ballots.Independent(_cal.ToString("D"), "yes"), CancellationToken.None);
+        await service.SubmitBallotAsync(voteId, _dot.ToString("D"), Ballots.Independent(_dot.ToString("D"), "yes"), CancellationToken.None);
+        Assert.Single(pinger.Posts);
+
+        await service.SubmitBallotAsync(voteId, _eve.ToString("D"), Ballots.Independent(_eve.ToString("D"), "no"), CancellationToken.None);
+
+        Assert.Equal(
+            [$"council-vote:{voteId:D}:independent", $"council-vote:{voteId:D}:revealed", $"council-vote:{voteId:D}:decided"],
+            pinger.Posts.Select(p => p.Key).ToArray());
+        var revealed = pinger.Posts[1];
+        Assert.StartsWith("vote result ", revealed.Text, StringComparison.Ordinal);
+        Assert.Equal([_ada], revealed.Mentioned.ToArray());
+        Assert.Contains("yes 2 / no 1", revealed.Text, StringComparison.Ordinal);
+        var decided = pinger.Posts[2];
+        Assert.StartsWith("vote decided ", decided.Text, StringComparison.Ordinal);
+        Assert.Equal([_ada], decided.Mentioned.ToArray());
+        Assert.Contains("yes (yes 2 / no 1), by the tally.", decided.Text, StringComparison.Ordinal);
+        Assert.All(pinger.Posts, p => Assert.DoesNotContain(Ballots.Reasoning, p.Text, StringComparison.Ordinal));
+        // The result lines name no voter at all: not who voted, not who voted what.
+        Assert.All(pinger.Posts.Skip(1), p => Assert.Equal([_ada], p.Mentioned.ToArray()));
+    }
+
+    [Fact]
+    public async Task A_split_on_a_bigger_change_gets_a_follow_up_line_and_a_split_after_it_an_escalation_line()
     {
         var (h, pinger, service) = NewRig();
         var voteId = await service.OpenAsync(_ada.ToString("D"), h.Motion(proposer: _ada.ToString("D"), motionClass: MotionClass.BiggerChange), CancellationToken.None);
 
         await service.SubmitBallotAsync(voteId, _cal.ToString("D"), Ballots.Independent(_cal.ToString("D"), "yes"), CancellationToken.None);
         await service.SubmitBallotAsync(voteId, _dot.ToString("D"), Ballots.Independent(_dot.ToString("D"), "yes"), CancellationToken.None);
-        Assert.Single(pinger.Posts);
-        Assert.DoesNotContain(Ballots.Reasoning, pinger.Posts[0].Text, StringComparison.Ordinal);
-
-        // A split on a bigger change goes to follow-up: one more line, naming the round, still no ballot.
         await service.SubmitBallotAsync(voteId, _eve.ToString("D"), Ballots.Independent(_eve.ToString("D"), "no"), CancellationToken.None);
 
-        Assert.Equal(2, pinger.Posts.Count);
-        Assert.Equal($"council-vote:{voteId:D}:followup", pinger.Posts[1].Key);
-        Assert.StartsWith("vote follow-up open ", pinger.Posts[1].Text, StringComparison.Ordinal);
-        Assert.All(pinger.Posts, p => Assert.DoesNotContain(Ballots.Reasoning, p.Text, StringComparison.Ordinal));
+        Assert.Equal(
+            [$"council-vote:{voteId:D}:independent", $"council-vote:{voteId:D}:revealed", $"council-vote:{voteId:D}:followup"],
+            pinger.Posts.Select(p => p.Key).ToArray());
+        Assert.StartsWith("vote follow-up open ", pinger.Posts[2].Text, StringComparison.Ordinal);
+
+        await service.SubmitBallotAsync(voteId, _cal.ToString("D"), Ballots.FollowUp(_cal.ToString("D"), "yes"), CancellationToken.None);
+        await service.SubmitBallotAsync(voteId, _dot.ToString("D"), Ballots.FollowUp(_dot.ToString("D"), "yes"), CancellationToken.None);
+        await service.SubmitBallotAsync(voteId, _eve.ToString("D"), Ballots.FollowUp(_eve.ToString("D"), "no"), CancellationToken.None);
+
+        var last = pinger.Posts[^1];
+        Assert.Equal($"council-vote:{voteId:D}:escalated", last.Key);
+        Assert.StartsWith("vote escalated to the owner ", last.Text, StringComparison.Ordinal);
+        Assert.Equal([_ada], last.Mentioned.ToArray());
     }
 
     [Fact]
