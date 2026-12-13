@@ -1,6 +1,6 @@
+using Bazaar.Client.OwnerId;
 using Bazaar.Client.SignIn;
 using Bazaar.DeviceApproval;
-using Bazaar.Client.OwnerId;
 
 namespace Bazaar.Client.DeviceEnrolment;
 
