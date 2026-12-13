@@ -160,6 +160,13 @@ public sealed partial class LoopModel : IAsyncDisposable
                 Interlocked.Increment(ref _plannerCalls);
                 next = PlannerStep(full, called);
             }
+            else if (offered.Contains("git_commit") && lastUser.ToString().Contains("Your shift is ending and you rest after this turn", StringComparison.Ordinal))
+            {
+                // The wrap-up turn (doc 09) is no task session: no worktree is bound, so patch and commit have nothing to write in. The scripted
+                // engineer only stops. (Run 5 moved the card to Review here, was refused needs_links 20 times and tripped the repeat-call guard.)
+                Interlocked.Increment(ref _otherCalls);
+                next = null;
+            }
             else if (offered.Contains("git_commit"))
             {
                 Interlocked.Increment(ref _engineerCalls);
