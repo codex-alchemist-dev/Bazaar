@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.ApprovalNotices;
+namespace Bazaar.Server.Security.ApprovalNotices;
 
 /// <summary>
 /// Says in the GC what happens to a Tier 2 approval (doc 15, "Chat lines, note and revoke" [PROPOSED]). It holds no table, tool or route: it implements

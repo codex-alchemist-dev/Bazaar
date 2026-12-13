@@ -4,10 +4,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
-    <RootNamespace>Bazaar.Server.ApprovalNotices</RootNamespace>
+    <RootNamespace>Bazaar.Server.Security.ApprovalNotices</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Bazaar.Server.ApprovalNotices.Tests" />
+    <InternalsVisibleTo Include="Bazaar.Server.Security.ApprovalNotices.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />

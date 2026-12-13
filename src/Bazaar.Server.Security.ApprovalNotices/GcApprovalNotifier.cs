@@ -3,7 +3,7 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.GcPing;
 using Bazaar.Server.Security.Approvals;
 
-namespace Bazaar.Server.ApprovalNotices;
+namespace Bazaar.Server.Security.ApprovalNotices;
 
 /// <summary>
 /// The visible half of a Tier 2 approval (doc 15, "Chat lines, note and revoke" [PROPOSED]; owner rule 2026-12-12: GCs are visual). When a request is

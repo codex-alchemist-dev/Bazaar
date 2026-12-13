@@ -4,7 +4,7 @@ using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.GcPing;
 using Bazaar.Server.Security.Approvals;
 
-namespace Bazaar.Server.ApprovalNotices.Tests;
+namespace Bazaar.Server.Security.ApprovalNotices.Tests;
 
 public sealed class GcApprovalNotifierTests
 {

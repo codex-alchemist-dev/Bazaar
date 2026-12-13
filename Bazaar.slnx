@@ -396,7 +396,7 @@
     <Project Path="src/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Dispatch/Bazaar.RyuseiFuda.Dispatch.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Anchor/Bazaar.RyuseiFuda.Anchor.csproj" />
-    <Project Path="src/Bazaar.Server.ApprovalNotices/Bazaar.Server.ApprovalNotices.csproj" />
+    <Project Path="src/Bazaar.Server.Security.ApprovalNotices/Bazaar.Server.Security.ApprovalNotices.csproj" />
     <Project Path="src/Bazaar.Server.TeamChat/Bazaar.Server.TeamChat.csproj" />
     <Project Path="src/Bazaar.Server.TeamChat.Abstractions/Bazaar.Server.TeamChat.Abstractions.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Revive/Bazaar.RyuseiFuda.Revive.csproj" />
@@ -1318,7 +1318,7 @@
     <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Dispatch.Tests/Bazaar.RyuseiFuda.Dispatch.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Anchor.Tests/Bazaar.RyuseiFuda.Anchor.Tests.csproj" />
-    <Project Path="tests/Bazaar.Server.ApprovalNotices.Tests/Bazaar.Server.ApprovalNotices.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Security.ApprovalNotices.Tests/Bazaar.Server.Security.ApprovalNotices.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TeamChat.Tests/Bazaar.Server.TeamChat.Tests.csproj" />
     <Project Path="tests/Bazaar.RyuseiFuda.Revive.Tests/Bazaar.RyuseiFuda.Revive.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CodingReview.Reviewer.Tests/Bazaar.Server.CodingReview.Reviewer.Tests.csproj" />
