@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Panes.Avalonia\Bazaar.Client.Panes.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Theme.Avalonia\Bazaar.Client.Theme.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Mail.Abstractions\Bazaar.Client.Mail.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Mail\Bazaar.Client.Mail.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Mail.Avalonia\Bazaar.Client.Mail.Avalonia.csproj" />

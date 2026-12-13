@@ -15,7 +15,7 @@ namespace Bazaar.Client.Kodo;
 public sealed class KodoStatusView : UserControl
 {
     private readonly KodoStatusPaneViewModel _model;
-    private readonly StackPanel _body = new() { Spacing = 8, Margin = new Thickness(16) };
+    private readonly StackPanel _body = KodoViewParts.Inset(KodoViewParts.Stack("space.sm"));
 
     /// <summary>Builds the view and renders the current panel.</summary>
     public KodoStatusView(KodoStatusPaneViewModel model)
@@ -39,7 +39,9 @@ public sealed class KodoStatusView : UserControl
             return;
         }
 
-        var state = new TextBlock { Text = panel.Headline, FontSize = 24, FontWeight = FontWeight.SemiBold, Foreground = KodoViewParts.Brush(panel.ColourToken) };
+        var state = new TextBlock { Text = panel.Headline, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+        KodoViewParts.Length(state, "font.size.title", size => state.FontSize = size);
+        KodoViewParts.Bind(state, TextBlock.ForegroundProperty, panel.ColourToken);
         KodoViewParts.Name(state, $"Kodo state: {panel.Headline}");
         _body.Children.Add(state);
 
@@ -59,7 +61,7 @@ public sealed class KodoStatusView : UserControl
 
         if (panel.Controls.Count > 0)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var row = KodoViewParts.Stack("space.sm", Orientation.Horizontal);
             foreach (var control in panel.Controls)
             {
                 var button = new Button { Content = control.Label, IsEnabled = control.Enabled, Tag = control.Control };
@@ -89,7 +91,7 @@ public sealed class KodoStatusView : UserControl
     private void Add(string text, string name)
     {
         var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
-        block.Foreground = KodoViewParts.Brush(KodoViewParts.SecondaryTextToken);
+        KodoViewParts.Bind(block, TextBlock.ForegroundProperty, KodoViewParts.SecondaryTextToken);
         KodoViewParts.Name(block, $"{name}: {text}");
         _body.Children.Add(block);
     }

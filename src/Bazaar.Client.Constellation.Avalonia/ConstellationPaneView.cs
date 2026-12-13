@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Constellation.Rendering;
 using Cdax.Constellation.Renderer;
 using Cdax.Constellation.Renderer.Core;
@@ -25,19 +26,10 @@ namespace Bazaar.Client.Constellation;
 public sealed class ConstellationPaneView : Grid
 {
     /// <summary>How long the pane waits for the native window before it says it cannot draw.</summary>
-    internal static readonly TimeSpan NativeWindowPatience = TimeSpan.FromSeconds(3);
+    internal static readonly TimeSpan NativeWindowPatience = TimeSpan.FromSeconds(3); // not motion: a wait for the native window
 
     private const double _hitRadiusPixels = 8;
     private const double _dragThresholdPixels = 4;
-    // Night-sky look from the renderer's own theme (doc 19, doc 93 Void): true black ground, star colours spread over the
-    private static readonly NightSkyTheme _theme = ConstellationNodeStyles.DefaultTheme;
-    private static readonly IBrush _backgroundBrush = new SolidColorBrush(ToColor(_theme.Background.R, _theme.Background.G, _theme.Background.B));
-    private static readonly IBrush _panelBrush = new SolidColorBrush(Color.FromRgb(15, 18, 28));
-    private static Color ToColor(float r, float g, float b, byte alpha = 255) => Color.FromArgb(
-        alpha,
-        (byte)Math.Clamp((int)Math.Round(r * 255f), 0, 255),
-        (byte)Math.Clamp((int)Math.Round(g * 255f), 0, 255),
-        (byte)Math.Clamp((int)Math.Round(b * 255f), 0, 255));
 
     private readonly ConstellationPaneViewModel _pane;
     private readonly ListBox _list;
@@ -65,71 +57,43 @@ public sealed class ConstellationPaneView : Grid
         _pane = pane ?? throw new ArgumentNullException(nameof(pane));
         _gpu = gpu;
         ColumnDefinitions = new ColumnDefinitions("*,190");
-        Background = _backgroundBrush;
+        // The sky is the renderer's (ConstellationSkyPalette); everything drawn around it takes theme tokens.
+        Background = ConstellationSkyPalette.Background;
         MinHeight = 320;
         Focusable = true;
 
         _canvas = new ConstellationCanvas(this);
-        _placeholder = new TextBlock
-        {
-            Text = "No graph data yet. The view fills in once the server sends a graph snapshot.",
-            Margin = new Thickness(16),
-            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-            MaxWidth = 420,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Opacity = 0.7,
-            Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)),
-        };
-        Grid.SetColumnSpan(_placeholder, 2);
-        _gpuError = new TextBlock
-        {
-            Margin = new Thickness(16),
-            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-            MaxWidth = 460,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Top,
-            IsVisible = false,
-            Foreground = new SolidColorBrush(Color.FromRgb(255, 170, 150)),
-        };
+        _placeholder = ThemeVisuals.Muted("No graph data yet. The view fills in once the server sends a graph snapshot.");
+        var placeholderCard = Notice(_placeholder, 420, VerticalAlignment.Center);
+        Grid.SetColumnSpan(placeholderCard, 2);
+        _gpuError = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, IsVisible = false };
+        ThemeBinding.BindBrush(_gpuError, TextBlock.ForegroundProperty, "color.text.danger");
         AutomationProperties.SetName(_gpuError, "Constellation error");
+        var gpuErrorCard = Notice(_gpuError, 460, VerticalAlignment.Top);
         _list = new ListBox
         {
-            Margin = new Thickness(8, 0, 0, 0),
             Background = Brushes.Transparent,
-            Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)),
             ItemsSource = AccessibleRows(),
             // A long title wraps inside the column instead of being cut off at its edge.
-            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<NodeRow>((row, _) => row is null ? new Panel() : new StackPanel
-            {
-                Children =
-                {
-                    // The title in the primary text colour, the kind beneath it in the secondary style (doc 19, the node list).
-                    new TextBlock { Text = (row.Focused ? "▶ " : string.Empty) + row.Label, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(214, 224, 244)) },
-                    new TextBlock { Text = row.Kind, FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(125, 138, 165)) },
-                },
-            }),
+            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<NodeRow>((row, _) => row is null ? new Panel() : (Control)NodeRowView(row)),
         };
+        ThemeBinding.BindBrush(_list, ListBox.ForegroundProperty, "color.text.primary");
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
-        var itemStyle = new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.OfType<ListBoxItem>(x));
-        itemStyle.Setters.Add(new Avalonia.Styling.Setter(ListBoxItem.ForegroundProperty, new SolidColorBrush(Color.FromRgb(200, 210, 230))));
-        _list.Styles.Add(itemStyle);
         AutomationProperties.SetName(_list, "Graph nodes");
         _list.SelectionChanged += OnListSelectionChanged;
-        _heading = new TextBlock
-        {
-            Text = "NODES",
-            FontSize = 11,
-            FontWeight = FontWeight.SemiBold,
-            Margin = new Thickness(16, 10, 0, 6),
-            Foreground = new SolidColorBrush(Color.FromRgb(125, 138, 165)),
-        };
-        // The side panel sits on a lifted surface beside the sky, so the list reads as a panel and not as stray text on the canvas.
-        _side = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Background = _panelBrush };
+        _heading = ThemeVisuals.Label("Nodes");
+        ThemeBinding.BindLength(_heading, "space.md", space => _heading.Margin = new Thickness(space, space, space, space / 2));
+        // The side panel is the pane surface beside the sky, with a hairline between them, so the list reads as a panel and not as
+        // stray text on the canvas.
+        _side = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        ThemeBinding.BindBrush(_side, Panel.BackgroundProperty, "color.background.surface");
         Grid.SetRow(_list, 1);
         _side.Children.Add(_heading);
         _side.Children.Add(_list);
-        Grid.SetColumn(_side, 1);
+        var sideFrame = new Border { BorderThickness = new Thickness(1, 0, 0, 0), Child = _side };
+        ThemeBinding.BindBrush(sideFrame, Border.BorderBrushProperty, "color.border.default");
+        sideFrame.Bind(IsVisibleProperty, _side.GetObservable(IsVisibleProperty));
+        Grid.SetColumn(sideFrame, 1);
         _canvas.ClipToBounds = true;
         _canvas.SizeChanged += (_, _) =>
         {
@@ -137,11 +101,11 @@ public sealed class ConstellationPaneView : Grid
             RequestVisibleTiles();
         };
         Children.Add(_canvas);
-        Children.Add(_placeholder);
-        Children.Add(_gpuError);
-        Children.Add(_side);
+        Children.Add(placeholderCard);
+        Children.Add(gpuErrorCard);
+        Children.Add(sideFrame);
 
-        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => Tick());
+        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => Tick()); // not motion: the render frame tick
         _pane.PropertyChanged += (_, _) => Refresh();
         SizeChanged += (_, _) =>
         {
@@ -408,7 +372,6 @@ public sealed class ConstellationPaneView : Grid
 
     private const double _titleEmSize = 12;
     private const double _starRadiusPixels = 5;
-    private static readonly IBrush _titleBrush = new SolidColorBrush(Color.FromRgb(220, 226, 240));
 
     /// <summary>
     /// Draws star titles over the GPU surface. Titles are chosen nearest the centre (at most <see cref="ConstellationLabels.MaxTitlesPerFrame"/>),
@@ -439,7 +402,7 @@ public sealed class ConstellationPaneView : Grid
         foreach (string id in chosen)
         {
             string text = _pane.TryGetNode(id, out var node) && !string.IsNullOrEmpty(node.Label) ? node.Label : id;
-            var title = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, _titleEmSize, _titleBrush)
+            var title = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, _titleEmSize, ConstellationSkyPalette.Title)
             {
                 MaxTextWidth = ConstellationLabels.MaxTitleWidthPixels,
                 Trimming = TextTrimming.CharacterEllipsis,
@@ -551,6 +514,51 @@ public sealed class ConstellationPaneView : Grid
     }
 
     private sealed record NodeRow(string NodeId, string Label, string Kind, bool Focused);
+
+    // The title in the primary text colour, the kind beneath it as a muted caption (doc 19, the node list). The focused node is
+    // the person's own focus, so it takes the accent text and the semibold weight, plus a bar at its leading edge and a spoken
+    // "focused", so colour is never the only signal (doc 101 section 1.1).
+    private static Border NodeRowView(NodeRow row)
+    {
+        var title = new TextBlock { Text = row.Label, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        var kind = new TextBlock { Text = row.Kind };
+        ThemeBinding.BindLength(kind, "font.size.caption", size => kind.FontSize = size);
+        ThemeBinding.BindBrush(kind, TextBlock.ForegroundProperty, "color.text.muted");
+        var frame = new Border { BorderThickness = new Thickness(2, 0, 0, 0), Child = new StackPanel { Children = { title, kind } } };
+        ThemeBinding.BindLength(frame, "space.sm", space => frame.Padding = new Thickness(space, 0, 0, 0));
+        if (row.Focused)
+        {
+            title.FontWeight = FontWeight.SemiBold;
+            ThemeBinding.BindBrush(title, TextBlock.ForegroundProperty, "color.text.accent");
+            ThemeBinding.BindBrush(frame, Border.BorderBrushProperty, "color.accent.default");
+            AutomationProperties.SetName(frame, row.Label + ", focused");
+        }
+
+        return frame;
+    }
+
+    // A notice over the sky (no data, or why the graph cannot be drawn): a raised card with a hairline, shown while its text is.
+    private static Border Notice(TextBlock text, double maxWidth, VerticalAlignment vertical)
+    {
+        var card = new Border
+        {
+            Child = text,
+            MaxWidth = maxWidth,
+            BorderThickness = new Thickness(1),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = vertical,
+        };
+        ThemeBinding.BindBrush(card, Border.BackgroundProperty, "color.surface.raised");
+        ThemeBinding.BindBrush(card, Border.BorderBrushProperty, "color.border.default");
+        ThemeBinding.BindRadius(card, "radius.md");
+        ThemeBinding.BindLength(card, "space.lg", space =>
+        {
+            card.Padding = new Thickness(space);
+            card.Margin = new Thickness(space);
+        });
+        card.Bind(IsVisibleProperty, text.GetObservable(IsVisibleProperty));
+        return card;
+    }
 
     private List<NodeRow> AccessibleRows() => _pane.AccessibleList.Items
         .Select(item => new NodeRow(item.NodeId, item.Label, item.Kind, item.IsFocused))

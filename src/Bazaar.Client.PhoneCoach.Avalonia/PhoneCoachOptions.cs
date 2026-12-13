@@ -2,30 +2,37 @@ namespace Bazaar.Client.PhoneCoach.Avalonia;
 
 /// <summary>
 /// The sizes the strip, the peek and the coach use (doc 93: views never carry literals). Defaults are the initial values, to be tuned on
-/// devices; a theme or motion document may replace the record through the normal scopes. Colours come from theme resource keys, listed below.
+/// devices; a theme or motion document may replace the record through the normal scopes. Colours come from the theme's token brushes
+/// (doc 101 section 2), listed below: the strip is a pane surface, the coach card an overlay.
 /// </summary>
 public sealed record PhoneCoachOptions
 {
     /// <summary>Theme resource key for the strip background.</summary>
-    public const string StripSurfaceToken = "Bazaar.Strip.Surface";
+    public const string StripSurfaceToken = "Bazaar.brush.color.background.surface";
 
     /// <summary>Theme resource key for the current chat's name.</summary>
-    public const string StripTextToken = "Bazaar.Strip.Text";
+    public const string StripTextToken = "Bazaar.brush.color.text.primary";
 
     /// <summary>Theme resource key for the neighbours' names and the swipe hint.</summary>
-    public const string StripMutedToken = "Bazaar.Strip.TextMuted";
+    public const string StripMutedToken = "Bazaar.brush.color.text.secondary";
 
     /// <summary>Theme resource key for the accent: the current name's underline and the peek edge.</summary>
-    public const string AccentToken = "Bazaar.Accent";
+    public const string AccentToken = "Bazaar.brush.color.accent.default";
 
     /// <summary>Theme resource key for the coach card surface.</summary>
-    public const string CoachSurfaceToken = "Bazaar.Coach.Surface";
+    public const string CoachSurfaceToken = "Bazaar.brush.color.surface.overlay";
 
     /// <summary>Theme resource key for the coach card text.</summary>
-    public const string CoachTextToken = "Bazaar.Coach.Text";
+    public const string CoachTextToken = "Bazaar.brush.color.text.primary";
 
-    /// <summary>Theme resource key for the dimmed backdrop behind the coach card.</summary>
-    public const string CoachScrimToken = "Bazaar.Coach.Scrim";
+    /// <summary>Theme resource key for the dimmed backdrop behind the coach card, drawn at <see cref="ScrimOpacityToken"/>.</summary>
+    public const string CoachScrimToken = "Bazaar.brush.color.background.base";
+
+    /// <summary>Theme resource key for how opaque the backdrop behind the coach card is (<c>material.scrim.opacity</c>).</summary>
+    public const string ScrimOpacityToken = "Bazaar.material.scrim.opacity";
+
+    // The bundled themes' material.scrim.opacity, used until (or unless) the theme supplies the token.
+    internal const double ScrimOpacityFallback = 0.4;
 
     /// <summary>Strip height in dp.</summary>
     public double StripHeightDp { get; init; } = 40;

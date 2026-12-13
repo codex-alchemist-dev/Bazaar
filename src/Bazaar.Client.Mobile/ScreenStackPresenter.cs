@@ -28,7 +28,7 @@ public sealed class ScreenStackPresenter : IDisposable
     private readonly IFrameDriver _frames;
     private readonly MotionSettings _motion;
     private readonly GestureSettings _settings;
-    private readonly IBrush _background;
+    private readonly IBrush? _background;
     private readonly List<(ScreenEntry Entry, Control Wrapper)> _views = [];
     private PredictiveBackController? _controller;
     private PredictiveBackHost? _backHost;
@@ -41,7 +41,7 @@ public sealed class ScreenStackPresenter : IDisposable
     /// <param name="frames">Animation frames for the commit and cancel spring.</param>
     /// <param name="motion">Motion level; at the reduced level back is an instant pop with no scaling.</param>
     /// <param name="settings">Predictive back thresholds; null uses the doc 93 defaults.</param>
-    /// <param name="background">Fill of a pushed screen, so the one beneath does not show through at rest. Null uses black until the theme supplies one.</param>
+    /// <param name="background">Fill of a pushed screen, so the one beneath does not show through at rest. Null follows the theme's base background.</param>
     public ScreenStackPresenter(
         Panel host,
         Control root,
@@ -67,7 +67,7 @@ public sealed class ScreenStackPresenter : IDisposable
         _frames = frames;
         _motion = motion;
         _settings = settings ?? GestureSettings.Default;
-        _background = background ?? Brushes.Black;
+        _background = background;
         _stack.Changed += OnStackChanged;
         _motion.Changed += OnMotionChanged;
         Sync();
@@ -138,8 +138,18 @@ public sealed class ScreenStackPresenter : IDisposable
     private Border Wrap(ScreenEntry entry)
     {
         var body = _factory(entry)
-            ?? new TextBlock { Text = entry.Key is null ? entry.Kind : $"{entry.Kind}: {entry.Key}", FontSize = 16, Margin = new Thickness(16) };
-        return new Border { Background = _background, Child = body };
+            ?? MobileTheme.Placeholder(entry.Key is null ? entry.Kind : $"{entry.Kind}: {entry.Key}");
+        var wrapper = new Border { Child = body };
+        if (_background is not null)
+        {
+            wrapper.Background = _background;
+        }
+        else
+        {
+            wrapper.Bind(Border.BackgroundProperty, wrapper.GetResourceObservable("Bazaar.brush.color.background.base"));
+        }
+
+        return wrapper;
     }
 
     private void MountBackHost()
