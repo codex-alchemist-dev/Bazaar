@@ -181,6 +181,27 @@ public sealed partial class CouncilService : ICouncilService
     /// vote and its council.open event are already durable, and the sink is idempotent, so a failure is logged and never
     /// undoes or fails the open.
     /// </summary>
+    private async Task AnnounceResultAsync(CouncilVoteRecord vote, CouncilVoteStage stage, IReadOnlyDictionary<string, int> counts, string? choice, string? decidedBy, string? escalationReason, CancellationToken ct)
+    {
+        if (_announcers.Length == 0)
+        {
+            return;
+        }
+
+        var result = new CouncilVoteResult(vote.VoteId, vote.GcId, stage, vote.SubjectRef, vote.ProposerId, counts, choice, decidedBy, escalationReason, vote.EligibleVoterIds.Order(StringComparer.Ordinal).ToArray());
+        foreach (var announcer in _announcers)
+        {
+            try
+            {
+                await announcer.AnnounceResultAsync(result, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogAnnounceResultFailed(_logger, ex, vote.VoteId, stage);
+            }
+        }
+    }
+
     private async Task RequestBallotsAsync(CouncilVoteRecord vote, BallotPhase phase, CancellationToken ct)
     {
         var voters = vote.EligibleVoterIds.Order(StringComparer.Ordinal).ToArray();
@@ -530,6 +551,8 @@ public sealed partial class CouncilService : ICouncilService
             .ToDictionary(reason => reason.VoterId, StringComparer.Ordinal);
         await AppendReasonsAsync(revealed, order.Where(sealedByVoter.ContainsKey).Select(voterId => sealedByVoter[voterId]), "reveal", ct);
 
+        // The counts are public at the reveal (doc 10: tally and reasons are revealed together); the line carries the counts only.
+        await AnnounceResultAsync(revealed, CouncilVoteStage.Revealed, decision.Counts, null, null, null, ct);
         await ApplyTallyAsync(revealed, decision, ct);
     }
 
@@ -579,10 +602,14 @@ public sealed partial class CouncilService : ICouncilService
         var reason = decision.Reason ?? (vote.MotionClass == MotionClass.BiggerChange
             ? EscalationReason.NotUnanimous
             : EscalationReason.NoDecisiveResult);
-        _ = await TransitionAsync(
+        var escalated = await TransitionAsync(
             vote.VoteId,
             _ => new TransitionPlan(VoteEvent.Escalate, $"escalated: {Wire(reason)}"),
             ct);
+        if (escalated is not null)
+        {
+            await AnnounceResultAsync(escalated, CouncilVoteStage.Escalated, decision.Counts, null, null, Wire(reason), ct);
+        }
     }
 
     private async Task<TallyDecision> DecideRoundAsync(
@@ -754,6 +781,7 @@ public sealed partial class CouncilService : ICouncilService
             $"decision:{decided.VoteId:D}",
             ct);
 
+        await AnnounceResultAsync(decided, CouncilVoteStage.Decided, finalCounts, choice, decidedBy, null, ct);
         await DeliverMembershipOutcomeAsync(decided, choice, decidedBy, vaultNo, finalCounts, ct);
         await DeliverDecidedVoteAsync(decided, choice, decidedBy, finalCounts, ct);
     }
@@ -859,6 +887,9 @@ public sealed partial class CouncilService : ICouncilService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Membership sink {Sink} failed for Council vote {VoteId}; the sweeper will re-drive it.")]
     private static partial void LogSinkFailed(ILogger logger, Exception ex, Guid voteId, string sink);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not post the {Stage} result line for Council vote {VoteId}; the vote carries on without it.")]
+    private static partial void LogAnnounceResultFailed(ILogger logger, Exception ex, Guid voteId, CouncilVoteStage stage);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not post the {Phase} vote line for Council vote {VoteId}; the vote carries on without it.")]
     private static partial void LogAnnounceFailed(ILogger logger, Exception ex, Guid voteId, BallotPhase phase);

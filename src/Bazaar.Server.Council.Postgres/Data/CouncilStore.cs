@@ -127,6 +127,15 @@ public sealed class CouncilStore(NpgsqlDataSource dataSource, ICouncilReasoningC
     }
 
     /// <inheritdoc />
+    public async Task<int> CountVotesOpenedByAsync(string proposerId, DateTimeOffset since, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand("SELECT count(*) FROM council_vote WHERE proposer_id = @proposer_id AND created_at >= @since");
+        cmd.Parameters.AddWithValue("proposer_id", proposerId);
+        cmd.Parameters.AddWithValue("since", since);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <inheritdoc />
     public async Task InsertVoteAsync(CouncilVoteRecord vote, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(vote);

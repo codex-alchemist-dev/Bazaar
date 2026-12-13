@@ -86,6 +86,9 @@ public interface ICouncilStore
     /// <summary>Loads a vote, or null when it does not exist.</summary>
     Task<CouncilVoteRecord?> FindVoteAsync(Guid voteId, CancellationToken ct);
 
+    /// <summary>How many votes <paramref name="proposerId"/> opened at or after <paramref name="since"/> (doc 10, Abuse: <c>council.open_votes_per_agent_day</c>).</summary>
+    Task<int> CountVotesOpenedByAsync(string proposerId, DateTimeOffset since, CancellationToken ct);
+
     /// <summary>Inserts a vote in state Collecting and its first transition (null to Collecting, reason "open").</summary>
     Task InsertVoteAsync(CouncilVoteRecord vote, CancellationToken ct);
 
@@ -241,4 +244,53 @@ public interface ICouncilVoteAnnouncer
 {
     /// <summary>Posts the line for <paramref name="announcement"/>.</summary>
     Task AnnounceAsync(CouncilVoteAnnouncement announcement, CancellationToken ct);
+
+    /// <summary>Posts the line for a reveal, a decision or an escalation (doc 10, "Visible vote result"). Idempotent per (vote, stage).</summary>
+    Task AnnounceResultAsync(CouncilVoteResult result, CancellationToken ct);
+}
+
+/// <summary>Where a vote has got to, for the result line.</summary>
+public enum CouncilVoteStage
+{
+    /// <summary>The independent ballots were revealed together: the counts are public.</summary>
+    Revealed,
+
+    /// <summary>The vote was decided, by the tally or by the owner.</summary>
+    Decided,
+
+    /// <summary>The vote went to the owner.</summary>
+    Escalated,
+}
+
+/// <summary>What the Council says in the GC at a reveal, a decision or an escalation. Counts and the outcome only: never a voter's choice or reasoning.</summary>
+/// <param name="VoteId">The vote.</param>
+/// <param name="GcId">The GC the vote runs in.</param>
+/// <param name="Stage">Which line this is.</param>
+/// <param name="SubjectRef">The motion's subject.</param>
+/// <param name="ProposerId">The proposer's id; it is mentioned so it hears the outcome.</param>
+/// <param name="Counts">Ballots per choice: the independent round at a reveal, the final choices at a decision. Empty for an escalation.</param>
+/// <param name="Choice">The decided choice (a decision only).</param>
+/// <param name="DecidedBy">"tally" or "owner" (a decision only).</param>
+/// <param name="EscalationReason">The wire name of why it escalated (an escalation only).</param>
+/// <param name="VoterIds">The eligible voters' ids, ordered; the line is sealed with one of them when the proposer is not an agent.</param>
+public sealed record CouncilVoteResult(
+    Guid VoteId,
+    Guid GcId,
+    CouncilVoteStage Stage,
+    string SubjectRef,
+    string ProposerId,
+    IReadOnlyDictionary<string, int> Counts,
+    string? Choice,
+    string? DecidedBy,
+    string? EscalationReason,
+    IReadOnlyList<string> VoterIds);
+
+/// <summary>
+/// Port to the live <c>council.open_votes_per_agent_day</c> setting (doc 10, Abuse). The agent tool that opens a vote asks it on each call, so
+/// an operator change applies at once. Without an adapter the tool uses the shipped default of 5.
+/// </summary>
+public interface ICouncilOpenLimitSource
+{
+    /// <summary>Reads the votes one agent may open per day, at least 1.</summary>
+    Task<int> GetOpenVotesPerAgentDayAsync(CancellationToken ct);
 }

@@ -30,6 +30,8 @@ public sealed class AdapterTests
         public Dictionary<Guid, DateTimeOffset> DecidedAt { get; } = [];
         public Dictionary<Guid, List<StoredBallot>> Ballots { get; } = [];
 
+        public Task<int> CountVotesOpenedByAsync(string proposerId, DateTimeOffset since, CancellationToken ct) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<Guid>> ListDecidedSinceAsync(DateTimeOffset since, int limit, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Guid>>(DecidedAt.Where(p => p.Value >= since).OrderBy(p => p.Value).Select(p => p.Key).Take(limit).ToList());
 
