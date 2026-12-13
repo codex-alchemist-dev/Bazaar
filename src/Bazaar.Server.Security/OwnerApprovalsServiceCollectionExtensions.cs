@@ -27,6 +27,11 @@ public static class OwnerApprovalsServiceCollectionExtensions
         services.TryAddSingleton<IPendingApprovalLister>(sp => sp.GetRequiredService<IApprovalStore>() as IPendingApprovalLister
             ?? throw new InvalidOperationException("The registered approval store cannot list pending approvals."));
         services.TryAddSingleton<ApprovalService>();
+        // The general tool dispatcher's grant lookup (doc 15). A store that cannot search by hash leaves the broker unresolved, and the
+        // dispatcher then keeps a Tier 2 call at PendingApproval.
+        services.TryAddSingleton<IApprovalGrantLookup>(sp => sp.GetRequiredService<IApprovalStore>() as IApprovalGrantLookup
+            ?? throw new InvalidOperationException("The registered approval store cannot look an approval up by hash."));
+        services.TryAddSingleton<IToolGrantBroker>(sp => new ApprovalServiceToolGrantBroker(sp.GetRequiredService<ApprovalService>(), sp.GetRequiredService<IApprovalGrantLookup>()));
         return services.AddOwnerApprovalEnqueue();
     }
 }
