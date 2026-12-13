@@ -70,6 +70,25 @@ public static class MnemonicResolver
                 continue;
             }
 
+            if (MnemonicTable.IsReservedFirstKey(assignment.Mnemonic[0]))
+            {
+                // A shipped default the key table cannot hold (doc 100 section 3.3) fails on its own, with a notice, so the other
+                // mnemonics stay on. A remap or a company setting that does it is an error the person or company must fix.
+                var reserved = ReservedText(assignment.Mnemonic);
+                if (assignment.Tier is MnemonicTier.Module or MnemonicTier.BuiltIn)
+                {
+                    notices.Add(new MnemonicNotice(
+                        $"{assignment.CommandId}|{assignment.Mnemonic}|reserved",
+                        $"Mnemonic '{assignment.Mnemonic}' for '{assignment.CommandId}' from {assignment.Source} is not used: {reserved}"));
+                }
+                else
+                {
+                    errors.Add($"Mnemonic for '{assignment.CommandId}' is invalid: {reserved}");
+                }
+
+                continue;
+            }
+
             byMnemonic.TryGetValue(assignment.Mnemonic, out var mnemonicOwner);
 
             // Only a primary assignment claims its command. An alias claims just its mnemonic.
@@ -127,16 +146,10 @@ public static class MnemonicResolver
         effective.Add(assignment);
     }
 
-    private static string? ValidateMnemonic(string mnemonic)
-    {
-        var problem = Mnemonic.Validate(mnemonic);
-        if (problem is not null)
-        {
-            return problem;
-        }
+    private static string? ValidateMnemonic(string mnemonic) => Mnemonic.Validate(mnemonic);
 
-        return mnemonic[0] == MnemonicTable.ReservedInsertKey
-            ? $"'{mnemonic}' starts with the reserved Insert key '{MnemonicTable.ReservedInsertKey}'."
-            : null;
-    }
+    /// <summary>Why a mnemonic with a motion or reserved first key is refused (doc 100 section 3.3), for notices, errors and the remap screen.</summary>
+    internal static string ReservedText(string mnemonic) => mnemonic[0] == MnemonicTable.ReservedInsertKey
+        ? $"'{mnemonic}' starts with the reserved Insert key '{MnemonicTable.ReservedInsertKey}'."
+        : $"'{mnemonic}' starts with '{mnemonic[0]}', a reserved motion key (no mnemonic may start with one of {string.Join(", ", MnemonicTable.ReservedFirstKeys.ToCharArray())}).";
 }

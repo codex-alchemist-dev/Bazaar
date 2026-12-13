@@ -21,10 +21,17 @@ public static class MnemonicKeyMapper
             return true;
         }
 
-        // A printable symbol carries the shifted character (Shift+W is "W"). Fall back to the key for letters and digits.
+        // A printable symbol carries the shifted character (Shift+W is "W"). Some platforms report the unshifted letter with Shift
+        // held, so Shift+g still reads as G (doc 100 section 3.3: G is the last item). Fall back to the key for letters, digits, : and ?.
         if (keySymbol is { Length: 1 } symbol && !char.IsControl(symbol[0]))
         {
-            stroke = KeyStroke.OfChar(symbol[0], mapped);
+            var typed = symbol[0];
+            if ((mapped & CoreModifiers.Shift) != 0 && char.IsAsciiLetterLower(typed))
+            {
+                typed = char.ToUpperInvariant(typed);
+            }
+
+            stroke = KeyStroke.OfChar(typed, mapped);
             return true;
         }
 
@@ -75,6 +82,19 @@ public static class MnemonicKeyMapper
         if (pressed == AvaloniaKey.Space)
         {
             character = ' ';
+            return true;
+        }
+
+        // US layout positions, for platforms that send no key symbol: Shift+; is the Command key and Shift+/ is which-key.
+        if (pressed == AvaloniaKey.OemSemicolon)
+        {
+            character = shift ? ':' : ';';
+            return true;
+        }
+
+        if (pressed == AvaloniaKey.OemQuestion)
+        {
+            character = shift ? '?' : '/';
             return true;
         }
 

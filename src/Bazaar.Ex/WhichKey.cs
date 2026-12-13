@@ -1,0 +1,148 @@
+using Bazaar.Client.Input;
+
+namespace Bazaar.Ex;
+
+/// <summary>One line of the which-key list: the keys to press (shown in mono) and what they do, in sentence case.</summary>
+public sealed record WhichKeyEntry(string Keys, string Label);
+
+/// <summary>A titled group of which-key lines.</summary>
+public sealed record WhichKeySection(string Heading, IReadOnlyList<WhichKeyEntry> Entries);
+
+/// <summary>What the which-key overlay shows: a title and its groups.</summary>
+public sealed record WhichKeySheet(string Title, IReadOnlyList<WhichKeySection> Sections);
+
+/// <summary>
+/// Builds the which-key list (doc 100 section 3.2) from the command registry: each command's mnemonic, so a module's commands appear
+/// with no code here. Pure: no UI types and no timers; the head decides when to show it.
+/// </summary>
+public static class WhichKey
+{
+    /// <summary>The title of the palette in the lists.</summary>
+    public const string PaletteTitle = "Command palette";
+
+    /// <summary>
+    /// The list after a pending leader sequence: the next keys the registry allows after <paramref name="typed"/> (which starts with
+    /// Space), each with what it runs; several commands behind one key are named together. <c>?</c> always lists every key.
+    /// </summary>
+    public static WhichKeySheet ForPrefix(string typed, IReadOnlyList<MnemonicBinding> candidates, IReadOnlyList<MnemonicAssignment> effective)
+    {
+        ArgumentNullException.ThrowIfNull(typed);
+        ArgumentNullException.ThrowIfNull(candidates);
+        ArgumentNullException.ThrowIfNull(effective);
+
+        var entries = new List<WhichKeyEntry>();
+        foreach (var group in candidates
+                     .Where(c => c.Mnemonic.Length > typed.Length && c.Mnemonic.StartsWith(typed, StringComparison.Ordinal))
+                     .GroupBy(c => c.Mnemonic[typed.Length]))
+        {
+            var titles = group.Select(c => TitleOf(c.CommandId, effective)).Distinct(StringComparer.Ordinal).ToList();
+            entries.Add(new WhichKeyEntry(KeyLabel(group.Key.ToString()), JoinTitles(titles)));
+        }
+
+        entries.Add(new WhichKeyEntry("?", "All keys"));
+        return new WhichKeySheet("After " + KeyLabel(typed), [new WhichKeySection(string.Empty, entries)]);
+    }
+
+    /// <summary>
+    /// The full list, shown at once on <c>?</c>: the motions and modes of doc 100 section 3.3, then every command's primary mnemonic.
+    /// A mnemonic that starts with a motion key is listed with its <c>:</c> prefix (<c>:kanban</c>), because that is how it is typed.
+    /// </summary>
+    public static WhichKeySheet ForAll(IReadOnlyList<MnemonicAssignment> effective, string paletteKeys)
+    {
+        ArgumentNullException.ThrowIfNull(effective);
+        ArgumentNullException.ThrowIfNull(paletteKeys);
+
+        WhichKeyEntry[] move =
+        [
+            new("h  l", "Previous or next region"),
+            new("j  k", "Down or up in the list"),
+            new("gg  G", "First or last item"),
+            new("gt  gT", "Next or previous tab"),
+            new("Enter", "Open the selected item"),
+            new("Esc", "Clear the region"),
+        ];
+        WhichKeyEntry[] modes =
+        [
+            new("i", "Write in the chat"),
+            new(":", "Type a command"),
+            new("Space", "Leader"),
+            new(KeyLabel(paletteKeys), PaletteTitle),
+        ];
+        var commands = effective
+            .Where(a => !a.Alias)
+            .OrderBy(a => a.Mnemonic, StringComparer.Ordinal)
+            .Select(a => new WhichKeyEntry(Typable(a.Mnemonic), a.Title))
+            .ToList();
+
+        List<WhichKeySection> sections = [new("Move", move), new("Modes", modes)];
+        if (commands.Count > 0)
+        {
+            sections.Add(new WhichKeySection("Commands", commands));
+        }
+
+        return new WhichKeySheet("Keys", sections);
+    }
+
+    /// <summary>How a key sequence reads on a chip: a space is the word <c>Space</c>, so <c>"  "</c> reads <c>Space Space</c>.</summary>
+    public static string KeyLabel(string keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var parts = new List<string>();
+        var run = new System.Text.StringBuilder();
+        foreach (var c in keys)
+        {
+            if (c != ' ')
+            {
+                run.Append(c);
+                continue;
+            }
+
+            if (run.Length > 0)
+            {
+                parts.Add(run.ToString());
+                run.Clear();
+            }
+
+            parts.Add("Space");
+        }
+
+        if (run.Length > 0)
+        {
+            parts.Add(run.ToString());
+        }
+
+        return string.Join(' ', parts);
+    }
+
+    /// <summary>
+    /// A mnemonic as the person types it in Normal mode: with a <c>:</c> in front when its first key is a motion (<c>h j k l G</c>),
+    /// so <c>kanban</c> reads <c>:kanban</c> (doc 100 section 3.3).
+    /// </summary>
+    public static string Typable(string mnemonic)
+    {
+        ArgumentNullException.ThrowIfNull(mnemonic);
+        return mnemonic.Length > 0 && MnemonicTable.RequiresCommandPrefix(mnemonic[0]) ? ":" + mnemonic : KeyLabel(mnemonic);
+    }
+
+    /// <summary>The title of a command in the registry; the palette has its own name.</summary>
+    public static string TitleOf(string commandId, IReadOnlyList<MnemonicAssignment> effective)
+    {
+        ArgumentNullException.ThrowIfNull(commandId);
+        ArgumentNullException.ThrowIfNull(effective);
+        if (commandId == MnemonicTable.PaletteCommandId)
+        {
+            return PaletteTitle;
+        }
+
+        return effective.FirstOrDefault(a => a.CommandId == commandId)?.Title ?? commandId;
+    }
+
+    // "Create board", "Create board and Pin card", "Create board, Pin card and 2 more".
+    private static string JoinTitles(List<string> titles) => titles.Count switch
+    {
+        1 => titles[0],
+        2 => $"{titles[0]} and {titles[1]}",
+        3 => $"{titles[0]}, {titles[1]} and {titles[2]}",
+        _ => $"{titles[0]}, {titles[1]} and {titles.Count - 2} more",
+    };
+}

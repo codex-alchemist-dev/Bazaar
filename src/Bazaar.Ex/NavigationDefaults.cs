@@ -20,6 +20,17 @@ public static class NavigationDefaults
     public const string DashboardCommandId = "nav.dashboard";
     public const string RemapCommandId = "nav.remap";
 
+    /// <summary>
+    /// The rail aliases a head adds (doc 100 section 3.5): <c>m</c> navigates like <c>n</c>, so <c>mgc1</c> opens the first chat, and
+    /// <c>ngc</c> takes a count, so <c>3ngc</c> opens the third. Kept apart from <see cref="Assignments"/> so a module that owns
+    /// <see cref="GcFirstCommandId"/> keeps them.
+    /// </summary>
+    public static IReadOnlyList<MnemonicAssignment> RailAliases { get; } = new[]
+    {
+        new MnemonicAssignment(GcFirstCommandId, "GC list, first chat", "mgc1", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource, Alias: true),
+        new MnemonicAssignment(GcFirstCommandId, "GC list, first chat", "ngc", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource, Alias: true),
+    };
+
     public static IReadOnlyList<MnemonicAssignment> Assignments { get; } = new[]
     {
         new MnemonicAssignment(GcFirstCommandId, "GC list, first chat", "ngc1", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),

@@ -10,5 +10,10 @@
     <ProjectReference Include="..\Bazaar.Client.Input\Bazaar.Client.Input.csproj" />
     <ProjectReference Include="..\Bazaar.Localisation\Bazaar.Localisation.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Focus\Bazaar.Client.Focus.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Icons.Avalonia\Bazaar.Client.Icons.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.LayoutHost\Bazaar.Client.LayoutHost.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Settings.Abstractions\Bazaar.Client.Settings.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Shell\Bazaar.Client.Shell.csproj" />
   </ItemGroup>
 </Project>

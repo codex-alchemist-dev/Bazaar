@@ -46,9 +46,9 @@ public static class MnemonicRemapper
             return MnemonicRemapResult.Reject(current, problem);
         }
 
-        if (mnemonic[0] == MnemonicTable.ReservedInsertKey)
+        if (MnemonicTable.IsReservedFirstKey(mnemonic[0]))
         {
-            return MnemonicRemapResult.Reject(current, $"'{mnemonic}' starts with the reserved Insert key '{MnemonicTable.ReservedInsertKey}'.");
+            return MnemonicRemapResult.Reject(current, MnemonicResolver.ReservedText(mnemonic));
         }
 
         if (primary.Tier == MnemonicTier.CompanyLocked && !actorIsOwner)

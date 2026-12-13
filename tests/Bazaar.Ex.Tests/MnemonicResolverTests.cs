@@ -22,12 +22,12 @@ public class MnemonicResolverTests
     public void Person_remap_moves_a_command_and_the_default_is_dropped_silently()
     {
         var assignments = NavigationDefaults.Assignments.Concat(
-            [Assign(NavigationDefaults.GcFirstCommandId, "gf", MnemonicTier.Person)]);
+            [Assign(NavigationDefaults.GcFirstCommandId, "xf", MnemonicTier.Person)]);
 
         var resolution = MnemonicResolver.Resolve(assignments);
 
         Assert.True(resolution.IsValid);
-        Assert.Contains(resolution.Effective, a => a.Mnemonic == "gf" && a.CommandId == NavigationDefaults.GcFirstCommandId);
+        Assert.Contains(resolution.Effective, a => a.Mnemonic == "xf" && a.CommandId == NavigationDefaults.GcFirstCommandId);
         Assert.DoesNotContain(resolution.Effective, a => a.Mnemonic == "ngc1");
         Assert.Empty(resolution.Notices);
     }

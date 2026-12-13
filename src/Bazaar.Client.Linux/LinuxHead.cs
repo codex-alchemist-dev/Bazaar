@@ -22,6 +22,7 @@ using Bazaar.Client.Core;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.DefaultApp;
 using Bazaar.Client.DefaultApp.Linux;
+using Bazaar.Client.Focus;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
@@ -54,6 +55,7 @@ using Bazaar.Client.Theme;
 using Bazaar.Client.Views;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
+using Bazaar.Ex;
 using Bazaar.Ex.Head;
 using Bazaar.Localisation;
 using Bazaar.SupportBundle;
@@ -93,6 +95,8 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly ContentControl _slot = new() { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
     private Control? _layoutView;
     private ShellVisuals? _visuals;
+    public StatusBarModel StatusBar { get; } = new();
+    public RegionMap Regions { get; } = new();
     private readonly CommandRunner _commands = new();
     private readonly LatePaneSurface _surface = new();
     private readonly TerminalSessionManager _terminals;
@@ -289,6 +293,9 @@ internal sealed class LinuxHead : IAsyncDisposable
         visuals.Posture.Panel.SplitRatio = 0.5;
         _visuals = visuals;
         var reducedMotion = new LinuxReducedMotion();
+        // The control styles drop their brush transitions while the desktop asks for reduced motion (doc 101 section 3).
+        ApplyReducedMotion(reducedMotion.Current);
+        reducedMotion.Changed += (_, _) => Dispatcher.UIThread.Post(() => ApplyReducedMotion(reducedMotion.Current));
         var binder = VisualSettingsBinder.Start(visualSettings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
         _ = reducedMotion.RefreshAsync();
         Window.Activated += (_, _) => _ = reducedMotion.RefreshAsync();
@@ -600,10 +607,48 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
     }
 
-    // Keyboard mnemonics and the palette (doc 41). The loaded modules' commands are what the palette lists.
+    private static void ApplyReducedMotion(bool reduced)
+    {
+        if (Application.Current is { } app)
+        {
+            Bazaar.Client.Theme.Avalonia.ThemeApplier.SetReducedMotion(app, reduced);
+        }
+    }
+
+    /// <summary>The key layer, once the window has opened: the palette, which-key and the routing of every key.</summary>
+    internal MnemonicHeadHost? Keys { get; private set; }
+
+    // Keyboard mnemonics, the in-window palette and which-key (doc 41, doc 100 section 3). The loaded modules' commands are what the
+    // palette lists; the keys move the shell's regions and tabs and write the status bar. The key settings (client.keys.palette,
+    // client.hints.delay_ms, client.keys.leader) come from the client settings file, validated, with the defaults when absent.
     private async Task AttachPaletteAsync()
     {
-        var head = await MnemonicHeadHost.AttachAsync(Window, _options.Paths.MnemonicOverridesFile, Loaded.Commands);
-        head.Shell.CommandInvoked += (_, id) => _ = RunCommandAsync(id);
+        var settings = new ClientSettingsStore(MnemonicKeySettings.Definitions(MnemonicKeySettings.ClientLeaderKey), _options.Paths.SettingsFile, _options.Log);
+        var targets = new MnemonicKeyTargets(Regions, StatusBar)
+        {
+            TabRoot = () => _layoutView,
+            ChatRail = new GcListChatRail(_gcList),
+            Keys = MnemonicKeySettings.Read(settings.GetValue, MnemonicKeySettings.ClientLeaderKey),
+        };
+        Keys = await MnemonicHeadHost.AttachAsync(Window, _options.Paths.MnemonicOverridesFile, targets, Loaded.Commands, log: _options.Log);
+        Keys.Shell.CommandRequested += (_, command) => _ = RunKeyCommandAsync(command);
+    }
+
+    // A command from the keys or the palette. One no module runs here shows a notice in the status bar (doc 100 section 3.5).
+    private async Task RunKeyCommandAsync(MnemonicCommand command)
+    {
+        try
+        {
+            await _commands.RunAsync(command.CommandId).ConfigureAwait(true);
+        }
+        catch (NavigationException ex)
+        {
+            StatusBar.Notice = MnemonicStatusFeed.NoHandler(WhichKey.KeyLabel(command.Typed));
+            _options.Log($"Bazaar: command '{command.CommandId}' failed: {ex.Message}");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or NotSupportedException)
+        {
+            _options.Log($"Bazaar: command '{command.CommandId}' failed: {ex.Message}");
+        }
     }
 }

@@ -12,8 +12,7 @@ namespace Bazaar.Ex.Head;
 /// </summary>
 public sealed class MnemonicHeadHost : IDisposable
 {
-    private static readonly KeyStroke[] _paletteKeys = [KeyStroke.OfChar('p')];
-
+    private readonly IReadOnlyList<KeyStroke> _paletteKeys;
     private readonly MnemonicRuntime _runtime;
     private readonly MnemonicShell _shell;
     private readonly Action<Control> _show;
@@ -34,8 +33,14 @@ public sealed class MnemonicHeadHost : IDisposable
         IReadOnlyList<MnemonicAssignment> assignments,
         ClientCommandDispatcher? dispatcher,
         IMnemonicAnnouncer announcer,
-        Action<string>? log)
+        Action<string>? log,
+        IReadOnlyList<KeyStroke> paletteKeys,
+        MnemonicKeyTargets? targets,
+        MnemonicLayer? layer)
     {
+        _paletteKeys = paletteKeys;
+        Targets = targets;
+        Layer = layer;
         _dispatcher = dispatcher;
         _announcer = announcer;
         _log = log ?? (_ => { });
@@ -48,9 +53,24 @@ public sealed class MnemonicHeadHost : IDisposable
         _shell.RemapRequested += (_, _) => OpenRemap();
         if (dispatcher is not null)
         {
-            _shell.CommandInvoked += OnCommandInvoked;
+            _shell.CommandRequested += OnCommandRequested;
+        }
+
+        if (layer is not null)
+        {
+            layer.ScrimPressed += (_, _) =>
+            {
+                CloseRemap();
+                _shell.ClosePalette();
+            };
         }
     }
+
+    /// <summary>The shell parts the keys drive (regions, status bar, tabs, rail), or null when the head gave none.</summary>
+    public MnemonicKeyTargets? Targets { get; }
+
+    /// <summary>The in-window layer the palette, the remap screen and the which-key list appear in, or null for a head's own placement.</summary>
+    public MnemonicLayer? Layer { get; }
 
     /// <summary>The runtime holding the person's current mnemonic document.</summary>
     public MnemonicRuntime Runtime => _runtime;
@@ -62,7 +82,7 @@ public sealed class MnemonicHeadHost : IDisposable
     public string? LastError { get; private set; }
 
     /// <summary>Starts mnemonics on <paramref name="top"/>. Overlays appear through <paramref name="show"/> and leave through <paramref name="hide"/>.</summary>
-    public static async Task<MnemonicHeadHost> StartAsync(
+    public static Task<MnemonicHeadHost> StartAsync(
         TopLevel top,
         IMnemonicOverrideStore store,
         IMnemonicAnnouncer announcer,
@@ -72,7 +92,44 @@ public sealed class MnemonicHeadHost : IDisposable
         IEnumerable<ClientCommandContribution>? moduleCommands = null,
         ClientCommandDispatcher? dispatcher = null,
         Action<string>? log = null,
+        CancellationToken ct = default) =>
+        StartCoreAsync(top, store, announcer, show, hide, actorIsOwner, moduleCommands, dispatcher, log, targets: null, layer: null, ct);
+
+    /// <summary>
+    /// Starts mnemonics on <paramref name="top"/> with the keys driving <paramref name="targets"/> (regions, status bar, tabs, rail).
+    /// The which-key list opens in <paramref name="layer"/> when one is given.
+    /// </summary>
+    public static Task<MnemonicHeadHost> StartAsync(
+        TopLevel top,
+        IMnemonicOverrideStore store,
+        IMnemonicAnnouncer announcer,
+        Action<Control> show,
+        Action<Control> hide,
+        MnemonicKeyTargets targets,
+        MnemonicLayer? layer = null,
+        bool actorIsOwner = false,
+        IEnumerable<ClientCommandContribution>? moduleCommands = null,
+        ClientCommandDispatcher? dispatcher = null,
+        Action<string>? log = null,
         CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        return StartCoreAsync(top, store, announcer, show, hide, actorIsOwner, moduleCommands, dispatcher, log, targets, layer, ct);
+    }
+
+    private static async Task<MnemonicHeadHost> StartCoreAsync(
+        TopLevel top,
+        IMnemonicOverrideStore store,
+        IMnemonicAnnouncer announcer,
+        Action<Control> show,
+        Action<Control> hide,
+        bool actorIsOwner,
+        IEnumerable<ClientCommandContribution>? moduleCommands,
+        ClientCommandDispatcher? dispatcher,
+        Action<string>? log,
+        MnemonicKeyTargets? targets,
+        MnemonicLayer? layer,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(top);
         ArgumentNullException.ThrowIfNull(store);
@@ -80,23 +137,47 @@ public sealed class MnemonicHeadHost : IDisposable
         ArgumentNullException.ThrowIfNull(show);
         ArgumentNullException.ThrowIfNull(hide);
 
+        var keys = targets?.Keys ?? MnemonicKeyOptions.Default;
+        foreach (var warning in keys.Warnings)
+        {
+            log?.Invoke($"Bazaar: {warning}");
+        }
+
         var assignments = MnemonicHeadSetup.Combine(moduleCommands ?? []);
         var runtime = await MnemonicRuntime.CreateAsync(
             assignments,
             store,
-            _paletteKeys,
-            new MnemonicNoticeLog(_ => { }),
+            keys.PaletteKeys,
+            new MnemonicNoticeLog(message => log?.Invoke($"Bazaar: {message}")),
             actorIsOwner,
             ct: ct).ConfigureAwait(true);
-        var shell = new MnemonicShell(top, runtime, announcer, view => show(view), view => hide(view));
-        return new MnemonicHeadHost(runtime, shell, show, hide, actorIsOwner, assignments, dispatcher, announcer, log);
+        if (runtime.Warning is { } warningText)
+        {
+            log?.Invoke($"Bazaar: {warningText}");
+        }
+
+        var shell = new MnemonicShell(
+            top,
+            runtime,
+            announcer,
+            view =>
+            {
+                show(view);
+                view.FocusQuery();
+            },
+            view => hide(view),
+            targets,
+            layer);
+        return new MnemonicHeadHost(runtime, shell, show, hide, actorIsOwner, assignments, dispatcher, announcer, log, keys.PaletteKeys, targets, layer);
     }
 
     /// <summary>
-    /// Starts mnemonics on a head window. The person's overrides live in <paramref name="overridesPath"/>, and overlays open as
-    /// child windows of <paramref name="window"/>. Heads call this once the window is opened. When <paramref name="dispatcher"/> is
-    /// given, each command the shell reports (<see cref="MnemonicShell.CommandInvoked"/>) is carried out through it, and a notice it
-    /// returns goes to <paramref name="log"/> and the announcer.
+    /// Starts mnemonics on a head window (doc 100 section 3). The person's overrides live in <paramref name="overridesPath"/>. The palette,
+    /// the remap screen and the which-key list open inside <paramref name="window"/>, in a <see cref="MnemonicLayer"/> over its content.
+    /// The keys drive <paramref name="targets"/> (regions, status bar, tabs, rail); a head that gives none gets a region map and status
+    /// bar of its own, read through <see cref="Targets"/>. Heads call this once the window is opened. When <paramref name="dispatcher"/>
+    /// is given, each command the shell reports is carried out through it; a command nobody handles shows a notice in the status bar,
+    /// and every notice goes to <paramref name="log"/> and the announcer.
     /// </summary>
     public static Task<MnemonicHeadHost> AttachAsync(
         Window window,
@@ -104,20 +185,66 @@ public sealed class MnemonicHeadHost : IDisposable
         IEnumerable<ClientCommandContribution>? moduleCommands = null,
         ClientCommandDispatcher? dispatcher = null,
         Action<string>? log = null,
+        CancellationToken ct = default) =>
+        AttachCoreAsync(window, overridesPath, moduleCommands, dispatcher, log, targets: null, ct);
+
+    /// <summary>
+    /// Starts mnemonics on a head window as <see cref="AttachAsync(Window, string, IEnumerable{ClientCommandContribution}?, ClientCommandDispatcher?, Action{string}?, CancellationToken)"/>
+    /// does, with the keys driving the head's own <paramref name="targets"/>.
+    /// </summary>
+    public static Task<MnemonicHeadHost> AttachAsync(
+        Window window,
+        string overridesPath,
+        MnemonicKeyTargets targets,
+        IEnumerable<ClientCommandContribution>? moduleCommands = null,
+        ClientCommandDispatcher? dispatcher = null,
+        Action<string>? log = null,
         CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        return AttachCoreAsync(window, overridesPath, moduleCommands, dispatcher, log, targets, ct);
+    }
+
+    private static Task<MnemonicHeadHost> AttachCoreAsync(
+        Window window,
+        string overridesPath,
+        IEnumerable<ClientCommandContribution>? moduleCommands,
+        ClientCommandDispatcher? dispatcher,
+        Action<string>? log,
+        MnemonicKeyTargets? targets,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentException.ThrowIfNullOrWhiteSpace(overridesPath);
 
-        var overlay = new MnemonicOverlay(window);
-        return StartAsync(window, new FileMnemonicOverrideStore(overridesPath), new NullMnemonicAnnouncer(), overlay.Show, overlay.Hide, moduleCommands: moduleCommands, dispatcher: dispatcher, log: log, ct: ct);
+        var layer = MnemonicLayer.Install(window);
+        targets ??= new MnemonicKeyTargets(new Bazaar.Client.Focus.RegionMap(), new Bazaar.Client.Shell.StatusBarModel());
+        return StartCoreAsync(
+            window,
+            new FileMnemonicOverrideStore(overridesPath),
+            layer.LiveRegion,
+            content => layer.ShowSheet(content, framed: content is not MnemonicPaletteView),
+            layer.HideSheet,
+            actorIsOwner: false,
+            moduleCommands,
+            dispatcher,
+            log,
+            targets,
+            layer,
+            ct);
     }
 
-    private async void OnCommandInvoked(object? sender, string commandId)
+    private async void OnCommandRequested(object? sender, MnemonicCommand command)
     {
+        var commandId = command.CommandId;
         try
         {
             var result = await _dispatcher!.DispatchAsync(commandId).ConfigureAwait(true);
+            if (!result.Handled && Targets is { } targets)
+            {
+                targets.StatusBar.Notice = MnemonicStatusFeed.NoHandler(WhichKey.KeyLabel(command.Typed));
+            }
+
             if (result.Notice is { } notice)
             {
                 _log($"Command {commandId}: {notice}");
@@ -142,6 +269,8 @@ public sealed class MnemonicHeadHost : IDisposable
         screen.DocumentChanged += (_, next) => _ = ApplyAsync(_runtime.Document, next, CancellationToken.None);
         screen.Closed += (_, _) => CloseRemap();
         _remap = screen;
+        _shell.ClosePalette();
+        _shell.Suspended = true;
         _show(screen);
         screen.FocusList();
     }
@@ -156,6 +285,7 @@ public sealed class MnemonicHeadHost : IDisposable
 
         var screen = _remap;
         _remap = null;
+        _shell.Suspended = false;
         _hide(screen);
     }
 
