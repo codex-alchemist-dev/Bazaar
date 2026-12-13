@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Git.GitLab;
 
-/// <summary>The GitLab forge provider as a Bazaar Component (doc 52). It needs the <c>git</c> component and adds no other dependency.</summary>
+/// <summary>The GitLab forge provider as a Bazaar Component (doc 52). It needs the <c>git</c> component. The Identity Service is a soft dependency: it serves the access tokens, and without it every GitLab lease is refused.</summary>
 public sealed class GitLabComponent : ICdaxModule
 {
     public const string ComponentId = "git-gitlab";
@@ -16,6 +16,7 @@ public sealed class GitLabComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["git"],
+        SoftDependsOn: ["identity"],
         Provides: ["git:forge:gitlab"],
         Description: "Connects GitLab as a git forge for repositories and merge requests.",
         Tags: ["git", "forge"]);
