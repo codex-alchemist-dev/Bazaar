@@ -35,6 +35,8 @@
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Git\Bazaar.Server.Git.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Git.GitHub\Bazaar.Server.Git.GitHub.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git.GitLab\Bazaar.Server.Git.GitLab.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Identity\Bazaar.Server.Identity.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Git.LibGit2\Bazaar.Server.Git.LibGit2.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Approvals.Abstractions\Bazaar.Approvals.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />

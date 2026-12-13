@@ -9,6 +9,7 @@ using Bazaar.Server.CodingReview;
 using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.CodingWorkspace.GitHub;
+using Bazaar.Server.Git.GitLab;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.RepoMap;
@@ -105,6 +106,7 @@ public static class CodingHarnessHostExtensions
         services.TryAddSingleton(sp => Bazaar.Server.GitHub.GitHubRegistration.CreateTokenProvider(sp));
         // The fetch and push credential seam (doc 52): a short-lived token narrowed to the one repository being fetched or pushed.
         services.AddBazaarGitHubCredentialSource();
+        services.AddBazaarGitLabCredentialSource();
         // No database: the Unavailable stand-in (no rate window kept). AddBazaarGitHubPostgres replaces it; the GitHub module may be off.
         services.TryAddSingleton<IGitHubRateState>(sp => new Bazaar.Server.GitHub.UnavailableGitHubRateState(Bazaar.Server.GitHub.GitHubDegradation.Report(sp, "rate-state")));
         // The adapter's options come from the same section the GitHub module reads (Bazaar:GitHub:Adapter), so the API base address

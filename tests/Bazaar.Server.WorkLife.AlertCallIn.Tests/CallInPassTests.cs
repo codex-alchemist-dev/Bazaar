@@ -24,18 +24,30 @@ public sealed class CallInPassTests
         public Task<Guid?> AgentForRoleAsync(string role, CancellationToken ct) => Task.FromResult<Guid?>(role == "ops" ? _primary : null);
         public Task<CallInAgent?> GetAgentAsync(Guid agentId, CancellationToken ct) => Task.FromResult(Agents.GetValueOrDefault(agentId));
         public Task<Guid?> CoverOfAsync(Guid agentId, CancellationToken ct) => Task.FromResult(Covers.TryGetValue(agentId, out var c) ? c : (Guid?)null);
-        public Task<bool> EnqueueWakeAsync(Guid agentId, Guid alertId, CancellationToken ct)
+        private static Guid Key(Guid alertId, int ordinal)
         {
-            var added = Wakes.Add((agentId, alertId));
+            if (ordinal <= 1)
+            {
+                return alertId;
+            }
+
+            var bytes = alertId.ToByteArray();
+            bytes[0] ^= (byte)ordinal;
+            return new Guid(bytes);
+        }
+
+        public Task<bool> EnqueueWakeAsync(Guid agentId, Guid alertId, CancellationToken ct, int ordinal = 1)
+        {
+            var added = Wakes.Add((agentId, Key(alertId, ordinal)));
             if (added)
             {
-                Pending.Add((agentId, alertId));
+                Pending.Add((agentId, Key(alertId, ordinal)));
             }
 
             return Task.FromResult(added);
         }
 
-        public Task<bool> IsWakePendingAsync(Guid agentId, Guid alertId, CancellationToken ct) => Task.FromResult(Pending.Contains((agentId, alertId)));
+        public Task<bool> IsWakePendingAsync(Guid agentId, Guid alertId, CancellationToken ct, int ordinal = 1) => Task.FromResult(Pending.Contains((agentId, Key(alertId, ordinal))));
         public Task<bool> HasLiveTurnAsync(Guid agentId, CancellationToken ct) => Task.FromResult(Turns.Contains(agentId));
         public Task ClockInAsync(Guid agentId, CancellationToken ct) { ClockedIn.Add(agentId); return Task.CompletedTask; }
         public Task ClockOutAsync(Guid agentId, CancellationToken ct) { ClockedOut.Add(agentId); return Task.CompletedTask; }
@@ -216,5 +228,76 @@ public sealed class CallInPassTests
 
         Assert.True(registry.IsCalledIn(_primary));
         Assert.Single(world.Wakes);
+    }
+
+    private static CallInOptions SecondOptions() => new() { Enabled = true, SecondCallInAfterSeconds = 600 };
+
+    [Fact]
+    public async Task An_alert_still_open_after_the_wait_calls_in_the_cover_once_more_and_then_never_again()
+    {
+        var (pass, world, registry, time) = Make(SecondOptions());
+        world.Covers[_primary] = _cover;
+        var alert = Alert(time.GetUtcNow(), 3, _primary);
+        world.Alerts.Add(alert);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+
+        // The first agent finishes its turn and is released; the alert stays open.
+        world.Pending.Clear();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.False(registry.IsCalledIn(_primary));
+
+        // Before the wait nothing more happens.
+        time.Advance(TimeSpan.FromSeconds(599));
+        Assert.Equal(0, (await pass.RunAsync(TestContext.Current.CancellationToken)).CalledIn);
+
+        time.Advance(TimeSpan.FromSeconds(2));
+        Assert.Equal(1, (await pass.RunAsync(TestContext.Current.CancellationToken)).CalledIn);
+        Assert.True(registry.IsCalledIn(_cover));
+        Assert.Contains(world.Notes, n => n is { Kind: "called_in", Reason: "cover", Ordinal: 2 } && n.AgentId == _cover);
+
+        // The cover is released too, and the alert is open for hours: no third call-in.
+        world.Pending.Clear();
+        for (var i = 0; i < 4; i++)
+        {
+            time.Advance(TimeSpan.FromMinutes(30));
+            await pass.RunAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(2, world.Wakes.Count);
+        Assert.Single(world.Notes, n => n.Kind == "called_in" && n.Ordinal == 2);
+    }
+
+    [Fact]
+    public async Task A_closed_alert_gets_no_second_call_in_and_with_no_cover_the_refusal_is_said_once()
+    {
+        var (pass, world, _, time) = Make(SecondOptions());
+        var closing = Alert(time.GetUtcNow(), 3, _primary);
+        world.Alerts.Add(closing);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        world.Pending.Clear();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+
+        // No cover is set, so after the wait the pass says plainly that nobody else can be called, once.
+        time.Advance(TimeSpan.FromMinutes(11));
+        Assert.Equal(0, (await pass.RunAsync(TestContext.Current.CancellationToken)).CalledIn);
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Single(world.Notes, n => n is { Kind: "skipped", Reason: "no_second_agent", Ordinal: 2 });
+        Assert.Single(world.Wakes);
+
+        // A different alert that closed before the wait is never called again.
+        var (pass2, world2, _, time2) = Make(SecondOptions());
+        world2.Covers[_primary] = _cover;
+        var gone = Alert(time2.GetUtcNow(), 3, _primary);
+        world2.Alerts.Add(gone);
+        await pass2.RunAsync(TestContext.Current.CancellationToken);
+        world2.Pending.Clear();
+        await pass2.RunAsync(TestContext.Current.CancellationToken);
+        await pass2.RunAsync(TestContext.Current.CancellationToken);
+        world2.Alerts[0] = gone with { Open = false };
+        time2.Advance(TimeSpan.FromMinutes(30));
+        await pass2.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Single(world2.Wakes);
     }
 }
