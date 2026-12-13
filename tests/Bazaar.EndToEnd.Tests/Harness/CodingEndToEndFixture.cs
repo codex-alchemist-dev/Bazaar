@@ -17,8 +17,8 @@ public sealed class CodingEndToEndFixture : EndToEndFixture
 
     /// <summary>The coding tools the agent is granted.</summary>
     public static readonly string[] Tools = LiveModel is null
-        ? ["read", "patch", "shell", "run_checks", "git_commit", "git_diff"]
-        : ["read", "edit", "patch", "shell", "run_checks", "git_commit", "git_diff"];
+        ? ["read", "patch", "shell", "run_checks", "git_commit", "git_diff", "review"]
+        : ["read", "edit", "patch", "shell", "run_checks", "git_commit", "git_diff", "review"];
 
     /// <summary>The repository the agent works in. Null when git or sh is not available.</summary>
     public SampleRepo? Repo { get; private set; }
@@ -84,6 +84,8 @@ public sealed class CodingEndToEndFixture : EndToEndFixture
             "--Coding:Harness:Checks:Commands:1:Kind=Test",
             "--Coding:Harness:Checks:Commands:1:Argv:0=sh",
             "--Coding:Harness:Checks:Commands:1:Argv:1=tests/test.sh",
+            // The reviewer of the blind-review proof (doc 11, "Review packet"): a second agent, a member of the coding agent's chat, so its review is posted there.
+            "--Coding:Review:Reviewer:AgentId=" + LaneOf("blind-reviewer").AgentId.ToString("D"),
             "--VmMounts:AgentsRoot=" + Path.Combine(DataRoot, "vm-agents"),
             "--Vms:ProcessGuest:Enabled=true",
             "--Vms:ProcessGuest:AcknowledgeNoIsolation=true",
@@ -109,6 +111,11 @@ public sealed class CodingEndToEndFixture : EndToEndFixture
         batch.BatchCommands.Add(new NpgsqlBatchCommand(
             "INSERT INTO environment_vm (id, agent_id, os, parent_image_id, backend_ref, state, vcpu, memory_mb, disk_cap_gb) VALUES ($1, $2, 'linux', $3, 'process-guest-1', 'Running', 1, 512, 4)")
         { Parameters = { new() { Value = VmId }, new() { Value = lane.AgentId }, new() { Value = _imageId } } });
+        var reviewer = LaneOf("blind-reviewer");
+        batch.BatchCommands.Add(new NpgsqlBatchCommand("UPDATE agent SET role = 'Reviewer', name = 'Rita' WHERE agent_id = $1")
+        { Parameters = { new() { Value = reviewer.AgentId } } });
+        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0) ON CONFLICT DO NOTHING")
+        { Parameters = { new() { Value = lane.GcId }, new() { Value = reviewer.AgentId } } });
         foreach (var tool in Tools)
         {
             batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent_tool_grant (agent_id, tool, granted_by) VALUES ($1, $2, 'e2e-harness') ON CONFLICT DO NOTHING")
