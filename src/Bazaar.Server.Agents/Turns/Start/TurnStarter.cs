@@ -45,9 +45,16 @@ public sealed class TurnStarter(
         var trigger = due.FirstOrDefault(item => item.GcId.HasValue && item.GcSeq.HasValue);
         var ids = due.Select(item => item.InboxItemId).ToList();
 
+        // A card wake runs in the card's session, so hard taint carries across the turns of one task (doc 06, "Session key").
+        // Any other wake keeps the session the scheduler gave it: one per wake.
+        var task = due.FirstOrDefault(IsTaskItem);
+        var sessionId = task is not null && TryParseTaskId(task.SourceRef, out var cardId)
+            ? TaskSessionKey.For(request.AgentId, cardId)
+            : request.SessionId;
+
         var turn = new TurnRunRequest(
             request.AgentId,
-            request.SessionId,
+            sessionId,
             request.Role,
             wakeReason,
             ids,
@@ -64,9 +71,8 @@ public sealed class TurnStarter(
             turn = turn with { ToolAllowlist = [] };
 
         // A task wake (a card assignment whose source is the card id) starts the task session hooks before the first turn.
-        var task = due.FirstOrDefault(IsTaskItem);
         if (task is not null)
-            await StartTaskSessionAsync(request, trigger, task, ct).ConfigureAwait(false);
+            await StartTaskSessionAsync(request with { SessionId = sessionId }, trigger, task, ct).ConfigureAwait(false);
 
         var outcome = await runner.RunAsync(turn, ct).ConfigureAwait(false);
         return new TurnStartResult(true, outcome, ids, wakeReason, depth);
