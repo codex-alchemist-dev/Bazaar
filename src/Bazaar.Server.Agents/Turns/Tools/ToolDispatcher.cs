@@ -199,24 +199,24 @@ public sealed partial class ToolDispatcher(
                 break;
 
             case PolicyOutcome.RequireApproval:
-            {
-                grant ??= await FindGrantAsync(context, cancellationToken);
-                if (grant is not null)
                 {
-                    // The engine decides again with the grant in the context: it covers only the same agent, tool and hash, and never a Deny.
-                    var withGrant = context with { Grant = grant };
-                    if (TryProbe(withGrant) is { Outcome: PolicyOutcome.Allow, Reason: PolicyReason.ApprovedByGrant } approved)
+                    grant ??= await FindGrantAsync(context, cancellationToken);
+                    if (grant is not null)
                     {
-                        context = withGrant;
-                        decision = approved;
-                        break;
+                        // The engine decides again with the grant in the context: it covers only the same agent, tool and hash, and never a Deny.
+                        var withGrant = context with { Grant = grant };
+                        if (TryProbe(withGrant) is { Outcome: PolicyOutcome.Allow, Reason: PolicyReason.ApprovedByGrant } approved)
+                        {
+                            context = withGrant;
+                            decision = approved;
+                            break;
+                        }
+
+                        grant = null;
                     }
 
-                    grant = null;
+                    return await PendAsync(request, context, argsHash, start, decision.Reason.ToString(), ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason), null, cancellationToken);
                 }
-
-                return await PendAsync(request, context, argsHash, start, decision.Reason.ToString(), ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason), null, cancellationToken);
-            }
 
             case PolicyOutcome.Deny:
                 return await StopAsync(request, argsHash, start, ToolDispatchOutcome.Denied, decision.Reason.ToString(), cancellationToken, ToolDenialMapper.ForPolicy(decision.Outcome, decision.Reason));
