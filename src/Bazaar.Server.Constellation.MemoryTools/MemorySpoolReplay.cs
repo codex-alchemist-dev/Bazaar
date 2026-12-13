@@ -8,7 +8,7 @@ namespace Bazaar.Server.Constellation.MemoryTools;
 /// <summary>
 /// At start, puts the writes a restart left in the spool back on their agents' queues, so a write accepted just before a restart is committed
 /// by the next flush (docs/design/08-memory-system.md section 3). The spool record carries a path and no agent, so only writes under
-/// <c>agents/&lt;agent&gt;/</c> can be attributed; others stay spooled and are counted in the log. A failure never stops the host.
+/// <c>agents/&lt;agent&gt;/</c> can be attributed; others are quarantined, kept with their reason, and counted in the log. A failure never stops the host.
 /// </summary>
 public sealed partial class MemorySpoolReplay(IMemorySpool spool, MemoryWriteQueueRegistry queues, ILogger<MemorySpoolReplay> logger) : IHostedService
 {
@@ -19,9 +19,11 @@ public sealed partial class MemorySpoolReplay(IMemorySpool spool, MemoryWriteQue
         var skipped = 0;
         foreach (var item in await spool.ReadAllAsync(ct).ConfigureAwait(false))
         {
-            var agent = AgentOf(item.Path);
-            if (agent is null)
+            var agent = item.AgentId ?? AgentOf(item.Path);
+            if (agent is null || MemoryWritePaths.Refusal(agent, item.Path) is not null)
             {
+                // The Vault can never commit this write, and a stuck row would only hide that: set it aside, kept with its reason.
+                await spool.QuarantineAsync([item.WriteId], "The Vault cannot commit this path: it is not an agent, project or company candidate path.", ct).ConfigureAwait(false);
                 skipped++;
                 continue;
             }
@@ -66,7 +68,7 @@ public sealed partial class MemorySpoolReplay(IMemorySpool spool, MemoryWriteQue
         return parts.Length >= 4 && parts[0] == "agents" && parts[2] == "memory" ? parts[1] : null;
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Memory spool replay: {Requeued} writes re-queued, {Skipped} left spooled (not under an agent area).")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Memory spool replay: {Requeued} writes re-queued, {Skipped} quarantined (the Vault cannot commit their path; kept in the spool).")]
     private partial void LogReplayed(int requeued, int skipped);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The memory spool could not be replayed; the rows stay in the table.")]

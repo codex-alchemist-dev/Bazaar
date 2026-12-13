@@ -355,6 +355,47 @@ public class MemoryToolServiceTests
     }
 
     [Fact]
+    public async Task A_company_store_is_staged_as_a_candidate_and_never_blocks_the_agents_later_writes()
+    {
+        using var h = new Harness();
+
+        var company = await StoreAndFlushAsync(h, StoreRequest(scope: "company", title: "Pin ports"));
+        var later = await StoreAndFlushAsync(h, StoreRequest(title: "Private after company"));
+
+        Assert.StartsWith("company/candidates/", company.Path, StringComparison.Ordinal);
+        Assert.DoesNotContain("company/memory/", company.Path, StringComparison.Ordinal);
+        Assert.StartsWith("agents/", later.Path, StringComparison.Ordinal);
+        Assert.Equal(2, h.Vault.Commits.Count);
+        var company_hits = await h.Service.RetrieveAsync(
+            VaultPrincipal.Agent(_beta), new MemoryRetrieveRequest(_beta, "backoff", "company", null, 500, 5), Ct);
+        Assert.Empty(company_hits.Value!.Hits);
+    }
+
+    [Fact]
+    public async Task A_project_store_by_a_non_member_is_refused_truthfully_and_queues_nothing()
+    {
+        using var h = new Harness();
+
+        var outcome = await h.Service.StoreAsync(
+            VaultPrincipal.Agent(_beta), StoreRequest(agent: _beta, scope: "project", project: "example"), ct: Ct);
+
+        Assert.False(outcome.IsSuccess);
+        Assert.Equal(MemoryToolErrorCode.Forbidden, outcome.Error!.Code);
+        Assert.Equal(0, h.Queues.For(_beta).PendingCount);
+    }
+
+    [Fact]
+    public async Task A_project_store_by_a_member_is_committed_in_the_project_area()
+    {
+        using var h = new Harness();
+
+        var stored = await StoreAndFlushAsync(h, StoreRequest(agent: _alpha, scope: "project", project: "example"));
+
+        Assert.StartsWith("projects/example/memory/lessons/", stored.Path, StringComparison.Ordinal);
+        Assert.Single(h.Vault.Commits);
+    }
+
+    [Fact]
     public async Task Store_from_a_tainted_session_starts_at_T1()
     {
         using var h = new Harness();
