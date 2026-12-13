@@ -23,9 +23,14 @@ public static class GcPaneView
 
         // Discord-style (doc 93, doc 41 section 4.9): the chat rail on the left stays put, the open conversation fills the rest.
         var conversation = Conversation(list, chats);
-        var rail = new Border { Child = new GcListView(list), BorderThickness = new global::Avalonia.Thickness(0, 0, 1, 0), Padding = new global::Avalonia.Thickness(0, 0, 8, 0) };
+        // The rail's rows run flush to its hairline, so the selection bar sits on the pane's edge (doc 101 section 1.1: panes are flush).
+        var rail = new Border { Child = new GcListView(list), BorderThickness = new global::Avalonia.Thickness(0, 0, 1, 0) };
         Bazaar.Client.Motion.Avalonia.ThemeBinding.BindBrush(rail, Border.BorderBrushProperty, "color.border.default");
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("240,*"), MinHeight = 480 };
+        Bazaar.Client.Motion.Avalonia.ThemeBinding.BindBrush(rail, Border.BackgroundProperty, "color.background.surface");
+        // 256 is the rail width until layout.sidebar.width.expanded resolves, as ShellColumns does; the token replaces it.
+        rail.Width = 256;
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), MinHeight = 480 };
+        Bazaar.Client.Motion.Avalonia.ThemeBinding.BindLength(rail, "layout.sidebar.width.expanded", width => rail.Width = width);
         conversation.Margin = new global::Avalonia.Thickness(12, 0, 0, 0);
         Grid.SetColumn(conversation, 1);
         grid.Children.Add(rail);
@@ -33,14 +38,16 @@ public static class GcPaneView
         return grid;
     }
 
-    /// <summary>The GC rail on its own, for a shell column: the list of chats, inset by the small spacing step.</summary>
+    /// <summary>
+    /// The GC rail on its own, for a shell column: the header and the list of chats, rows flush to the column's edges so the selection
+    /// bar sits on the edge. Its keyboard selection is the model's <see cref="GcListViewModel.Selection"/>, which the head registers
+    /// for the rail region.
+    /// </summary>
     public static Control Rail(GcListViewModel list)
     {
         ArgumentNullException.ThrowIfNull(list);
 
-        var rail = new Border { Child = new GcListView(list) };
-        Bazaar.Client.Motion.Avalonia.ThemeBinding.BindLength(rail, "space.sm", pad => rail.Padding = new global::Avalonia.Thickness(pad));
-        return rail;
+        return new Border { Child = new GcListView(list) };
     }
 
     /// <summary>
