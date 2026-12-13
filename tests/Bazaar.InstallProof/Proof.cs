@@ -174,6 +174,24 @@ public sealed class Proof(Options o)
             Console.WriteLine(await posts.ExecuteScalarAsync(ct));
         }
 
+        // Owner ruling 2026-12-12: an assignment is a visible line in the card's chat (doc 12, "Visible assignment line"). Text is sealed, so the evidence is the system-authored
+        // messages that mention the dispatched owner in the card's origin GC: at least one, or the offer woke the agent through a hidden queue.
+        long assignLines;
+        await using (var lines = _db.CreateCommand(
+            "SELECT count(*) FROM gc_message m JOIN gc_mention x ON x.gc_id = m.gc_id AND x.seq = m.first_seq JOIN tasks t ON t.origin_gc_id = m.gc_id AND x.target_principal_id = t.owner_agent_id "
+            + "WHERE t.id = $1 AND m.author_id = '00000000-0000-0000-0000-000000000000'"))
+        {
+            lines.Parameters.AddWithValue(card);
+            assignLines = (long)(await lines.ExecuteScalarAsync(ct) ?? 0L);
+            Console.WriteLine("assignment lines in the card's chat=" + assignLines);
+        }
+
+        if (assignLines < 1)
+        {
+            Console.WriteLine("FAIL: no visible assignment line in the card's chat");
+            return 1;
+        }
+
         foreach (var sql in new[] { "SELECT 'check_run build=' || coalesce(build_exit_code::text, '-') || ' flags=' || cardinality(flags) FROM check_runs", "SELECT 'trigger ' || kind || ' ' || state FROM ryusei_trigger", "SELECT 'card link ' || kind || ' ' || ref FROM task_links" })
         {
             try

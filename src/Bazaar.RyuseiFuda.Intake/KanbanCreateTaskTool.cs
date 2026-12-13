@@ -142,7 +142,7 @@ public sealed class KanbanCreateTaskTool(TaskService tasks, IIntakeObjectives ob
         var node = new JsonObject { ["ok"] = true, ["status"] = "created", ["taskId"] = taskId.ToString("D"), ["state"] = state };
         if (assignee is { } agent)
         {
-            var assigned = await _tasks.AssignAsync(taskId, agent, actor, version, cancellationToken).ConfigureAwait(false);
+            var assigned = await _tasks.AssignAsync(taskId, agent, actor, version, new AssignOptions(Reason: "new card"), cancellationToken).ConfigureAwait(false);
             node["assigned"] = assigned.Status == TransitionStatus.Applied;
             if (assigned.Status != TransitionStatus.Applied)
             {

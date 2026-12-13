@@ -25,6 +25,11 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
         var lane = EndToEndFixture.LaneOf("board");
         var ct = TestContext.Current.CancellationToken;
         await SeedAsync(lane, ct);
+        await using (var handle = env.Db.CreateCommand("INSERT INTO principal_handle (principal_id, principal_kind, handle) VALUES ($1, 'agent', 'brd-a') ON CONFLICT (principal_id) DO UPDATE SET handle = EXCLUDED.handle"))
+        {
+            handle.Parameters.AddWithValue(lane.AgentId);
+            await handle.ExecuteNonQueryAsync(ct);
+        }
 
         // The card is at revision 1; the assign makes it 2, and the agent passes that version to kanban.transition.
         env.Model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{_cardId:D}}","to":"review","expectedVersion":2,"reason":"The smoke note is written."}""", _cardId.ToString("D"));
@@ -66,6 +71,7 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
             // The reply lands in the card's GC. The tests share that GC, so match this card's reply by the card id the stub echoes.
             var seen = new StringBuilder();
             WireGcMessage? posted = null;
+            var assignLines = 0;
             using var wait = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
             wait.CancelAfter(TimeSpan.FromSeconds(20));
             try
@@ -74,6 +80,11 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
                 {
                     var message = await client.Messages.ReadAsync(wait.Token);
                     seen.AppendLine(CultureInfo.InvariantCulture, $"seen {message.AuthorId:D} {message.Text}");
+                    if (message.AuthorId == Guid.Empty && message.Text.StartsWith("@brd-a assigned \"Write the smoke note\" by the owner", StringComparison.Ordinal) && message.Mentions.Contains(lane.AgentId))
+                    {
+                        assignLines++;
+                    }
+
                     if (message.AuthorId == lane.AgentId && message.Text.Contains(_cardId.ToString("D"), StringComparison.Ordinal)) posted = message;
                 }
             }
@@ -84,6 +95,9 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
             Assert.True(posted is not null, "The agent's reply never reached the card's GC.\n" + seen + await DiagnosticsAsync(ct));
 
             Assert.StartsWith(StubModelServer.ReplyPrefix, posted!.Text, StringComparison.Ordinal);
+
+            // Owner assign is said in the card's chat (doc 12, "Visible assignment line"): exactly one line, from the system, pinging the assignee.
+            Assert.True(assignLines == 1, "Expected exactly one visible assignment line, saw " + assignLines + ".\n" + seen);
         }
         finally
         {

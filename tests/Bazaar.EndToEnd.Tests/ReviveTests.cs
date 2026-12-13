@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Text;
+using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Contracts.Wire;
+using Bazaar.Contracts.Wire.Codec;
 using Bazaar.EndToEnd.Tests.Harness;
 using Npgsql;
 
@@ -20,8 +23,39 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         var ct = TestContext.Current.CancellationToken;
         var cardId = Guid.NewGuid();
         await GrantAsync(a.AgentId, ct);
+        await using (var handle = env.Db.CreateCommand("INSERT INTO principal_handle (principal_id, principal_kind, handle) VALUES ($1, 'agent', 'rvv-a') ON CONFLICT (principal_id) DO UPDATE SET handle = EXCLUDED.handle"))
+        {
+            handle.Parameters.AddWithValue(a.AgentId);
+            await handle.ExecuteNonQueryAsync(ct);
+        }
 
-        await InsertCardAsync(cardId, a.AgentId, a.GcId, ct);
+        var title = "Stalled work " + cardId.ToString("N")[..8];
+
+        // Owner ruling 2026-12-12 (GCs are visual): the resume is said in the card's chat; read that chat over the wire.
+        var client = new WireClient(
+            new WebSocketWireTransportFactory(env.Host.WireUri), new JsonWireCodec(), new InMemoryCursorStore(),
+            new WireClientOptions { DeviceId = "e2e-revive", DeviceClass = "headless", ClientBuild = "0.0.0-e2e", Credential = EndToEndFixture.DevToken },
+            TimeProvider.System);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(150));
+        var run = client.RunAsync(cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + a.GcId.ToString("D"), cts.Token);
+        var lines = new System.Collections.Concurrent.ConcurrentQueue<WireGcMessage>();
+        var reader = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    lines.Enqueue(await client.Messages.ReadAsync(cts.Token));
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }, CancellationToken.None);
+
+        await InsertCardAsync(cardId, a.AgentId, a.GcId, ct, title);
         await using (var link = env.Db.CreateCommand("INSERT INTO task_links (task_id, kind, ref) VALUES ($1, 'commit', 'e2e0000000000000000000000000000000000002')"))
         {
             link.Parameters.AddWithValue(cardId);
@@ -41,6 +75,21 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         // A card that moved on is left alone: no further wake after it reached Review.
         await Task.Delay(TimeSpan.FromSeconds(8), ct);
         Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct));
+
+        // The resume wake has its chat line: exactly one, pinging the owner and naming the card.
+        await cts.CancelAsync();
+        await reader;
+        try
+        {
+            await run;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        var resumeLine = Assert.Single(lines, m => m.AuthorId == Guid.Empty && m.Text.Contains($"is asked to resume \"{title}\" (still In progress): no activity on it", StringComparison.Ordinal));
+        Assert.StartsWith("@rvv-a", resumeLine.Text, StringComparison.Ordinal);
+        Assert.Contains(resumeLine.Mentions, id => id == a.AgentId);
     }
 
     [Fact]
@@ -86,14 +135,15 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    private async Task InsertCardAsync(Guid cardId, Guid ownerId, Guid gcId, CancellationToken ct)
+    private async Task InsertCardAsync(Guid cardId, Guid ownerId, Guid gcId, CancellationToken ct, string title = "Stalled work")
     {
         await using var card = env.Db.CreateCommand(
-            "INSERT INTO tasks (id, project_id, title, state, owner_agent_id, origin_gc_id, version) VALUES ($1, $2, 'Stalled work', 'in_progress', $3, $4, 3)");
+            "INSERT INTO tasks (id, project_id, title, state, owner_agent_id, origin_gc_id, version) VALUES ($1, $2, $5, 'in_progress', $3, $4, 3)");
         card.Parameters.AddWithValue(cardId);
         card.Parameters.AddWithValue(EndToEndFixture.ReviveProjectId);
         card.Parameters.AddWithValue(ownerId);
         card.Parameters.AddWithValue(gcId);
+        card.Parameters.AddWithValue(title);
         await card.ExecuteNonQueryAsync(ct);
     }
 

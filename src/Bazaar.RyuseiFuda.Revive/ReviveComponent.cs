@@ -64,7 +64,8 @@ public sealed class ReviveComponent : ICdaxModule
             sp.GetRequiredService<IBoardDirectoryReader>(),
             sp.GetRequiredService<IAgentStore>(),
             sp.GetRequiredService<IInboxStore>(),
-            sp.GetService<IAgentWakeGate>()));
+            sp.GetService<IAgentWakeGate>(),
+            sp.GetService<IAssignAnnouncer>()));
         services.TryAddSingleton(sp => new RevivePass(sp.GetRequiredService<IReviveWorld>(), sp.GetRequiredService<ReviveOptions>(), TimeProvider.System, sp.GetRequiredService<IReviveLedger>(), sp.GetService<ICardOfferExclusions>()));
         services.AddHostedServiceOrIdle(
             "ryusei-resume", "pass",

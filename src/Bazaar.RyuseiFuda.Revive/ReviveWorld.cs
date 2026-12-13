@@ -8,7 +8,7 @@ using Bazaar.Server.Agents.Scheduling;
 namespace Bazaar.RyuseiFuda.Revive;
 
 /// <summary>The production <see cref="IReviveWorld"/>: boards through <see cref="TaskService"/>, agents and the inbox through their ports.</summary>
-public sealed class ReviveWorld(TaskService tasks, IBoardDirectoryReader boards, IAgentStore agents, IInboxStore inbox, IAgentWakeGate? wakeGate) : IReviveWorld
+public sealed class ReviveWorld(TaskService tasks, IBoardDirectoryReader boards, IAgentStore agents, IInboxStore inbox, IAgentWakeGate? wakeGate, IAssignAnnouncer? announcer = null) : IReviveWorld
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<ReviveCard>> ReadInProgressAsync(IReadOnlyCollection<Guid> projectIds, CancellationToken ct)
@@ -54,8 +54,27 @@ public sealed class ReviveWorld(TaskService tasks, IBoardDirectoryReader boards,
         (await tasks.TransitionAsync(taskId, TaskState.Ready, TaskActor.SystemActor, reason, expectedVersion, ct).ConfigureAwait(false)).Status == TransitionStatus.Applied;
 
     /// <inheritdoc />
-    public Task<bool> EnqueueReviveAsync(Guid agentId, Guid taskId, int n, CancellationToken ct) =>
-        inbox.EnqueueAsync(
+    public async Task<bool> EnqueueReviveAsync(Guid agentId, Guid taskId, int n, CancellationToken ct)
+    {
+        var queued = await inbox.EnqueueAsync(
             new InboxEnqueue(agentId, InboxKind.Assignment, checked((short)InboxPriority.Rank(InboxKind.Assignment)), SourceRef: ReviveKey.Build(taskId, n)),
-            ct);
+            ct).ConfigureAwait(false);
+
+        // Owner ruling 2026-12-12: the resume is said in the card's chat, not only queued (doc 12, "Visible assignment line").
+        if (queued && announcer is not null && await tasks.GetTaskAsync(taskId, ct).ConfigureAwait(false) is { } card)
+        {
+            try
+            {
+                await announcer.AnnounceAsync(
+                    new AssignAnnouncement(taskId, card.OriginGcId, card.Title, agentId, TaskActor.SystemActor, AssignAnnouncementKind.Resumed, $"kanban:resume-line:{taskId:D}:{n}", "no activity on it"), ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The wake is queued; a failed line is logged by the announcer and never undoes it.
+                _ = ex;
+            }
+        }
+
+        return queued;
+    }
 }
