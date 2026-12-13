@@ -47,6 +47,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
+using Bazaar.Client.MemoryInbox.Avalonia;
 using Bazaar.Client.Skills.Avalonia;
 using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
@@ -202,6 +203,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithCompanyGrowth(ClientServer.Current)
             .WithOwnerApproval(ClientServer.Current, LinuxClientSessions.Store, () => Window, log)
             .WithSkills(ClientServer.Current)
+            .WithMemoryInbox(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         // Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).
         var chats = Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
