@@ -52,4 +52,16 @@ public sealed class LinuxHeadKeyLayerTests : IDisposable
         Assert.Equal("Chat", head.StatusBar.Region);
         head.Window.Close();
     }
+
+    [AvaloniaFact]
+    public async Task The_rail_is_the_rail_regions_selectable()
+    {
+        var paths = new LinuxPaths(_state);
+        var updates = UpdateHost.Create(_ => null, _state, _ => { }, TimeProvider.System, action => action());
+        await using var head = LinuxHead.Create(new LinuxHeadOptions(null, paths, [], updates, _state, "test", _ => { }));
+
+        // j, k and Enter in the rail act on the GC list (doc 100 section 3.3); with no chats yet it has nothing selected.
+        var rail = Assert.IsType<Bazaar.Client.Gc.GcRailSelection>(head.Regions.SelectableOf(FocusRegion.Rail));
+        Assert.Equal(-1, rail.Selected);
+    }
 }

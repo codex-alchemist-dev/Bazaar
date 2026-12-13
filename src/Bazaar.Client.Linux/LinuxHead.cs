@@ -185,7 +185,9 @@ internal sealed class LinuxHead : IAsyncDisposable
             _gcChats.Start(settings);
         }
 
-        _gcList = new GcListViewModel(_gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc), _gcChats.Current?.Model);
+        // The chat the head opens at start is selected in the rail (doc 100 section 4), and the rail answers j, k and Enter in its region.
+        _gcList = new GcListViewModel(_gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc), _gcChats.Current?.Model, options.Settings?.GcId);
+        Regions.Register(FocusRegion.Rail, _gcList.Selection);
 
         var context = new PaneModuleContext(Report: message => log($"Bazaar: {message}"))
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))

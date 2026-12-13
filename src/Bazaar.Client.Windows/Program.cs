@@ -235,7 +235,7 @@ internal static class Program
             }
 
             // The GC list fills the GC pane while no chat is open; it is fetched off the UI thread once the window exists.
-            gcList.SetCurrentChat(chat?.Model);
+            gcList.SetCurrentChat(chat?.Model, chatSettings?.GcId);
             var token = ClientCredential.Current;
             if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
             {
@@ -312,6 +312,8 @@ internal static class Program
             // map. A first-run screen fills the window with no shell around it.
             var statusBar = new StatusBarModel();
             var regions = new RegionMap();
+            // The rail answers j, k and Enter in its region (doc 100 section 3.3).
+            regions.Register(FocusRegion.Rail, gcList.Selection);
             // The pane area: the layout's tabs, the panes a flag chose, or the pane a command opens (OpenKindAsync).
             var paneArea = new ContentControl { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
             ShellVisuals visuals;
