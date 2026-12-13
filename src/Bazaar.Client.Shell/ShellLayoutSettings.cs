@@ -6,7 +6,8 @@ namespace Bazaar.Client.Shell;
 /// <summary>
 /// The shell layout settings of doc 100 section 3.6: <c>client.compact_width_px</c> (the window width under which the shell shows one
 /// column at a time; default 1200, floor 600) and <c>client.status_bar</c> (whether the status bar shows; default true). Both are
-/// person-scope rows each person edits for their own client.
+/// install-scope rows that each person may edit for their own client, with no approval (doc 100 section 3.6); the head keeps them in
+/// its local client settings file.
 /// </summary>
 public static class ShellLayoutSettings
 {

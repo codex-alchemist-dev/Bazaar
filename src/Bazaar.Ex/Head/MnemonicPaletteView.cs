@@ -21,6 +21,12 @@ public sealed class MnemonicPaletteView : Border
     /// <summary>The widest the palette grows (doc 100 section 3.1, "about 640"); wide windows add margin around it.</summary>
     public const double SheetMaxWidth = 640;
 
+    /// <summary>
+    /// The window resource the palette's background comes from when it exists: the overlay material the desktop shell publishes
+    /// (<c>Bazaar.Client.Shell.ShellMaterials.OverlayBrushKey</c>). Without it the palette is on <c>color.surface.overlay</c>.
+    /// </summary>
+    public const string OverlayBrushKey = "Bazaar.brush.material.overlay";
+
     /// <summary>How many rows show before the list scrolls.</summary>
     public const int VisibleRows = 8;
 
@@ -44,7 +50,8 @@ public sealed class MnemonicPaletteView : Border
         MaxWidth = SheetMaxWidth;
         BorderThickness = new Thickness(1);
         ClipToBounds = true;
-        this.Brush(BackgroundProperty, "color.surface.overlay")
+        // The overlay material the shell publishes on the window (translucent over the window where the policy allows it, doc 93).
+        this.Material(BackgroundProperty, OverlayBrushKey, "color.surface.overlay")
             .Brush(BorderBrushProperty, "color.border.default")
             .Radius("radius.lg");
         Avalonia.Automation.AutomationProperties.SetName(this, "Command palette");

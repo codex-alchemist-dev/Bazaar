@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Bazaar.Client.Focus;
 using Bazaar.Client.Focus.Avalonia;
 using Bazaar.Client.Motion.Avalonia;
@@ -15,13 +18,19 @@ namespace Bazaar.Client.Shell;
 /// one whose region the <see cref="RegionMap"/> makes active (the chat until a region is chosen). The status bar spans the bottom in
 /// both layouts unless <c>client.status_bar</c> turns it off.
 /// <para>
-/// Columns sit flush (no radius, no card). The rail and the pane area are on the surface colour, the chat on the base colour. Each
+/// Columns sit flush (no radius, no card). The rail and the pane area are on the surface colour, the chat on the base colour. While
+/// <see cref="RailShowsBackdrop"/> is on, the rail and the panel under it are clear, so the window's material (Mica, acrylic or a
+/// tinted translucent surface, doc 93) is the rail's surface; the chat and the pane area stay opaque in every case, since they carry
+/// long text. Each
 /// column is its region's container for the focus ring, which the shell attaches itself: the ring's hairline is the 1 px line
 /// between columns, so neighbouring columns overlap by one pixel to share it, and the outer edges lie just outside the window.
 /// </para>
 /// <para>
 /// The width is checked on every layout pass. Resizing changes which columns show and what <see cref="RegionMap.VisibleRegions"/>
-/// says, and never changes <see cref="RegionMap.Active"/> (doc 41: resizing never moves focus). Use it from the UI thread only.
+/// says, and never changes <see cref="RegionMap.Active"/> (doc 41: resizing never moves focus). Only when the column that holds the
+/// keyboard focus is hidden does the focus fall to the column that shows (doc 41 section 9: "focus stays where it was or falls to the
+/// nearest pane"); it lands on the column itself, never on a text box, so the key layer stays in Normal mode. Use it from the UI
+/// thread only.
 /// </para>
 /// </summary>
 public sealed class ShellColumns : Panel, IDisposable
@@ -38,8 +47,8 @@ public sealed class ShellColumns : Panel, IDisposable
     /// <summary>The narrowest the pane area gets in the wide layout (doc 100 section 2).</summary>
     public const double PanesMinWidth = 420;
 
-    // The rail width until the theme's layout.sidebar.width.expanded resolves; the token replaces it.
-    private const double _fallbackRailWidth = 256;
+    // The rail width of doc 100 section 2 until the theme's layout.sidebar.width.expanded resolves; the token replaces it.
+    private const double _fallbackRailWidth = 260;
 
     // Each column reaches one pixel past its edges, so neighbours share one ring hairline and the outer hairlines fall outside.
     private const double _overlap = 1;
@@ -55,6 +64,9 @@ public sealed class ShellColumns : Panel, IDisposable
     private double _compactWidth = ShellLayoutSettings.DefaultCompactWidth;
     private FocusRegion _shown = FocusRegion.Chat;
     private bool _compact;
+    private bool _railShowsBackdrop;
+    private IDisposable? _panelBrush;
+    private IDisposable? _railBrush;
 
     /// <summary>Lays out the columns. A null column is left out and the others take its space.</summary>
     /// <param name="rail">The GC rail.</param>
@@ -69,13 +81,14 @@ public sealed class ShellColumns : Panel, IDisposable
 
         Regions = regions;
         StatusBar = new StatusBarView(statusBar);
-        _rail = Column(rail, RailName, FocusRegion.Rail, "color.background.surface");
+        // The rail's brush follows RailShowsBackdrop (ApplyBackdrop below).
+        _rail = Column(rail, RailName, FocusRegion.Rail, null);
         _chat = Column(chat, ChatName, FocusRegion.Chat, "color.background.base");
         _panes = Column(panes, PanesName, FocusRegion.Panes, "color.background.surface");
         Follow(FocusRegion.Rail, rail);
         Follow(FocusRegion.Chat, chat);
         Follow(FocusRegion.Panes, panes);
-        ThemeBinding.BindBrush(this, BackgroundProperty, "color.background.base");
+        ApplyBackdrop();
 
         // Child order sets the ring's drawing order: the chat's ring is drawn last, so its accent edge is never under a neighbour's
         // hairline, and the status bar sits over the one pixel the columns reach below the body.
@@ -139,6 +152,26 @@ public sealed class ShellColumns : Panel, IDisposable
             {
                 _compactWidth = width;
                 InvalidateMeasure();
+            }
+        }
+    }
+
+    /// <summary>
+    /// True while the window's chrome material may show through the rail (doc 93: "Mica or acrylic on window and rail"): the rail and
+    /// the panel are then clear and the window's own background, the material, is the rail's surface. False draws the rail on
+    /// <c>color.background.surface</c> and the panel on <c>color.background.base</c>, the opaque look. <see cref="ShellVisuals"/> sets it
+    /// from the material policy, so reduce transparency, a refused backdrop or the person's opaque setting turn it off. The chat and
+    /// the pane area are opaque either way.
+    /// </summary>
+    public bool RailShowsBackdrop
+    {
+        get => _railShowsBackdrop;
+        set
+        {
+            if (value != _railShowsBackdrop)
+            {
+                _railShowsBackdrop = value;
+                ApplyBackdrop();
             }
         }
     }
@@ -241,6 +274,7 @@ public sealed class ShellColumns : Panel, IDisposable
             _shown = active;
         }
 
+        Border? lostFocus = null;
         foreach (FocusRegion region in RegionMap.Order)
         {
             if (ColumnOf(region) is { } column)
@@ -248,9 +282,21 @@ public sealed class ShellColumns : Panel, IDisposable
                 bool visible = !_compact || region == _shown;
                 if (column.IsVisible != visible)
                 {
+                    if (!visible && HoldsFocus(column))
+                    {
+                        lostFocus = column;
+                    }
+
                     column.IsVisible = visible;
                 }
             }
+        }
+
+        // The column with the keyboard focus went away: the focus falls to the column that shows instead of dropping to nothing.
+        if (lostFocus is not null && ColumnOf(_shown) is { IsVisible: true } shownColumn)
+        {
+            shownColumn.Focusable = true;
+            shownColumn.Focus(NavigationMethod.Unspecified);
         }
 
         FocusRegion[] regions = _compact ? [_shown] : [.. RegionMap.Order.Where(region => ColumnOf(region) is not null)];
@@ -294,6 +340,30 @@ public sealed class ShellColumns : Panel, IDisposable
     private static Rect Span(double start, double end, double body, bool last) =>
         new(start - _overlap, -_overlap, Math.Max(0, end - start) + _overlap + (last ? _overlap : 0), body + (2 * _overlap));
 
+    private bool HoldsFocus(Border column) =>
+        TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
+        && (ReferenceEquals(focused, column) || column.IsVisualAncestorOf(focused));
+
+    // Clear rail and panel while the window's material may show through them; the opaque tokens otherwise. The token bindings are
+    // dropped while clear, or a resource change (attaching to the window, a theme switch) would paint the token back over the clear.
+    private void ApplyBackdrop()
+    {
+        _panelBrush?.Dispose();
+        _railBrush?.Dispose();
+        _panelBrush = null;
+        _railBrush = null;
+        if (_railShowsBackdrop)
+        {
+            // Transparent, not null, so the clear rail still takes pointer input.
+            Background = Brushes.Transparent;
+            _rail?.Background = Brushes.Transparent;
+            return;
+        }
+
+        _panelBrush = Bind(BackgroundProperty, this.GetResourceObservable("Bazaar.brush.color.background.base"));
+        _railBrush = _rail?.Bind(BackgroundProperty, _rail.GetResourceObservable("Bazaar.brush.color.background.surface"));
+    }
+
     private Border? ColumnOf(FocusRegion region) => region switch
     {
         FocusRegion.Rail => _rail,
@@ -330,15 +400,28 @@ public sealed class ShellColumns : Panel, IDisposable
     }
 
     // A column: flush (radius set to 0, so the ring keeps square corners), on its surface, marked as its region's container.
-    private static Border? Column(Control? content, string name, FocusRegion region, string backgroundToken)
+    private static Border? Column(Control? content, string name, FocusRegion region, string? backgroundToken)
     {
         if (content is null)
         {
             return null;
         }
 
-        var column = new Border { Name = name, Child = content, CornerRadius = new CornerRadius(0), ClipToBounds = true };
-        ThemeBinding.BindBrush(column, BackgroundProperty, backgroundToken);
+        // Never a tab stop of its own. It becomes focusable only while a hidden column's focus falls to it (UpdateMode), so a click
+        // anywhere else in it focuses what it focused before.
+        var column = new Border { Name = name, Child = content, CornerRadius = new CornerRadius(0), ClipToBounds = true, IsTabStop = false };
+        column.LostFocus += (_, e) =>
+        {
+            if (ReferenceEquals(e.Source, column))
+            {
+                column.Focusable = false;
+            }
+        };
+        if (backgroundToken is not null)
+        {
+            ThemeBinding.BindBrush(column, BackgroundProperty, backgroundToken);
+        }
+
         FocusRing.SetRegion(column, region);
         return column;
     }

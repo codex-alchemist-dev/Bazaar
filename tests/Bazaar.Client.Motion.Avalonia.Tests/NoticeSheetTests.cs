@@ -11,7 +11,8 @@ namespace Bazaar.Client.Motion.Avalonia.Tests;
 
 /// <summary>
 /// The in-window notice sheet (doc 101 section 6; doc 93 desktop motion "Dialog fade and 6 px drop"): over the window's content, not
-/// a new window; Esc and Enter close it; focus goes in and comes back; notices queue and never stack; reduced motion has no travel.
+/// a new window; Esc and Enter close it; it never takes the focus itself (doc 45, doc 100 section 3.4), Tab takes it in and closing
+/// brings it back; notices queue and never stack; reduced motion has no travel.
 /// </summary>
 public class NoticeSheetTests
 {
@@ -61,20 +62,78 @@ public class NoticeSheetTests
     }
 
     [AvaloniaFact]
-    public void Focus_moves_to_OK_and_Esc_closes_and_returns_focus()
+    public void A_notice_shown_by_the_program_leaves_the_focus_where_it_was_and_Esc_closes_it()
     {
         using var theme = new BundledTheme("void");
         var (window, field) = OpenWindow();
 
         NoticeSheet.Show(window, "Restart to apply", "The update is staged.");
         Dispatcher.UIThread.RunJobs();
-        Assert.True(Ok(window).IsFocused);
+        Assert.True(field.IsFocused);
+        Assert.False(Ok(window).IsFocused);
 
         window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.Null(NoticeSheet.Current(window));
         Assert.Empty(OverlayLayer.GetOverlayLayer(window)!.Children.OfType<Grid>());
         Assert.True(field.IsFocused);
+        Assert.Equal("draft", field.Text);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Tab_takes_the_focus_into_the_notice_and_closing_it_brings_the_focus_back()
+    {
+        using var theme = new BundledTheme("void");
+        var (window, field) = OpenWindow();
+        NoticeSheet.Show(window, "Restart to apply", "The update is staged.");
+        Dispatcher.UIThread.RunJobs();
+
+        window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Ok(window).IsFocused);
+        // From inside, Tab cycles in the card: OK is its only stop.
+        window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Ok(window).IsFocused);
+
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(NoticeSheet.Current(window));
+        Assert.True(field.IsFocused);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Typed_text_never_reaches_the_text_box_behind_a_notice()
+    {
+        using var theme = new BundledTheme("void");
+        var (window, field) = OpenWindow();
+        NoticeSheet.Show(window, "Default apps", "Done.");
+        Dispatcher.UIThread.RunJobs();
+
+        window.KeyTextInput("x");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("draft", field.Text);
+        NoticeSheet.Close(window);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_card_is_an_assertive_live_region_and_takes_the_windows_sheet_material_when_there_is_one()
+    {
+        using var theme = new BundledTheme("graphite");
+        var (window, _) = OpenWindow();
+        var translucent = new SolidColorBrush(Color.FromArgb(200, 31, 36, 46));
+        window.Resources[NoticeSheet.SheetBrushKey] = translucent;
+
+        NoticeSheet.Show(window, "Default apps", "Done.");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(global::Avalonia.Automation.AutomationLiveSetting.Assertive, global::Avalonia.Automation.AutomationProperties.GetLiveSetting(Card(window)));
+        Assert.Same(translucent, Card(window).Background);
+        NoticeSheet.Close(window);
         window.Close();
     }
 
@@ -120,7 +179,7 @@ public class NoticeSheetTests
         Dispatcher.UIThread.RunJobs();
         Assert.Single(layer.Children.OfType<Grid>());
         Assert.Equal("Second", ((TextBlock)((StackPanel)Card(window).Child!).Children[0]).Text);
-        Assert.True(Ok(window).IsFocused);
+        Assert.True(field.IsFocused);
 
         window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
@@ -129,7 +188,7 @@ public class NoticeSheetTests
         Dispatcher.UIThread.RunJobs();
         Assert.Null(NoticeSheet.Current(window));
         Assert.Equal(0, NoticeSheet.Queued(window));
-        // Focus returns to where it was before the first notice of the run.
+        // The focus never left the field.
         Assert.True(field.IsFocused);
         window.Close();
     }

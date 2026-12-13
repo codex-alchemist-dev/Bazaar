@@ -11,6 +11,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Bazaar.Client.Motion;
 
 namespace Bazaar.Client.Motion.Avalonia;
@@ -19,14 +20,20 @@ namespace Bazaar.Client.Motion.Avalonia;
 /// The in-window notice (doc 101 section 6 "In-window notices"; doc 93 catalogue row "Bottom sheet", desktop column): a short message
 /// such as a command's honest result, shown as a sheet over the window's content instead of a separate OS window. A scrim in the
 /// theme's ink (the darker of <c>color.background.base</c> and <c>color.text.primary</c>) at <c>material.scrim.opacity</c> covers the
-/// content; on it sits a card on <c>color.surface.overlay</c> with a hairline, the <c>elevation.overlay.*</c> shadow, the sheet radius
+/// content; on it sits a card on the window's sheet material (<c>Bazaar.brush.material.sheet</c>, which the shell publishes: translucent
+/// where the material policy allows it, doc 93 "Materials") or, in a window without one, <c>color.surface.overlay</c>, with a hairline,
+/// the <c>elevation.overlay.*</c> shadow, the sheet radius
 /// (<c>radius.lg</c>), the title as a <see cref="ThemeVisuals.Heading"/>, the text as
 /// <see cref="ThemeVisuals.Body"/> and one primary OK button. The card enters with the dialog fade and a 6 px drop over
 /// <c>motion.duration.sheet</c> scaled by <c>motion.scale.desktop</c>; under reduced motion it only fades, over
-/// <c>motion.duration.reduced</c>. Esc and Enter close it; Space presses OK; while it shows it takes every other key, and its root
-/// carries <see cref="ModalClass"/> so window-level key layers stand aside, so nothing behind it acts. Focus moves to the OK button and
-/// returns to the control that had it when the last queued notice closes. A hidden window shows its notice once it is visible. Notices on one window queue: the next
-/// shows when the current one closes, so they never stack. Call on the UI thread.
+/// <c>motion.duration.reduced</c>. A notice is shown by a program event, so it never moves the keyboard focus (doc 45: "Focus moves
+/// only when the person moves it"; doc 100 section 3.4): the window's key handler takes the keys while it shows. Esc and Enter close it
+/// and Space presses OK; Tab moves the focus into it, onto OK, and from there Tab cycles inside it; every other key, and typed text,
+/// stops there, so nothing behind it acts. Its root carries <see cref="ModalClass"/> and sits on the overlay layer, so window-level key
+/// layers stand aside. Focus the person moved into the sheet goes back to where it was when the last queued notice closes; focus that
+/// stayed outside is never touched. The card is an assertive live region, so a screen reader reads the notice as it appears. A hidden
+/// window shows its notice once it is visible. Notices on one window queue: the next shows when the current one closes, so they never
+/// stack. Call on the UI thread.
 /// </summary>
 public static class NoticeSheet
 {
@@ -41,6 +48,12 @@ public static class NoticeSheet
     /// focus is inside an element with this class, so keys typed at a notice never act behind it.
     /// </summary>
     public const string ModalClass = "bazaar-modal";
+
+    /// <summary>
+    /// The window resource the card's background comes from when it exists: the sheet material the desktop shell publishes
+    /// (<c>Bazaar.Client.Shell.ShellMaterials.SheetBrushKey</c>). Without it the card is on <c>color.surface.overlay</c>.
+    /// </summary>
+    public const string SheetBrushKey = "Bazaar.brush.material.sheet";
 
     /// <summary>The text of the one button.</summary>
     public const string OkText = "OK";
@@ -81,6 +94,7 @@ public static class NoticeSheet
     private sealed class State(TopLevel host)
     {
         private bool _waiting;
+        private bool _listening;
         private IInputElement? _returnFocus;
         private OverlayLayer? _layer;
 
@@ -99,21 +113,24 @@ public static class NoticeSheet
             }
 
             var (title, text) = Queue.Dequeue();
-            // Only the first notice of a run records where focus was; the queued ones after it hand focus back to the same place.
-            _returnFocus ??= host.FocusManager?.GetFocusedElement();
+            // Only the first notice of a run records where focus was, for when the person moves it into the sheet; the queued ones
+            // after it hand focus back to the same place.
+            if (!_listening) _returnFocus = host.FocusManager?.GetFocusedElement();
             _layer = layer;
             Current = Build(title, text);
             Fit(layer, Current);
             layer.PropertyChanged += OnLayerChanged;
             layer.Children.Add(Current);
-            // Focus moves in at once, so no key typed in the meantime reaches the control behind.
-            ((Button)Current.Tag!).Focus(NavigationMethod.Tab);
+            // The focus stays where it is; the window's key handler takes the keys from now on, so none reaches the control behind.
+            Listen(true);
             Enter(Current);
         }
 
         public void CloseCurrent()
         {
             if (Current is not { } sheet) return;
+            // Focus the person moved into the sheet leaves with it; anything else keeps its focus.
+            var focusWasInside = FocusInside(sheet);
             if (_layer is { } layer)
             {
                 layer.PropertyChanged -= OnLayerChanged;
@@ -125,12 +142,34 @@ public static class NoticeSheet
             if (Queue.Count > 0)
             {
                 ShowNext();
+                if (focusWasInside && Current is { Tag: Button next }) next.Focus(NavigationMethod.Tab);
                 return;
             }
 
+            Listen(false);
             var back = _returnFocus;
             _returnFocus = null;
-            back?.Focus();
+            if (focusWasInside) back?.Focus();
+        }
+
+        private bool FocusInside(Visual sheet) =>
+            host.FocusManager?.GetFocusedElement() is Visual focused && (ReferenceEquals(focused, sheet) || sheet.IsVisualAncestorOf(focused));
+
+        // The window's tunnel handlers run before any control in it, so the keys reach the sheet wherever the focus is.
+        private void Listen(bool on)
+        {
+            if (on == _listening) return;
+            _listening = on;
+            if (on)
+            {
+                host.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+                host.AddHandler(InputElement.TextInputEvent, OnTextInput, RoutingStrategies.Tunnel);
+            }
+            else
+            {
+                host.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
+                host.RemoveHandler(InputElement.TextInputEvent, OnTextInput);
+            }
         }
 
         // Waits until the window is visible (shown or shown again) or, for any other top level, until its next layout, then tries again.
@@ -209,7 +248,7 @@ public static class NoticeSheet
                 Opacity = 0,
                 RenderTransform = new TranslateTransform(0, -DropDistance),
             };
-            ThemeBinding.BindBrush(card, Border.BackgroundProperty, "color.surface.overlay");
+            SheetMaterial(card);
             ThemeBinding.BindBrush(card, Border.BorderBrushProperty, "color.border.default");
             ThemeBinding.BindRadius(card, "radius.lg");
             ThemeBinding.BindLength(card, "space.xl", x => card.Padding = new Thickness(x));
@@ -217,11 +256,12 @@ public static class NoticeSheet
             Shadow(card);
             KeyboardNavigation.SetTabNavigation(card, KeyboardNavigationMode.Cycle);
             AutomationProperties.SetName(card, title);
+            // The focus does not move to the notice, so a screen reader learns of it from the live region instead.
+            AutomationProperties.SetLiveSetting(card, AutomationLiveSetting.Assertive);
 
             var root = new Grid { Children = { scrim, card }, Tag = ok };
             root.Classes.Add(ModalClass);
             AutomationProperties.SetAutomationId(root, AutomationId);
-            root.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
             // A window narrower than the sheet keeps a margin on both sides.
             root.SizeChanged += (_, e) =>
             {
@@ -230,14 +270,24 @@ public static class NoticeSheet
             return root;
         }
 
-        // Esc and Enter close the notice. Tab moves within it and Space presses the focused button; every other key stops here, so
-        // nothing behind the scrim acts on it.
+        // Esc and Enter close the notice. Tab from outside moves the focus onto OK (the person's own key) and inside it cycles; Space
+        // presses the focused button inside, or OK from outside. Every other key stops here, so nothing behind the scrim acts on it.
         private void OnKeyDown(object? sender, KeyEventArgs e)
         {
+            if (Current is not { Tag: Button ok } sheet) return;
+            var inside = FocusInside(sheet);
             switch (e.Key)
             {
                 case Key.Escape:
                 case Key.Enter:
+                    e.Handled = true;
+                    CloseCurrent();
+                    break;
+                case Key.Tab when !inside:
+                    e.Handled = true;
+                    ok.Focus(NavigationMethod.Tab);
+                    break;
+                case Key.Space when !inside:
                     e.Handled = true;
                     CloseCurrent();
                     break;
@@ -250,12 +300,14 @@ public static class NoticeSheet
             }
         }
 
+        // Typed text never reaches a text box behind the scrim.
+        private void OnTextInput(object? sender, TextInputEventArgs e) => e.Handled = true;
+
         // The card fades in and drops 6 px into place over the desktop sheet duration; reduced motion fades only, over the reduced
-        // duration. Focus goes to OK once the sheet is in the tree.
+        // duration.
         private static void Enter(Grid root)
         {
             var card = (Border)root.Children[1];
-            var ok = (Button)root.Tag!;
             var reduced = MotionHost.Settings.Effective == MotionLevel.Reduced || (root.TryFindResource("Bazaar.reducedMotion", out var flag) && flag is true);
             var duration = reduced
                 ? Number(root, "motion.duration.reduced")
@@ -276,9 +328,18 @@ public static class NoticeSheet
                 {
                     card.Opacity = 1;
                     transform.Y = 0;
-                    ok.Focus(NavigationMethod.Tab);
                 },
                 DispatcherPriority.Loaded);
+        }
+
+        // The window's sheet material when the shell published one (translucent or its opaque fallback, doc 93), otherwise the
+        // overlay surface token.
+        private static void SheetMaterial(Border card)
+        {
+            IBrush? material = null, overlay = null;
+            void Apply() => card.Background = material ?? overlay;
+            card.GetResourceObservable(SheetBrushKey).Subscribe(new BrushObserver(b => { material = b; Apply(); }));
+            card.GetResourceObservable("Bazaar.brush.color.surface.overlay").Subscribe(new BrushObserver(b => { overlay = b; Apply(); }));
         }
 
         // The overlay elevation (doc 101 section 2): a soft shadow in the ink colour on Graphite and Paper; on Void it disappears
@@ -324,6 +385,19 @@ public static class NoticeSheet
 
         private static double Number(Control control, string token) =>
             control.TryFindResource("Bazaar." + token, out var value) && value is double d ? d : 0;
+    }
+
+    private sealed class BrushObserver(Action<IBrush?> onNext) : IObserver<object?>
+    {
+        public void OnCompleted()
+        {
+        }
+
+        public void OnError(Exception error)
+        {
+        }
+
+        public void OnNext(object? value) => onNext(value as IBrush);
     }
 
     private sealed class ColourObserver(Action<Color> onNext) : IObserver<object?>

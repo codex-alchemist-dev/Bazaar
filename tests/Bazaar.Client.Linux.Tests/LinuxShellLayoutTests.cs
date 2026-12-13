@@ -119,6 +119,58 @@ public sealed class LinuxShellLayoutTests : IDisposable
         head.Window.Close();
     }
 
+    // Doc 93 "Materials": the window and rail take a tinted translucent surface where the session composites (here an X11 session),
+    // and everything is opaque when the person asks for less transparency (a high-contrast GTK theme stands in for it on Linux). The
+    // chat and the pane area are opaque in both.
+    [AvaloniaTheory]
+    [InlineData("void", 1500, true)]
+    [InlineData("graphite", 1500, true)]
+    [InlineData("paper", 1500, true)]
+    [InlineData("void", 900, true)]
+    [InlineData("graphite", 900, true)]
+    [InlineData("paper", 900, true)]
+    [InlineData("void", 1500, false)]
+    [InlineData("graphite", 1500, false)]
+    [InlineData("paper", 1500, false)]
+    [InlineData("void", 900, false)]
+    [InlineData("graphite", 900, false)]
+    [InlineData("paper", 900, false)]
+    public async Task Shell_frames_render_with_a_translucent_and_an_opaque_material(string theme, int width, bool translucent)
+    {
+        string? backend = Environment.GetEnvironmentVariable(Display.DisplayBackendSelector.OverrideVariable);
+        string? gtk = Environment.GetEnvironmentVariable("GTK_THEME");
+        Environment.SetEnvironmentVariable(Display.DisplayBackendSelector.OverrideVariable, "x11");
+        Environment.SetEnvironmentVariable("GTK_THEME", translucent ? null : "HighContrast");
+        try
+        {
+            await using var head = Create(theme);
+            head.StatusBar.Region = "Rail";
+            Show(head, width);
+            head.Regions.Focus(FocusRegion.Rail);
+            head.Window.UpdateLayout();
+            var shell = Shell(head);
+
+            Assert.Equal(translucent, shell.RailShowsBackdrop);
+            Assert.Equal(translucent, ((Avalonia.Media.ISolidColorBrush)head.Window.Background!).Color.A < 255);
+            if (!shell.IsCompact)
+            {
+                // Doc 100 section 2: the rail is 260 px; the chat stays on an opaque brush whatever the material.
+                Assert.Equal(260, Math.Round(shell.RailColumn!.Bounds.Right));
+                Assert.Equal(255, ((Avalonia.Media.ISolidColorBrush)shell.ChatColumn!.Background!).Color.A);
+            }
+
+            // The headless window has no desktop behind it, so the translucent frame is laid over a stand-in wallpaper to show what
+            // the material lets through; the opaque frame must look the same over any wallpaper.
+            Save(head.Window, $"shell-{theme}-{width}-{(translucent ? "translucent" : "opaque")}", overWallpaper: true);
+            head.Window.Close();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Display.DisplayBackendSelector.OverrideVariable, backend);
+            Environment.SetEnvironmentVariable("GTK_THEME", gtk);
+        }
+    }
+
     [AvaloniaFact]
     public async Task With_no_region_focused_the_columns_are_split_by_single_hairlines()
     {
@@ -130,10 +182,10 @@ public sealed class LinuxShellLayoutTests : IDisposable
         head.Window.Close();
     }
 
-    private static void Save(Window window, string name)
+    private static void Save(Window window, string name, bool overWallpaper = false)
     {
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        using var bitmap = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The headless platform produced no frame.");
+        using var bitmap = overWallpaper ? OverWallpaper(window) : window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The headless platform produced no frame.");
         AssertNotBlank(bitmap, name);
         if (Environment.GetEnvironmentVariable(_directoryVariable) is { Length: > 0 } directory)
         {
@@ -141,6 +193,51 @@ public sealed class LinuxShellLayoutTests : IDisposable
             using var file = File.Create(Path.Combine(directory, name + ".png"));
             bitmap.Save(file, new PngBitmapEncoderOptions());
         }
+    }
+
+    // The headless frame buffer is opaque and drops the window's alpha, so this renders the window, its background included, onto a
+    // transparent bitmap and lays that over a diagonal stand-in wallpaper (a saturated orange to blue sweep, so any translucency
+    // shows). An opaque window looks the same over any wallpaper.
+    private static WriteableBitmap OverWallpaper(Window window)
+    {
+        var size = new PixelSize((int)window.Bounds.Width, (int)window.Bounds.Height);
+        using var rendered = new RenderTargetBitmap(size, new Avalonia.Vector(96, 96));
+        rendered.Render(window);
+        int stride = size.Width * 4;
+        var pixels = new byte[stride * size.Height];
+        var handle = System.Runtime.InteropServices.GCHandle.Alloc(pixels, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            rendered.CopyPixels(new PixelRect(size), handle.AddrOfPinnedObject(), pixels.Length, stride);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        var result = new WriteableBitmap(size, new Avalonia.Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
+        using var locked = result.Lock();
+        for (var y = 0; y < size.Height; y++)
+        {
+            for (var x = 0; x < size.Width; x++)
+            {
+                int i = (y * stride) + (x * 4);
+                double a = pixels[i + 3] / 255.0;
+                double t = (double)(x + y) / (size.Width + size.Height);
+                // Blue, green, red: the render target is premultiplied Bgra8888.
+                double[] wall = [30 + (t * 200), 110, 240 - (t * 200)];
+                var row = new byte[4];
+                for (var c = 0; c < 3; c++)
+                {
+                    row[c] = (byte)Math.Clamp(Math.Round(pixels[i + c] + ((1 - a) * wall[c])), 0, 255);
+                }
+
+                row[3] = 255;
+                System.Runtime.InteropServices.Marshal.Copy(row, 0, locked.Address + (y * locked.RowBytes) + (x * 4), 4);
+            }
+        }
+
+        return result;
     }
 
     // Counts distinct colours over a coarse grid: a shell with text, borders and chips gives many, a blank frame one or two.

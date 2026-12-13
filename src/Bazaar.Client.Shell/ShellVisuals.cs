@@ -67,7 +67,9 @@ public sealed class ShellVisuals : IDisposable
     /// <summary>
     /// The desktop shell layout (doc 100 section 2): sets the window's content to <paramref name="columns"/> (the rail, the chat, the
     /// pane area and the status bar) and applies the chrome material to the window. The columns sit in the posture layout's first slot
-    /// with no pane variant, so they always fill the window; the posture still tracks a fold for a head that has one.
+    /// with no pane variant, so they always fill the window; the posture still tracks a fold for a head that has one. The rail follows
+    /// the chrome decision (<see cref="ShellColumns.RailShowsBackdrop"/>): the window's material shows through it where the policy
+    /// allows translucency (doc 93: "Mica or acrylic on window and rail"), and it is opaque otherwise; the chat and panes stay opaque.
     /// </summary>
     public static ShellVisuals InstallColumns(
         Window window,
@@ -82,6 +84,7 @@ public sealed class ShellVisuals : IDisposable
 
         ShellVisuals visuals = Install(window, columns, null, environment, posture, theme, motion, frames, () => Bazaar.Client.Posture.LayoutVariants.None);
         visuals.Columns = columns;
+        visuals.Materials.Follow(MaterialSurface.Chrome, decision => columns.RailShowsBackdrop = !decision.IsOpaque);
         return visuals;
     }
 

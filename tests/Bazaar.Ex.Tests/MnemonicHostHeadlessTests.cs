@@ -156,4 +156,49 @@ public class MnemonicHostHeadlessTests
         Assert.Empty(harness.Overlays);
         harness.Host.Dispose();
     }
+
+    [AvaloniaFact]
+    public void While_a_modal_sheet_shows_on_the_overlay_layer_the_host_stands_aside_with_the_focus_left_outside()
+    {
+        // The window template, and with it the overlay layer, comes from the Fluent theme; it is removed again at the end.
+        var app = Avalonia.Application.Current!;
+        var fluent = new Avalonia.Themes.Fluent.FluentTheme();
+        app.Styles.Add(fluent);
+        try
+        {
+            StandsAside();
+        }
+        finally
+        {
+            app.Styles.Remove(fluent);
+        }
+    }
+
+    private static void StandsAside()
+    {
+        var harness = Build();
+        harness.Window.UpdateLayout();
+        var modal = new Border { Child = new Button { Content = "OK" } };
+        modal.Classes.Add(MnemonicHost.ModalClass);
+        var layer = Avalonia.Controls.Primitives.OverlayLayer.GetOverlayLayer(harness.Window)!;
+        layer.Children.Add(modal);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        Press(harness.Window, Key.N, "n");
+        Press(harness.Window, Key.G, "g");
+        Press(harness.Window, Key.C, "c");
+        Press(harness.Window, Key.D1, "1");
+        Press(harness.Window, Key.Enter);
+        Assert.Empty(harness.Commands);
+
+        // Once the sheet closes the keys reach the host again.
+        layer.Children.Remove(modal);
+        Press(harness.Window, Key.N, "n");
+        Press(harness.Window, Key.G, "g");
+        Press(harness.Window, Key.C, "c");
+        Press(harness.Window, Key.D1, "1");
+        Press(harness.Window, Key.Enter);
+        Assert.Equal([NavigationDefaults.GcFirstCommandId], harness.Commands);
+        harness.Host.Dispose();
+    }
 }

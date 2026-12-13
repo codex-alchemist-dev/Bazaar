@@ -78,7 +78,7 @@ public static class ThemeDefaults
         tokens["motion.liquid.ripple.duration"] = "900";
         tokens["motion.liquid.merge.softness"] = "0.6";
 
-        tokens["layout.sidebar.width.expanded"] = "256";
+        tokens["layout.sidebar.width.expanded"] = "260";
         tokens["layout.sidebar.width.collapsed"] = "48";
         tokens["layout.strip.height"] = "48";
         tokens["layout.sheet.width"] = "448";
