@@ -37,6 +37,12 @@ public static class PsychWardRegistration
                 : new UnavailableWardJournal(sp.GetService<ILoggerFactory>()?.CreateLogger("Bazaar.Server.PsychWard.Journal")));
         services.TryAddSingleton<IPsychWardService, PsychWardService>();
         services.TryAddSingleton<IVentService, VentService>();
+        // The permission gate (CodingPermissions) picks this up when it is built; pushes, merges and public posts by a warded agent are refused.
+        services.TryAddSingleton<Bazaar.Server.CodingPermissions.IAgentClassRestriction>(sp => new WardClassRestriction(
+            sp.GetRequiredService<IPsychWardService>(),
+            sp.GetRequiredService<IWardStayStore>(),
+            sp.GetRequiredService<IWardJournal>(),
+            sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IWardTriggerIntake, WardTriggerIntake>();
         // Replace, not TryAdd: the loop-guard module registers an unavailable gate by TryAdd, and this one must win whichever component runs first.
         services.Replace(ServiceDescriptor.Singleton<IPsychWardGate, PsychWardGate>());

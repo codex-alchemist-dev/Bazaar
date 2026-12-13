@@ -29,7 +29,6 @@ public sealed class SealedVaultDegradationTests : IDisposable
         services.AddSingleton<IGitProvider, LibGit2GitProvider>();
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Bazaar:SealedVault:Enabled"] = "true",
             ["Bazaar:SealedVault:Name"] = "acme",
             ["Bazaar:SealedVault:MountRoot"] = mount,
             ["Bazaar:SealedVault:MountRootAttested"] = "true",

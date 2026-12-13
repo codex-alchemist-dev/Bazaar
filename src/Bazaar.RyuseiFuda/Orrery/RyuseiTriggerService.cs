@@ -228,6 +228,11 @@ public sealed class RyuseiTriggerService
         var check = change == RyuseiChange.Cancel
             ? RyuseiAuthority.CheckCancel(actor, record.CreatedBy)
             : RyuseiAuthority.CheckPauseOrResume(actor, record.TargetAgentIds);
+        if (check.IsAllowed)
+        {
+            check = RyuseiAuthority.CheckStanding(actor, record.Purpose, change == RyuseiChange.Resume);
+        }
+
         if (!check.IsAllowed)
         {
             return RyuseiStateChangePlan.Refuse(check);

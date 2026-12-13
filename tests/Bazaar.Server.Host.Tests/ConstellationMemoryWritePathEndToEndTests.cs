@@ -33,20 +33,7 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
         return (long)(await cmd.ExecuteScalarAsync(ct))!;
     }
 
-    private static void InitVaultRepository(string path)
-    {
-        Directory.CreateDirectory(path);
-        using var repo = new Repository(Repository.Init(path));
-        repo.Refs.UpdateTarget("HEAD", "refs/heads/main");
-        repo.Config.Set("core.autocrlf", "false");
-        File.WriteAllText(Path.Combine(path, "Index.md"), "# Vault\n");
-        File.WriteAllText(Path.Combine(path, ".gitattributes"), "* text=auto eol=lf\n");
-        Commands.Stage(repo, "*");
-        var who = new Signature("Writer", "writer@example.invalid", DateTimeOffset.UtcNow);
-        repo.Commit("initial", who, who);
-    }
-
-    private static Dictionary<string, string?> Config(string dataRoot, string vaultPath) => new()
+    private static Dictionary<string, string?> Config(string dataRoot, string vaultPath) => new Dictionary<string, string?>
     {
         ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
         ["Bazaar:Host:DataRoot"] = dataRoot,
@@ -61,7 +48,7 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
         ["Constellation:VaultId"] = _vaultId.ToString(),
         ["Memory:Batch:IdleSeconds"] = "3600",
         ["Memory:Batch:TickSeconds"] = "3600",
-    };
+    }.WithMount(dataRoot);
 
     private static async Task<ToolDispatchResult> StoreAsync(IServiceProvider sp, CancellationToken ct)
     {
@@ -75,7 +62,9 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         builder.Configuration.AddConfiguration(configuration);
         builder.Services.AddBazaarHostApplication(builder.Configuration);
-        return await Task.FromResult(builder.Build());
+        var host = builder.Build();
+        await SealedVaultTestRig.SeedAsync(host.Services, configuration["Memory:Vault:RepoPath"]!, CancellationToken.None);
+        return host;
     }
 
     [Fact]
@@ -85,8 +74,7 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await PgTestDatabase.CreateAsync("hostmemturn", (_, _) => Task.CompletedTask, ct);
         var dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-host-memturn-" + Guid.NewGuid().ToString("N"));
-        var vaultPath = Path.Combine(dataRoot, "vault");
-        InitVaultRepository(vaultPath);
+        var vaultPath = SealedVaultTestRig.VaultPath(dataRoot);
         Environment.SetEnvironmentVariable(_dbEnv, db.ConnectionString);
         Environment.SetEnvironmentVariable(_tokenEnv, "dev-secret-for-memory-turn-test");
         try
@@ -131,8 +119,7 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await PgTestDatabase.CreateAsync("hostmemwrite", (_, _) => Task.CompletedTask, ct);
         var dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-host-memwrite-" + Guid.NewGuid().ToString("N"));
-        var vaultPath = Path.Combine(dataRoot, "vault");
-        InitVaultRepository(vaultPath);
+        var vaultPath = SealedVaultTestRig.VaultPath(dataRoot);
         Environment.SetEnvironmentVariable(_dbEnv, db.ConnectionString);
         Environment.SetEnvironmentVariable(_tokenEnv, "dev-secret-for-memory-write-test");
         try
@@ -152,7 +139,7 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
                 ["Constellation:VaultId"] = _vaultId.ToString(),
                 ["Memory:Batch:IdleSeconds"] = "1",
                 ["Memory:Batch:TickSeconds"] = "1",
-            }).Build();
+            }.WithMount(dataRoot)).Build();
 
             var output = new StringWriter();
             Assert.True(0 == await MigrateSubcommand.RunAsync([], output, configuration, ct), output.ToString());
@@ -162,6 +149,7 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
             builder.Services.AddBazaarHostApplication(builder.Configuration);
             using var host = builder.Build();
             var sp = host.Services;
+            await SealedVaultTestRig.SeedAsync(sp, vaultPath, ct);
 
             var graph = sp.GetRequiredService<Bazaar.Server.Constellation.Tiles.IConstellationGraphSource>();
             var before = await graph.GetSnapshotAsync(ct);

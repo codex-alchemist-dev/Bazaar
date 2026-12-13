@@ -1,15 +1,5 @@
 namespace Bazaar.RyuseiFuda.Kanban;
 
-/// <summary>Why a card's owner is being told in the chat.</summary>
-public enum AssignAnnouncementKind
-{
-    /// <summary>The card was assigned to the agent.</summary>
-    Assigned,
-
-    /// <summary>The agent already owns the card, which stalled; it is asked to pick it up again (doc 12, "Resume of stalled In progress cards").</summary>
-    Resumed,
-}
-
 /// <summary>
 /// One visible line about a card and its owner (doc 12, "Visible assignment line" [PROPOSED]). <see cref="Key"/> is the idempotency key:
 /// a repeat of the same key posts nothing.
@@ -19,11 +9,10 @@ public enum AssignAnnouncementKind
 /// <param name="Title">The card's title.</param>
 /// <param name="Agent">The agent the line pings.</param>
 /// <param name="Actor">Who made the change.</param>
-/// <param name="Kind">Assigned or resumed.</param>
 /// <param name="Key">The idempotency key, unique per change.</param>
 /// <param name="Reason">Why, when the caller said so.</param>
 public sealed record AssignAnnouncement(
-    Guid TaskId, Guid GcId, string Title, Guid Agent, TaskActor Actor, AssignAnnouncementKind Kind, string Key, string? Reason);
+    Guid TaskId, Guid GcId, string Title, Guid Agent, TaskActor Actor, string Key, string? Reason);
 
 /// <summary>
 /// Says a card's owner change out loud in the card's chat, as one message that mentions the agent. Owner ruling 2026-12-12: GCs are visual, and no

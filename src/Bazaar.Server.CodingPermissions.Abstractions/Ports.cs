@@ -49,3 +49,16 @@ public interface IAgentFreeze
     /// <summary>Freezes the agent and notifies the owner with <paramref name="reason"/>.</summary>
     ValueTask FreezeAsync(string agentId, string reason, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Refuses whole capability classes for one agent, for a reason outside the permission tables (the Psych Ward, doc 26 section 1:
+/// "pushes, merges and public posts are refused"). The gate asks for push, merge and post calls only. An absent port refuses nothing.
+/// </summary>
+public interface IAgentClassRestriction
+{
+    /// <summary>
+    /// The plain-words refusal reason when <paramref name="agentId"/> may not make a <paramref name="capabilityClass"/> call right now,
+    /// or null when it may. Implementations make the refusal visible (for the ward, a line in the agent's ward GC). A throw denies the call.
+    /// </summary>
+    ValueTask<string?> RefusalAsync(string agentId, ToolCapabilityClass capabilityClass, string tool, CancellationToken cancellationToken);
+}

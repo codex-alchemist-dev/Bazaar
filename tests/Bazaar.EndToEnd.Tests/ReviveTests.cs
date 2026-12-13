@@ -23,13 +23,6 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         var ct = TestContext.Current.CancellationToken;
         var cardId = Guid.NewGuid();
         await GrantAsync(a.AgentId, ct);
-        await using (var handle = env.Db.CreateCommand("INSERT INTO principal_handle (principal_id, principal_kind, handle) VALUES ($1, 'agent', 'rvv-a') ON CONFLICT (principal_id) DO UPDATE SET handle = EXCLUDED.handle"))
-        {
-            handle.Parameters.AddWithValue(a.AgentId);
-            await handle.ExecuteNonQueryAsync(ct);
-        }
-
-        var title = "Stalled work " + cardId.ToString("N")[..8];
 
         // Owner ruling 2026-12-12: agents speak in the chat. The resume turn's reply is read back from the card's origin chat over the wire.
         var client = NewClient();
@@ -38,7 +31,7 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         var run = client.RunAsync(cts.Token);
         await client.SubscribeAsync(WireStreams.GcPrefix + a.GcId.ToString("D"), cts.Token);
 
-        await InsertCardAsync(cardId, a.AgentId, a.GcId, ct, title);
+        await InsertCardAsync(cardId, a.AgentId, a.GcId, ct);
         await using (var link = env.Db.CreateCommand("INSERT INTO task_links (task_id, kind, ref) VALUES ($1, 'commit', 'e2e0000000000000000000000000000000000002')"))
         {
             link.Parameters.AddWithValue(cardId);
@@ -52,15 +45,24 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         var wakes = await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct);
         Assert.True(wakes == "1", await DiagnosticsAsync("Expected exactly one resume wake, saw " + wakes, ct));
 
-        // Read the chat in order: the system line that asks for the resume comes before the agent's reply.
-        var lines = new List<WireGcMessage>();
-        WireGcMessage reply;
-        do
+        // Two visible lines, in either order: the system's note that the owner is being woken (it does not mention the agent, so the wake is not doubled), and the agent's own reply.
+        WireGcMessage? note = null, reply = null;
+        while (note is null || reply is null)
         {
-            reply = await client.Messages.ReadAsync(cts.Token);
-            lines.Add(reply);
+            var message = await client.Messages.ReadAsync(cts.Token);
+            if (message.AuthorId == a.AgentId)
+            {
+                reply ??= message;
+            }
+            else if (message.Text.Contains("is being woken to carry on", StringComparison.Ordinal) && message.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal))
+            {
+                note ??= message;
+            }
         }
-        while (reply.AuthorId != a.AgentId || !reply.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal));
+
+        Assert.True(note.Text.Contains("Stalled work", StringComparison.Ordinal), "note: " + note.Text);
+        Assert.True(note.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal), "note: " + note.Text);
+        Assert.Empty(note.Mentions);
         Assert.False(string.IsNullOrWhiteSpace(reply.Text), "The resumed agent said nothing in the card's chat.");
         await StopAsync(cts, run);
 
@@ -70,11 +72,6 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         // A card that moved on is left alone: no further wake after it reached Review.
         await Task.Delay(TimeSpan.FromSeconds(8), ct);
         Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct));
-
-        // The resume wake has its chat line: exactly one, pinging the owner and naming the card.
-        var resumeLine = Assert.Single(lines, m => m.AuthorId == Guid.Empty && m.Text.Contains($"is asked to resume \"{title}\" (still In progress): no activity on it", StringComparison.Ordinal));
-        Assert.StartsWith("@rvv-a", resumeLine.Text, StringComparison.Ordinal);
-        Assert.Contains(resumeLine.Mentions, id => id == a.AgentId);
     }
 
     [Fact]
@@ -93,6 +90,11 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         }
 
         // No call is queued for this card, so every turn on it ends with a plain reply and the card never changes.
+        var client = NewClient();
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(200));
+        var run = client.RunAsync(cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + a.GcId.ToString("D"), cts.Token);
         await InsertCardAsync(cardId, a.AgentId, a.GcId, ct);
 
         var state = await WaitForStateAsync(cardId, "ready", 120, ct);
@@ -100,8 +102,13 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         Assert.True(int.Parse(await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct) ?? "0", CultureInfo.InvariantCulture) >= 2,
             await DiagnosticsAsync("Handed back before the minimum number of resumes.", ct));
 
-        // The hand-back leaves a system line in the card's chat (doc 12 transition table: "GC line"), from the system actor, and it says why. It is a `system` event with
-        // the reason in its payload (TaskService reason lines), not a text message, so it is read from the log and not from the message stream.
+        // The hand-back is a message in the card's chat that a client's message stream carries: it names the card and why, and does not mention the agent (owner ruling 2026-12-12).
+        // The reason line of the board's own transition is a `system` event with the reason in its payload; it stays in the log as well.
+        var line = await ReadUntilAsync(client, m => m.Text.Contains("is back in Ready", StringComparison.Ordinal) && m.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal), cts.Token);
+        Assert.Contains("stalled: no progress", line.Text, StringComparison.Ordinal);
+        Assert.Contains(cardId.ToString("D"), line.Text, StringComparison.Ordinal);
+        Assert.Empty(line.Mentions);
+        await StopAsync(cts, run);
         Assert.Equal("1", await ScalarAsync(
             "SELECT count(*)::text FROM gc_event WHERE gc_id = $1 AND kind = 'system' AND author_kind = 'system' AND payload->>'to' = 'ready' AND payload->>'reason' LIKE 'stalled: no progress%' AND payload->>'task_id' = $2::text",
             a.GcId, cardId, ct));
@@ -157,15 +164,14 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    private async Task InsertCardAsync(Guid cardId, Guid ownerId, Guid gcId, CancellationToken ct, string title = "Stalled work")
+    private async Task InsertCardAsync(Guid cardId, Guid ownerId, Guid gcId, CancellationToken ct)
     {
         await using var card = env.Db.CreateCommand(
-            "INSERT INTO tasks (id, project_id, title, state, owner_agent_id, origin_gc_id, version) VALUES ($1, $2, $5, 'in_progress', $3, $4, 3)");
+            "INSERT INTO tasks (id, project_id, title, state, owner_agent_id, origin_gc_id, version) VALUES ($1, $2, 'Stalled work', 'in_progress', $3, $4, 3)");
         card.Parameters.AddWithValue(cardId);
         card.Parameters.AddWithValue(EndToEndFixture.ReviveProjectId);
         card.Parameters.AddWithValue(ownerId);
         card.Parameters.AddWithValue(gcId);
-        card.Parameters.AddWithValue(title);
         await card.ExecuteNonQueryAsync(ct);
     }
 

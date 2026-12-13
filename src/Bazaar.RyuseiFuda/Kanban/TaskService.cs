@@ -136,7 +136,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
                 {
                     var key = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"kanban:assign-line:{taskId:D}:{result.Version}");
                     await _assignAnnouncer.AnnounceAsync(
-                        new AssignAnnouncement(taskId, card.OriginGcId, card.Title, agent, actor, AssignAnnouncementKind.Assigned, key, options.Reason), ct).ConfigureAwait(false);
+                        new AssignAnnouncement(taskId, card.OriginGcId, card.Title, agent, actor, key, options.Reason), ct).ConfigureAwait(false);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

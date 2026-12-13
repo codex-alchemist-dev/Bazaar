@@ -119,6 +119,9 @@ public static class PaneKinds
     /// <summary>Skills: the owner reviews, approves (device-signed), grants and revokes digest-bound skills (doc 99 section 3.8, PROPOSED).</summary>
     public const string Skills = "bazaar.skills";
 
+    /// <summary>Memory inbox: the owner reviews held memory candidates, promotes or rejects them, and orders an agent's notes erased (doc 08 section 7.7, PROPOSED).</summary>
+    public const string MemoryInbox = "bazaar.memory-inbox";
+
     /// <summary>Souls: an agent's profile card and version history from the read-only profile route (doc 07, Read-only profile route).</summary>
     public const string Souls = "bazaar.souls";
 

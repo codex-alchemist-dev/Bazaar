@@ -24,7 +24,7 @@ public sealed class AssignLineComponent : ICdaxModule
         DependsOn: ["kanban"],
         Provides: ["feature:ryusei-assign-line"],
         SoftDependsOn: ["gc-ping"],
-        Description: "Posts one visible line in the card's chat, pinging the agent, whenever a card is assigned or an owner is asked to resume.",
+        Description: "Posts one visible line in the card's chat, pinging the agent, whenever a card is assigned.",
         Tags: ["company"]);
 
     /// <inheritdoc />

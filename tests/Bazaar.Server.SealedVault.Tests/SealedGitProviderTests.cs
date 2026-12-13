@@ -50,8 +50,8 @@ public sealed class SealedGitProviderTests : IDisposable
 
     private ISealedGitRepo NewRepo() => new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = TempRoot }, TestPlatform.Create()).Open("acme");
 
-    private SealedGitProvider NewProvider(string? importFrom = null, bool adopt = false, IMountRootVerifier? verifier = null) =>
-        new(new LibGit2GitProvider(), NewRepo(), new SealedVaultOptions("acme", MountRoot, RepoPath, WorktreeRoot, importFrom, adopt), _audit, verifier ?? new ProcMountsRootVerifier(attested: true));
+    private SealedGitProvider NewProvider(bool adopt = false, IMountRootVerifier? verifier = null) =>
+        new(new LibGit2GitProvider(), NewRepo(), new SealedVaultOptions("acme", MountRoot, RepoPath, WorktreeRoot, adopt), _audit, verifier ?? new ProcMountsRootVerifier(attested: true));
 
     /// <summary>Writes a file into the main checkout and commits it, as the Vault writer does.</summary>
     private async Task<string> CommitMainAsync(IGitProvider git, string relative, string text)
@@ -270,62 +270,7 @@ public sealed class SealedGitProviderTests : IDisposable
     }
 
     [Fact]
-    public async Task An_existing_plaintext_repo_is_imported_verified_and_wiped()
-    {
-        var source = Path.Combine(_dir, "plain-vault");
-        LibGit2Sharp.Repository.Init(source);
-        var engine = new LibGit2GitProvider();
-        await File.WriteAllTextAsync(Path.Combine(source, "note.md"), _canary);
-        var head = await engine.CommitAsync(source, "first", _writer, CancellationToken.None);
-
-        await using (var git = NewProvider(importFrom: source))
-        {
-            Assert.Equal(head, await git.HeadAsync(RepoPath, CancellationToken.None));
-            Assert.Equal(_canary, await git.ReadTextAsync(RepoPath, head, "note.md", CancellationToken.None));
-            Assert.False(Directory.Exists(source));
-            Assert.Contains(_audit.Events, e => e.Kind == "sealgit.import");
-        }
-
-        AssertNoCanaryOnDisk(null);
-
-        // The next start finds no source and mounts the sealed repo.
-        await using var again = NewProvider(importFrom: source);
-        Assert.Equal(head, await again.HeadAsync(RepoPath, CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task A_dirty_plaintext_repo_is_not_imported_and_nothing_is_lost()
-    {
-        var source = Path.Combine(_dir, "plain-vault");
-        LibGit2Sharp.Repository.Init(source);
-        await File.WriteAllTextAsync(Path.Combine(source, "note.md"), "committed");
-        await new LibGit2GitProvider().CommitAsync(source, "first", _writer, CancellationToken.None);
-        await File.WriteAllTextAsync(Path.Combine(source, "draft.md"), "not committed");
-
-        await using var git = NewProvider(importFrom: source);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => git.EnsureMountedAsync());
-        Assert.Equal("not committed", await File.ReadAllTextAsync(Path.Combine(source, "draft.md")));
-        Assert.True(Directory.Exists(Path.Combine(source, ".git")));
-        using var scope = await NewStore().OpenScopeAsync("vault:acme");
-        Assert.Empty(await scope.ListAsync());
-        Assert.Contains(_audit.Events, e => e.Kind == "sealgit.import.failed");
-    }
-
-    [Fact]
-    public void Disabled_by_default_leaves_the_registered_provider_untouched()
-    {
-        var services = new ServiceCollection();
-        services.AddSingleton<IGitProvider, LibGit2GitProvider>();
-        var before = services.Single(d => d.ServiceType == typeof(IGitProvider));
-
-        new SealedVaultComponent().AddServices(services, new ConfigurationBuilder().Build());
-
-        Assert.Same(before, services.Single(d => d.ServiceType == typeof(IGitProvider)));
-        Assert.DoesNotContain(services, d => d.ServiceType == typeof(ISealedVault));
-    }
-
-    [Fact]
-    public async Task Enabled_decorates_the_registered_provider()
+    public async Task The_registered_provider_is_decorated()
     {
         var services = new ServiceCollection();
         services.AddSingleton<IGitProvider, LibGit2GitProvider>();
@@ -333,7 +278,6 @@ public sealed class SealedGitProviderTests : IDisposable
         services.AddSingleton<ISealedGitRepoFactory>(new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = TempRoot }, TestPlatform.Create()));
         new SealedVaultComponent().AddServices(services, Config(new()
         {
-            ["Bazaar:SealedVault:Enabled"] = "true",
             ["Bazaar:SealedVault:Name"] = "acme",
             ["Bazaar:SealedVault:MountRoot"] = MountRoot,
             ["Bazaar:SealedVault:MountRootAttested"] = "true",
@@ -349,20 +293,18 @@ public sealed class SealedGitProviderTests : IDisposable
     }
 
     [Fact]
-    public void Enabled_with_the_repo_outside_the_mount_root_fails_the_start()
+    public void A_repo_outside_the_mount_root_fails_the_start()
     {
         var services = new ServiceCollection();
         services.AddSingleton<IGitProvider, LibGit2GitProvider>();
         Assert.Throws<InvalidOperationException>(() => new SealedVaultComponent().AddServices(services, Config(new()
         {
-            ["Bazaar:SealedVault:Enabled"] = "true",
             ["Bazaar:SealedVault:Name"] = "acme",
             ["Bazaar:SealedVault:MountRoot"] = MountRoot,
             ["Memory:Vault:RepoPath"] = Path.Combine(_dir, "plain"),
         })));
         Assert.Throws<InvalidOperationException>(() => new SealedVaultComponent().AddServices(new ServiceCollection(), Config(new()
         {
-            ["Bazaar:SealedVault:Enabled"] = "true",
             ["Bazaar:SealedVault:Name"] = "acme",
             ["Memory:Vault:RepoPath"] = RepoPath,
         })));
@@ -489,18 +431,30 @@ public sealed class SealedGitProviderTests : IDisposable
     }
 
     [Fact]
-    public async Task An_ignored_file_in_the_import_source_is_refused_through_the_provider()
+    public async Task A_new_vault_is_created_and_sealed_from_the_first_write()
     {
-        var source = Path.Combine(_dir, "plain-vault");
-        LibGit2Sharp.Repository.Init(source);
-        await File.WriteAllTextAsync(Path.Combine(source, ".gitignore"), "*.log\n");
-        await File.WriteAllTextAsync(Path.Combine(source, "note.md"), "committed");
-        await new LibGit2GitProvider().CommitAsync(source, "first", _writer, CancellationToken.None);
-        await File.WriteAllTextAsync(Path.Combine(source, "debug.log"), "ignored but would be wiped");
+        await using (var git = NewProvider())
+        {
+            await git.EnsureRepositoryAsync(RepoPath, CancellationToken.None);
+            var head = await CommitMainAsync(git, "note.md", _canary);
 
-        await using var git = NewProvider(importFrom: source);
+            Assert.Equal(_canary, await git.ReadTextAsync(RepoPath, head, "note.md", CancellationToken.None));
+        }
+
+        AssertNoCanaryOnDisk(null);
+        Assert.False(Directory.Exists(RepoPath) && Directory.EnumerateFileSystemEntries(RepoPath).Any());
+    }
+
+    [Fact]
+    public async Task A_plaintext_folder_at_the_vault_path_is_refused_and_left_alone()
+    {
+        Directory.CreateDirectory(RepoPath);
+        await File.WriteAllTextAsync(Path.Combine(RepoPath, "note.md"), _canary);
+
+        await using var git = NewProvider();
         await Assert.ThrowsAsync<InvalidOperationException>(() => git.EnsureMountedAsync());
-        Assert.True(File.Exists(Path.Combine(source, "debug.log")));
+
+        Assert.Equal(_canary, await File.ReadAllTextAsync(Path.Combine(RepoPath, "note.md")));
         using var scope = await NewStore().OpenScopeAsync("vault:acme");
         Assert.Empty(await scope.ListAsync());
     }

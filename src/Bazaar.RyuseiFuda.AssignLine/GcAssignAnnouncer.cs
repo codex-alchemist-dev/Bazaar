@@ -29,10 +29,7 @@ public sealed partial class GcAssignAnnouncer(Func<IGcPinger?> pinger, ILogger<G
             var by = ActorText(announcement.Actor, roster);
             var title = Clip(announcement.Title);
             var reason = string.IsNullOrWhiteSpace(announcement.Reason) ? null : Clip(announcement.Reason);
-            var verb = announcement.Kind == AssignAnnouncementKind.Resumed ? "is asked to resume" : "assigned";
-            List<PingPart> parts = announcement.Kind == AssignAnnouncementKind.Resumed
-                ? [PingPart.Mention(announcement.Agent, "an agent"), PingPart.Text($" {verb} \"{title}\" (still In progress)")]
-                : [PingPart.Mention(announcement.Agent, "an agent"), PingPart.Text($" {verb} \"{title}\" by {by}")];
+            List<PingPart> parts = [PingPart.Mention(announcement.Agent, "an agent"), PingPart.Text($" assigned \"{title}\" by {by}")];
             if (reason is not null)
             {
                 parts.Add(PingPart.Text(": " + reason));

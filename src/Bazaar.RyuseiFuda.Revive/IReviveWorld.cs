@@ -1,7 +1,7 @@
 namespace Bazaar.RyuseiFuda.Revive;
 
 /// <summary>An In progress card with an agent owner.</summary>
-public sealed record ReviveCard(Guid TaskId, Guid OwnerAgentId, long Version, DateTimeOffset UpdatedAt);
+public sealed record ReviveCard(Guid TaskId, Guid OwnerAgentId, long Version, DateTimeOffset UpdatedAt, Guid? OriginGcId = null, string? Title = null);
 
 /// <summary>What the resume pass reads and writes. The production adapter is <see cref="ReviveWorld"/>; tests use a fake.</summary>
 public interface IReviveWorld
