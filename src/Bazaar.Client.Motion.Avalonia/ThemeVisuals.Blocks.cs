@@ -312,7 +312,7 @@ public static partial class ThemeVisuals
     {
         var age = now - when;
         var local = when.ToOffset(now.Offset);
-        if (age.Duration() < TimeSpan.FromMinutes(1)) return "now";
+        if (age.Duration() < TimeSpan.FromMinutes(1)) return "now"; // not motion: a wording threshold for relative times
         if (age < TimeSpan.Zero)
         {
             return (local.Date - now.Date).Days switch
@@ -323,7 +323,7 @@ public static partial class ThemeVisuals
             };
         }
 
-        if (age < TimeSpan.FromHours(1)) return ((int)age.TotalMinutes).ToString(CultureInfo.InvariantCulture) + " min";
+        if (age < TimeSpan.FromHours(1)) return ((int)age.TotalMinutes).ToString(CultureInfo.InvariantCulture) + " min"; // not motion: a wording threshold
         var days = (now.Date - local.Date).Days;
         return days switch
         {
