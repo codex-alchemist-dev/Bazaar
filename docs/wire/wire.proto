@@ -183,6 +183,37 @@ message CoworkerEscalateResult {
   optional string error = 4;
 }
 
+message DeviceGuestInfo {
+  bytes vm_id = 1;
+  string kind = 2;
+  string guest_os = 3;
+  string state = 4;
+}
+
+message DeviceListReply {
+  repeated DeviceProviderInfo providers = 1;
+  repeated DeviceGuestInfo guests = 2;
+}
+
+message DeviceListRequest {
+}
+
+message DeviceProviderInfo {
+  string kind = 1;
+  string guest_os = 2;
+  bool usable = 3;
+  optional string reason = 4;
+  string isolation = 5;
+  bool headless = 6;
+  bool save = 7;
+  bool checkpoint = 8;
+  bool restore = 9;
+  bool egress_enforced = 10;
+  optional int32 max_concurrent_instances = 11;
+  int32 running = 12;
+  StringList restart_required = 13;
+}
+
 message EditorCreateReply {
   string revision = 1;
 }
