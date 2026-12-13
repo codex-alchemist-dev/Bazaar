@@ -13,7 +13,7 @@ namespace Bazaar.Client.Linux;
 internal sealed class LinuxConnectionFeed : IDisposable
 {
     /// <summary>How long a lost connection reads as Connecting (a quick retry) before it reads as Offline.</summary>
-    internal static readonly TimeSpan RetryGrace = TimeSpan.FromSeconds(10);
+    internal static readonly TimeSpan RetryGrace = TimeSpan.FromSeconds(10); // not motion: a reconnect grace period, not an animation
 
     private readonly DispatcherTimer _timer;
     private DateTimeOffset? _lastLive;
@@ -22,7 +22,7 @@ internal sealed class LinuxConnectionFeed : IDisposable
     private LinuxConnectionFeed(WireClient client, StatusBarModel bar, TimeProvider time)
     {
         _started = time.GetUtcNow();
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; // not motion: a once-a-second poll of the wire state
         _timer.Tick += (_, _) => Apply(bar, client.IsConnected, client.Stopped, time.GetUtcNow());
         Apply(bar, client.IsConnected, client.Stopped, _started);
         _timer.Start();
