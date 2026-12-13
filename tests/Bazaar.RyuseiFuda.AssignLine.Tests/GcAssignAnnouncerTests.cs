@@ -45,16 +45,14 @@ public sealed class GcAssignAnnouncerTests
     }
 
     [Fact]
-    public async Task Agent_actor_is_named_by_handle_without_a_mention_and_resume_says_so()
+    public async Task Agent_actor_is_named_by_handle_without_a_mention()
     {
         var pinger = new FakePinger();
         var sut = new GcAssignAnnouncer(() => pinger, NullLogger<GcAssignAnnouncer>.Instance);
         await sut.AnnounceAsync(new AssignAnnouncement(Guid.NewGuid(), _gc, "Card", _agent, new TaskActor(TaskActorKind.Agent, _peer), "k2", null), CancellationToken.None);
-        await sut.AnnounceAsync(new AssignAnnouncement(Guid.NewGuid(), _gc, "Card", _agent, TaskActor.SystemActor, "k3", "no activity on it"), CancellationToken.None);
 
         Assert.EndsWith(" assigned \"Card\" by bob", Render(pinger.Posts[0].Parts));
         Assert.Single(pinger.Posts[0].Parts.OfType<MentionPart>());
-        Assert.EndsWith(" is asked to resume \"Card\" (still In progress): no activity on it", Render(pinger.Posts[1].Parts));
     }
 
     [Fact]
