@@ -1,4 +1,4 @@
-api-version: 1.2.0
+api-version: 1.3.0
 F:Bazaar.Server.Git.CheckState.Failure
 F:Bazaar.Server.Git.CheckState.Pending
 F:Bazaar.Server.Git.CheckState.Skipped
@@ -63,6 +63,9 @@ M:Bazaar.Server.Git.ForgePrFact.Equals(System.Object)
 M:Bazaar.Server.Git.ForgePrFact.GetHashCode()
 M:Bazaar.Server.Git.ForgePrFact.ToString()
 M:Bazaar.Server.Git.ForgeRateLimitedException.#ctor(System.Nullable`1[System.TimeSpan])
+M:Bazaar.Server.Git.ForgeRoutingGitCredentialSource.#ctor(Bazaar.Server.Git.IGitCredentialSource,System.Collections.Generic.IReadOnlyDictionary`2[System.String,Bazaar.Server.Git.IGitCredentialSource])
+M:Bazaar.Server.Git.ForgeRoutingGitCredentialSource.For(System.String)
+M:Bazaar.Server.Git.ForgeRoutingGitCredentialSource.LeaseAsync(Bazaar.Server.Git.RepoRef,Bazaar.Server.Git.GitOperation,System.Threading.CancellationToken)
 M:Bazaar.Server.Git.GitCommitInfo.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.DateTimeOffset,System.String,System.Collections.Generic.IReadOnlyList`1[System.String])
 M:Bazaar.Server.Git.GitCommitInfo.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.DateTimeOffset&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
 M:Bazaar.Server.Git.GitCommitInfo.Equals(Bazaar.Server.Git.GitCommitInfo)
@@ -377,6 +380,7 @@ T:Bazaar.Server.Git.ForgeMergedPr
 T:Bazaar.Server.Git.ForgeNotFoundException
 T:Bazaar.Server.Git.ForgePrFact
 T:Bazaar.Server.Git.ForgeRateLimitedException
+T:Bazaar.Server.Git.ForgeRoutingGitCredentialSource
 T:Bazaar.Server.Git.GitCommitInfo
 T:Bazaar.Server.Git.GitCredential
 T:Bazaar.Server.Git.GitCredentialUnavailableException

@@ -1,4 +1,5 @@
 using Bazaar.Server.Identity.GitHubApp;
+using Bazaar.Server.Identity.GitLab;
 using Bazaar.Server.Identity.Leases;
 using Bazaar.Server.Identity.Retirement;
 using Bazaar.Server.Modules.Health;
@@ -49,6 +50,7 @@ public sealed class IdentityComponent : ICdaxModule
         services.TryAddSingleton<IPassportRevoker>(sp => new PassportRevoker(sp.GetRequiredService<ICredentialLeaseStore>()));
         services.TryAddSingleton<ITokenRevoker>(sp => new TokenRevoker(sp.GetRequiredService<IIdentityService>()));
         services.AddBazaarGitHubAppTokens();
+        services.AddBazaarGitLabTokens();
         services.AddIdentitySecretGrant();
     }
 }
