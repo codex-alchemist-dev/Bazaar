@@ -140,6 +140,7 @@ public sealed class KeyboardShellAgainstRealServerTests(FreshCompanyFixture serv
             Press(window, "topgc");
             Hit(window, Avalonia.Input.Key.Enter);
             Assert.True(regions.Active == FocusRegion.Chat, "topgc should leave the chat active. " + Why());
+            await WaitForAsync(() => Texts(window).Any(t => t.Contains("Typed with the keyboard only", StringComparison.Ordinal)), () => "The reopened chat lost its earlier messages (doc 27: history pages with gc.history).\n" + Why());
 
             // ? shows the key help; Esc hides it; Esc again clears the region (nothing focused).
             Press(window, "?");
