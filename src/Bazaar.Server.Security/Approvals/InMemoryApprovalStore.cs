@@ -4,7 +4,7 @@ namespace Bazaar.Server.Security.Approvals;
 /// Process-local <see cref="IApprovalStore"/> for tests and single-process use. The Postgres store (migration 0011)
 /// is the durable one. Thread-safe.
 /// </summary>
-public sealed class InMemoryApprovalStore : IApprovalStore, IPendingApprovalLister
+public sealed class InMemoryApprovalStore : IApprovalStore, IPendingApprovalLister, IApprovalGrantLookup
 {
     private readonly object _gate = new();
     private readonly Dictionary<Guid, ApprovalRequest> _rows = [];
@@ -18,6 +18,16 @@ public sealed class InMemoryApprovalStore : IApprovalStore, IPendingApprovalList
             {
                 return _rows.Count;
             }
+        }
+    }
+
+    /// <summary>Every stored row, oldest first. For tests and diagnostics.</summary>
+    public Task<IReadOnlyList<ApprovalRequest>> ListAllAsync()
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<ApprovalRequest> rows = [.. _rows.Values.OrderBy(r => r.RequestedAt)];
+            return Task.FromResult(rows);
         }
     }
 
@@ -71,6 +81,20 @@ public sealed class InMemoryApprovalStore : IApprovalStore, IPendingApprovalList
                 .OrderByDescending(r => r.RequestedAt)
                 .Take(Math.Max(limit, 0))];
             return Task.FromResult(rows);
+        }
+    }
+
+    /// <inheritdoc />
+    public ValueTask<ApprovalRequest?> FindAsync(string agentId, string tool, byte[] argsHash, ApprovalStatus status, DateTimeOffset now, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(argsHash);
+        lock (_gate)
+        {
+            var row = _rows.Values
+                .Where(r => r.Status == status && r.AgentId == agentId && r.Tool == tool && r.ExpiresAt > now && r.ArgsHash.AsSpan().SequenceEqual(argsHash))
+                .OrderByDescending(r => r.RequestedAt)
+                .FirstOrDefault();
+            return ValueTask.FromResult(row);
         }
     }
 }

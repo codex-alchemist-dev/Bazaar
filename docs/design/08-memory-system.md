@@ -370,7 +370,9 @@ The owner reviews held candidates and orders an erase from the Bazaar clients, n
 7. **Host method gate.** `UseBazaarGetOnly` answers 405 to a POST it does not list, so the decision and erase routes could not be reached on a real host. `/memory/inbox` and `/memory/erase` take GET, HEAD and POST (no PATCH), like the other owner API routes.
 8. **Layout.** Wide: the list on the left, the selected item (or the erase form) on the right. Below 820 pixels (the pane beside the chat): one column, the detail below the list.
 9. **Proof.** Headless Avalonia drives the pane against a real host with a real passkey sign-in: held candidates listed, one read and promoted, one rejected, a stale one shown, and an agent's notes erased after the typed confirmation, with the Vault and the home GC checked.
-10. **Not here.** The dashboard count of pending items (7.4 item 4) and any agent tool for the inbox.
+10. **Keyboard (doc 100 section 3, PROPOSED).** Reached by the palette command (mnemonic `memory`). In Normal mode (focus not in a text box): `j` and `k` move the selected row (a count repeats, cap 999), `gg` and `G` go to the first and last, Enter opens the first row when none is open, `i` focuses the text box of the open item or form (Insert), `Esc` leaves a text box and, in Normal, closes the erase form. Tab and Shift+Tab walk the buttons and Enter presses one. No Ctrl chords. Promote, reject and confirm erase have no single-key shortcut: a destructive action is a button press, so a stray key cannot decide an item. Until the shell's key layer (doc 100 work package 1) exists the pane handles these keys itself; the shell then owns the router and drives the same model.
+11. **No mark-stale action.** An item becomes stale only when its base note moved at promote time or the expiry sweep ran (7.4 items 2 and 5); the pane shows it and offers no action, because the server has no route to mark one by hand.
+12. **Not here.** The dashboard count of pending items (7.4 item 4) and any agent tool for the inbox.
 
 Docs section this implements: this section 7 (7.4 to 7.6), with sections 3, 4, 5 and 9 as they stand.
 

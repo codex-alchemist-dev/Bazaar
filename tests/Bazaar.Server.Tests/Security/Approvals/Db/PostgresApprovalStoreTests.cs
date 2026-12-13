@@ -95,6 +95,31 @@ public sealed class PostgresApprovalStoreTests
     }
 
     [Fact]
+    public async Task Hash_lookup_finds_only_the_newest_live_row_with_that_agent_tool_hash_and_status()
+    {
+        SkipWithoutDatabase();
+        await using var db = await ApprovalTestDb.CreateAsync(Ct);
+        var store = new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer());
+        var now = _t0.AddHours(1);
+
+        var older = Approved(NewPending(Guid.NewGuid()), signatureSeed: 1);
+        var newer = Approved(NewPending(Guid.NewGuid()) with { RequestedAt = _t0.AddMinutes(30) }, signatureSeed: 2);
+        var expired = Approved(NewPending(Guid.NewGuid()) with { ArgsHash = Hash(9), ExpiresAt = now.AddMinutes(-1) }, signatureSeed: 3);
+        var otherAgent = Approved(NewPending(Guid.NewGuid(), agentId: "agent:someone-else") with { ArgsHash = Hash(11) }, signatureSeed: 4);
+        var pending = NewPending(Guid.NewGuid()) with { ArgsHash = Hash(13) };
+        foreach (var row in new[] { older, newer, expired, otherAgent, pending })
+            await store.InsertAsync(row, Ct);
+
+        var found = await store.FindAsync("agent:charles", "github.merge", Hash(7), ApprovalStatus.Approved, now, Ct);
+        Assert.Equal(newer.Id, found?.Id);
+        Assert.Null(await store.FindAsync("agent:charles", "github.merge", Hash(9), ApprovalStatus.Approved, now, Ct));
+        Assert.Null(await store.FindAsync("agent:charles", "github.merge", Hash(11), ApprovalStatus.Approved, now, Ct));
+        Assert.Null(await store.FindAsync("agent:charles", "github.push", Hash(7), ApprovalStatus.Approved, now, Ct));
+        Assert.Equal(pending.Id, (await store.FindAsync("agent:charles", "github.merge", Hash(13), ApprovalStatus.Pending, now, Ct))?.Id);
+        Assert.Null(await store.FindAsync("agent:charles", "github.merge", Hash(13), ApprovalStatus.Approved, now, Ct));
+    }
+
+    [Fact]
     public async Task Insert_then_get_round_trips_every_field()
     {
         SkipWithoutDatabase();

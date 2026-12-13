@@ -157,6 +157,8 @@
     <Project Path="src/Bazaar.Client.CompanyGrowth.Avalonia/Bazaar.Client.CompanyGrowth.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Skills/Bazaar.Client.Skills.csproj" />
     <Project Path="src/Bazaar.Client.Skills.Avalonia/Bazaar.Client.Skills.Avalonia.csproj" />
+    <Project Path="src/Bazaar.Client.MemoryInbox/Bazaar.Client.MemoryInbox.csproj" />
+    <Project Path="src/Bazaar.Client.MemoryInbox.Avalonia/Bazaar.Client.MemoryInbox.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.TalentPool/Bazaar.Client.TalentPool.csproj" />
     <Project Path="src/Bazaar.Client.Council/Bazaar.Client.Council.csproj" />
     <Project Path="src/Bazaar.Client.Council.Avalonia/Bazaar.Client.Council.Avalonia.csproj" />
@@ -1398,6 +1400,7 @@
     <Project Path="tests/Bazaar.Client.CompanyGrowth.Tests/Bazaar.Client.CompanyGrowth.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Chat.Attachments.Tests/Bazaar.Client.Chat.Attachments.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Skills.Tests/Bazaar.Client.Skills.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.MemoryInbox.Tests/Bazaar.Client.MemoryInbox.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.TalentPool.Http.Tests/Bazaar.Client.TalentPool.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.TalentPool.Tests/Bazaar.Client.TalentPool.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.ServerE2E.Tests/Bazaar.Client.ServerE2E.Tests.csproj" />

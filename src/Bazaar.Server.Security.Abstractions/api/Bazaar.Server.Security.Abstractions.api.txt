@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Server.Security.Approvals.ApprovalDecision.Approve
 F:Bazaar.Server.Security.Approvals.ApprovalDecision.Deny
 F:Bazaar.Server.Security.Approvals.ApprovalStatus.Approved
@@ -131,12 +131,16 @@ M:Bazaar.Server.Security.Approvals.GrantedApproval.Equals(Bazaar.Server.Security
 M:Bazaar.Server.Security.Approvals.GrantedApproval.Equals(System.Object)
 M:Bazaar.Server.Security.Approvals.GrantedApproval.GetHashCode()
 M:Bazaar.Server.Security.Approvals.GrantedApproval.ToString()
+M:Bazaar.Server.Security.Approvals.IApprovalGrantLookup.FindAsync(System.String,System.String,System.Byte[],Bazaar.Server.Security.Approvals.ApprovalStatus,System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IApprovalStore.GetAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IApprovalStore.InsertAsync(Bazaar.Server.Security.Approvals.ApprovalRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IApprovalStore.TryReplaceAsync(System.Guid,Bazaar.Server.Security.Approvals.ApprovalStatus,Bazaar.Server.Security.Approvals.ApprovalRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IGrantedApprovalReader.ListGrantedAsync(System.String,System.Collections.Generic.IReadOnlyCollection`1[System.Guid],System.DateTimeOffset,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IOwnerApprovalEnqueuer.EnqueueAsync(Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.IPendingApprovalLister.ListPendingAsync(System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
+M:Bazaar.Server.Security.Approvals.IToolGrantBroker.ConsumeAsync(System.Guid,System.DateTimeOffset,System.Threading.CancellationToken)
+M:Bazaar.Server.Security.Approvals.IToolGrantBroker.FileAsync(Bazaar.Server.Security.Policy.DispatchContext,System.Threading.CancellationToken)
+M:Bazaar.Server.Security.Approvals.IToolGrantBroker.FindGrantAsync(Bazaar.Server.Security.Policy.DispatchContext,System.Threading.CancellationToken)
 M:Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest.#ctor(System.String,System.String,System.String,System.String)
 M:Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest.Deconstruct(System.String&,System.String&,System.String&,System.String&)
 M:Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest.Equals(Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest)
@@ -674,10 +678,12 @@ T:Bazaar.Server.Security.Approvals.ApprovalOptions
 T:Bazaar.Server.Security.Approvals.ApprovalRequest
 T:Bazaar.Server.Security.Approvals.ApprovalStatus
 T:Bazaar.Server.Security.Approvals.GrantedApproval
+T:Bazaar.Server.Security.Approvals.IApprovalGrantLookup
 T:Bazaar.Server.Security.Approvals.IApprovalStore
 T:Bazaar.Server.Security.Approvals.IGrantedApprovalReader
 T:Bazaar.Server.Security.Approvals.IOwnerApprovalEnqueuer
 T:Bazaar.Server.Security.Approvals.IPendingApprovalLister
+T:Bazaar.Server.Security.Approvals.IToolGrantBroker
 T:Bazaar.Server.Security.Approvals.OwnerApprovalEnqueueRequest
 T:Bazaar.Server.Security.Approvals.OwnerApprovalRateLimitedException
 T:Bazaar.Server.Security.Audit.Anchors.AuditAnchorReceipt

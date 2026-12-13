@@ -97,6 +97,10 @@ public static class CodingPermissionsGitServiceCollectionExtensions
     public static IServiceCollection AddBazaarCodingToolPolicy(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // The push gate judges every push under the tool name "git.push" (class Push). The registry fails closed on a tool it does not know, so
+        // without this entry no push could ever be allowed. Tier 1 with the same rate rule as git_push_draft_pr: hard taint escalates it to an approval (doc 17 [PROPOSED, 2026-12-12]).
+        services.AddSingleton(new ToolCapability(PermissionGatePushGate.ToolName, ToolTier.AutonomousWithNotice, CapabilityClass.Push, SessionRoles.Actor, new RateRule(30, TimeSpan.FromHours(1))));
         services.TryAddSingletonOrUnavailable<IGenericToolPolicy>(
             _module,
             "tool-policy",
