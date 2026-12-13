@@ -22,9 +22,9 @@ namespace Bazaar.Server.Host.Tests;
 /// </summary>
 public sealed class ModulePermissionEnforcementTests : IDisposable
 {
-    private const string Module = "test.enforced";
+    private const string _module = "test.enforced";
 
-    private static readonly string[] Adapters =
+    private static readonly string[] _adapters =
     [
         "module-permissions-fs", "module-permissions-http", "module-permissions-secrets",
         "module-permissions-process", "module-permissions-host-services",
@@ -46,7 +46,7 @@ public sealed class ModulePermissionEnforcementTests : IDisposable
         var ids = HostComponents.All.Select(c => c.Manifest.Id).ToList();
         var order = ComponentGraph.Order(HostComponents.All.Select(c => c.Manifest)).Select(m => m.Id).ToList();
 
-        foreach (var adapter in Adapters)
+        foreach (var adapter in _adapters)
         {
             Assert.Contains(adapter, ids);
             Assert.True(order.IndexOf("module-permissions") < order.IndexOf(adapter), adapter);
@@ -84,29 +84,29 @@ public sealed class ModulePermissionEnforcementTests : IDisposable
         services.AddSingleton<IModulePermissionDenialSink>(sink);
         services.AddSingleton<ISecretStore>(store);
         services.AddBazaarModulePermissions();
-        foreach (var component in HostComponents.All.Where(c => Adapters.Contains(c.Manifest.Id)))
+        foreach (var component in HostComponents.All.Where(c => _adapters.Contains(c.Manifest.Id)))
         {
             component.AddServices(services, config);
         }
 
         await using var provider = services.BuildServiceProvider();
         var summary = provider.GetRequiredService<IModulePermissionRegistry>().Activate(
-            Module, ["fs:local/*", "network:127.0.0.1", "secret:test/*", "process:tools/self", "data.read:kanban"]);
+            _module, ["fs:local/*", "network:127.0.0.1", "secret:test/*", "process:tools/self", "data.read:kanban"]);
         Assert.Empty(summary.Ignored);
 
         // File system: declared root works, an undeclared root is refused.
-        var fs = provider.GetRequiredService<ModuleFileSystemFactory>().CreateFor(Module);
+        var fs = provider.GetRequiredService<ModuleFileSystemFactory>().CreateFor(_module);
         await fs.WriteAllBytesAsync("local/a.txt", "hi"u8.ToArray(), ct);
         Assert.Equal("hi"u8.ToArray(), await fs.ReadAllBytesAsync("local/a.txt", ct));
         Assert.ThrowsAny<Exception>(() => fs.Exists("cache/a.txt"));
 
         // HTTP: the declared host works, another host is refused before any connection.
-        using var http = new HttpClient(provider.GetRequiredService<ModuleHttpHandlerFactory>().CreateHandlerFor(Module), disposeHandler: true);
+        using var http = new HttpClient(provider.GetRequiredService<ModuleHttpHandlerFactory>().CreateHandlerFor(_module), disposeHandler: true);
         Assert.Equal("ok", await http.GetStringAsync($"http://127.0.0.1:{port}/", ct));
         await Assert.ThrowsAnyAsync<Exception>(() => http.GetStringAsync("http://example.invalid/", ct));
 
         // Secrets: the declared name reaches the store, an undeclared one never does.
-        var secrets = provider.GetRequiredService<ModuleSecretReaderFactory>().CreateFor(Module);
+        var secrets = provider.GetRequiredService<ModuleSecretReaderFactory>().CreateFor(_module);
         using (await secrets.ReadAsync("test/key", ct))
         {
         }
@@ -116,19 +116,19 @@ public sealed class ModulePermissionEnforcementTests : IDisposable
         Assert.Equal(1, store.Reads);
 
         // Process: the declared catalog program runs, an undeclared name is refused.
-        var runner = provider.GetRequiredService<ModuleProcessRunnerFactory>().CreateFor(Module);
+        var runner = provider.GetRequiredService<ModuleProcessRunnerFactory>().CreateFor(_module);
         var result = await runner.RunAsync("tools/self", ["--version"], null, ct);
         Assert.False(result.TimedOut);
         await Assert.ThrowsAnyAsync<Exception>(() => runner.RunAsync("tools/other", [], null, ct));
 
         // Host services: data.read is declared, data.write is not (a read grant never allows a write).
-        var host = provider.GetRequiredService<IModuleHostServicesFactory>().CreateFor(Module);
+        var host = provider.GetRequiredService<IModuleHostServicesFactory>().CreateFor(_module);
         await Assert.ThrowsAsync<ModulePermissionDeniedException>(async () =>
             await host.Data.WriteAsync(new ModuleDataWriteRequest("kanban", "cards", "1", default), ct));
         await Assert.ThrowsAsync<ModulePermissionDeniedException>(async () =>
             await host.Gc.PostAsync(new ModuleGcPost(Guid.NewGuid(), "m1", "hello"), ct));
 
-        Assert.Contains(sink.Denials, d => d.ModuleId == Module);
+        Assert.Contains(sink.Denials, d => d.ModuleId == _module);
         Assert.True(sink.Denials.Count >= 6, $"expected an audited denial per refusal, saw {sink.Denials.Count}");
     }
 
@@ -141,7 +141,7 @@ public sealed class ModulePermissionEnforcementTests : IDisposable
         services.AddSingleton<ISecretStore>(new CountingStore());
         services.AddBazaarModulePermissions();
         var config = new ConfigurationBuilder().Build();
-        foreach (var component in HostComponents.All.Where(c => Adapters.Contains(c.Manifest.Id)))
+        foreach (var component in HostComponents.All.Where(c => _adapters.Contains(c.Manifest.Id)))
         {
             component.AddServices(services, config);
         }

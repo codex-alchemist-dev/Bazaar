@@ -465,7 +465,10 @@ public sealed partial class ToolDispatcher(
         {
             try
             {
-                approvalId = await grants.FileAsync(context, cancellationToken);
+                approvalId = await grants.FileAsync(
+                    context,
+                    new ApprovalFiling(Guid.TryParse(request.GcId, out var gc) ? gc : null, request.TurnId, note ?? reason),
+                    cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

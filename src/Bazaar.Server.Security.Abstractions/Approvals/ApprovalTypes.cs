@@ -21,6 +21,9 @@ public enum ApprovalStatus
 
     /// <summary>The approved call ran. Terminal; the grant cannot be used again.</summary>
     Consumed,
+
+    /// <summary>The owner withdrew an approved grant before it was used (doc 15, "Chat lines, note and revoke", PROPOSED). Terminal.</summary>
+    Revoked,
 }
 
 /// <summary>The owner's choice on a card.</summary>
@@ -50,6 +53,8 @@ public enum ApprovalDecision
 /// <param name="DecidedAt">When the decision was accepted.</param>
 /// <param name="Signature">The owner's signature over the decision message.</param>
 /// <param name="ConsumedAt">When an approved call ran.</param>
+/// <param name="GcId">The GC the asking turn ran in, so the chat lines land there. Null for a request with no chat.</param>
+/// <param name="Note">A short system-written reason the card shows beside the arguments (at most 300 characters). Null when there is none.</param>
 public sealed record ApprovalRequest(
     Guid Id,
     string AgentId,
@@ -66,7 +71,9 @@ public sealed record ApprovalRequest(
     string? DeviceId = null,
     DateTimeOffset? DecidedAt = null,
     byte[]? Signature = null,
-    DateTimeOffset? ConsumedAt = null);
+    DateTimeOffset? ConsumedAt = null,
+    Guid? GcId = null,
+    string? Note = null);
 
 /// <summary>Persistence for approval rows. Every change is a compare-and-set on <see cref="ApprovalRequest.Status"/>.</summary>
 public interface IApprovalStore
