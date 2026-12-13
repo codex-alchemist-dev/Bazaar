@@ -23,8 +23,8 @@ public sealed class RealLoopFixture : EndToEndFixture
     private static readonly Guid _imageId = new("0e2e0000-0000-4000-8000-0000000006b0");
 
     // The grants of the shipped core-engineering roster (Bazaar.Server.Setup.Team TeamRosterTemplates, doc 45 1.15a): only the Architect holds kanban.create_task.
-    private static readonly string[] _architectTools = ["kanban.create_task", "kanban.transition", "ryusei.schedule", "ryusei.list", "ryusei.pause", "ryusei.cancel", "read", "list", "glob", "search", "repo_map", "git_diff"];
-    private static readonly string[] _engineerTools = ["kanban.transition", "ryusei.schedule", "ryusei.list", "ryusei.pause", "ryusei.cancel", "read", "list", "glob", "search", "repo_map", "git_diff", "edit", "patch", "run_checks", "git_commit", "git_push_draft_pr"];
+    private static readonly string[] _architectTools = ["kanban.create_task", "kanban.transition", "gc.ping", "gc.start", "kanban.hand_off", "ryusei.schedule", "ryusei.list", "ryusei.pause", "ryusei.cancel", "read", "list", "glob", "search", "repo_map", "git_diff"];
+    private static readonly string[] _engineerTools = ["kanban.transition", "gc.ping", "gc.start", "kanban.hand_off", "ryusei.schedule", "ryusei.list", "ryusei.pause", "ryusei.cancel", "read", "list", "glob", "search", "repo_map", "git_diff", "edit", "patch", "run_checks", "git_commit", "git_push_draft_pr"];
 
     // The charters a hire would get (the roster prompts of TeamRosterTemplates), written as the Vault files a Soul binds to. Stand-in: nothing here drives the owner-signed hire.
     private static readonly string[] _charters =
