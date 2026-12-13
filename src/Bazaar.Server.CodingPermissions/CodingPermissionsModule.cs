@@ -22,7 +22,8 @@ public static class CodingPermissionsModule
             sp.GetRequiredService<IToolCallTrace>(),
             sp.GetRequiredService<IAgentFreeze>(),
             sp.GetRequiredService<CodingPermissionOptions>(),
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetService<IAgentClassRestriction>()));
         services.TryAddSingleton<IToolCallRecorder>(sp => new ToolCallOutcomeRecorder(
             sp.GetRequiredService<IToolPermissionGate>() as IIdentifiedToolPermissionGate
                 ?? throw new InvalidOperationException("The registered permission gate does not report row ids, so outcomes cannot be recorded."),

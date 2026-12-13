@@ -39,19 +39,6 @@ public interface ISealedGitRepo
     /// path that holds plaintext this repo did not mount is refused. Only one mount (and no other cycle) per repo at a time.
     /// </summary>
     Task<ISealedGitMount> MountAsync(SealedGitMountRequest request, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// One-time, audited import of an existing plaintext checkout (a working tree with a <c>.git</c> folder) into this sealed repo. The checkout
-    /// must be clean (no changes, untracked or ignored files), on a branch (not detached), with no pending merge, rebase, cherry-pick, revert,
-    /// sequencer or bisect, no extra worktrees, no submodules (<c>.gitmodules</c>, <c>.git/modules</c>, gitlink entries), no object alternates
-    /// and at most one stash entry. The git dir is sealed in one batch (hooks, config, index, links and per-checkout state are never sealed),
-    /// verified in an owner-only folder under <paramref name="mountRoot"/> (every file reads back identically, HEAD matches, <c>git fsck</c>
-    /// passes and the checkout is clean, all with git running on our config, not the source's), and only then is the whole plaintext checkout
-    /// zero-wiped. A failed verification rolls the sealed copy back and keeps the plaintext. When the sealed repo is not empty and its HEAD
-    /// equals the source's (an earlier import whose wipe failed), nothing is sealed again: the source is verified clean and wiped, and 0 is
-    /// returned. Any other non-empty repo is refused.
-    /// </summary>
-    Task<int> ImportCheckoutAsync(string checkoutPath, string mountRoot, IMountRootVerifier verifier, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Where a mount (<see cref="ISealedGitRepo.MountAsync"/>) puts its plaintext.</summary>

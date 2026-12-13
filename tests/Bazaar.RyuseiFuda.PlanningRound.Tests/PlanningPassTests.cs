@@ -167,4 +167,10 @@ public sealed class PlanningPassTests
 
         Assert.Equal([engineer], Assert.Single(world.Created).Participants);
     }
+
+    [Fact]
+    public void The_planning_purpose_carries_the_owner_only_prefix()
+    {
+        Assert.StartsWith(Bazaar.RyuseiFuda.Orrery.RyuseiAuthority.StandingPlanningPurposePrefix, PlanningOptions.Purpose, StringComparison.Ordinal);
+    }
 }

@@ -496,6 +496,7 @@
     { "type": "Bazaar.Server.BrowserPool.Egress.BrowserPoolEgressComponent", "assembly": "Bazaar.Server.BrowserPool.Egress" },
     // Feature manifests for baseline zero (declared only; the host still registers these features' services itself).
     { "type": "Bazaar.Server.PsychWard.PsychWardComponent", "assembly": "Bazaar.Server.PsychWard" },
+    { "type": "Bazaar.Server.PsychWard.Http.PsychWardHttpComponent", "assembly": "Bazaar.Server.PsychWard.Http" },
     { "type": "Bazaar.Server.PsychWard.Postgres.PsychWardPostgresComponent", "assembly": "Bazaar.Server.PsychWard.Postgres" },
     { "type": "Bazaar.Server.Sanitization.SanitizationComponent", "assembly": "Bazaar.Server.Sanitization" },
     { "type": "Bazaar.Server.Souls.SoulsComponent", "assembly": "Bazaar.Server.Souls" },
