@@ -61,6 +61,21 @@ Motions run only in Normal mode with an empty buffer; a leading count applies (`
 | `Esc` | clear pending keys and count, leave a mode; with nothing pending, clear the active region (back to nothing focused) |
 The first motion key with no active region activates `chat`. A mnemonic whose first letter is `h j k l` needs the `:` prefix; load-time validation (doc 27) fails any mnemonic that begins with another motion or reserved key (`g`, `i`, `?`, `:`), and the remap screen refuses them.
 
+#### 3.3.1 Constellation and Git Solar panes [PROPOSED, 2026-12-13; owner name pending]
+The Constellation's Vim-style navigation is DECIDED (Bazaar.Constellation.md §1: navigating and zooming restructure the graph, a node becoming the new centre of its cluster). Doc 19 says how a key reaches the server (navigation sends a `FocusRequest`; keys are mnemonic, never Ctrl chords) and that the keyboard list mirror is required for v1 (question 3's default). This subsection says how the region motions above act when one of these panes is the tab in front and `panes` is the active region. Vim is the reference (doc 41 §4.12); nothing in §3.3 changes.
+| Key | Constellation | Git Solar System |
+|---|---|---|
+| `j` / `k` | move the mirror selection to the next or previous row: the focused (centre) node first, then its neighbours in a stable order (kind, then title), then every other node in the same order, so the list stays the keyboard and screen-reader view of the whole graph (doc 36). Before any node is focused the mirror lists every node in that order | move to the next or previous commit in the time-ordered mirror (newest first) |
+| `Enter` | focus the selected node: the pane sends a real `FocusRequest`, so the server restructures the graph around it (Reverse Gravity); the mirror is then rebuilt around the new centre | open the selected commit (`git.open-commit`) |
+| `gg` / `G` | the focused (centre) node / the last row | the newest / the oldest commit |
+| `+` / `-` | zoom in or out about the centre of the pane, and step the zoom tier (Far, Mid, Near) | (none) |
+| `Esc` | as everywhere else: clear pending keys, then the active region | as everywhere else |
+- `+` and `-` are not letters, so they never clash with a mnemonic. In Normal mode with nothing pending and `panes` active, the root key layer offers a key that no motion, reserved key or mnemonic uses to the showing pane's selectable before it reports "no command matches"; letters and digits never go to a pane this way.
+- Moving back to the previous focus (and forward again) is a command with a legal mnemonic, listed in the palette and which-key, not a bare letter in Normal mode (`b` would start a mnemonic). Defaults: `starback` (back), `starforward` (forward), `starzoomin` and `starzoomout` (the same zoom as `+` and `-`). A command run while the Constellation is not showing brings it into view first.
+- `ConstellationKeymap` (`f`, `b`, `n`, `p`, `+`, `-`) stays as the pane-local table. It applies when the pane control itself has keyboard focus (after a pointer click on the graph) and the root key layer left the key alone, for example in a head without the mnemonic layer.
+- All of these keys and mnemonics are defaults: a person remaps them like any other (doc 41, client-wide mnemonic navigation, principle 4).
+- The motion catalogue's "node swells, links ripple outward" (doc 93) belongs to the renderer and is not part of this subsection; the reduced level's "node highlight" is the mirror's accent row.
+
 ### 3.4 Region focus and the focus ring
 The active region draws a 2 px accent border; the others keep the hairline border. The ring is a theme token pair (`color.accent.default` and `color.border.default`), not a literal. A layout change never moves focus (doc 41), and focus moves only by a person's key or click (doc 45).
 

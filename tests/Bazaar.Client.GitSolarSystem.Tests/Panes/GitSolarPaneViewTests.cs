@@ -15,6 +15,47 @@ namespace Bazaar.Client.GitSolarSystem.Tests.Panes;
 public class GitSolarPaneViewTests
 {
     [AvaloniaFact]
+    public void The_list_mirror_is_the_panes_region_selectable_and_Enter_opens_the_selected_commit()
+    {
+        var source = new FakeGitSolarSource();
+        using var pane = new GitSolarPaneViewModel(GitSolarFixtures.Descriptor(), source);
+        var opened = new List<GitSolarOpenCommit>();
+        pane.OpenCommitRequested += opened.Add;
+        var view = new GitSolarPaneView(pane);
+        var window = new Window { Content = new Border { Child = view } };
+        window.Show();
+        source.Push(new GitSolarUpdate.Snapshot(GitSolarFixtures.Snapshot()));
+        var list = view.GetVisualDescendants().OfType<ListBox>().Single();
+        Eventually.UntilUiIdle(() => list.ItemCount == 3, "rows rendered");
+
+        // The shell's panes region finds the pane through ISelectableHost and drives it as j, k, gg, G and Enter would (doc 100 3.3.1).
+        var regions = new Bazaar.Client.Focus.RegionMap();
+        var changes = 0;
+        regions.Register(Bazaar.Client.Focus.FocusRegion.Panes, new Bazaar.Client.Focus.Avalonia.PaneSelectable(window));
+        regions.Focus(Bazaar.Client.Focus.FocusRegion.Panes);
+        Assert.Same(view.Selection, new Bazaar.Client.Focus.Avalonia.PaneSelectable(window).Current);
+        view.Selection.Changed += (_, _) => changes++;
+        Assert.Equal(3, view.Selection.Count);
+
+        regions.MoveSelection(1);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, view.Selection.Selected);
+        Assert.Equal(1, list.SelectedIndex);
+        Assert.True(changes > 0);
+
+        regions.SelectLast();
+        Assert.Equal(2, pane.SelectedIndex);
+        regions.SelectFirst();
+        Assert.Equal(0, pane.SelectedIndex);
+        regions.MoveSelection(1);
+        regions.Activate();
+
+        var request = Assert.Single(opened);
+        Assert.Equal(GitSolarFixtures.FeatureSha, request.Sha);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void A_snapshot_and_frame_draw_the_canvas_and_a_click_on_a_commit_selects_it()
     {
         var source = new FakeGitSolarSource();

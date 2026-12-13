@@ -9,6 +9,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Bazaar.Client.Constellation;
+using Bazaar.Client.Focus;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.Motion.Avalonia;
 
@@ -17,9 +18,11 @@ namespace Bazaar.Client.GitSolarSystem.Panes;
 /// <summary>
 /// The Git Solar System pane body. The accessible list mirror is the working surface: Up and Down step through it, Home and
 /// End jump to its ends and Enter opens the selected commit. The mnemonic keys n and p resolve through
-/// <see cref="ConstellationKeymap"/>. No key here is a Ctrl chord. The solar system, drawn by Vulkan only (<see cref="GitSolarGpu"/>, with the <see cref="GitSolarCanvas"/> input layer), sits in <c>PART_Canvas</c>; a click on a commit there selects it, and the list follows.
+/// <see cref="ConstellationKeymap"/>. No key here is a Ctrl chord. In the shell the list mirror is the pane's <see cref="Bazaar.Client.Focus.ISelectable"/>
+/// (<see cref="ISelectableHost"/>): with the panes region active <c>j</c> and <c>k</c> step through the commits, <c>gg</c> and <c>G</c>
+/// jump to the newest and the oldest, and Enter opens the selected commit (<c>git.open-commit</c>; doc 100 section 3.3.1). The solar system, drawn by Vulkan only (<see cref="GitSolarGpu"/>, with the <see cref="GitSolarCanvas"/> input layer), sits in <c>PART_Canvas</c>; a click on a commit there selects it, and the list follows.
 /// </summary>
-public sealed class GitSolarPaneView : UserControl
+public sealed class GitSolarPaneView : UserControl, ISelectableHost
 {
     // Theme tokens (one theme file drives every head). Views bind to these, never to a fixed colour or size, so a theme switch
     // restyles the pane live.
@@ -32,6 +35,7 @@ public sealed class GitSolarPaneView : UserControl
     private readonly GitSolarCanvas _canvas;
     private readonly GitSolarGpu _gpu;
     private IReadOnlyList<GitSolarListItem>? _rendered;
+    private readonly CommitSelection _selection;
     private bool _rendering;
 
     public GitSolarPaneView(GitSolarPaneViewModel pane)
@@ -43,6 +47,7 @@ public sealed class GitSolarPaneView : UserControl
     {
         ArgumentNullException.ThrowIfNull(pane);
         _pane = pane;
+        _selection = new CommitSelection(pane);
 
         _status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         ThemeBinding.BindBrush(_status, TextBlock.ForegroundProperty, _secondaryTextToken);
@@ -79,6 +84,9 @@ public sealed class GitSolarPaneView : UserControl
         _pane.PropertyChanged += OnPanePropertyChanged;
         Render();
     }
+
+    /// <summary>The time-ordered commit list as the panes region drives it (doc 100 section 3.3.1).</summary>
+    public Bazaar.Client.Focus.ISelectable Selection => _selection;
 
     private void OnPanePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -128,6 +136,8 @@ public sealed class GitSolarPaneView : UserControl
         {
             _rendering = false;
         }
+
+        _selection.RaiseChanged();
     }
 
     private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -183,5 +193,22 @@ public sealed class GitSolarPaneView : UserControl
         }
 
         return false;
+    }
+
+    // The list mirror for the region map: rows are the commits newest first, Enter opens the selected one. Changed is raised after each
+    // render, on the UI thread, so the focus ring and the region map never see a feed-thread change.
+    private sealed class CommitSelection(GitSolarPaneViewModel pane) : Bazaar.Client.Focus.ISelectable
+    {
+        public int Count => pane.Items.Count;
+
+        public int Selected => pane.SelectedIndex;
+
+        public event EventHandler? Changed;
+
+        public void Select(int index) => pane.SelectIndex(index);
+
+        public void Activate() => pane.OpenSelected();
+
+        public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
     }
 }

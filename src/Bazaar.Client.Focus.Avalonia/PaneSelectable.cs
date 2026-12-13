@@ -8,9 +8,9 @@ namespace Bazaar.Client.Focus.Avalonia;
 /// The panes region's selectable (doc 100 section 3.3): it follows whichever pane is showing under a root, such as the tab body of
 /// the shell's panes column, and forwards to the first visible <see cref="ISelectableHost"/> it finds there. A tab switch needs no
 /// re-registration: each call looks the pane up again, and <see cref="Changed"/> follows the pane it last found. With no such pane
-/// the region is empty (count 0, nothing selected).
+/// the region is empty (count 0, nothing selected). A pane key (<see cref="ISelectableKeys"/>) goes to the showing pane the same way.
 /// </summary>
-public sealed class PaneSelectable : ISelectable
+public sealed class PaneSelectable : ISelectable, ISelectableKeys
 {
     private readonly Func<Control?> _root;
     private ISelectable? _current;
@@ -46,6 +46,9 @@ public sealed class PaneSelectable : ISelectable
 
     /// <inheritdoc />
     public void Activate() => Resolve()?.Activate();
+
+    /// <summary>Offers <paramref name="key"/> to the showing pane's selectable when it takes keys of its own (<see cref="ISelectableKeys"/>).</summary>
+    public bool TryHandleKey(char key) => Resolve() is ISelectableKeys keys && keys.TryHandleKey(key);
 
     /// <summary>
     /// Looks the showing pane up again now and raises <see cref="Changed"/> if it is a different one; a head calls this after a tab

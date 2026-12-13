@@ -20,6 +20,12 @@ public static class NavigationDefaults
     public const string DashboardCommandId = "nav.dashboard";
     public const string RemapCommandId = "nav.remap";
 
+    // The Constellation pane's own commands (doc 100 section 3.3.1); the Constellation module owns them and contributes the same defaults.
+    public const string ConstellationBackCommandId = "constellation.back";
+    public const string ConstellationForwardCommandId = "constellation.forward";
+    public const string ConstellationZoomInCommandId = "constellation.zoom-in";
+    public const string ConstellationZoomOutCommandId = "constellation.zoom-out";
+
     /// <summary>
     /// The rail aliases a head adds (doc 100 section 3.5): <c>m</c> navigates like <c>n</c>, so <c>mgc1</c> opens the first chat, and
     /// <c>ngc</c> takes a count, so <c>3ngc</c> opens the third. Kept apart from <see cref="Assignments"/> so a module that owns
@@ -51,5 +57,9 @@ public static class NavigationDefaults
         new MnemonicAssignment(ConstellationCommandId, "Constellation", "constellation", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
         new MnemonicAssignment(DashboardCommandId, "Dashboard", "dashboard", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
         new MnemonicAssignment(RemapCommandId, "Remap mnemonics", "remap", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
+        new MnemonicAssignment(ConstellationBackCommandId, "Constellation: back to the previous focus", "starback", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
+        new MnemonicAssignment(ConstellationForwardCommandId, "Constellation: forward to the next focus", "starforward", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
+        new MnemonicAssignment(ConstellationZoomInCommandId, "Constellation: zoom in", "starzoomin", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
+        new MnemonicAssignment(ConstellationZoomOutCommandId, "Constellation: zoom out", "starzoomout", MnemonicTier.BuiltIn, MnemonicAssignment.BuiltInSource),
     };
 }

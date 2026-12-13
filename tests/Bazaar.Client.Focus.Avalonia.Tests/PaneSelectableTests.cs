@@ -86,6 +86,56 @@ public sealed class PaneSelectableTests
         Assert.Equal(1, panes.Count);
     }
 
+    [AvaloniaFact]
+    public void A_pane_key_goes_to_the_showing_pane_only_when_its_list_takes_keys()
+    {
+        var keyed = new KeyedList();
+        var body = new ContentControl { Content = new KeyedHost(keyed) };
+        var panes = new PaneSelectable(body);
+
+        Assert.True(panes.TryHandleKey('+'));
+        Assert.False(panes.TryHandleKey('*'));
+        Assert.Equal(['+'], keyed.Keys);
+
+        body.Content = new HostPane(new FakeList(2));
+        Assert.False(panes.TryHandleKey('+'));
+    }
+
+    private sealed class KeyedHost(KeyedList list) : Border, ISelectableHost
+    {
+        public ISelectable? Selection => list;
+    }
+
+    private sealed class KeyedList : ISelectable, ISelectableKeys
+    {
+        public List<char> Keys { get; } = [];
+
+        public int Count => 1;
+
+        public int Selected => -1;
+
+        public event EventHandler? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public void Select(int index)
+        {
+        }
+
+        public void Activate()
+        {
+        }
+
+        public bool TryHandleKey(char key)
+        {
+            if (key != '+') return false;
+            Keys.Add(key);
+            return true;
+        }
+    }
+
     private sealed class HostPane(FakeList list) : Border, ISelectableHost
     {
         public FakeList List { get; } = list;

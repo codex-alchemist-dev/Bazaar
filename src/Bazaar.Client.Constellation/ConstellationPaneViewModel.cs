@@ -295,13 +295,69 @@ public sealed class ConstellationPaneViewModel : IPaneViewModel, INotifyProperty
             return [];
         }
 
-        var requests = Navigation.Apply(command);
+        bool neighbourStep = command.Kind is ConstellationCommandKind.NextNeighbour or ConstellationCommandKind.PreviousNeighbour;
+        var requests = Navigation.Apply(command, neighbourStep ? Adjacency() : null);
         if (requests.Count > 0)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FocusedNodeId)));
+            foreach (var request in requests)
+            {
+                FocusRequested?.Invoke(this, request);
+            }
+        }
+        else if (command.Kind is ConstellationCommandKind.ZoomIn or ConstellationCommandKind.ZoomOut)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ZoomTier)));
         }
 
         return requests;
+    }
+
+    /// <summary>
+    /// Raised once for each focus change a command produced: the <c>FocusRequest</c> (doc 19, Commands) the head sends to the server so
+    /// it restructures the graph around the new centre (Reverse Gravity). The client runs no layout of its own.
+    /// </summary>
+    public event EventHandler<ConstellationFocusRequest>? FocusRequested;
+
+    /// <summary>The level of detail the keys and zoom commands last chose (doc 19, zoom tiers).</summary>
+    public ZoomTier ZoomTier => Navigation.Zoom;
+
+    /// <summary>
+    /// The ids of the nodes one edge away from <paramref name="nodeId"/>, in either direction, each once and never the node itself, in
+    /// edge order. Empty for an unknown node.
+    /// </summary>
+    public IReadOnlyList<string> Neighbours(string nodeId)
+    {
+        if (nodeId is null || !_indexById.TryGetValue(nodeId, out int self))
+        {
+            return [];
+        }
+
+        var found = new List<string>();
+        var seen = new HashSet<int> { self };
+        var pairs = Scene.EdgePairs.Span;
+        for (int index = 0; index + 1 < pairs.Length; index += 2)
+        {
+            int other = pairs[index] == self ? pairs[index + 1] : pairs[index + 1] == self ? pairs[index] : -1;
+            if (other >= 0 && other < Nodes.Count && seen.Add(other))
+            {
+                found.Add(Nodes[other].Id);
+            }
+        }
+
+        return found;
+    }
+
+    // Neighbour steps (n and p) walk the focused node's neighbours; the navigation model needs them as a map.
+    private Dictionary<string, IReadOnlyList<string>> Adjacency()
+    {
+        var map = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        if (FocusedNodeId is { } focused)
+        {
+            map[focused] = Neighbours(focused);
+        }
+
+        return map;
     }
 
     public bool IsFocused(string nodeId) => string.Equals(FocusedNodeId, nodeId, StringComparison.Ordinal);

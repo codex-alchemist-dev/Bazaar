@@ -86,7 +86,7 @@ public class ConstellationChromeThemeTests
         var row = focused.FindAncestorOfType<Border>()!;
         Assert.Equal(2, row.BorderThickness.Left);
         Assert.Same(Token("color.accent.default"), row.BorderBrush);
-        Assert.Equal("a1b2c3d, focused", Avalonia.Automation.AutomationProperties.GetName(row));
+        Assert.Equal("a1b2c3d, commit, focused", Avalonia.Automation.AutomationProperties.GetName(row));
         Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.StartsWith('▶') == true);
         window.Close();
     }

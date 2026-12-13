@@ -522,6 +522,16 @@ internal sealed class LinuxHead : IAsyncDisposable
             _commands.Register(paneCommand.Command.Id, ct => ShowAsync(paneCommand.PaneKind, ct));
         }
 
+        // The Constellation's back, forward and zoom commands (doc 100 section 3.3.1): bring the pane into view, then act on it.
+        foreach (var command in ConstellationPaneCommands.Commands)
+        {
+            _commands.Register(command.Id, async ct =>
+            {
+                if (ConstellationPaneCommands.Current() is null) await ShowAsync(PaneKinds.Constellation, ct).ConfigureAwait(true);
+                ConstellationPaneCommands.TryRun(command.Id);
+            });
+        }
+
         // The result of a check shows in the notice strip, so the palette command only starts the check.
         _commands.Register(UpdateCoordinator.CheckCommandId, ct => _options.Updates.Coordinator.CheckNowAsync(ct));
         _commands.Register(UpdateCoordinator.RestartCommandId, _ =>
