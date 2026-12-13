@@ -16,6 +16,7 @@ public sealed class ToolPermissionGate : IIdentifiedToolPermissionGate
     private readonly IAgentFreeze _freeze;
     private readonly CodingPermissionOptions _options;
     private readonly TimeProvider _time;
+    private readonly IAgentClassRestriction? _restriction;
 
     /// <summary>Creates the gate. The options are validated here.</summary>
     public ToolPermissionGate(
@@ -23,7 +24,8 @@ public sealed class ToolPermissionGate : IIdentifiedToolPermissionGate
         IToolCallTrace trace,
         IAgentFreeze freeze,
         CodingPermissionOptions options,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        IAgentClassRestriction? restriction = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(trace);
@@ -35,6 +37,7 @@ public sealed class ToolPermissionGate : IIdentifiedToolPermissionGate
         _freeze = freeze;
         _options = options;
         _time = time ?? TimeProvider.System;
+        _restriction = restriction;
     }
 
     /// <inheritdoc />
@@ -143,6 +146,15 @@ public sealed class ToolPermissionGate : IIdentifiedToolPermissionGate
         }
 
         var cls = context.CapabilityClass;
+
+        // Doc 26 section 1: while admitted to the Psych Ward, pushes, merges and public posts are refused. Fixed, not a setting,
+        // and no approval can lift it, so it runs before the generic policy and any grant.
+        if (_restriction is not null && cls is ToolCapabilityClass.Push or ToolCapabilityClass.Merge or ToolCapabilityClass.Post
+            && await _restriction.RefusalAsync(context.AgentId, cls, context.Tool, ct).ConfigureAwait(false) is { } wardReason)
+        {
+            return PermissionDecision.Deny(wardReason, PermissionDenialCodes.PsychWard);
+        }
+
         if (cls == ToolCapabilityClass.Push && PushBranchDenial(context.TargetBranch) is { } branchReason)
         {
             return PermissionDecision.Deny(branchReason);
