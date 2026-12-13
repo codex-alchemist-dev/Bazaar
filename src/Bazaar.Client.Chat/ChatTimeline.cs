@@ -84,6 +84,8 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
         string time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
         return new ChatLine(message.N, message.AuthorId, author, time, message.Text, message.Edited, own)
         {
+            GcId = message.GcId,
+            MessageId = message.MessageId,
             At = local,
             Role = string.IsNullOrWhiteSpace(message.AuthorRole) ? null : message.AuthorRole,
             Model = string.IsNullOrWhiteSpace(message.AuthorModel) ? null : message.AuthorModel,

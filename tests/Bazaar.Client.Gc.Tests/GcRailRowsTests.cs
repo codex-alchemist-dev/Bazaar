@@ -131,11 +131,12 @@ public sealed class GcRailRowsTests
     }
 
     [Fact]
-    public void A_dm_without_a_known_peer_keeps_a_stable_hue()
+    public void A_dm_peer_takes_the_one_member_hue_of_their_id()
     {
         var id = Guid.Parse("0196a6f0-0000-7000-8000-000000000599", CultureInfo.InvariantCulture);
+        var peer = new GcRailMember(id, "Charles", true);
 
-        Assert.Equal(GcListView.HueOf(id), GcListView.HueOf(id));
-        Assert.InRange(GcListView.HueOf(id), 0, 11);
+        Assert.Equal(Bazaar.Client.Abstractions.MemberHue.IndexOf(id), peer.HueIndex);
+        Assert.InRange(peer.HueIndex, 0, 11);
     }
 }

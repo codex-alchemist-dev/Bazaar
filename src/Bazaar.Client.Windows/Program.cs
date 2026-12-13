@@ -245,7 +245,7 @@ internal static class Program
             {
                 var server = EndpointWireClient.SocketUri(ClientServer.Current);
                 _ = gcList.LoadAsync(
-                    ct => GcStartChoice.FetchAsync(server, token, WindowsChatSettings.DeviceClass, WindowsChatSettings.ClientBuild, TimeProvider.System, ct),
+                    ct => GcStartChoice.FetchRailAsync(server, token, WindowsChatSettings.DeviceClass, WindowsChatSettings.ClientBuild, TimeProvider.System, ct),
                     action => Dispatcher.UIThread.Post(action));
             }
 
@@ -490,7 +490,14 @@ internal static class Program
     /// <summary>Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).</summary>
     private static Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory ChatViews(Bazaar.Client.Abstractions.Wire.IWireRequester requests, Guid? projectId) =>
         Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
-            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, requests, projectId);
+            ProfileCardChatViewFactory.ForEndpoint(ConfiguredChatViews(), ClientServer.Current), ClientServer.Current, requests, projectId);
+
+    // Chat views open an edited message's versions and group by the person's client.gc.group_window_min (docs/design/27, items 1 and 2).
+    private static ConfiguredChatViewFactory ConfiguredChatViews()
+    {
+        var settings = new ClientSettingsStore([new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], SettingsPath(), Console.Error.WriteLine);
+        return ConfiguredChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current, () => ChatGroupWindow.Parse(settings.GetValue(ChatGroupWindow.Key)));
+    }
 
     /// <summary>Adds the GC list and the chat the head runs to the pane services, so the GC pane shows them (docs/design/28, GC pane).</summary>
     private static PaneModuleContext WithGcList(PaneModuleContext context, GcListViewModel list, IChatViewModel? chat, Bazaar.Client.Abstractions.Wire.IWireRequester requests, Guid? projectId)

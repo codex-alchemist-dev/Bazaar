@@ -171,9 +171,6 @@ public sealed class GcListView : UserControl
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
     };
 
-    /// <summary>A stable hue index from the chat id, for a DM whose peer is unknown, so the chat keeps its colour.</summary>
-    public static int HueOf(Guid gcId) => gcId.ToByteArray()[15] % ThemeVisuals.HueCount;
-
     private static ListRow Build(GcListItemViewModel item, DateTimeOffset now, out TextBlock? time)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -202,7 +199,7 @@ public sealed class GcListView : UserControl
         {
             face = item.Peer is { } peer
                 ? ThemeVisuals.Avatar(peer.DisplayName, peer.HueIndex, _leadingSize, peer.IsAgent)
-                : ThemeVisuals.Avatar(item.Title, HueOf(item.GcId), _leadingSize);
+                : UnknownPeer();
         }
         else
         {
@@ -224,6 +221,19 @@ public sealed class GcListView : UserControl
         ThemeBinding.BindBrush(dot, Border.BorderBrushProperty, "color.background.surface");
         AutomationProperties.SetName(dot, GcRailRows.StateName(state));
         return new Panel { Width = _leadingSize, Height = _leadingSize, Children = { face, dot } };
+    }
+
+    // A DM whose peer the client does not know yet: a neutral person glyph on a raised circle. A hue belongs to a person (doc 101
+    // section 1.1), so a chat whose person is unknown takes none rather than one made up from the chat's id.
+    private static Border UnknownPeer()
+    {
+        var glyph = new BazaarIcon { Kind = IconKind.User, Size = 16, IsDecorative = true, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        ThemeBinding.BindBrush(glyph, BazaarIcon.ForegroundProperty, "color.text.secondary");
+        var circle = new Border { Child = glyph, Width = _leadingSize, Height = _leadingSize, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(_leadingSize / 2) };
+        ThemeBinding.BindBrush(circle, Border.BackgroundProperty, "color.surface.raised");
+        ThemeBinding.BindBrush(circle, Border.BorderBrushProperty, "color.border.subtle");
+        AutomationProperties.SetName(circle, "Direct message");
+        return circle;
     }
 
     // A group: a hash glyph in the secondary text colour on a raised square with a subtle hairline. Neutral, since colour belongs to

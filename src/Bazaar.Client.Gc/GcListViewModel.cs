@@ -125,6 +125,20 @@ public sealed class GcListViewModel : INotifyPropertyChanged
         ApplyRows(reply.Items.Select(item => GcListItemViewModel.From(item, reply.DefaultGcId, _lastRead(item.GcId))).ToList(), reply.DefaultGcId);
     }
 
+    /// <summary>Replaces the rows with an answer from the server and the DM peers read beside it (<see cref="GcRailPeers"/>). Call on the UI thread.</summary>
+    public void Apply(GcRailFeed feed)
+    {
+        ArgumentNullException.ThrowIfNull(feed);
+        var reply = feed.Reply;
+        ApplyRows(
+            reply.Items.Select(item =>
+            {
+                var row = GcListItemViewModel.From(item, reply.DefaultGcId, _lastRead(item.GcId));
+                return feed.Peers.TryGetValue(item.GcId, out var peer) ? row with { Peer = peer } : row;
+            }).ToList(),
+            reply.DefaultGcId);
+    }
+
     /// <summary>
     /// Replaces the rows with ones a source built, such as rows that carry the DM peer, the last message or pins, which <c>gc.list</c>
     /// does not send. The selection keeps its chat when it is still listed. Call on the UI thread.
@@ -240,6 +254,24 @@ public sealed class GcListViewModel : INotifyPropertyChanged
         {
             var reply = await fetch(cancellationToken).ConfigureAwait(false);
             dispatch(() => Apply(reply));
+        }
+        catch (Exception ex) when (ex is WireRequestException or InvalidOperationException or HttpRequestException or IOException)
+        {
+            dispatch(() => ShowStatus(StatusFailed));
+        }
+    }
+
+    /// <summary>Like <see cref="LoadAsync(Func{CancellationToken, Task{GcListReply}}, Action{Action}, CancellationToken)"/>, with the DM peers (<see cref="GcStartChoice.FetchRailAsync"/>).</summary>
+    public async Task LoadAsync(Func<CancellationToken, Task<GcRailFeed>> fetch, Action<Action> dispatch, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(fetch);
+        ArgumentNullException.ThrowIfNull(dispatch);
+
+        Status = StatusLoading;
+        try
+        {
+            var feed = await fetch(cancellationToken).ConfigureAwait(false);
+            dispatch(() => Apply(feed));
         }
         catch (Exception ex) when (ex is WireRequestException or InvalidOperationException or HttpRequestException or IOException)
         {

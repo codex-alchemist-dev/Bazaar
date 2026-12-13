@@ -8,7 +8,8 @@ namespace Bazaar.Client.Gc;
 /// <para>
 /// The rail (doc 100 section 4) also shows the DM peer's avatar, the last message, pins, mentions and an agent's state. <c>gc.list</c>
 /// does not carry them, so <see cref="From"/> leaves them empty and the row falls back to what the server sent; a source that knows
-/// them sets the init-only properties.
+/// them sets the init-only properties. The peer comes from <c>gc.members</c> (<see cref="GcRailPeers"/>); the wire carries none of the
+/// others yet.
 /// </para>
 /// </summary>
 /// <param name="GcId">The group chat to open.</param>

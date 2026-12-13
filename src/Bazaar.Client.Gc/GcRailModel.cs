@@ -1,3 +1,5 @@
+using Bazaar.Client.Abstractions;
+
 namespace Bazaar.Client.Gc;
 
 /// <summary>What an agent member of a chat is doing, shown as a dot on the rail row's avatar (doc 100 section 4, Rail).</summary>
@@ -40,10 +42,14 @@ public enum GcRailSectionKind
 }
 
 /// <summary>The other member of a direct message, for the row's avatar.</summary>
+/// <param name="PrincipalId">Their principal id; their hue comes from it.</param>
 /// <param name="DisplayName">Their display name; the avatar shows its initials and uses it as its accessible name.</param>
-/// <param name="HueIndex">Their index in the hue family (the avatar ring).</param>
 /// <param name="IsAgent">True for an agent, whose avatar is a rounded square.</param>
-public sealed record GcRailMember(string DisplayName, int HueIndex, bool IsAgent);
+public sealed record GcRailMember(Guid PrincipalId, string DisplayName, bool IsAgent)
+{
+    /// <summary>Their index in the hue family (the avatar ring): the one hue the chat and the board draw for them (<see cref="MemberHue"/>).</summary>
+    public int HueIndex => MemberHue.IndexOf(PrincipalId);
+}
 
 /// <summary>The last message of a chat, for the row's preview line.</summary>
 /// <param name="Author">The author's display name, or "You".</param>

@@ -27,7 +27,7 @@ public class ChatRowColourTests
 
         string[] labels = ["working", "reviewing", "thinking", "in meeting", "researching", "sleeping", "on vacation", "helping another project"];
         var hues = labels.Select(l => Line(null, l).PresenceHue).ToArray();
-        Assert.All(hues, h => Assert.InRange(h, 0, ChatLine.HueCount - 1));
+        Assert.All(hues, h => Assert.InRange(h, 0, 11));
         Assert.Equal(labels.Length, hues.Distinct().Count());
         Assert.Equal(-1, Line(null, "something else").PresenceHue);
         Assert.Equal(-1, Line(null, null).PresenceHue);

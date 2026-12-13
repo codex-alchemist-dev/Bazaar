@@ -139,11 +139,11 @@ public class GcChatSessionTests : IAsyncLifetime
     [Fact]
     public async Task Status_reports_connected_then_closed_after_disposal()
     {
-        Assert.Equal("connecting", _session.Status);
+        Assert.Equal("Connecting", _session.Status);
         await _session.StartAsync(TestContext.Current.CancellationToken);
-        await Until(() => _session.Status == "connected");
+        await Until(() => _session.Status == "Connected");
 
         await _session.DisposeAsync();
-        Assert.Equal("closed", _session.Status);
+        Assert.Equal("Disconnected", _session.Status);
     }
 }

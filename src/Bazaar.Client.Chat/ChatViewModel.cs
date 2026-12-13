@@ -17,6 +17,7 @@ public sealed class ChatViewModel : IChatViewModel, IChatAttachmentDraft
     private readonly Action<Action> _dispatch;
     private string _draft = string.Empty;
     private string _status = string.Empty;
+    private bool _showsStatus;
     private string? _error;
     private readonly IChatReactionSource? _reactions;
     private readonly IChatTypingSource? _typing;
@@ -150,11 +151,21 @@ public sealed class ChatViewModel : IChatViewModel, IChatAttachmentDraft
         OnPropertyChanged(nameof(HasMentionSuggestions));
     }
 
-    /// <summary>The session status line.</summary>
+    /// <summary>The session status line, in plain words (<see cref="GcChatSession.Status"/>).</summary>
     public string Status
     {
         get => _status;
         private set => SetProperty(ref _status, value);
+    }
+
+    /// <summary>
+    /// True when the chat shows its status line: only when the server stopped the chat and the person has to act. Connecting, connected
+    /// and disconnected belong to the shell's connection chip in the status bar (doc 100 section 2), so the chat does not repeat them.
+    /// </summary>
+    public bool ShowsStatus
+    {
+        get => _showsStatus;
+        private set => SetProperty(ref _showsStatus, value);
     }
 
     /// <summary>The typing line, such as <c>Charles is typing</c>, or empty when nobody types.</summary>
@@ -303,6 +314,7 @@ public sealed class ChatViewModel : IChatViewModel, IChatAttachmentDraft
         if (_presence is not null) lines = [.. lines.Select(l => l with { Presence = PresenceLabel(l.AuthorId) })];
         Merge(lines);
         Status = _session.Status;
+        ShowsStatus = _session.Link == ChatLinkState.Stopped;
     }
 
     // Keeps the collection stable across refreshes: a line already shown stays (or is replaced when edited) and only new lines are
