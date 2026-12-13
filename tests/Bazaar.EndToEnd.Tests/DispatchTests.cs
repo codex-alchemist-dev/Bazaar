@@ -33,6 +33,13 @@ public sealed class DispatchTests(EndToEndFixture env) : IClassFixture<EndToEndF
                 { Parameters = { new() { Value = agent } } });
             }
 
+            // The line pings by handle, as it does on a real install: the harness has none, so it seeds them.
+            foreach (var (agent, handle) in new[] { (a.AgentId, "dsp-a"), (b.AgentId, "dsp-b") })
+            {
+                seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO principal_handle (principal_id, principal_kind, handle) VALUES ($1, 'agent', $2) ON CONFLICT (principal_id) DO UPDATE SET handle = EXCLUDED.handle")
+                { Parameters = { new() { Value = agent }, new() { Value = handle } } });
+            }
+
             seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0) ON CONFLICT DO NOTHING")
             { Parameters = { new() { Value = a.GcId }, new() { Value = b.AgentId } } });
             await seed.ExecuteNonQueryAsync(ct);
@@ -48,6 +55,22 @@ public sealed class DispatchTests(EndToEndFixture env) : IClassFixture<EndToEndF
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(150));
         var run = client.RunAsync(cts.Token);
+        // Owner ruling 2026-12-12 (GCs are visual): the offer must be said in the card's chat, so read that chat over the wire.
+        await client.SubscribeAsync(WireStreams.GcPrefix + a.GcId.ToString("D"), cts.Token);
+        var lines = new System.Collections.Concurrent.ConcurrentQueue<WireGcMessage>();
+        var reader = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    lines.Enqueue(await client.Messages.ReadAsync(cts.Token));
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }, CancellationToken.None);
         try
         {
             await using (var card = env.Db.CreateCommand(
@@ -71,6 +94,11 @@ public sealed class DispatchTests(EndToEndFixture env) : IClassFixture<EndToEndF
             Assert.Equal("0", await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1", other, ct));
             Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM task_events WHERE task_id = $1 AND kind = 'task.transitioned'", cardId, ct));
 
+            // The offer is a visible line in the card's chat: exactly one, from the system, pinging the claimant, naming the card and why.
+            var offerLine = Assert.Single(lines, m => m.AuthorId == Guid.Empty && m.Text.Contains("assigned \"Dispatch me\" by the system: offered: Ready with no owner", StringComparison.Ordinal));
+            Assert.StartsWith("@dsp-", offerLine.Text, StringComparison.Ordinal);
+            Assert.Contains(offerLine.Mentions, id => id == owner);
+
             // The finish, as in IntakeTests: a commit link stands in for the work, then the owner's next turn moves the card to Review (version 4 after the claim).
             await using (var link = env.Db.CreateCommand("INSERT INTO task_links (task_id, kind, ref) VALUES ($1, 'commit', 'e2e0000000000000000000000000000000000001')"))
             {
@@ -86,6 +114,7 @@ public sealed class DispatchTests(EndToEndFixture env) : IClassFixture<EndToEndF
         finally
         {
             await cts.CancelAsync();
+            await reader;
             try
             {
                 await run;
