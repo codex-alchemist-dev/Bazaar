@@ -53,6 +53,20 @@ public sealed class LibGit2WorktreeTests : IDisposable
     }
 
     [Fact]
+    public async Task AddWorktree_twice_for_the_same_path_adopts_the_existing_worktree()
+    {
+        var path = _repo.WorktreePath("wt-twice");
+        await _git.AddWorktreeAsync(_repo.Checkout, "agent/t1", path, CancellationToken.None);
+        File.WriteAllText(Path.Combine(path, "kept.txt"), "uncommitted");
+
+        var again = await _git.AddWorktreeAsync(_repo.Checkout, "agent/t1", path, CancellationToken.None);
+
+        Assert.Equal(Path.GetFullPath(path), again);
+        Assert.True(File.Exists(Path.Combine(path, "kept.txt")));
+        Assert.Single(await _git.ListWorktreesAsync(_repo.Checkout, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task AddWorktree_creates_a_new_branch_from_HEAD()
     {
         var path = _repo.WorktreePath("wt-feature");
