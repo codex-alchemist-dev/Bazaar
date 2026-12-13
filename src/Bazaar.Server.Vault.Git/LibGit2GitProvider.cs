@@ -42,8 +42,17 @@ public sealed class LibGit2GitProvider : IGitProvider, IGitBranchWriter
         await Task.Run(() =>
         {
             using var repo = OpenRepository(repoPath);
+            var name = Path.GetFileName(fullWorktreePath);
+            // Idempotent for a worktree that is already registered at this path (after a host restart): libgit2 would otherwise fail with
+            // "a reference with that name already exists" (soak v3). A different path with the same name still fails, as before.
+            if (repo.Worktrees[name] is { } existing && Directory.Exists(fullWorktreePath)
+                && string.Equals(Path.GetFullPath(existing.WorktreeRepository.Info.WorkingDirectory).TrimEnd('/', '\\'), fullWorktreePath.TrimEnd('/', '\\'), StringComparison.Ordinal))
+            {
+                return;
+            }
+
             var reference = repo.Branches[branch] ?? repo.CreateBranch(branch);
-            repo.Worktrees.Add(reference.CanonicalName, Path.GetFileName(fullWorktreePath), fullWorktreePath, false);
+            repo.Worktrees.Add(reference.CanonicalName, name, fullWorktreePath, false);
         }, ct).ConfigureAwait(false);
         // The marker is written after the worktree exists, so a failed add never leaves one behind.
         var identity = await FindRepoRefAsync(repoPath, ct).ConfigureAwait(false);
