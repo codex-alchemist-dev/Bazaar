@@ -1,4 +1,5 @@
 using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Context;
@@ -59,7 +60,7 @@ public sealed class IntakeComponent : ICdaxModule
             new RateRule(Math.Max(1, options.MaxPerAgentPerHour), TimeSpan.FromHours(1))));
         services.AddSingleton(KanbanCreateTaskTool.Definition);
         services.TryAddSingleton<KanbanCreateTaskTool>(sp => new KanbanCreateTaskTool(
-            sp.GetRequiredService<TaskService>(), sp.GetRequiredService<IIntakeObjectives>(), sp.GetRequiredService<IntakeOptions>()));
+            sp.GetRequiredService<TaskService>(), sp.GetRequiredService<IIntakeObjectives>(), sp.GetRequiredService<IntakeOptions>(), sp.GetService<IRyuseiAgentDirectory>()));
         services.AddSingleton(sp => new ToolRegistration(KanbanCreateTaskTool.ToolName, sp.GetRequiredService<KanbanCreateTaskTool>()));
         services.AddSingleton<IContextSource>(sp => new ObjectiveProposerContextSource(sp.GetRequiredService<IIntakeObjectives>(), sp.GetRequiredService<IntakeOptions>()));
     }

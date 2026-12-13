@@ -60,20 +60,7 @@ public sealed class MemoryInboxEndToEndTests
         }
     }
 
-    private static void InitVaultRepository(string path)
-    {
-        Directory.CreateDirectory(path);
-        using var repo = new Repository(Repository.Init(path));
-        repo.Refs.UpdateTarget("HEAD", "refs/heads/main");
-        repo.Config.Set("core.autocrlf", "false");
-        File.WriteAllText(Path.Combine(path, "Index.md"), "# Vault\n");
-        File.WriteAllText(Path.Combine(path, ".gitattributes"), "* text=auto eol=lf\n");
-        Commands.Stage(repo, "*");
-        var who = new Signature("Writer", "writer@example.invalid", DateTimeOffset.UtcNow);
-        repo.Commit("initial", who, who);
-    }
-
-    private static Dictionary<string, string?> Config(string dataRoot, string vaultPath) => new()
+    private static Dictionary<string, string?> Config(string dataRoot, string vaultPath) => new Dictionary<string, string?>
     {
         ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
         ["Bazaar:Host:DataRoot"] = dataRoot,
@@ -90,7 +77,7 @@ public sealed class MemoryInboxEndToEndTests
         ["Memory:Batch:TickSeconds"] = "3600",
         ["Bazaar:MemoryLoop:Consolidation:Enabled"] = "false",
         ["Bazaar:MemoryLoop:Dreaming:Enabled"] = "true",
-    };
+    }.WithMount(dataRoot);
 
     private static AvailabilityTransition Transition(AvailabilityMachineState state, string reason) =>
         new(new AvailabilitySnapshot(state, [], 1, reason), true, reason);
@@ -139,8 +126,7 @@ public sealed class MemoryInboxEndToEndTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await PgTestDatabase.CreateAsync("hostmeminbox", (_, _) => Task.CompletedTask, ct);
         var dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-host-meminbox-" + Guid.NewGuid().ToString("N"));
-        var vaultPath = Path.Combine(dataRoot, "vault");
-        InitVaultRepository(vaultPath);
+        var vaultPath = SealedVaultTestRig.VaultPath(dataRoot);
         Environment.SetEnvironmentVariable(_dbEnv, db.ConnectionString);
         Environment.SetEnvironmentVariable(_tokenEnv, "dev-secret-for-memory-inbox-test");
         try
@@ -157,6 +143,7 @@ public sealed class MemoryInboxEndToEndTests
             builder.Services.AddSingleton<IModelGateway>(gateway);
             using var host = builder.Build();
             var sp = host.Services;
+            await SealedVaultTestRig.SeedAsync(sp, vaultPath, ct);
             var agent = await sp.GetRequiredService<IAgentStore>().CreateAsync("Charles", null, ct);
             var agentText = agent.ToString("D");
             var vault = sp.GetRequiredService<IMemoryVault>();

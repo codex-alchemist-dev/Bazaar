@@ -19,6 +19,9 @@ public sealed partial class UnavailableWardJournal(ILogger? logger = null) : IWa
     public Task DischargedAsync(WardStay stay, CancellationToken cancellationToken) => Note("discharged");
 
     /// <inheritdoc />
+    public Task RefusedAsync(WardStay stay, string capability, string tool, DateTimeOffset at, CancellationToken cancellationToken) => Note("refused");
+
+    /// <inheritdoc />
     public Task VentWrittenAsync(VentDraft vent, CancellationToken cancellationToken) => Note("vent_written");
 
     /// <inheritdoc />

@@ -1,4 +1,5 @@
 api-version: 1.0.0
+F:Bazaar.Server.CodingPermissions.PermissionDenialCodes.PsychWard
 F:Bazaar.Server.CodingPermissions.PermissionOutcome.Allow
 F:Bazaar.Server.CodingPermissions.PermissionOutcome.Deny
 F:Bazaar.Server.CodingPermissions.PermissionOutcome.RequireApproval
@@ -42,6 +43,7 @@ M:Bazaar.Server.CodingPermissions.GenericPolicyDecision.Equals(Bazaar.Server.Cod
 M:Bazaar.Server.CodingPermissions.GenericPolicyDecision.Equals(System.Object)
 M:Bazaar.Server.CodingPermissions.GenericPolicyDecision.GetHashCode()
 M:Bazaar.Server.CodingPermissions.GenericPolicyDecision.ToString()
+M:Bazaar.Server.CodingPermissions.IAgentClassRestriction.RefusalAsync(System.String,Bazaar.Server.CodingPermissions.ToolCapabilityClass,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingPermissions.IAgentFreeze.FreezeAsync(System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingPermissions.IAgentFreeze.IsFrozenAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingPermissions.IApprovedPushApprovalIds.FindIdsAsync(System.String,System.Guid,System.String,System.Byte[],System.DateTimeOffset,System.Threading.CancellationToken)
@@ -52,10 +54,11 @@ M:Bazaar.Server.CodingPermissions.IToolCallRecorder.CompleteAsync(Bazaar.Server.
 M:Bazaar.Server.CodingPermissions.IToolCallTrace.AppendAsync(Bazaar.Contracts.Coding.ToolCallRecord,System.Threading.CancellationToken)
 M:Bazaar.Server.CodingPermissions.IToolCallTrace.CompleteAsync(System.Guid,Bazaar.Contracts.Coding.ToolCallStatus,System.Nullable`1[System.Int32],System.Threading.CancellationToken)
 M:Bazaar.Server.CodingPermissions.IToolPermissionGate.EvaluateAsync(Bazaar.Server.CodingPermissions.ToolCallContext,System.Threading.CancellationToken)
-M:Bazaar.Server.CodingPermissions.PermissionDecision.#ctor(Bazaar.Server.CodingPermissions.PermissionOutcome,System.String,Bazaar.Server.CodingPermissions.ApprovalScope)
+M:Bazaar.Server.CodingPermissions.PermissionDecision.#ctor(Bazaar.Server.CodingPermissions.PermissionOutcome,System.String,Bazaar.Server.CodingPermissions.ApprovalScope,System.String)
 M:Bazaar.Server.CodingPermissions.PermissionDecision.Allow(System.String)
-M:Bazaar.Server.CodingPermissions.PermissionDecision.Deconstruct(Bazaar.Server.CodingPermissions.PermissionOutcome&,System.String&,Bazaar.Server.CodingPermissions.ApprovalScope&)
+M:Bazaar.Server.CodingPermissions.PermissionDecision.Deconstruct(Bazaar.Server.CodingPermissions.PermissionOutcome&,System.String&,Bazaar.Server.CodingPermissions.ApprovalScope&,System.String&)
 M:Bazaar.Server.CodingPermissions.PermissionDecision.Deny(System.String)
+M:Bazaar.Server.CodingPermissions.PermissionDecision.Deny(System.String,System.String)
 M:Bazaar.Server.CodingPermissions.PermissionDecision.Equals(Bazaar.Server.CodingPermissions.PermissionDecision)
 M:Bazaar.Server.CodingPermissions.PermissionDecision.Equals(System.Object)
 M:Bazaar.Server.CodingPermissions.PermissionDecision.GetHashCode()
@@ -95,6 +98,7 @@ P:Bazaar.Server.CodingPermissions.GenericPolicyDecision.ApprovedByGrant
 P:Bazaar.Server.CodingPermissions.GenericPolicyDecision.Outcome
 P:Bazaar.Server.CodingPermissions.GenericPolicyDecision.RateLimited
 P:Bazaar.Server.CodingPermissions.GenericPolicyDecision.Reason
+P:Bazaar.Server.CodingPermissions.PermissionDecision.Code
 P:Bazaar.Server.CodingPermissions.PermissionDecision.Outcome
 P:Bazaar.Server.CodingPermissions.PermissionDecision.Reason
 P:Bazaar.Server.CodingPermissions.PermissionDecision.Scope
@@ -127,6 +131,7 @@ T:Bazaar.Server.CodingPermissions.ApprovalScope
 T:Bazaar.Server.CodingPermissions.ExecOutcome
 T:Bazaar.Server.CodingPermissions.GateEvaluation
 T:Bazaar.Server.CodingPermissions.GenericPolicyDecision
+T:Bazaar.Server.CodingPermissions.IAgentClassRestriction
 T:Bazaar.Server.CodingPermissions.IAgentFreeze
 T:Bazaar.Server.CodingPermissions.IApprovedPushApprovalIds
 T:Bazaar.Server.CodingPermissions.IGenericToolPolicy
@@ -135,6 +140,7 @@ T:Bazaar.Server.CodingPermissions.IToolCallRecorder
 T:Bazaar.Server.CodingPermissions.IToolCallTrace
 T:Bazaar.Server.CodingPermissions.IToolPermissionGate
 T:Bazaar.Server.CodingPermissions.PermissionDecision
+T:Bazaar.Server.CodingPermissions.PermissionDenialCodes
 T:Bazaar.Server.CodingPermissions.PermissionOutcome
 T:Bazaar.Server.CodingPermissions.SessionTaint
 T:Bazaar.Server.CodingPermissions.ToolApprovalGrant

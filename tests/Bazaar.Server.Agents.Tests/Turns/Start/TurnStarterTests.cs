@@ -46,13 +46,45 @@ public sealed class TurnStarterTests
         await Starter(reader, new FakeDepths(_ => null), runner, [hook]).StartAsync(Request(), Ct);
 
         var start = Assert.Single(hook.Starts);
-        Assert.Equal(_session, start.SessionId);
+        Assert.Equal(TaskSessionKey.For(_agent, taskId), start.SessionId);
         Assert.Equal(_agent, start.AgentId);
         Assert.Equal(gc, start.GcId);
         Assert.Equal(taskId, start.TaskId);
         Assert.Null(start.RepoRef);
         Assert.Null(start.TaskSlug);
         Assert.Equal(["start:hook", "runner"], log);
+    }
+
+    [Fact]
+    public async Task Two_wakes_of_one_card_share_one_session_and_the_runner_gets_it()
+    {
+        var taskId = Guid.CreateVersion7();
+        var runner = new RecordingRunner([]);
+        var first = new FakeDueReader([Row("assignment", sourceRef: $"kanban:assign:{taskId:D}:1")]);
+        var second = new FakeDueReader([Row("assignment", sourceRef: $"kanban:resume:{taskId:D}:2")]);
+
+        await Starter(first, new FakeDepths(_ => null), runner).StartAsync(Request() with { SessionId = Guid.CreateVersion7() }, Ct);
+        await Starter(second, new FakeDepths(_ => null), runner).StartAsync(Request() with { SessionId = Guid.CreateVersion7() }, Ct);
+
+        Assert.Equal(2, runner.Requests.Count);
+        Assert.Equal(runner.Requests[0].SessionId, runner.Requests[1].SessionId);
+        Assert.Equal(TaskSessionKey.For(_agent, taskId), runner.Requests[0].SessionId);
+    }
+
+    [Fact]
+    public async Task Another_card_another_agent_or_a_wake_without_a_card_gets_a_different_session()
+    {
+        var cardA = Guid.CreateVersion7();
+        var cardB = Guid.CreateVersion7();
+        Assert.NotEqual(TaskSessionKey.For(_agent, cardA), TaskSessionKey.For(_agent, cardB));
+        Assert.NotEqual(TaskSessionKey.For(_agent, cardA), TaskSessionKey.For(Guid.CreateVersion7(), cardA));
+
+        var runner = new RecordingRunner([]);
+        var wakeSession = Guid.CreateVersion7();
+        var reader = new FakeDueReader([Row("mention", gc: Guid.CreateVersion7(), seq: 3)]);
+        await Starter(reader, new FakeDepths(_ => null), runner).StartAsync(Request() with { SessionId = wakeSession }, Ct);
+
+        Assert.Equal(wakeSession, Assert.Single(runner.Requests).SessionId);
     }
 
     [Fact]
@@ -316,6 +348,62 @@ public sealed class TurnStarterTests
         var request = Request() with { Holder = " " };
 
         await Assert.ThrowsAsync<ArgumentException>(() => starter.StartAsync(request, Ct));
+    }
+
+    private sealed class FakeActive(ActiveTask? task, Exception? failure = null) : IActiveTaskSource
+    {
+        public Task<ActiveTask?> ActiveTaskAsync(Guid agentId, CancellationToken cancellationToken) =>
+            failure is null ? Task.FromResult(task) : Task.FromException<ActiveTask?>(failure);
+    }
+
+    [Fact]
+    public async Task A_wake_that_is_not_about_a_card_still_starts_the_task_session_of_the_card_the_agent_holds()
+    {
+        // Found in the real-model loop evaluation: a digest or wrap-up wake of the card's owner had no worktree, so every coding tool said no_worktree.
+        var taskId = Guid.CreateVersion7();
+        var gc = Guid.CreateVersion7();
+        var hook = new RecordingHook("hook", []);
+        var reader = new FakeDueReader([Row("gc_digest", gc: Guid.CreateVersion7(), seq: 9)]);
+        var starter = new TurnStarter(reader, new FakeDepths(_ => null), new RecordingRunner([]), new TurnStarterOptions(), [hook], new FakeActive(new ActiveTask(taskId, gc)));
+
+        await starter.StartAsync(Request(), Ct);
+
+        var start = Assert.Single(hook.Starts);
+        Assert.Equal(taskId, start.TaskId);
+        Assert.Equal(gc, start.GcId);
+        Assert.Equal(TaskSessionKey.For(_agent, taskId), start.SessionId);
+    }
+
+    [Fact]
+    public async Task No_held_card_or_a_failing_source_or_hook_never_stops_the_turn()
+    {
+        var log = new List<string>();
+        var reader = new FakeDueReader([Row("gc_digest", gc: Guid.CreateVersion7(), seq: 9)]);
+
+        var none = new RecordingHook("none", log);
+        await new TurnStarter(reader, new FakeDepths(_ => null), new RecordingRunner(log), new TurnStarterOptions(), [none], new FakeActive(null)).StartAsync(Request(), Ct);
+        Assert.Empty(none.Starts);
+
+        var brokenSource = new RecordingHook("broken-source", log);
+        await new TurnStarter(reader, new FakeDepths(_ => null), new RecordingRunner(log), new TurnStarterOptions(), [brokenSource], new FakeActive(null, new IOException("db"))).StartAsync(Request(), Ct);
+        Assert.Empty(brokenSource.Starts);
+
+        var brokenHook = new RecordingHook("broken-hook", log) { StartFailure = new IOException("disk") };
+        var result = await new TurnStarter(reader, new FakeDepths(_ => null), new RecordingRunner(log), new TurnStarterOptions(), [brokenHook], new FakeActive(new ActiveTask(Guid.CreateVersion7(), null))).StartAsync(Request(), Ct);
+        Assert.True(result.Started);
+    }
+
+    [Fact]
+    public async Task A_card_wake_does_not_start_a_second_session_for_the_held_card()
+    {
+        var taskId = Guid.CreateVersion7();
+        var hook = new RecordingHook("hook", []);
+        var reader = new FakeDueReader([Row("assignment", sourceRef: $"kanban:assign:{taskId:D}:3")]);
+        var starter = new TurnStarter(reader, new FakeDepths(_ => null), new RecordingRunner([]), new TurnStarterOptions(), [hook], new FakeActive(new ActiveTask(Guid.CreateVersion7(), null)));
+
+        await starter.StartAsync(Request(), Ct);
+
+        Assert.Equal(taskId, Assert.Single(hook.Starts).TaskId);
     }
 
     /// <summary>Records start and end calls into a shared log, and can fail on start.</summary>

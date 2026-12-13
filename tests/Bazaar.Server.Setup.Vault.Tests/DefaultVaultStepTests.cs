@@ -25,7 +25,7 @@ public sealed class DefaultVaultStepTests : IDisposable
     private DefaultVaultStep Step(Func<string, string?>? setting = null, IGitProvider? git = null) =>
         new(() => _root, setting ?? (_ => null), git ?? new LibGit2GitProvider());
 
-    private string Repo => Path.Combine(_root, "vault");
+    private string Repo => Path.Combine(_root, "vault-mount", "vault");
 
     [Fact]
     public async Task A_fresh_install_gets_a_repository_with_one_commit_and_a_host_file()
