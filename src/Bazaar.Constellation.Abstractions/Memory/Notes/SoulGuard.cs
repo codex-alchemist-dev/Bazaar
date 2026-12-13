@@ -150,7 +150,9 @@ public static class SoulGuard
         var document = parsed.Document!;
         var note = document.Note;
 
-        var area = MemoryAreas.CheckPath(request.TargetPath, note.Kind);
+        var area = MemoryAreas.IsCompanyCandidatePath(request.TargetPath)
+            ? MemoryAreaCheck.Valid(MemoryScope.Company, null, null)
+            : MemoryAreas.CheckPath(request.TargetPath, note.Kind);
         if (!area.IsValid)
         {
             reasons.Add(SoulGuardReason.AreaInvalid);
