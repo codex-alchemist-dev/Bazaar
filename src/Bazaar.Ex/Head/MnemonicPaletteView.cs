@@ -1,20 +1,39 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
+using Bazaar.Client.Icons;
+using Bazaar.Client.Icons.Avalonia;
 
 namespace Bazaar.Ex.Head;
 
 /// <summary>
-/// The palette's view: a query box over the filtered mnemonic list. Typing narrows the rows with <see cref="MnemonicPalette"/>;
-/// Up and Down move the selection; Enter raises <see cref="CommandSelected"/> for the chosen row; Escape raises <see cref="Dismissed"/>.
-/// It holds no command logic, so the head decides what a selection does.
+/// The palette's view (doc 100 section 3.1): a query box over the filtered mnemonic list, on the overlay surface with the large radius
+/// and a hairline. Each result is a 44 px row with the title on the left and its key sequence on the right as a mono chip; the pick is
+/// drawn with the selected state and a 2 px accent bar. Typing narrows the rows with <see cref="MnemonicPalette"/>; Up and Down move the
+/// pick; Enter raises <see cref="CommandSelected"/>; Escape raises <see cref="Dismissed"/>. It holds no command logic, so the head decides
+/// what a selection does. Every colour, size and family comes from theme tokens.
 /// </summary>
-public sealed class MnemonicPaletteView : StackPanel
+public sealed class MnemonicPaletteView : Border
 {
+    /// <summary>The widest the palette grows (doc 100 section 3.1, "about 640"); wide windows add margin around it.</summary>
+    public const double SheetMaxWidth = 640;
+
+    /// <summary>How many rows show before the list scrolls.</summary>
+    public const int VisibleRows = 8;
+
     private readonly IReadOnlyList<MnemonicListRow> _rows;
     private readonly TextBox _query = new();
-    private readonly ListBox _list = new();
+    private readonly StackPanel _list = new();
+    private readonly ScrollViewer _scroll = new();
+    private readonly Control _empty;
+    private readonly List<Row> _shownRows = [];
     private IReadOnlyList<MnemonicListRow> _shown;
+    private int _selected = -1;
+    private string? _echo;
+    private bool _settingQuery;
 
     public MnemonicPaletteView(IEnumerable<MnemonicListRow> rows)
     {
@@ -22,12 +41,46 @@ public sealed class MnemonicPaletteView : StackPanel
         _rows = rows.ToList();
         _shown = _rows;
 
-        Orientation = Orientation.Vertical;
-        _query.PlaceholderText = "Mnemonic or command";
+        MaxWidth = SheetMaxWidth;
+        BorderThickness = new Thickness(1);
+        ClipToBounds = true;
+        this.Brush(BackgroundProperty, "color.surface.overlay")
+            .Brush(BorderBrushProperty, "color.border.default")
+            .Radius("radius.lg");
+        Avalonia.Automation.AutomationProperties.SetName(this, "Command palette");
+
+        _query.PlaceholderText = "Search commands";
+        _query.InnerLeftContent = new BazaarIcon { Kind = IconKind.Search, IsDecorative = true, VerticalAlignment = VerticalAlignment.Center }
+            .Number(BazaarIcon.SizeProperty, "font.size.heading")
+            .Brush(BazaarIcon.ForegroundProperty, "color.text.muted")
+            .With((icon, v) => icon.Margin = new Thickness(v("space.md"), 0, 0, 0), "space.md");
+        _query.Number(TextBox.FontSizeProperty, "font.size.heading")
+            .With((box, v) => box.Margin = new Thickness(v("space.md")), "space.md");
+        Avalonia.Automation.AutomationProperties.SetName(_query, "Search commands");
         _query.KeyDown += OnQueryKeyDown;
-        _query.TextChanged += (_, _) => Refresh();
-        Children.Add(_query);
-        Children.Add(_list);
+        _query.AddHandler(TextInputEvent, OnQueryTextInput, RoutingStrategies.Tunnel);
+        _query.TextChanged += (_, _) =>
+        {
+            if (!_settingQuery)
+            {
+                Refresh();
+            }
+        };
+
+        var separator = new Border { Height = 1 }.Brush(BackgroundProperty, "color.border.subtle");
+        _scroll.Content = _list;
+        _scroll.HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
+        _scroll.With((s, v) => s.MaxHeight = v("layout.listrow.height") * VisibleRows, "layout.listrow.height");
+        _list.With((l, v) => l.Margin = new Thickness(0, v("space.xs")), "space.xs");
+        _empty = EmptyState();
+
+        var body = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(_query, Dock.Top);
+        DockPanel.SetDock(separator, Dock.Top);
+        body.Children.Add(_query);
+        body.Children.Add(separator);
+        body.Children.Add(new Panel { Children = { _scroll, _empty } });
+        Child = body;
 
         Refresh();
     }
@@ -45,7 +98,10 @@ public sealed class MnemonicPaletteView : StackPanel
     public IReadOnlyList<MnemonicListRow> Shown => _shown;
 
     /// <summary>The row Enter would choose, or null when nothing matches.</summary>
-    public MnemonicListRow? Selected => _list.SelectedIndex >= 0 && _list.SelectedIndex < _shown.Count ? _shown[_list.SelectedIndex] : null;
+    public MnemonicListRow? Selected => _selected >= 0 && _selected < _shown.Count ? _shown[_selected] : null;
+
+    /// <summary>The index of the picked row in <see cref="Shown"/>, or -1.</summary>
+    public int SelectedIndex => _selected;
 
     /// <summary>The text the user has typed into the query box.</summary>
     public string Query
@@ -53,16 +109,29 @@ public sealed class MnemonicPaletteView : StackPanel
         get => _query.Text ?? string.Empty;
         set
         {
-            _query.Text = value;
+            _settingQuery = true;
+            try
+            {
+                _query.Text = value;
+                _query.CaretIndex = value?.Length ?? 0;
+            }
+            finally
+            {
+                _settingQuery = false;
+            }
+
             Refresh();
         }
     }
 
-    private void Refresh()
+    /// <summary>
+    /// Adds a character the key router consumed in palette mode. The platform may still deliver the same key as text input to the
+    /// focused query box; that echo is dropped, so the character lands once.
+    /// </summary>
+    public void AppendTyped(char character)
     {
-        _shown = MnemonicPalette.Filter(_rows, Query);
-        _list.ItemsSource = _shown.Select(row => $"{row.Mnemonic}  {row.Title}").ToList();
-        _list.SelectedIndex = _shown.Count > 0 ? 0 : -1;
+        _echo = character.ToString();
+        Query += character;
     }
 
     /// <summary>Moves the selection down one row, stopping at the last.</summary>
@@ -70,7 +139,7 @@ public sealed class MnemonicPaletteView : StackPanel
     {
         if (_shown.Count > 0)
         {
-            _list.SelectedIndex = Math.Min(_list.SelectedIndex + 1, _shown.Count - 1);
+            Select(Math.Min(_selected + 1, _shown.Count - 1));
         }
     }
 
@@ -79,7 +148,7 @@ public sealed class MnemonicPaletteView : StackPanel
     {
         if (_shown.Count > 0)
         {
-            _list.SelectedIndex = Math.Max(_list.SelectedIndex - 1, 0);
+            Select(Math.Max(_selected - 1, 0));
         }
     }
 
@@ -93,6 +162,50 @@ public sealed class MnemonicPaletteView : StackPanel
 
         CommandSelected?.Invoke(this, row.CommandId);
         return true;
+    }
+
+    private void Refresh()
+    {
+        _shown = MnemonicPalette.Filter(_rows, Query);
+        _list.Children.Clear();
+        _shownRows.Clear();
+        for (var i = 0; i < _shown.Count; i++)
+        {
+            var row = new Row(this, _shown[i], i);
+            _shownRows.Add(row);
+            _list.Children.Add(row.View);
+        }
+
+        _empty.IsVisible = _shown.Count == 0;
+        _scroll.IsVisible = _shown.Count > 0;
+        _selected = -1;
+        Select(_shown.Count > 0 ? 0 : -1);
+    }
+
+    private void Select(int index)
+    {
+        if (_selected >= 0 && _selected < _shownRows.Count)
+        {
+            _shownRows[_selected].SetSelected(false);
+        }
+
+        _selected = index;
+        if (index >= 0 && index < _shownRows.Count)
+        {
+            var row = _shownRows[index];
+            row.SetSelected(true);
+            row.View.BringIntoView();
+        }
+    }
+
+    private void OnQueryTextInput(object? sender, TextInputEventArgs e)
+    {
+        if (_echo is not null && e.Text == _echo)
+        {
+            e.Handled = true;
+        }
+
+        _echo = null;
     }
 
     private void OnQueryKeyDown(object? sender, KeyEventArgs e)
@@ -114,6 +227,73 @@ public sealed class MnemonicPaletteView : StackPanel
                 Dismissed?.Invoke(this, EventArgs.Empty);
                 e.Handled = true;
                 break;
+        }
+    }
+
+    // The empty state: a purpose line and the key that acts next (doc 101 section 1.1).
+    private static StackPanel EmptyState()
+    {
+        var text = new TextBlock { Text = "No command matches.", VerticalAlignment = VerticalAlignment.Center }
+            .Number(TextBlock.FontSizeProperty, "font.size.body")
+            .Brush(TextBlock.ForegroundProperty, "color.text.secondary");
+        var after = new TextBlock { Text = "closes the palette", VerticalAlignment = VerticalAlignment.Center }
+            .Number(TextBlock.FontSizeProperty, "font.size.body")
+            .Brush(TextBlock.ForegroundProperty, "color.text.muted");
+        return new StackPanel { Orientation = Orientation.Horizontal, IsVisible = false, Children = { text, KeyChip.Chip("Esc"), after } }
+            .Number(StackPanel.SpacingProperty, "space.sm")
+            .With((p, v) => p.Margin = new Thickness(v("space.lg"), v("space.md")), "space.lg", "space.md");
+    }
+
+    // One result row: the hover and pick fills, the accent bar (shown on the pick), the title, and the keys as a chip. Each fill keeps one
+    // token binding and only its visibility changes, so a theme switch recolours a row in any state.
+    private sealed class Row
+    {
+        private readonly Border _bar;
+        private readonly Border _hover;
+        private readonly Border _fill;
+
+        public Row(MnemonicPaletteView owner, MnemonicListRow row, int index)
+        {
+            _bar = new Border { IsVisible = false, HorizontalAlignment = HorizontalAlignment.Left }
+                .Number(WidthProperty, "focus.ring.width")
+                .Brush(BackgroundProperty, "color.accent.default");
+            _hover = new Border { IsVisible = false }.Brush(BackgroundProperty, "color.state.hover");
+            _fill = new Border { IsVisible = false }.Brush(BackgroundProperty, "color.state.selected");
+            var title = new TextBlock { Text = row.Title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }
+                .Number(TextBlock.FontSizeProperty, "font.size.body")
+                .Brush(TextBlock.ForegroundProperty, "color.text.primary");
+            var keys = KeyChip.Row(WhichKey.Typable(row.Mnemonic));
+            keys.HorizontalAlignment = HorizontalAlignment.Right;
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            Grid.SetColumn(keys, 1);
+            grid.Children.Add(title);
+            grid.Children.Add(keys);
+            grid.With((g, v) => { g.Margin = new Thickness(v("space.lg"), 0); g.ColumnSpacing = v("space.md"); }, "space.lg", "space.md");
+
+            // Transparent, not null, so the whole row takes the pointer.
+            View = new Border { Background = Brushes.Transparent, Child = new Panel { Children = { _hover, _fill, grid, _bar } } }
+                .Number(HeightProperty, "layout.listrow.height");
+            Avalonia.Automation.AutomationProperties.SetName(View, row.Title);
+            View.PointerEntered += (_, _) => _hover.IsVisible = true;
+            View.PointerExited += (_, _) => _hover.IsVisible = false;
+            View.PointerPressed += (_, e) =>
+            {
+                if (e.GetCurrentPoint(View).Properties.IsLeftButtonPressed)
+                {
+                    e.Handled = true;
+                    owner.Select(index);
+                    owner.Submit();
+                }
+            };
+        }
+
+        public Border View { get; }
+
+        public void SetSelected(bool selected)
+        {
+            _bar.IsVisible = selected;
+            _fill.IsVisible = selected;
+            View.Classes.Set("selected", selected);
         }
     }
 }

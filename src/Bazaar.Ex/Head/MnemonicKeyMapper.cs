@@ -21,7 +21,8 @@ public static class MnemonicKeyMapper
             return true;
         }
 
-        // A printable symbol carries the shifted character (Shift+W is "W"). Fall back to the key for letters and digits.
+        // A printable symbol carries the character the layout produced (Shift+g is "G", and with Caps Lock on it is "g"), so it is trusted
+        // as is. With no symbol, the key gives letters (Shift for capitals, so Shift+g is G, the last item), digits, : and ?.
         if (keySymbol is { Length: 1 } symbol && !char.IsControl(symbol[0]))
         {
             stroke = KeyStroke.OfChar(symbol[0], mapped);
@@ -75,6 +76,19 @@ public static class MnemonicKeyMapper
         if (pressed == AvaloniaKey.Space)
         {
             character = ' ';
+            return true;
+        }
+
+        // US layout positions, for platforms that send no key symbol: Shift+; is the Command key and Shift+/ is which-key.
+        if (pressed == AvaloniaKey.OemSemicolon)
+        {
+            character = shift ? ':' : ';';
+            return true;
+        }
+
+        if (pressed == AvaloniaKey.OemQuestion)
+        {
+            character = shift ? '?' : '/';
             return true;
         }
 

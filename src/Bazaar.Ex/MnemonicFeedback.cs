@@ -43,6 +43,8 @@ public static class MnemonicFeedback
         {
             case RouteOutcome.Pending:
                 return PendingText(result.Chord, effective);
+            case RouteOutcome.LeaderPending:
+                return LeaderText(result.Chord, effective);
             case RouteOutcome.Executed:
                 return ExecutedText(result.CommandId, effective);
             case RouteOutcome.Cancelled:
@@ -62,6 +64,17 @@ public static class MnemonicFeedback
         var spoken = candidates.Take(MaxSpokenHints).Select(c => $"{c.Mnemonic}, {c.Title}");
         var more = candidates.Count > MaxSpokenHints ? $" and {candidates.Count - MaxSpokenHints} more" : string.Empty;
         return $"{chord.Typed}. {string.Join("; ", spoken)}{more}. Press Enter to run.";
+    }
+
+    // The bare leader: name what the next key can do, from the table's leader bindings, and the key that lists everything.
+    private static string LeaderText(ChordState chord, IReadOnlyList<MnemonicAssignment> effective)
+    {
+        var next = chord.Hints
+            .Where(hint => hint.Mnemonic.Length > 1)
+            .Take(MaxSpokenHints)
+            .Select(hint => $"{WhichKey.KeyLabel(hint.Mnemonic[1..])}, {WhichKey.TitleOf(hint.CommandId, effective)}");
+        var spoken = string.Join("; ", next);
+        return spoken.Length == 0 ? "Leader. Press ? for all keys." : $"Leader. {spoken}. Press ? for all keys.";
     }
 
     private static string? ExecutedText(string? commandId, IReadOnlyList<MnemonicAssignment> effective)

@@ -66,6 +66,7 @@ using Bazaar.Client.Views;
 using Bazaar.Client.Windows.Constellation;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
+using Bazaar.Ex;
 using Bazaar.Ex.Head;
 using Bazaar.Localisation;
 using Bazaar.SupportBundle;
@@ -373,27 +374,26 @@ internal static class Program
                 return true;
             });
 
-            // Keyboard mnemonics and the palette (doc 41). The person's remaps live beside the cursor file.
+            // Keyboard mnemonics, the in-window palette and which-key (doc 41, doc 100 section 3): one key layer on the window. The
+            // person's remaps live beside the cursor file; the key settings (client.keys.palette, client.hints.delay_ms,
+            // windows.keys.leader) come from the client settings file. The keys write the shell's status bar and move its regions.
             window.Opened += async (_, _) =>
             {
-                var host = await MnemonicHeadHost.AttachAsync(window, Path.Combine(Path.GetDirectoryName(CursorPath())!, "mnemonic-overrides.json"), loaded.Commands);
-                RouteCommands(host, router);
                 // The editor commands (edopen, ednew, edsave, eddiff) are typed text plus Enter, no Ctrl chord; with --athanor they run through the editor's dispatcher.
                 var dispatcher = showAthanor ? AthanorHeadComposition.CreateDispatcher(window, athanorModule) : null;
+                var keySettings = new ClientSettingsStore(MnemonicKeySettings.Definitions(MnemonicKeySettings.WindowsLeaderKey), SettingsPath(), Console.Error.WriteLine);
+                var targets = new MnemonicKeyTargets(regions, statusBar)
+                {
+                    TabRoot = () => paneArea.Content as Control ?? paneView,
+                    Keys = MnemonicKeySettings.Read(keySettings.GetValue, MnemonicKeySettings.WindowsLeaderKey),
+                };
                 var head = await MnemonicHeadHost.AttachAsync(
                     window,
                     Path.Combine(Path.GetDirectoryName(CursorPath())!, "mnemonic-overrides.json"),
+                    targets,
                     loaded.Commands,
-                    dispatcher: dispatcher,
                     log: Console.Error.WriteLine);
-                // "Save support bundle" (doc 37 section 4d): written off the UI thread, then the path goes to the client log.
-                head.Shell.CommandInvoked += (_, id) =>
-                {
-                    if (id == SupportBundleClientModule.SaveCommandId)
-                    {
-                        _ = Task.Run(() => SupportBundleCommands.SaveFromPalette(modules, ClientDataPaths.DataDir(), TimeProvider.System, Console.Error.WriteLine));
-                    }
-                };
+                RouteCommands(head, router, dispatcher, modules);
             };
             return window;
         }
@@ -497,15 +497,56 @@ internal static class Program
         return chat is null ? withList : withList.With<IChatViewModel>(chat);
     }
 
-    // What a chosen command does belongs to the pane module that registered a handler for it.
-    private static void RouteCommands(MnemonicHeadHost host, CommandRouter router) =>
-        host.Shell.CommandInvoked += (_, id) =>
+    // What a chosen command does belongs to the pane module that registered a handler for it; with --athanor the editor's dispatcher
+    // takes its commands, and "Save support bundle" (doc 37 section 4d) is written off the UI thread with its path in the client log.
+    // A command nobody runs shows a notice in the status bar (doc 100 section 3.5).
+    private static void RouteCommands(MnemonicHeadHost host, CommandRouter router, ClientCommandDispatcher? dispatcher, IPaneModule[] modules) =>
+        host.Shell.CommandRequested += async (_, command) =>
         {
-            if (!router.TryInvoke(id))
+            var id = command.CommandId;
+            try
             {
+                if (id == SupportBundleClientModule.SaveCommandId)
+                {
+                    _ = Task.Run(() => SupportBundleCommands.SaveFromPalette(modules, ClientDataPaths.DataDir(), TimeProvider.System, Console.Error.WriteLine));
+                    return;
+                }
+
+                if (router.TryInvoke(id))
+                {
+                    return;
+                }
+
+                if (dispatcher is not null && await dispatcher.DispatchAsync(id) is { Handled: true } result)
+                {
+                    if (result.Notice is { } notice)
+                    {
+                        Console.Error.WriteLine($"Command {id}: {notice}");
+                    }
+
+                    return;
+                }
+
+                // A rail command the key layer already carried out needs no pane here.
+                if (command.Navigated)
+                {
+                    return;
+                }
+
+                if (host.Targets is { } targets)
+                {
+                    targets.StatusBar.Notice = MnemonicStatusFeed.NoHandler(WhichKey.KeyLabel(command.Typed));
+                }
+
                 Console.Error.WriteLine($"Bazaar: no pane handles mnemonic command {id}");
             }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // An async handler must not throw: the exception would end the client.
+                Console.Error.WriteLine($"Bazaar: command {id} failed: {ex.Message}");
+            }
         };
+
     private static string SettingsPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "client-settings.json");
 

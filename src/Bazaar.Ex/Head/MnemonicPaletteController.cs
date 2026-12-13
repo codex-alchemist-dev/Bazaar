@@ -28,6 +28,12 @@ public sealed class MnemonicPaletteController
     /// <summary>Raised with the command id of the row the user chose. The palette has closed by then.</summary>
     public event EventHandler<string>? CommandChosen;
 
+    /// <summary>
+    /// Raised after the palette closed, by any route: the router's Enter or Esc, a pick with the mouse, or <see cref="Close"/>. The shell
+    /// uses it to put the router back in Normal mode (doc 100 section 3.1).
+    /// </summary>
+    public event EventHandler? Closed;
+
     /// <summary>True while the palette is open.</summary>
     public bool IsOpen => _view is not null;
 
@@ -47,7 +53,7 @@ public sealed class MnemonicPaletteController
                 Close();
                 break;
             case RouterActionKind.PaletteInput when _view is not null && action.Character is { } character:
-                _view.Query += character;
+                _view.AppendTyped(character);
                 break;
             case RouterActionKind.PaletteBackspace when _view is { Query.Length: > 0 }:
                 _view.Query = _view.Query[..^1];
@@ -71,9 +77,25 @@ public sealed class MnemonicPaletteController
             return;
         }
 
-        _view = new MnemonicPaletteView(_rows());
-        _view.Dismissed += (_, _) => Close();
-        _show(_view);
+        // The palette's own entry is left out: choosing it from inside the palette would only reopen it.
+        var view = new MnemonicPaletteView(_rows().Where(row => row.CommandId != MnemonicTable.PaletteCommandId));
+        view.Dismissed += (_, _) =>
+        {
+            if (ReferenceEquals(_view, view))
+            {
+                Close();
+            }
+        };
+        view.CommandSelected += (_, id) =>
+        {
+            if (ReferenceEquals(_view, view))
+            {
+                Close();
+                CommandChosen?.Invoke(this, id);
+            }
+        };
+        _view = view;
+        _show(view);
     }
 
     private void Submit()
@@ -87,7 +109,8 @@ public sealed class MnemonicPaletteController
         }
     }
 
-    private void Close()
+    /// <summary>Closes the palette if it is open.</summary>
+    public void Close()
     {
         if (_view is not { } view)
         {
@@ -96,5 +119,6 @@ public sealed class MnemonicPaletteController
 
         _view = null;
         _hide(view);
+        Closed?.Invoke(this, EventArgs.Empty);
     }
 }

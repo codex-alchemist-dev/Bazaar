@@ -1,0 +1,55 @@
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Bazaar.Client.Focus;
+using Bazaar.Client.Linux.Updates;
+
+namespace Bazaar.Client.Linux.Tests;
+
+/// <summary>
+/// The Linux head starts the key layer on its window with the shipped module commands (doc 100 section 3): mnemonics resolve and stay
+/// on, the keys move the head's own regions and write its status bar, and a module mnemonic the key table cannot hold is logged, not fatal.
+/// </summary>
+public sealed class LinuxHeadKeyLayerTests : IDisposable
+{
+    private readonly string _state = Path.Combine(Path.GetTempPath(), "bazaar-linux-keys-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_state, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_opened_window_routes_keys_into_the_heads_regions_and_status_bar()
+    {
+        var log = new List<string>();
+        var paths = new LinuxPaths(_state);
+        var updates = UpdateHost.Create(_ => null, _state, _ => { }, TimeProvider.System, action => action());
+        await using var head = LinuxHead.Create(new LinuxHeadOptions(null, paths, [], updates, _state, "test", log.Add));
+
+        head.Window.Show();
+        for (var i = 0; i < 200 && head.Keys is null; i++)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        var keys = Assert.IsType<Bazaar.Ex.Head.MnemonicHeadHost>(head.Keys);
+        Assert.True(keys.Shell.IsActive, string.Join(Environment.NewLine, log));
+        Assert.Equal("Normal", head.StatusBar.Mode);
+
+        head.Window.KeyPress(Key.L, RawInputModifiers.None, PhysicalKey.None, "l");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(FocusRegion.Chat, head.Regions.Active);
+        Assert.Equal("Chat", head.StatusBar.Region);
+        head.Window.Close();
+    }
+}
