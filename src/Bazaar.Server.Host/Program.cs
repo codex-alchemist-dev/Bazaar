@@ -69,6 +69,11 @@ if (args.Length > 0 && args[0].Equals("github-app", StringComparison.OrdinalIgno
     return await GitHubAppSubcommand.RunAsync(args[1..], Console.Out);
 }
 
+if (args.Length > 0 && args[0].Equals("gitlab-token", StringComparison.OrdinalIgnoreCase))
+{
+    return await GitLabTokenSubcommand.RunAsync(args[1..], Console.Out);
+}
+
 if (args.Length > 0 && args[0].Equals("db", StringComparison.OrdinalIgnoreCase))
 {
     return await DbSubcommand.RunAsync(args[1..], Console.Out);

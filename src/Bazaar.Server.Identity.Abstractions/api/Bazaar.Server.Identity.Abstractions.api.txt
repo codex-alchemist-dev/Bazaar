@@ -1,4 +1,4 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.Server.Identity.BrowserProfiles.BrowserProfileKind.Account
 F:Bazaar.Server.Identity.BrowserProfiles.BrowserProfileKind.Anonymous
 F:Bazaar.Server.Identity.CredentialKind.AppKey
@@ -87,6 +87,13 @@ M:Bazaar.Server.Identity.GitHubApp.IdentityInstallationToken.Equals(Bazaar.Serve
 M:Bazaar.Server.Identity.GitHubApp.IdentityInstallationToken.Equals(System.Object)
 M:Bazaar.Server.Identity.GitHubApp.IdentityInstallationToken.GetHashCode()
 M:Bazaar.Server.Identity.GitHubApp.IdentityInstallationToken.ToString()
+M:Bazaar.Server.Identity.GitLab.IGitLabTokenPort.GetTokenAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)
+M:Bazaar.Server.Identity.GitLab.IdentityGitLabToken.#ctor(System.String,System.DateTimeOffset)
+M:Bazaar.Server.Identity.GitLab.IdentityGitLabToken.Deconstruct(System.String&,System.DateTimeOffset&)
+M:Bazaar.Server.Identity.GitLab.IdentityGitLabToken.Equals(Bazaar.Server.Identity.GitLab.IdentityGitLabToken)
+M:Bazaar.Server.Identity.GitLab.IdentityGitLabToken.Equals(System.Object)
+M:Bazaar.Server.Identity.GitLab.IdentityGitLabToken.GetHashCode()
+M:Bazaar.Server.Identity.GitLab.IdentityGitLabToken.ToString()
 M:Bazaar.Server.Identity.GlobalRevocation.#ctor()
 M:Bazaar.Server.Identity.GlobalRevocation.Equals(Bazaar.Server.Identity.GlobalRevocation)
 M:Bazaar.Server.Identity.GlobalRevocation.Equals(Bazaar.Server.Identity.RevocationScope)
@@ -208,6 +215,8 @@ P:Bazaar.Server.Identity.CredentialId.Value
 P:Bazaar.Server.Identity.Denied.Reason
 P:Bazaar.Server.Identity.GitHubApp.IdentityInstallationToken.ExpiresAt
 P:Bazaar.Server.Identity.GitHubApp.IdentityInstallationToken.Token
+P:Bazaar.Server.Identity.GitLab.IdentityGitLabToken.ExpiresAt
+P:Bazaar.Server.Identity.GitLab.IdentityGitLabToken.Token
 P:Bazaar.Server.Identity.Granted.ExpiresAt
 P:Bazaar.Server.Identity.Granted.Lease
 P:Bazaar.Server.Identity.HumanRequired.Reason
@@ -260,6 +269,8 @@ T:Bazaar.Server.Identity.Denied
 T:Bazaar.Server.Identity.GitHubApp.GitHubEndpointSettings
 T:Bazaar.Server.Identity.GitHubApp.IGitHubAppTokenPort
 T:Bazaar.Server.Identity.GitHubApp.IdentityInstallationToken
+T:Bazaar.Server.Identity.GitLab.IGitLabTokenPort
+T:Bazaar.Server.Identity.GitLab.IdentityGitLabToken
 T:Bazaar.Server.Identity.GlobalRevocation
 T:Bazaar.Server.Identity.Granted
 T:Bazaar.Server.Identity.HumanRequired

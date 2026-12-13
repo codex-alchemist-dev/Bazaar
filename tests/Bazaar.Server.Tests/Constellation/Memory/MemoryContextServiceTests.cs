@@ -65,6 +65,66 @@ public sealed class MemoryContextServiceTests(ConstellationDb db) : IClassFixtur
     }
 
     [Fact]
+    public async Task A_realistic_trigger_message_recalls_the_stored_note_and_an_unrelated_message_recalls_nothing()
+    {
+        SkipWithoutDatabase();
+        var f = await Fixture.CreateAsync(db);
+        string agent = "agent-" + f.Seed.Tag;
+        var (soak, _) = await f.NoteAsync(agent, "Soak run on the lab cluster", "Start the soak with the nightly profile and watch the memory graph for leaks.");
+        var (billing, _) = await f.NoteAsync(agent, "Invoice export", "Monthly invoices are exported as CSV by the billing job.");
+
+        var recalled = await f.Service(new RecordingAudit()).RetrieveAsync(
+            MemoryContextCaller.Agent(agent, "sess-1"),
+            Fixture.Request(agent, "Can you start the soak run on the lab cluster tonight?"),
+            Ct);
+        var unrelated = await f.Service(new RecordingAudit()).RetrieveAsync(
+            MemoryContextCaller.Agent(agent, "sess-1"),
+            Fixture.Request(agent, "What should we order for lunch on Friday, pizza or noodles?"),
+            Ct);
+
+        Assert.True(recalled.IsSuccess, recalled.Message);
+        Assert.Equal(soak.ToString("D"), recalled.Result!.Hits[0].DocId);
+        Assert.DoesNotContain(recalled.Result.Hits, h => h.DocId == billing.ToString("D"));
+        Assert.True(unrelated.IsSuccess, unrelated.Message);
+        Assert.Empty(unrelated.Result!.Hits);
+    }
+
+    [Fact]
+    public async Task A_note_is_found_by_its_title_when_the_body_never_names_the_topic()
+    {
+        SkipWithoutDatabase();
+        var f = await Fixture.CreateAsync(db);
+        string agent = "agent-" + f.Seed.Tag;
+        var (doc, _) = await f.NoteAsync(agent, "Rollback playbook", "Revert the last release, then tell the owner what happened.");
+
+        var outcome = await f.Service(new RecordingAudit()).RetrieveAsync(
+            MemoryContextCaller.Agent(agent, "sess-1"),
+            Fixture.Request(agent, "Where is the rollback playbook for the new build?"),
+            Ct);
+
+        Assert.True(outcome.IsSuccess, outcome.Message);
+        Assert.Equal(doc.ToString("D"), Assert.Single(outcome.Result!.Hits).DocId);
+    }
+
+    [Fact]
+    public async Task A_message_with_a_term_only_in_another_agents_note_still_reads_nothing_of_it()
+    {
+        SkipWithoutDatabase();
+        var f = await Fixture.CreateAsync(db);
+        string other = "other-" + f.Seed.Tag;
+        string me = "me-" + f.Seed.Tag;
+        await f.NoteAsync(other, "Private vendor deal", "The vendor discount is confidential.");
+
+        var outcome = await f.Service(new RecordingAudit()).RetrieveAsync(
+            MemoryContextCaller.Agent(me, "sess-1"),
+            Fixture.Request(me, "Tell me about the vendor discount deal"),
+            Ct);
+
+        Assert.True(outcome.IsSuccess, outcome.Message);
+        Assert.Empty(outcome.Result!.Hits);
+    }
+
+    [Fact]
     public async Task A_body_agent_id_that_differs_from_the_session_is_unauthorized_and_reads_nothing()
     {
         SkipWithoutDatabase();

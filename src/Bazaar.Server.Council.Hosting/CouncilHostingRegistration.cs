@@ -83,6 +83,7 @@ public static class CouncilHostingRegistration
         }
 
         services.TryAddSingleton<ICouncilDissentShareSource>(sp => new SettingsCouncilDissentShareSource(sp.GetRequiredService<ISettingStore>()));
+        services.TryAddSingleton<ICouncilOpenLimitSource>(sp => new SettingsCouncilOpenLimitSource(sp.GetRequiredService<ISettingStore>()));
         return services;
     }
 }

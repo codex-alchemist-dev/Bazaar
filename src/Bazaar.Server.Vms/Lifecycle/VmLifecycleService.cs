@@ -1,5 +1,6 @@
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Environments;
+using Bazaar.Server.Vms.Ports;
 
 namespace Bazaar.Server.Vms.Lifecycle;
 
@@ -99,12 +100,14 @@ public sealed class VmLifecycleService(
         VmStartContext? context = null;
         var result = await RunAsync(vmId, VmState.Running, h => backend.StartAsync(h, ct), ct, async current =>
         {
-            context = new VmStartContext(
-                current.Id,
-                current.AgentId,
-                current.BackendRef!,
-                current.Backend,
-                current.Os == VmOs.Windows ? VmGuestOs.Windows : VmGuestOs.Linux);
+            if (AgentVmMapping.TryToGuestOs(current.Os) is not { } guestOs)
+            {
+                // The start guards and guest links know Windows and Linux guests only. A device guest is refused, never mislabelled (fail closed).
+                guardRefusal = $"No start guard or guest link exists for a {EnvironmentText.ToDb(current.Os)} guest.";
+                return false;
+            }
+
+            context = new VmStartContext(current.Id, current.AgentId, current.BackendRef!, current.Backend, guestOs);
             foreach (var guard in _startGuards)
             {
                 guardRefusal = await guard.CheckAsync(context, ct).ConfigureAwait(false);

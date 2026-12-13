@@ -300,4 +300,14 @@ public sealed class KvmBackendTests
         Assert.False(noFeature.Usable);
         Assert.False(windows.Usable);
     }
+
+    [Theory]
+    [InlineData(VmOs.Android)]
+    [InlineData(VmOs.Ios)]
+    [InlineData(VmOs.MacOs)]
+    public async Task A_device_guest_is_refused_before_the_host_is_touched(VmOs os)
+    {
+        await Assert.ThrowsAsync<NotSupportedException>(
+            () => _backend.CreateChildAsync(new ImageVersionId(Guid.NewGuid()), Spec(os), Ct));
+    }
 }
