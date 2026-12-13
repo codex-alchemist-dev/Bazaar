@@ -34,6 +34,7 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
     private readonly ChatNameStrip _strip;
     private readonly PeekEdges _peek;
     private readonly Func<IReadOnlyList<string>, string> _pageTitle;
+    private string? _chatTitle;
 
     /// <param name="registry">The panes to page through, in order.</param>
     /// <param name="paneBody">Returns the real view for a pane kind, or null to show the kind-name placeholder.</param>
@@ -47,7 +48,7 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
     /// <param name="backSource">The system back gesture. Null wires no system back; <see cref="GoBack"/> still pops.</param>
     /// <param name="backSettings">Predictive back thresholds; null uses the doc 93 defaults.</param>
     /// <param name="settings">The client settings. With them the shell shows the first-run coach once and records it as seen (<see cref="CoachSettingKeys.Seen"/>, registered through <see cref="CoachController.Definitions"/>). Null shows no coach.</param>
-    /// <param name="pageTitle">The name the top strip shows for a page, from its pane kinds. Null joins the kinds with a comma.</param>
+    /// <param name="pageTitle">The name the top strip shows for a page, from its pane kinds. Null names the chat page by <see cref="ChatTitle"/> and every other page by its pane's name (<see cref="PhonePageTitles"/>).</param>
     /// <param name="coachOptions">Strip, peek and coach sizes; null uses the defaults.</param>
     /// <param name="coachSteps">The coach prompts, for localised text; null uses the English defaults.</param>
     public PhoneShell(PaneRegistry registry, Func<string, Control?>? paneBody = null, GestureOptions? gestures = null, IReadOnlyList<string>? radialSectors = null, IHaptics? haptics = null, MotionSettings? motion = null, IFrameDriver? frames = null, IScreenHistory? history = null, Func<ScreenEntry, Control?>? screenView = null, IBackGestureSource? backSource = null, GestureSettings? backSettings = null, IClientSettings? settings = null, Func<IReadOnlyList<string>, string>? pageTitle = null, PhoneCoachOptions? coachOptions = null, IReadOnlyList<CoachStep>? coachSteps = null)
@@ -84,7 +85,7 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
         };
         Gestures.DictationChanged += (_, on) => DictationChanged?.Invoke(this, on);
         Gestures.RadialReleased += (_, release) => RadialReleased?.Invoke(this, release);
-        _pageTitle = pageTitle ?? (kinds => string.Join(", ", kinds));
+        _pageTitle = pageTitle ?? (kinds => PhonePageTitles.For(kinds, _chatTitle));
         var options = coachOptions ?? PhoneCoachOptions.Default;
         // The strip names the chats and the peek edges show the neighbours, so a swipe is visible before the finger moves (doc 93).
         _strip = new ChatNameStrip(options);
@@ -123,6 +124,26 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
 
     /// <summary>The top chat-name strip.</summary>
     public ChatNameStrip Strip => _strip;
+
+    /// <summary>
+    /// The open chat's title (the GC display name), which the strip shows for the chat page (doc 100 section 5); null while the head
+    /// has not learned it, and the page reads "Chats". Setting it renames the page at once. Ignored when the head passed its own
+    /// page names.
+    /// </summary>
+    public string? ChatTitle
+    {
+        get => _chatTitle;
+        set
+        {
+            if (string.Equals(_chatTitle, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _chatTitle = value;
+            RefreshStrip();
+        }
+    }
 
     /// <summary>The peek edges over the pager.</summary>
     public PeekEdges Peek => _peek;
@@ -330,7 +351,8 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
 
     private Grid PageView(IReadOnlyList<string> kinds)
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
+        // One star column per pane: a folded page gives its one pane the full width, an unfolded page splits it in two.
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions(string.Join(",", kinds.Select(_ => "*"))) };
         MobileTheme.Length(grid, "space.sm", space => grid.Margin = new Thickness(space));
         for (var i = 0; i < kinds.Count; i++)
         {
