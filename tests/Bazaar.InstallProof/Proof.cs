@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Contracts.Approvals;
 using Bazaar.Contracts.Kanban;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
@@ -22,8 +25,11 @@ public sealed class Proof(Options o)
     private readonly Guid _engineer = Guid.Parse(o.Require("engineer"));
     private readonly string _repo = o.Require("repo");
     private readonly TimeSpan _timeout = TimeSpan.FromSeconds(o.GetInt("timeout-seconds", 300));
+    private readonly bool _forge = o.Get("forge", "") != "";
     private NpgsqlDataSource _db = null!;
     private StubModelServer? _model;
+
+    private const string _pushArgs = """{"title":"Fix add so it adds","body":"Fixes add in the sample repo: it subtracted."}""";
 
     public async Task<int> RunAsync()
     {
@@ -64,6 +70,11 @@ public sealed class Proof(Options o)
             model.QueueToolCall("patch", JsonSerializer.Serialize(new Dictionary<string, string> { ["patch_text"] = _fix }), marker);
             model.QueueToolCall("run_checks", "{}", marker);
             model.QueueToolCall("git_commit", """{"subject":"Fix add so it adds"}""", marker);
+            if (_forge)
+            {
+                model.QueueToolCall("git_push_draft_pr", _pushArgs, marker);
+            }
+
             // The review reads the diff, card, chat and checks of the commit just made (doc 17, "Review context sources"). The checks run once more on the commit itself, because a check run is
             // keyed by the commit it ran at and the first one ran before the commit existed. The review's head commit is the one the card now links (written by ryusei-card-links), read when the model is asked.
             var baseCommit = (await GitAsync(["rev-parse", "main"], ct)).Trim();
@@ -93,7 +104,13 @@ public sealed class Proof(Options o)
                 return 1;
             }
 
-            return await WatchAsync(card, o.Get("stop-after", "review"), cts.Token);
+            var reviewResult = await WatchAsync(card, _forge ? "review" : o.Get("stop-after", "review"), cts.Token);
+            if (!_forge || reviewResult != 0)
+            {
+                return reviewResult;
+            }
+
+            return await ForgeLegAsync(client, card, marker, model, cts.Token);
         }
         finally
         {
@@ -106,6 +123,63 @@ public sealed class Proof(Options o)
             {
             }
         }
+    }
+
+    /// <summary>
+    /// The forge leg: the owner approves the push with the device key, the engineer's next turn pushes and opens the draft pull request (the card gets its pr link),
+    /// the owner signs the squash merge and posts it to the neutral merge route, and the Events poll moves the card to Done.
+    /// </summary>
+    private async Task<int> ForgeLegAsync(WireClient client, Guid card, string marker, StubModelServer model, CancellationToken ct)
+    {
+        using var http = new HttpClient { BaseAddress = new Uri(o.Require("base")) };
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", o.Require("token"));
+        var device = await OwnerDevice.EnsureAsync(_db, Path.Combine(o.Require("out"), "owner-device.key"), ct);
+
+        // An untainted push by a granted agent needs no approval (doc 17: tier 1; harness.push_always_approve is off), so the draft PR opens in the dispatch turn.
+        Console.WriteLine("forge leg: waiting for the pr link");
+        string? prRef = null;
+        var watch = Stopwatch.StartNew();
+        while (prRef is null)
+        {
+            ct.ThrowIfCancellationRequested();
+            await using var cmd = _db.CreateCommand("SELECT ref FROM task_links WHERE task_id = $1 AND kind = 'pr'");
+            cmd.Parameters.AddWithValue(card);
+            prRef = await cmd.ExecuteScalarAsync(ct) as string;
+            if (prRef is null)
+            {
+                await Task.Delay(2000, ct);
+            }
+        }
+
+        Console.WriteLine($"[{watch.Elapsed.TotalSeconds,5:0}s] card pr link {prRef}");
+        var hash = prRef.LastIndexOf('#');
+        var number = long.Parse(prRef[(hash + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+        var slash = prRef.IndexOf('/', StringComparison.Ordinal);
+        var owner = prRef[..slash];
+        var repo = prRef[(slash + 1)..hash];
+
+        using var forge = new HttpClient(TrustingHandler(o.Require("forge-cert"))) { BaseAddress = new Uri(o.Require("forge")) };
+        var pull = await forge.GetFromJsonAsync<JsonElement>($"repos/{owner}/{repo}/pulls/{number}", ct);
+        var head = pull.GetProperty("head").GetProperty("sha").GetString()!;
+        Console.WriteLine($"pull request {prRef} draft={pull.GetProperty("draft").GetBoolean()} head {head[..7]}");
+
+        var merge = await device.MergeAsync(http, "github", owner, repo, number, head, "Fix add so it adds (#" + number + ")", "Signed-off-by: Owner <owner@bazaar.invalid>", ct);
+        Console.WriteLine($"owner-signed merge: HTTP {merge.Status} {merge.Body}");
+        if (merge.Status != 200)
+        {
+            return 1;
+        }
+
+        var done = await WatchAsync(card, "done", ct);
+        var mainLog = (await GitAsync(["--git-dir", o.Require("forge-bare"), "log", "main", "--oneline", "-3"], ct)).Trim();
+        Console.WriteLine("forge main: " + mainLog);
+        return done;
+    }
+
+    private static HttpClientHandler TrustingHandler(string pemFile)
+    {
+        var cert = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(System.Security.Cryptography.PemEncoding.Find(File.ReadAllText(pemFile)) is var f ? Convert.FromBase64String(File.ReadAllText(pemFile)[f.Base64Data]) : []);
+        return new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, c, _, _) => c is not null && c.GetCertHashString() == cert.GetCertHashString() };
     }
 
     private async Task<int> WatchAsync(Guid card, string stopAfter, CancellationToken ct)

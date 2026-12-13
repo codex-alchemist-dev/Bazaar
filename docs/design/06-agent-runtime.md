@@ -102,6 +102,8 @@ Section budgets are settings (`runtime.budget.*`). The manifest stores ids, vers
 - A subagent child inherits its parent's `session_id`, so taint propagates down.
 - A reader turn runs in its own session. The actor turn that receives its hand-over starts a fresh session that sees only the validated fields and owner or system content (15).
 
+Interim (DECISIONS-LOG round 24, #442): the wake loop starts a new session per wake (`src/Bazaar.Server.Agents/Scheduling/InboxAgentScheduler.cs`), so taint does not yet carry across the turns of one task.
+
 ### Tool dispatch
 `ToolDispatcher` (15) evaluates agent, session taint, tool, arguments and rate state, and returns Allow, RequireApproval or Deny. Credentials are injected host-side from `ISecretStore`; the model never sees secrets or host paths. VM calls go through 16's guest channel. Under hard taint, Tier 2+ calls require approval; soft taint alone does not gate. Each call is logged with arguments hash, exit code and duration. Per-call usage goes to `gw_usage` (05, C33), not `turn_step`.
 

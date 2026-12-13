@@ -2,7 +2,7 @@
 
 Status: AUDIT (2026-10-30). Written from a read of `docs/` and `src/` at the commit this file lands on. No code was changed. Owner question: the original deep dives described a comprehensive module system where most base-app functions are modules or extensions. Is that still the design, and is it in the code?
 
-Follow-up: the owner decided on full modularity (every base function a Bazaar Component). See `docs/design/BAZAAR-COMPONENTS.md` for the model and wave plan, and the first slice in `src/Bazaar.Server/Components/`.
+Historical (2026-10-30): the `src/Bazaar.Server/` paths in this audit are gone; manifests, loader and distribution.json now exist. Follow-up: the owner decided on full modularity (every base function a Bazaar Component). See `docs/design/BAZAAR-COMPONENTS.md` for the model and wave plan, and the first slice in `src/Bazaar.Server/Components/`.
 
 ## 1. Short answer
 
