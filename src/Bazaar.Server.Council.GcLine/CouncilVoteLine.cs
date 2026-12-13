@@ -56,4 +56,49 @@ internal static class CouncilVoteLine
         var clean = new string([.. value.Select(c => char.IsControl(c) ? ' ' : c)]).Trim();
         return clean.Length <= MaxSubjectLength ? clean : string.Concat(clean.AsSpan(0, MaxSubjectLength - 1), "…");
     }
+
+    /// <summary>The idempotency key of a result line: one per vote and stage.</summary>
+    public static string Key(Guid voteId, CouncilVoteStage stage) => $"council-vote:{voteId:D}:{stage.ToString().ToLowerInvariant()}";
+
+    /// <summary>
+    /// The result line as typed parts (doc 10, "Visible vote result"). It holds the outcome and the counts, which the reveal makes public, and a mention of the
+    /// proposer; never a voter's choice or reasoning.
+    /// </summary>
+    public static IReadOnlyList<PingPart> Parts(CouncilVoteResult r)
+    {
+        var parts = new List<PingPart>
+        {
+            PingPart.Text(r.Stage switch
+            {
+                CouncilVoteStage.Revealed => "vote result ",
+                CouncilVoteStage.Decided => "vote decided ",
+                _ => "vote escalated to the owner ",
+            }),
+        };
+        if (Guid.TryParse(r.ProposerId, out var proposer))
+        {
+            parts.Add(PingPart.Mention(proposer, "the proposer"));
+        }
+
+        var text = new StringBuilder(": ").Append(Subject(r.SubjectRef));
+        switch (r.Stage)
+        {
+            case CouncilVoteStage.Revealed:
+                text.Append(" - ballots revealed: ").Append(Counts(r.Counts)).Append(". Reasons are in the log.");
+                break;
+            case CouncilVoteStage.Decided:
+                text.Append(" - ").Append(Subject(r.Choice ?? "no choice")).Append(" (").Append(Counts(r.Counts)).Append("), by ")
+                    .Append(r.DecidedBy == "owner" ? "the owner's decision." : "the tally.");
+                break;
+            default:
+                text.Append(" (").Append((r.EscalationReason ?? "no decisive result").Replace('_', ' ')).Append(").");
+                break;
+        }
+
+        parts.Add(PingPart.Text(text.ToString()));
+        return parts;
+    }
+
+    private static string Counts(IReadOnlyDictionary<string, int> counts) =>
+        counts.Count == 0 ? "no ballots" : string.Join(" / ", counts.OrderByDescending(c => c.Value).ThenBy(c => c.Key, StringComparer.Ordinal).Select(c => $"{Subject(c.Key)} {c.Value}"));
 }

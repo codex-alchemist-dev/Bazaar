@@ -37,8 +37,9 @@ public sealed record CouncilOptions
     public int VoteDeadlineCapHours { get; init; } = 72;
 
     /// <summary>
-    /// council.open_votes_per_agent_day. Carried for the configuration layer; this service does not enforce it because the
-    /// store port has no per-agent count.
+    /// council.open_votes_per_agent_day. Carried for the configuration layer. The agent tool <c>council.open_vote</c> enforces it
+    /// (through <see cref="ICouncilOpenLimitSource"/> and <see cref="ICouncilStore.CountVotesOpenedByAsync"/>); this service does not,
+    /// because the hire gate and the site allowlist open votes for the system and are not agents calling a vote.
     /// </summary>
     public int OpenVotesPerAgentDay { get; init; } = 5;
 
