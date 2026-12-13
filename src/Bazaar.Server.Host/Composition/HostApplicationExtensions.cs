@@ -1,3 +1,4 @@
+using Bazaar.Server.Git.GitLab;
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
@@ -301,6 +302,7 @@ public static class HostApplicationExtensions
         // installation through IGitRepositoryDirectory, and refuses any other forge with a typed error, so no request reaches a forge
         // without a credential. TryAdd: the harness's registration above is the same source.
         services.AddBazaarGitHubCredentialSource();
+        services.AddBazaarGitLabCredentialSource();
         services.AddBazaarScreenToolPolicy();
 
         // The Psych Ward (always composed) and Lucky depend on the sanitizer abstractions only
