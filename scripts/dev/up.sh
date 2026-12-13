@@ -155,18 +155,16 @@ if [ -n "${BAZAAR_FREELLMAPI_URL:-}" ]; then
 fi
 
 # --- Vault (dev defaults) ---------------------------------------------------
-# With these keys the Vault, agent memory and the Constellation memory graph have somewhere to read and write. The Vault is a plain
-# git repo under the dev data folder (Markdown in git, doc 18); it is created once with an empty first commit. Set BAZAAR_DEV_VAULT=0
+# With these keys the Vault, agent memory and the Constellation memory graph have somewhere to read and write. The Vault is Markdown in git
+# (doc 18), always sealed (doc 61): the server creates it inside the mount root on first use, with no plaintext copy on disk. Set BAZAAR_DEV_VAULT=0
 # to run without one. The names and the e-mail format are placeholders; nothing here is a real identity.
 if [ "${BAZAAR_DEV_VAULT:-1}" != "0" ] && command -v git >/dev/null 2>&1; then
-  VAULT_DIR="$DATA_DIR/vault"
-  if [ ! -d "$VAULT_DIR/.git" ]; then
-    mkdir -p "$VAULT_DIR"
-    git -C "$VAULT_DIR" init -q -b main
-    git -C "$VAULT_DIR" -c user.name="Bazaar dev" -c user.email="dev@bazaar.invalid" commit -q --allow-empty -m "Dev Vault"
-  fi
+  VAULT_DIR="$DATA_DIR/vault-mount/vault"
   DEV_VAULT_ID=00000000-0000-7000-8000-000000000020
   export Memory__Vault__RepoPath="$VAULT_DIR"
+  export Bazaar__SealedVault__MountRoot="$DATA_DIR/vault-mount"
+  export Bazaar__SealedVault__MountRootAttested=true
+  export Bazaar__SealedGit__TempRoot="$DATA_DIR/vault-mount/tmp"
   export Memory__Vault__WriterName="Bazaar dev"
   export Memory__Vault__WriterEmail="dev@bazaar.invalid"
   export Memory__Vault__AuthorEmailFormat="{agent}@bazaar.invalid"

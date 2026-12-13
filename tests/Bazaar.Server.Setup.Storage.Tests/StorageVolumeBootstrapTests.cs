@@ -59,7 +59,7 @@ public sealed class StorageVolumeBootstrapTests : IDisposable
     [Theory]
     [InlineData(InstanceClass.Production, true)]
     [InlineData(InstanceClass.Development, false)]
-    public async Task The_host_file_enables_the_sealed_vault_on_production_installs_only(InstanceClass instanceClass, bool expected)
+    public async Task The_host_file_names_the_sealed_vault_mount_on_production_installs_only(InstanceClass instanceClass, bool expected)
     {
         await VolumeHostConfigFile.WriteAsync(BootRoot, Path.Combine(_root, "data"), Descriptor(instanceClass), null, null, Ct);
 
@@ -68,7 +68,6 @@ public sealed class StorageVolumeBootstrapTests : IDisposable
         Assert.Equal(expected, found);
         if (expected)
         {
-            Assert.True(sealedVault.GetProperty("Enabled").GetBoolean());
             Assert.Equal("company", sealedVault.GetProperty("Name").GetString());
             Assert.Equal(Path.Combine(_root, "data", "vault-mount"), sealedVault.GetProperty("MountRoot").GetString());
             var tempRoot = document.RootElement.GetProperty("Bazaar").GetProperty("SealedGit").GetProperty("TempRoot").GetString();

@@ -231,6 +231,13 @@ public static class PayloadSamples
         Of("empty", new UiProfile(1, "windows", new UiThemeRef("default", 1), [], [], [], [], [], [])),
         Of(null, new RyuseiTriggerListRequest(_gc), WireTypes.RyuseiList),
         Of(null, new RyuseiTriggerListReply(_gc, [new RyuseiTriggerChip(_author, _other, "cron", "active", _at, "nightly", 3), new RyuseiTriggerChip(_other, null, "once", "paused", null, "", 1)])),
+        Of(null, new Bazaar.Contracts.Vms.DeviceListRequest(), WireTypes.DeviceList),
+        Of(null, new Bazaar.Contracts.Vms.DeviceListReply(
+            [
+                new Bazaar.Contracts.Vms.DeviceProviderInfo("android", "android", true, null, "Hypervisor", true, true, false, true, true, 4, 1),
+                new Bazaar.Contracts.Vms.DeviceProviderInfo("microvm", "linux", false, "no /dev/kvm", "Hypervisor", true, false, false, false, true, null, 0, ["vms.microvm.kernel_path"]),
+            ],
+            [new Bazaar.Contracts.Vms.DeviceGuestInfo(_gc, "android", "android", "running")])),
         Of(null, new RoadmapBoardSnapshot(
             _gc,
             [new RoadmapPhaseDto("p1", "roadmap/p1.md", "Phase 1", true, 2, 1, [Objective("o1", 0.75m)])],

@@ -320,6 +320,20 @@ public static class RyuseiAuthority
             : RyuseiCheck.Refuse(RyuseiRefusal.NotAuthorized, "Only the target agent or the owner may pause or resume this trigger.");
     }
 
+    /// <summary>
+    /// The purpose text that marks the company's standing planning trigger (doc 38, "Planning round"). Such a trigger belongs
+    /// to the company: only the owner may pause or cancel it, so an agent cannot switch off the team's own loop.
+    /// </summary>
+    public const string StandingPlanningPurposePrefix = "Planning round.";
+
+    /// <summary>Owner-only guard for the standing planning trigger. Resume stays open to a target agent, since it only restarts the loop.</summary>
+    public static RyuseiCheck CheckStanding(RyuseiActor actor, string purpose, bool resuming) =>
+        !resuming
+        && actor.Kind != RyuseiActorKind.Owner
+        && purpose.StartsWith(StandingPlanningPurposePrefix, StringComparison.Ordinal)
+            ? RyuseiCheck.Refuse(RyuseiRefusal.NotAuthorized, "This is the team's standing planning round. Only the owner may pause or cancel it; leave it running and say in this GC what you need instead.")
+            : RyuseiCheck.Allow;
+
     /// <summary>Cancel: the creator, or the owner.</summary>
     public static RyuseiCheck CheckCancel(RyuseiActor actor, Guid createdBy)
     {
