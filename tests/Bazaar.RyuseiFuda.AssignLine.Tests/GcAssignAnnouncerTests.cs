@@ -7,21 +7,21 @@ namespace Bazaar.RyuseiFuda.AssignLine.Tests;
 
 public sealed class GcAssignAnnouncerTests
 {
-    private static readonly Guid Gc = Guid.NewGuid();
-    private static readonly Guid Agent = Guid.NewGuid();
-    private static readonly Guid Peer = Guid.NewGuid();
+    private static readonly Guid _gc = Guid.NewGuid();
+    private static readonly Guid _agent = Guid.NewGuid();
+    private static readonly Guid _peer = Guid.NewGuid();
 
     private sealed class FakePinger : IGcPinger
     {
         public List<(Guid Gc, string Key, IReadOnlyList<PingPart> Parts)> Posts { get; } = [];
 
         public Task<GcMentionRoster> MembersAsync(Guid gcId, CancellationToken ct) =>
-            Task.FromResult(new GcMentionRoster(Guid.NewGuid(), [new GcMentionMember(Agent, "ada"), new GcMentionMember(Peer, "bob")]));
+            Task.FromResult(new GcMentionRoster(Guid.NewGuid(), [new GcMentionMember(_agent, "ada"), new GcMentionMember(_peer, "bob")]));
 
         public Task<PingResult> PostAsync(Guid gcId, Guid sealAsAgentId, string key, IReadOnlyList<PingPart> parts, CancellationToken ct)
         {
             Posts.Add((gcId, key, parts));
-            return Task.FromResult(new PingResult(true, false, 1, [Agent], []));
+            return Task.FromResult(new PingResult(true, false, 1, [_agent], []));
         }
 
         public Task<bool> JoinAsync(Guid gcId, Guid principalId, string key, CancellationToken ct) => Task.FromResult(true);
@@ -35,12 +35,12 @@ public sealed class GcAssignAnnouncerTests
     {
         var pinger = new FakePinger();
         var sut = new GcAssignAnnouncer(() => pinger, NullLogger<GcAssignAnnouncer>.Instance);
-        await sut.AnnounceAsync(new AssignAnnouncement(Guid.NewGuid(), Gc, "Fix login", Agent, new TaskActor(TaskActorKind.Owner, Guid.NewGuid()), AssignAnnouncementKind.Assigned, "k1", "urgent"), CancellationToken.None);
+        await sut.AnnounceAsync(new AssignAnnouncement(Guid.NewGuid(), _gc, "Fix login", _agent, new TaskActor(TaskActorKind.Owner, Guid.NewGuid()), AssignAnnouncementKind.Assigned, "k1", "urgent"), CancellationToken.None);
 
         var post = Assert.Single(pinger.Posts);
-        Assert.Equal(Gc, post.Gc);
+        Assert.Equal(_gc, post.Gc);
         Assert.Equal("k1", post.Key);
-        Assert.Equal(Agent, Assert.IsType<MentionPart>(post.Parts[0]).PrincipalId);
+        Assert.Equal(_agent, Assert.IsType<MentionPart>(post.Parts[0]).PrincipalId);
         Assert.EndsWith(" assigned \"Fix login\" by the owner: urgent", Render(post.Parts));
     }
 
@@ -49,8 +49,8 @@ public sealed class GcAssignAnnouncerTests
     {
         var pinger = new FakePinger();
         var sut = new GcAssignAnnouncer(() => pinger, NullLogger<GcAssignAnnouncer>.Instance);
-        await sut.AnnounceAsync(new AssignAnnouncement(Guid.NewGuid(), Gc, "Card", Agent, new TaskActor(TaskActorKind.Agent, Peer), AssignAnnouncementKind.Assigned, "k2", null), CancellationToken.None);
-        await sut.AnnounceAsync(new AssignAnnouncement(Guid.NewGuid(), Gc, "Card", Agent, TaskActor.SystemActor, AssignAnnouncementKind.Resumed, "k3", "no activity on it"), CancellationToken.None);
+        await sut.AnnounceAsync(new AssignAnnouncement(Guid.NewGuid(), _gc, "Card", _agent, new TaskActor(TaskActorKind.Agent, _peer), AssignAnnouncementKind.Assigned, "k2", null), CancellationToken.None);
+        await sut.AnnounceAsync(new AssignAnnouncement(Guid.NewGuid(), _gc, "Card", _agent, TaskActor.SystemActor, AssignAnnouncementKind.Resumed, "k3", "no activity on it"), CancellationToken.None);
 
         Assert.EndsWith(" assigned \"Card\" by bob", Render(pinger.Posts[0].Parts));
         Assert.Single(pinger.Posts[0].Parts.OfType<MentionPart>());
@@ -62,10 +62,10 @@ public sealed class GcAssignAnnouncerTests
     {
         var pinger = new FakePinger();
         await new GcAssignAnnouncer(() => pinger, NullLogger<GcAssignAnnouncer>.Instance).AnnounceAsync(
-            new AssignAnnouncement(Guid.NewGuid(), Gc, new string('x', 500), Agent, TaskActor.SystemActor, AssignAnnouncementKind.Assigned, "k4", null), CancellationToken.None);
+            new AssignAnnouncement(Guid.NewGuid(), _gc, new string('x', 500), _agent, TaskActor.SystemActor, AssignAnnouncementKind.Assigned, "k4", null), CancellationToken.None);
         Assert.True(Render(pinger.Posts[0].Parts).Length < 260);
 
         await new GcAssignAnnouncer(() => null, NullLogger<GcAssignAnnouncer>.Instance).AnnounceAsync(
-            new AssignAnnouncement(Guid.NewGuid(), Gc, "t", Agent, TaskActor.SystemActor, AssignAnnouncementKind.Assigned, "k5", null), CancellationToken.None);
+            new AssignAnnouncement(Guid.NewGuid(), _gc, "t", _agent, TaskActor.SystemActor, AssignAnnouncementKind.Assigned, "k5", null), CancellationToken.None);
     }
 }
