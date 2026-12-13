@@ -46,7 +46,8 @@ public class ChatMessagesHeadlessTests
         var (window, _, _) = Show(Thread());
 
         var charles = Rows(window).Where(r => r.Line!.AuthorId == _charles).ToList();
-        int hue = charles[0].Line!.AvatarHue;
+        // The member's one hue (the board and the rail draw the same for this id).
+        int hue = Bazaar.Client.Abstractions.MemberHue.IndexOf(_charles);
         Assert.All(charles, r => Assert.Equal(theme.Colour("color.hue." + hue), StrokeColour(r)));
         Assert.Equal("color.hue." + hue, charles[0].Avatar.RingToken);
         var ring = (Border)charles[0].Avatar.Child!;
@@ -57,14 +58,24 @@ public class ChatMessagesHeadlessTests
     }
 
     [AvaloniaFact]
-    public void Own_messages_sit_on_the_raised_fill_and_a_mention_of_the_reader_takes_the_accent_subtle_chip()
+    public void Own_messages_sit_in_a_raised_bubble_and_a_mention_of_the_reader_takes_the_accent_subtle_chip()
     {
         using var theme = new BundledTheme("void");
         var (window, _, _) = Show(Thread());
         var rows = Rows(window);
 
-        Assert.Equal("color.surface.raised", rows[3].FillToken);
-        Assert.Null(rows[1].FillToken);
+        // Doc 100 section 4: a raised bubble in a tinted surface for the reader's own messages, a plain surface for others.
+        Assert.Equal("color.surface.raised", rows[3].BubbleToken);
+        Assert.Null(rows[1].BubbleToken);
+        Assert.Null(rows[3].FillToken);
+        var bubble = rows[3].Bubble;
+        Assert.Equal(theme.Colour("color.surface.raised"), ((ISolidColorBrush)bubble.Background!).Color);
+        Assert.Equal(theme.Colour("color.border.default"), ((ISolidColorBrush)bubble.BorderBrush!).Color);
+        Assert.Equal(new global::Avalonia.Thickness(1), bubble.BorderThickness);
+        Assert.True(bubble.CornerRadius.TopLeft > 0);
+        // The text and its mention chips are inside the bubble.
+        Assert.Contains(rows[3].Body, bubble.GetVisualDescendants());
+        Assert.Null(rows[1].Bubble.Background);
         var toReader = Assert.Single(rows[1].Body.MentionChips);
         Assert.Equal("reader", toReader.Tag);
         Assert.Equal(theme.Colour("color.accent.subtle"), ((ISolidColorBrush)toReader.Background!).Color);
@@ -130,24 +141,23 @@ public class ChatMessagesHeadlessTests
     }
 
     [AvaloniaFact]
-    public void The_composer_shows_the_placeholder_and_the_insert_key_until_it_has_focus()
+    public void The_composer_placeholder_carries_the_key_hints()
     {
         using var theme = new BundledTheme("void");
         var (window, view, _) = Show(Thread());
         var draft = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "DraftBox");
-        var hint = window.GetVisualDescendants().OfType<ContentControl>().Single(c => c.Name == "InsertHint");
 
-        Assert.Equal("Write a message", draft.PlaceholderText);
-        view.ChatTitle = "#general";
-        Assert.Equal("Message #general", draft.PlaceholderText);
-        Assert.True(hint.IsVisible);
-        Assert.Equal("i", global::Avalonia.Automation.AutomationProperties.GetName((Control)hint.Content!));
+        // Doc 100 section 4: "a composer with a placeholder of the key hints". Unfocused it names the key that starts writing.
+        Assert.Equal("Press i to write a message", draft.PlaceholderText);
         Assert.Equal("color.border.subtle", view.WellBorderToken);
+        view.ChatTitle = "#general";
+        Assert.Equal("Press i to write a message", draft.PlaceholderText);
+        Assert.Equal("Message draft for #general", global::Avalonia.Automation.AutomationProperties.GetName(draft));
 
         view.FocusComposer();
         Dispatcher.UIThread.RunJobs();
         Assert.True(draft.IsFocused);
-        Assert.False(hint.IsVisible);
+        Assert.Equal("Enter to send, Shift+Enter for a new line, @ to mention someone", draft.PlaceholderText);
         Assert.Equal("color.border.strong", view.WellBorderToken);
     }
 
@@ -163,7 +173,7 @@ public class ChatMessagesHeadlessTests
 
         var last = Rows(window).Single(r => r.Line!.N == 6);
         Assert.False(last.ShowsHeader);
-        Assert.Equal("color.surface.raised", last.FillToken);
+        Assert.Equal("color.surface.raised", last.BubbleToken);
     }
 
     [AvaloniaFact]

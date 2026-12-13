@@ -42,10 +42,11 @@ internal static class RailFixture
         return list;
     }
 
-    private static GcListItemViewModel Dm(Guid id, string name, int hue, bool agent, GcAgentState? state, int unread, DateTimeOffset last, GcLastMessage message, int mentions = 0) =>
+    // The peer's principal id is its own (person n gets id 20 + n), so its hue is the one the chat and the board draw for them.
+    private static GcListItemViewModel Dm(Guid id, string name, int person, bool agent, GcAgentState? state, int unread, DateTimeOffset last, GcLastMessage message, int mentions = 0) =>
         new(id, name, "dm", true, "DM", 2, unread, last, false)
         {
-            Peer = new GcRailMember(name, hue, agent),
+            Peer = new GcRailMember(Id(20 + person), name, agent),
             AgentState = state,
             LastMessage = message,
             MentionCount = mentions,

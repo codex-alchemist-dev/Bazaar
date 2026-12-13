@@ -18,7 +18,8 @@ public sealed class GcChatSession : IAsyncDisposable
     private readonly CancellationTokenSource _cts = new();
     private Task _run = Task.CompletedTask;
     private Task _pump = Task.CompletedTask;
-    private string _status = "connecting";
+    private string _status = StatusText(ChatLinkState.Connecting, null);
+    private int _link = (int)ChatLinkState.Connecting;
     private readonly Lock _typingGate = new();
     private DateTimeOffset _typingSentAt = DateTimeOffset.MinValue;
     private bool _typingActive;
@@ -67,11 +68,40 @@ public sealed class GcChatSession : IAsyncDisposable
     /// <summary>The messages of this group chat.</summary>
     public ChatTimeline Timeline { get; }
 
-    /// <summary>A short status line, such as <c>connecting</c> or <c>closed</c>.</summary>
+    /// <summary>
+    /// The connection in plain words (doc 101 section 1.1, plain copy): "Connecting", "Connected", "Disconnected", or, when the server
+    /// stopped the chat, a sentence that says what happened and what to do. See <see cref="StatusText"/>.
+    /// </summary>
     public string Status
     {
         get => Volatile.Read(ref _status);
         private set => Volatile.Write(ref _status, value);
+    }
+
+    /// <summary>The state of the connection; <see cref="Status"/> words it.</summary>
+    public ChatLinkState Link => (ChatLinkState)Volatile.Read(ref _link);
+
+    /// <summary>The words for a connection state; a stop names its reason and the next step.</summary>
+    /// <param name="link">The state.</param>
+    /// <param name="stopped">Why the client stopped, for <see cref="ChatLinkState.Stopped"/>.</param>
+    public static string StatusText(ChatLinkState link, WireClientStopReason? stopped) => link switch
+    {
+        ChatLinkState.Connecting => "Connecting",
+        ChatLinkState.Live => "Connected",
+        ChatLinkState.Closed => "Disconnected",
+        _ => stopped switch
+        {
+            WireClientStopReason.UpgradeRequired => "This version of Bazaar is too old for the server. Update the app to keep chatting.",
+            WireClientStopReason.AuthFailed => "The server refused your sign-in, or it has expired. Sign in again to keep chatting.",
+            WireClientStopReason.Revoked => "This device was signed out by the server. Sign in again to keep chatting.",
+            _ => "The chat stopped. Restart Bazaar to reconnect.",
+        },
+    };
+
+    private void SetLink(ChatLinkState link, WireClientStopReason? stopped)
+    {
+        Volatile.Write(ref _link, (int)link);
+        Status = StatusText(link, stopped);
     }
 
     /// <summary>Subscribes to the group chat and starts the connection and the receive loop. Replays from the stored cursor.</summary>
@@ -178,7 +208,7 @@ public sealed class GcChatSession : IAsyncDisposable
 
     private async Task RunAsync(CancellationToken cancellationToken)
     {
-        Status = "connected";
+        SetLink(ChatLinkState.Live, null);
         Raise();
         try
         {
@@ -188,7 +218,8 @@ public sealed class GcChatSession : IAsyncDisposable
         {
         }
 
-        Status = _client.Stopped is null or WireClientStopReason.Cancelled ? "closed" : $"stopped: {_client.Stopped}";
+        WireClientStopReason? stopped = _client.Stopped;
+        SetLink(stopped is null or WireClientStopReason.Cancelled ? ChatLinkState.Closed : ChatLinkState.Stopped, stopped);
         Raise();
     }
 
@@ -302,4 +333,20 @@ public sealed class GcChatSession : IAsyncDisposable
     }
 
     private void Raise() => Changed?.Invoke(this, EventArgs.Empty);
+}
+
+/// <summary>The state of a chat's connection (the words are <see cref="GcChatSession.Status"/>).</summary>
+public enum ChatLinkState
+{
+    /// <summary>Starting; nothing received yet.</summary>
+    Connecting,
+
+    /// <summary>Running.</summary>
+    Live,
+
+    /// <summary>Ended because the chat was closed (another chat opened, or the window closed).</summary>
+    Closed,
+
+    /// <summary>The server stopped it for a reason the person has to act on (an update, a new sign-in).</summary>
+    Stopped,
 }

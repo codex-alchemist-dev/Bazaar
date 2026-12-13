@@ -56,7 +56,8 @@ public class ChatFramesTests
         Assert.Equal(8, rows.Count);
         Assert.Equal([true, true, false, false, true, false, true, true], rows.Select(r => r.ShowsHeader));
         Assert.True(rows[3].ShowsSelectionBar);
-        Assert.Equal("Message #general", window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "DraftBox").PlaceholderText);
+        // Doc 100 section 4: the placeholder carries the key hints.
+        Assert.Equal(ChatView.IdlePlaceholder, window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "DraftBox").PlaceholderText);
         Assert.Equal(2, view.GetVisualDescendants().OfType<AttachmentStrip>().Count());
 
         Frames.Save(window, "chat-" + themeName);

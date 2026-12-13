@@ -1,12 +1,14 @@
-api-version: 1.1.0
+api-version: 1.2.0
 E:Bazaar.Client.Abstractions.Wire.WireClient.Connected
 E:Bazaar.Client.Abstractions.Wire.WireClient.PresenceUpdateReceived
 E:Bazaar.Client.Abstractions.Wire.WireClient.ReactionReceived
 E:Bazaar.Client.Abstractions.Wire.WireClient.TypingReceived
+F:Bazaar.Client.Abstractions.MemberHue.Count
 F:Bazaar.Client.Abstractions.Wire.WireClientStopReason.AuthFailed
 F:Bazaar.Client.Abstractions.Wire.WireClientStopReason.Cancelled
 F:Bazaar.Client.Abstractions.Wire.WireClientStopReason.Revoked
 F:Bazaar.Client.Abstractions.Wire.WireClientStopReason.UpgradeRequired
+M:Bazaar.Client.Abstractions.MemberHue.IndexOf(System.Guid)
 M:Bazaar.Client.Abstractions.Panes.HttpPaneModelFeed.#ctor(System.String,System.Net.Http.HttpClient,System.Func`1[System.String],System.Net.Http.HttpMethod,System.String,System.String,System.String)
 M:Bazaar.Client.Abstractions.Panes.HttpPaneModelFeed.Create(System.String,Bazaar.Client.Abstractions.Server.ServerEndpoint,System.Net.Http.HttpMethod,System.String,System.String,System.String)
 M:Bazaar.Client.Abstractions.Panes.HttpPaneModelFeed.LoadModelAsync(System.Threading.CancellationToken)
@@ -149,6 +151,7 @@ P:Bazaar.Client.Abstractions.Wire.WireReceive.CloseCode
 P:Bazaar.Client.Abstractions.Wire.WireReceive.Frame
 P:Bazaar.Client.Abstractions.Wire.WireReceive.IsClosed
 P:Bazaar.Client.Abstractions.Wire.WireRequestException.Error
+T:Bazaar.Client.Abstractions.MemberHue
 T:Bazaar.Client.Abstractions.Panes.HttpPaneModelFeed
 T:Bazaar.Client.Abstractions.Panes.IPaneModelFeed
 T:Bazaar.Client.Abstractions.Panes.IPaneViewModel

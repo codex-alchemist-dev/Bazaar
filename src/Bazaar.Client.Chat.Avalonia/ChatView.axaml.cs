@@ -32,9 +32,12 @@ namespace Bazaar.Client.Chat;
 /// </summary>
 public sealed partial class ChatView : UserControl, ISelectableHost
 {
-    /// <summary>The longest gap between two messages of one author that still groups them (setting <c>client.gc.group_window_min</c>).</summary>
+    /// <summary>
+    /// The longest gap between two messages of one author that still groups them (setting <c>client.gc.group_window_min</c>). The head sets
+    /// it from the person's client settings (<see cref="ConfiguredChatViewFactory"/>); unset it is the setting's default.
+    /// </summary>
     public static readonly StyledProperty<TimeSpan> GroupWindowProperty =
-        AvaloniaProperty.Register<ChatView, TimeSpan>(nameof(GroupWindow), ChatGrouping.DefaultWindow, coerce: (_, w) => w < TimeSpan.Zero ? TimeSpan.Zero : w);
+        AvaloniaProperty.Register<ChatView, TimeSpan>(nameof(GroupWindow), ChatGroupWindow.Default, coerce: (_, w) => w < TimeSpan.Zero ? TimeSpan.Zero : w);
 
     /// <summary>
     /// The reader's own display name; a mention of it takes the accent-subtle chip. When unset, the view takes it from a
@@ -42,7 +45,7 @@ public sealed partial class ChatView : UserControl, ISelectableHost
     /// </summary>
     public static readonly StyledProperty<string?> ReaderNameProperty = AvaloniaProperty.Register<ChatView, string?>(nameof(ReaderName));
 
-    /// <summary>The chat's name as the rail shows it, such as <c>#general</c> or a person's name, for the composer's placeholder.</summary>
+    /// <summary>The chat's name as the rail shows it, such as <c>#general</c> or a person's name, for the draft box's accessible name.</summary>
     public static readonly StyledProperty<string?> ChatTitleProperty = AvaloniaProperty.Register<ChatView, string?>(nameof(ChatTitle));
 
     /// <summary>
@@ -64,6 +67,7 @@ public sealed partial class ChatView : UserControl, ISelectableHost
     private ButtonMotion? _sendMotion;
     private ObservableCollection<ChatLine>? _watched;
     private ITimer? _midnight;
+    private IInputElement? _versionsReturnFocus;
 
     public ChatView()
     {
@@ -96,9 +100,16 @@ public sealed partial class ChatView : UserControl, ISelectableHost
 
     /// <summary>
     /// Raised when the person clicks a message's "edited" caption, or picks "Show versions" in its actions: the head answers it with the
-    /// message's versions (the server's <c>gc/{gc}/messages/{id}/versions</c> route, <c>HttpMessageHistorySource</c>).
+    /// message's versions (the server's <c>gc/{gc}/messages/{id}/versions</c> route, <c>HttpMessageHistorySource</c>), shown in
+    /// <see cref="ShowVersions"/>; <see cref="ConfiguredChatViewFactory"/> does both.
     /// </summary>
     public event EventHandler<MessageVersionsRequestedEventArgs>? VersionsRequested;
+
+    /// <summary>The composer's placeholder while the draft does not have focus: the key that starts writing (doc 100 section 4).</summary>
+    public const string IdlePlaceholder = "Press i to write a message";
+
+    /// <summary>The composer's placeholder while the person writes: the keys the draft answers (doc 100 section 4).</summary>
+    public const string WritingPlaceholder = "Enter to send, Shift+Enter for a new line, @ to mention someone";
 
     /// <summary>
     /// The message list for keyboard selection, for region <see cref="FocusRegion.Chat"/>: <c>j</c>/<c>k</c> move the selected message,
@@ -150,8 +161,14 @@ public sealed partial class ChatView : UserControl, ISelectableHost
         set => SetValue(ReaderNameProperty, value);
     }
 
-    /// <summary>The composer's placeholder: "Message #general", or "Write a message" while the chat has no title.</summary>
-    public string Placeholder => string.IsNullOrWhiteSpace(ChatTitle) ? "Write a message" : "Message " + ChatTitle;
+    /// <summary>
+    /// The composer's placeholder, the key hints (doc 100 section 4, "a composer with a placeholder of the key hints"):
+    /// <see cref="IdlePlaceholder"/> until the draft has focus, then <see cref="WritingPlaceholder"/>.
+    /// </summary>
+    public string Placeholder => DraftBox.IsFocused || DraftBox.IsKeyboardFocusWithin ? WritingPlaceholder : IdlePlaceholder;
+
+    /// <summary>The edit history showing over the chat now, or null.</summary>
+    public MessageVersionsSheet? Versions { get; private set; }
 
     /// <summary>The open actions of the selected message, or null when none are open.</summary>
     internal MenuFlyout? ActionsFlyout { get; private set; }
@@ -178,12 +195,54 @@ public sealed partial class ChatView : UserControl, ISelectableHost
 
     internal void RequestVersions(ChatLine line, Control anchor) => VersionsRequested?.Invoke(this, new MessageVersionsRequestedEventArgs(line, anchor));
 
+    /// <summary>
+    /// Opens the edit history of <paramref name="line"/> over the chat column (docs/design/27, GC message pipeline item 1), replacing one
+    /// already open, and returns it while it says it is loading; the caller fills it. Focus moves to its close button and comes back to the
+    /// control that had it when it closes.
+    /// </summary>
+    public MessageVersionsSheet ShowVersions(ChatLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var returnFocus = Versions is null ? TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() : _versionsReturnFocus;
+        // A sheet being replaced closes without handing focus back; the new sheet takes it.
+        if (Versions is { } replaced)
+        {
+            Versions = null;
+            VersionsLayer.Children.Clear();
+            replaced.Close();
+        }
+
+        var sheet = new MessageVersionsSheet(line);
+        sheet.Closed += (_, _) =>
+        {
+            if (!ReferenceEquals(Versions, sheet)) return;
+            Versions = null;
+            VersionsLayer.Children.Clear();
+            VersionsLayer.IsVisible = false;
+            var back = _versionsReturnFocus;
+            _versionsReturnFocus = null;
+            back?.Focus();
+        };
+        Versions = sheet;
+        _versionsReturnFocus = returnFocus;
+        VersionsLayer.Children.Add(sheet);
+        VersionsLayer.IsVisible = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (ReferenceEquals(Versions, sheet)) sheet.CloseButton.Focus(NavigationMethod.Tab);
+        }, DispatcherPriority.Loaded);
+        return sheet;
+    }
+
+    /// <summary>Closes the edit history if one is open.</summary>
+    public void CloseVersions() => Versions?.Close();
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == AttachmentPresenterProperty) ComposeAttachments();
         else if (change.Property == GroupWindowProperty) Reshape();
-        else if (change.Property == ChatTitleProperty) DraftBox.PlaceholderText = Placeholder;
+        else if (change.Property == ChatTitleProperty) NameDraft();
         else if (change.Property == ReaderNameProperty)
         {
             foreach (var row in Lines.GetVisualDescendants().OfType<ChatMessageRow>()) row.RefreshReader();
@@ -228,8 +287,8 @@ public sealed partial class ChatView : UserControl, ISelectableHost
         },
     };
 
-    // The composer: a sunken well with a subtle hairline that turns strong while the draft has focus, the draft without its own chrome,
-    // the insert key hint while unfocused and the send icon button.
+    // The composer: a sunken well with a subtle hairline that turns strong while the draft has focus, the draft without its own chrome
+    // and with the key hints as its placeholder, and the send icon button.
     private void StyleComposer()
     {
         ThemeBinding.BindBrush(ComposerWell, Border.BackgroundProperty, "color.surface.sunken");
@@ -255,12 +314,9 @@ public sealed partial class ChatView : UserControl, ISelectableHost
 
         DraftBox.BorderThickness = default;
         DraftBox.PlaceholderText = Placeholder;
+        NameDraft();
         ChatVisuals.BindFamily(DraftBox, "font.family.ui");
         ThemeBinding.BindLength(DraftBox, "font.size.body", size => DraftBox.FontSize = size);
-
-        InsertHint.Content = ThemeVisuals.KeyChip("i");
-        ToolTip.SetTip(InsertHint, "Press i to write");
-        ThemeBinding.BindLength(InsertHint, "space.sm", x => InsertHint.Margin = new Thickness(x, 0));
 
         SendIcon.Size = ThemeVisuals.BodySize + 2;
         ThemeBinding.BindLength(SendButton, "space.sm", x => SendButton.Padding = new Thickness(x));
@@ -275,8 +331,11 @@ public sealed partial class ChatView : UserControl, ISelectableHost
         bool focused = DraftBox.IsFocused || DraftBox.IsKeyboardFocusWithin;
         WellBorderToken = focused ? "color.border.strong" : "color.border.subtle";
         ThemeBinding.BindBrush(ComposerWell, Border.BorderBrushProperty, WellBorderToken);
-        InsertHint.IsVisible = !focused;
+        DraftBox.PlaceholderText = Placeholder;
     }
+
+    private void NameDraft() =>
+        AutomationProperties.SetName(DraftBox, string.IsNullOrWhiteSpace(ChatTitle) ? "Message draft" : "Message draft for " + ChatTitle);
 
     // The send icon is muted while there is nothing to send; with text the send motion fills the button with the accent, so the icon
     // takes the on-accent colour.
@@ -415,7 +474,8 @@ public sealed partial class ChatView : UserControl, ISelectableHost
     private void Reshape()
     {
         var lines = _watched is { } watched ? watched.ToList() : [];
-        var shapes = ChatGrouping.Shape(lines, _clock.GetUtcNow(), GroupWindow);
+        // Days are the reader's (docs/design/27 item 3): every time is read in the clock's local zone, so a daylight saving day is right.
+        var shapes = ChatGrouping.Shape(lines, _clock.GetUtcNow(), GroupWindow, _clock.LocalTimeZone);
         var map = new Dictionary<long, ChatRowShape>(lines.Count);
         for (int i = 0; i < lines.Count; i++) map[lines[i].N] = shapes[i];
         _shapes = map;
@@ -433,9 +493,23 @@ public sealed partial class ChatView : UserControl, ISelectableHost
         _midnight?.Dispose();
         _midnight = null;
         if (!IsLoaded) return;
-        var now = _clock.GetLocalNow();
-        var due = now.Date.AddDays(1) - now.DateTime;
-        _midnight = _clock.CreateTimer(_ => Dispatcher.UIThread.Post(Reshape), null, due, Timeout.InfiniteTimeSpan);
+        _midnight = _clock.CreateTimer(_ => Dispatcher.UIThread.Post(Reshape), null, UntilMidnight(_clock), Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>
+    /// How long until the next midnight in <paramref name="clock"/>'s local zone, in real time: a day that changes its offset (daylight
+    /// saving) is 23 or 25 hours long, so this is not the wall-clock difference. A midnight the zone skips falls back to that difference.
+    /// </summary>
+    internal static TimeSpan UntilMidnight(TimeProvider clock)
+    {
+        var zone = clock.LocalTimeZone;
+        var utcNow = clock.GetUtcNow();
+        var local = TimeZoneInfo.ConvertTime(utcNow, zone);
+        var midnight = DateTime.SpecifyKind(local.Date.AddDays(1), DateTimeKind.Unspecified);
+        var wallClock = midnight - local.DateTime;
+        if (zone.IsInvalidTime(midnight)) return wallClock;
+        var due = new DateTimeOffset(midnight, zone.GetUtcOffset(midnight)) - utcNow;
+        return due > TimeSpan.Zero ? due : wallClock;
     }
 
     private void ScrollToNewest() =>

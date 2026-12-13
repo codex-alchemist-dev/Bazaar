@@ -12,56 +12,60 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
   </UserControl.Styles>
-  <DockPanel>
-    <TextBlock x:Name="StatusLine"
-               DockPanel.Dock="Top"
-               Classes="meta"
-               Text="{Binding Status}" />
-    <StackPanel x:Name="ComposerArea" DockPanel.Dock="Bottom">
-      <TextBlock x:Name="ErrorLine"
-                 Text="{Binding Error}"
+  <Grid>
+    <DockPanel>
+      <TextBlock x:Name="StatusLine"
+                 DockPanel.Dock="Top"
                  Foreground="{DynamicResource Bazaar.brush.color.text.danger}"
                  TextWrapping="Wrap"
-                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <StackPanel x:Name="TypingRow"
-                  Orientation="Horizontal"
-                  Spacing="{DynamicResource Bazaar.space.sm}"
-                  IsVisible="{Binding IsTyping}"
-                  AutomationProperties.Name="Typing indicator">
-        <motion:TypingDots VerticalAlignment="Center" IsVisible="{Binding IsTyping}" />
-        <TextBlock Classes="meta" Text="{Binding TypingLabel}" />
+                 Text="{Binding Status}"
+                 IsVisible="{Binding ShowsStatus}" />
+      <StackPanel x:Name="ComposerArea" DockPanel.Dock="Bottom">
+        <TextBlock x:Name="ErrorLine"
+                   Text="{Binding Error}"
+                   Foreground="{DynamicResource Bazaar.brush.color.text.danger}"
+                   TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel x:Name="TypingRow"
+                    Orientation="Horizontal"
+                    Spacing="{DynamicResource Bazaar.space.sm}"
+                    IsVisible="{Binding IsTyping}"
+                    AutomationProperties.Name="Typing indicator">
+          <motion:TypingDots VerticalAlignment="Center" IsVisible="{Binding IsTyping}" />
+          <TextBlock Classes="meta" Text="{Binding TypingLabel}" />
+        </StackPanel>
+        <Border x:Name="MentionPopup"
+                AutomationProperties.Name="Mention suggestions"
+                IsVisible="{Binding HasMentionSuggestions}"
+                BorderThickness="1" MaxHeight="160"
+                Background="{DynamicResource Bazaar.brush.color.surface.overlay}"
+                BorderBrush="{DynamicResource Bazaar.brush.color.border.default}">
+          <ItemsControl x:Name="MentionList" ItemsSource="{Binding MentionSuggestions}" />
+        </Border>
+        <ContentControl x:Name="PendingTraySlot" IsVisible="False" />
+        <Border x:Name="ComposerWell" BorderThickness="1">
+          <DockPanel>
+            <ContentControl x:Name="AttachButtonSlot" DockPanel.Dock="Left" VerticalAlignment="Center" IsVisible="False" />
+            <Button x:Name="SendButton"
+                    DockPanel.Dock="Right"
+                    Classes="subtle"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Send message">
+              <icons:BazaarIcon x:Name="SendIcon" Kind="Send" IsDecorative="True" />
+            </Button>
+            <TextBox x:Name="DraftBox"
+                     AutomationProperties.Name="Message draft"
+                     VerticalAlignment="Center"
+                     Text="{Binding Draft}" />
+          </DockPanel>
+        </Border>
       </StackPanel>
-      <Border x:Name="MentionPopup"
-              AutomationProperties.Name="Mention suggestions"
-              IsVisible="{Binding HasMentionSuggestions}"
-              BorderThickness="1" MaxHeight="160"
-              Background="{DynamicResource Bazaar.brush.color.surface.overlay}"
-              BorderBrush="{DynamicResource Bazaar.brush.color.border.default}">
-        <ItemsControl x:Name="MentionList" ItemsSource="{Binding MentionSuggestions}" />
-      </Border>
-      <ContentControl x:Name="PendingTraySlot" IsVisible="False" />
-      <Border x:Name="ComposerWell" BorderThickness="1">
-        <DockPanel>
-          <ContentControl x:Name="AttachButtonSlot" DockPanel.Dock="Left" VerticalAlignment="Center" IsVisible="False" />
-          <Button x:Name="SendButton"
-                  DockPanel.Dock="Right"
-                  Classes="subtle"
-                  VerticalAlignment="Center"
-                  AutomationProperties.Name="Send message">
-            <icons:BazaarIcon x:Name="SendIcon" Kind="Send" IsDecorative="True" />
-          </Button>
-          <ContentControl x:Name="InsertHint" DockPanel.Dock="Right" VerticalAlignment="Center" />
-          <TextBox x:Name="DraftBox"
-                   AutomationProperties.Name="Message draft"
-                   VerticalAlignment="Center"
-                   Text="{Binding Draft}" />
-        </DockPanel>
-      </Border>
-    </StackPanel>
-    <ListBox x:Name="Lines"
-             AutomationProperties.Name="Chat messages"
-             ItemsSource="{Binding Lines}"
-             VerticalAlignment="Bottom"
-             ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
-  </DockPanel>
+      <ListBox x:Name="Lines"
+               AutomationProperties.Name="Chat messages"
+               ItemsSource="{Binding Lines}"
+               VerticalAlignment="Bottom"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+    </DockPanel>
+    <Panel x:Name="VersionsLayer" IsVisible="False" />
+  </Grid>
 </UserControl>

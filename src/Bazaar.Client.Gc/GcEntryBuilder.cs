@@ -1,3 +1,4 @@
+using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Contracts.Gc;
 
 namespace Bazaar.Client.Gc;
@@ -8,8 +9,8 @@ namespace Bazaar.Client.Gc;
 /// </summary>
 public sealed class GcEntryBuilder
 {
-    /// <summary>The default grouping window, client.gc.group_window_min (5 minutes).</summary>
-    public static readonly TimeSpan DefaultGroupWindow = TimeSpan.FromMinutes(5);
+    /// <summary>The default grouping window, client.gc.group_window_min: the one default in <see cref="ChatGroupWindow"/>.</summary>
+    public static readonly TimeSpan DefaultGroupWindow = ChatGroupWindow.Default;
 
     private static readonly HashSet<string> _knownKinds = new(StringComparer.Ordinal)
     {

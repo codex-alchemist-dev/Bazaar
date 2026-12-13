@@ -40,7 +40,8 @@ public class KanbanPaneDisplayFieldsTests
 
         var card = Assert.Single(pane.Columns[1].Cards);
         Assert.Null(card.Owner!.Name);
-        Assert.Equal(owner.ToByteArray()[15] % 12, card.Owner.Hue);
+        // The same hue the chat and the rail draw for this member (doc 101 section 1.1).
+        Assert.Equal(Bazaar.Client.Abstractions.MemberHue.IndexOf(owner), card.Owner.Hue);
     }
 
     [Fact]

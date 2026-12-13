@@ -163,8 +163,8 @@ public sealed class KanbanPaneViewModel : IPaneViewModel
         };
     }
 
-    /// <summary>A stable hue for an owner the model gives no hue: the last byte of the id, wrapped at the 12 hue tokens.</summary>
-    internal static int HueOf(Guid ownerId) => ownerId.ToByteArray()[15] % 12;
+    /// <summary>A stable hue for an owner the model gives no hue: the member's one hue, as the chat and the rail draw it.</summary>
+    internal static int HueOf(Guid ownerId) => Bazaar.Client.Abstractions.MemberHue.IndexOf(ownerId);
 
     /// <summary>Reads the optional <c>triggers</c> array. A missing array reads as empty; a bad chip is left out.</summary>
     private static List<RyuseiTaskChip> ReadChips(JsonElement card)

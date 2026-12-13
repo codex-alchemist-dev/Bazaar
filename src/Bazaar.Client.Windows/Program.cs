@@ -232,7 +232,7 @@ internal static class Program
             // Doc 101 section 1: the Bazaar token dictionary, the Fluent mapping and the control styles go in before any view is built, so
             // every token lookup resolves. The theme is --theme or BAZAAR_THEME, else the person's client.theme, else Void; the window
             // material reads the same applied name.
-            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], SettingsPath(), Console.Error.WriteLine);
+            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions, new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], SettingsPath(), Console.Error.WriteLine);
             Bazaar.Client.Theme.Avalonia.HeadTheme.Apply(Application.Current, Bazaar.Client.Theme.Avalonia.HeadTheme.ResolveName(args, Environment.GetEnvironmentVariable, settings.GetValue(ClientThemeSettings.Key)), Console.Error.WriteLine);
             VisualSettings.AppliedThemeName = () => Bazaar.Client.Theme.Avalonia.HeadTheme.Current;
             if (chatSettings is not null)
@@ -254,7 +254,7 @@ internal static class Program
                 {
                     var server = EndpointWireClient.SocketUri(ClientServer.Current);
                     _ = gcList.LoadAsync(
-                        ct => GcStartChoice.FetchAsync(server, token, WindowsChatSettings.DeviceClass, WindowsChatSettings.ClientBuild, TimeProvider.System, ct),
+                        ct => GcStartChoice.FetchRailAsync(server, token, WindowsChatSettings.DeviceClass, WindowsChatSettings.ClientBuild, TimeProvider.System, ct),
                         action => Dispatcher.UIThread.Post(action));
                 }
             }
@@ -518,7 +518,15 @@ internal static class Program
     /// <summary>Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).</summary>
     private static Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory ChatViews(Bazaar.Client.Abstractions.Wire.IWireRequester requests, Guid? projectId) =>
         Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
-            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, requests, projectId);
+            ProfileCardChatViewFactory.ForEndpoint(ConfiguredChatViews(), ClientServer.Current), ClientServer.Current, requests, projectId);
+
+    // Chat views open an edited message's versions and group by the person's client.gc.group_window_min (docs/design/27, items 1 and 2),
+    // read when the views are made; the visual store also declares the key, so its saves keep it in the shared file.
+    private static ConfiguredChatViewFactory ConfiguredChatViews()
+    {
+        var settings = new ClientSettingsStore([new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], SettingsPath(), Console.Error.WriteLine);
+        return ConfiguredChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current, () => ChatGroupWindow.Parse(settings.GetValue(ChatGroupWindow.Key)));
+    }
 
     /// <summary>Adds the GC list and the chat the head runs to the pane services, so the GC pane shows them (docs/design/28, GC pane).</summary>
     private static PaneModuleContext WithGcList(PaneModuleContext context, GcListViewModel list, IChatViewModel? chat, Bazaar.Client.Abstractions.Wire.IWireRequester requests, Guid? projectId)

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using Bazaar.Client.Abstractions;
 using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Client.Motion.Avalonia;
 
@@ -17,7 +18,10 @@ namespace Bazaar.Client.Chat;
 /// <item>A row that continues a group has no header; its time shows in the avatar column on hover or selection.</item>
 /// <item>A 2 px stroke in the member's hue runs down the left of the whole group (colour belongs to people).</item>
 /// <item>A new day draws a centred caption between hairlines above the row.</item>
-/// <item>The reader's own messages keep the same layout on a faint raised fill, not a bubble.</item>
+/// <item>The reader's own messages sit in a raised bubble in a tinted surface, and others' on the plain surface (doc 100 section 4,
+/// Messages): the bubble is the raised level (<c>color.surface.raised</c> with a <c>color.border.default</c> hairline and the card radius,
+/// doc 100 elevation), a neutral tonal step, since doc 101 section 1.1 keeps the accent for the person's focus, selection and primary
+/// action. The text, its mention chips and the attachment cards are inside the bubble; reactions sit under it.</item>
 /// </list>
 /// Hover fills the message with <c>color.state.hover</c>; selection (j/k, or a click) fills it with <c>color.state.selected</c> and shows
 /// the 2 px accent bar on its left edge. The row reads hover and selection from its list item, whose own chrome the view removes.
@@ -36,9 +40,16 @@ public sealed class ChatMessageRow : Border
     private readonly WrapPanel _header;
     private readonly ChatMessageText _body;
     private readonly ChatAttachmentSlot _attachments;
+    private readonly StackPanel _bubbleContent;
+    private readonly Border _bubble;
     private readonly ReactionStrip _reactions;
     private readonly StackPanel _content;
     private IDisposable? _fill;
+    private IDisposable? _bubbleFill;
+    private IDisposable? _bubbleBorder;
+    private double _bubblePadX;
+    private double _bubblePadY;
+    private double _bubbleRadius;
     private ListBoxItem? _container;
     private ChatLine? _line;
     private ChatRowShape _shape = ChatRowShape.Lone;
@@ -85,7 +96,9 @@ public sealed class ChatMessageRow : Border
         _attachments = new ChatAttachmentSlot { IsVisible = false };
         _reactions = new ReactionStrip { IsVisible = false };
         _reactions.Children.CollectionChanged += (_, _) => _reactions.IsVisible = _reactions.Children.Count > 0;
-        _content = new StackPanel { Children = { _header, _body, _attachments, _reactions } };
+        _bubbleContent = new StackPanel { Children = { _body, _attachments } };
+        _bubble = new Border { Child = _bubbleContent, HorizontalAlignment = HorizontalAlignment.Left };
+        _content = new StackPanel { Children = { _header, _bubble, _reactions } };
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*") };
         Grid.SetColumn(_gutter, 1);
@@ -104,6 +117,9 @@ public sealed class ChatMessageRow : Border
         ThemeBinding.BindLength(this, "space.md", x => { _groupGap = x; ApplyShape(); });
         ThemeBinding.BindLength(this, "space.xs", x => { _lineGap = x / 2; ApplyShape(); });
         ThemeBinding.BindBrush(_hoverTime, TextBlock.ForegroundProperty, "color.text.muted");
+        ThemeBinding.BindLength(this, "space.md", x => { _bubblePadX = x; RefreshBubble(); });
+        ThemeBinding.BindLength(this, "space.sm", x => { _bubblePadY = x; RefreshBubble(); });
+        ThemeBinding.BindLength(this, "radius.md", r => { _bubbleRadius = r; RefreshBubble(); });
         Child = new StackPanel { Children = { _separator, _message } };
     }
 
@@ -121,6 +137,12 @@ public sealed class ChatMessageRow : Border
 
     /// <summary>The group stroke, for tests.</summary>
     internal Border StrokeBorder => _stroke;
+
+    /// <summary>The surface token of the message's bubble: <c>color.surface.raised</c> for the reader's own message, null for others' (plain surface).</summary>
+    public string? BubbleToken { get; private set; }
+
+    /// <summary>The bubble around the text and attachments, for tests.</summary>
+    internal Border Bubble => _bubble;
 
     /// <summary>The colour token the message is filled with now, or null when it is clear (for tests).</summary>
     public string? FillToken { get; private set; }
@@ -191,10 +213,12 @@ public sealed class ChatMessageRow : Border
         bool agent = ChatAuthorLabels.IsAgent(line.Author);
         string name = ChatAuthorLabels.StripMarker(line.Author) ?? string.Empty;
         _avatar.DisplayName = name;
-        _avatar.Hue = line.AvatarHue;
+        // The member's one hue, the same as on their board cards and their rail avatar (doc 101 section 1.1).
+        int hue = MemberHue.IndexOf(line.AuthorId);
+        _avatar.Hue = hue;
         _avatar.IsAgent = agent;
         _hoverTime.Text = line.Time;
-        StrokeToken = ThemeVisuals.HueToken(line.AvatarHue);
+        StrokeToken = ThemeVisuals.HueToken(hue);
         ThemeBinding.BindBrush(_stroke, BackgroundProperty, StrokeToken);
 
         var author = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, FontSize = ThemeVisuals.BodySize };
@@ -203,8 +227,8 @@ public sealed class ChatMessageRow : Border
         ThemeBinding.BindBrush(author, TextBlock.ForegroundProperty, "color.text.primary");
         _header.Children.Add(author);
         if (line.HasPresence) _header.Children.Add(new ChatPresenceDot { Label = line.Presence, Hue = line.PresenceHue });
+        // No role, no badge: the rounded-square avatar already marks an agent (doc 101 section 1.1).
         if (line.HasRole) _header.Children.Add(new ChatRoleBadge { Text = line.Role });
-        else if (agent) _header.Children.Add(new ChatRoleBadge { Text = "agent" });
         if (line.HasModel) _header.Children.Add(new ChatRoleBadge { Text = line.Model });
         var time = ThemeVisuals.Caption(line.Time);
         time.VerticalAlignment = VerticalAlignment.Center;
@@ -219,6 +243,41 @@ public sealed class ChatMessageRow : Border
         _attachments.Line = line;
         _reactions.Reactions = line.Reactions;
         _reactions.IsVisible = _reactions.Children.Count > 0;
+        ApplyBubble(line.Own);
+    }
+
+    // The reader's own message: a raised bubble (the raised surface, a hairline one step from the border, the card radius, inner padding).
+    // Others': the plain surface, no chrome, so the text lines up under the name.
+    private void ApplyBubble(bool own)
+    {
+        string? token = own ? "color.surface.raised" : null;
+        if (token == BubbleToken) return;
+        BubbleToken = token;
+        _bubbleFill?.Dispose();
+        _bubbleBorder?.Dispose();
+        _bubbleFill = _bubbleBorder = null;
+        if (token is null)
+        {
+            _bubble.Background = null;
+            _bubble.BorderBrush = null;
+            _bubble.BorderThickness = default;
+            _bubble.Padding = default;
+            _bubble.CornerRadius = default;
+            return;
+        }
+
+        _bubbleFill = _bubble.Bind(BackgroundProperty, _bubble.GetResourceObservable("Bazaar.brush." + token));
+        _bubbleBorder = _bubble.Bind(BorderBrushProperty, _bubble.GetResourceObservable("Bazaar.brush.color.border.default"));
+        _bubble.BorderThickness = new Thickness(1);
+        _bubble.Padding = new Thickness(_bubblePadX, _bubblePadY);
+        _bubble.CornerRadius = new CornerRadius(_bubbleRadius);
+    }
+
+    private void RefreshBubble()
+    {
+        if (BubbleToken is null) return;
+        _bubble.Padding = new Thickness(_bubblePadX, _bubblePadY);
+        _bubble.CornerRadius = new CornerRadius(_bubbleRadius);
     }
 
     /// <summary>The view's reader name changed: mention chips are drawn again.</summary>
@@ -243,14 +302,14 @@ public sealed class ChatMessageRow : Border
         Refresh();
     }
 
-    // Selection beats hover beats the reader's own fill.
+    // Selection beats hover; at rest the row is clear (the reader's own message carries its bubble instead).
     private void Refresh()
     {
         bool selected = _container?.IsSelected == true;
         bool hover = _container?.IsPointerOver == true;
         _bar.IsVisible = selected;
         _hoverTime.Opacity = !_shape.StartsGroup && (selected || hover) ? 1 : 0;
-        string? token = selected ? "color.state.selected" : hover ? "color.state.hover" : _line?.Own == true ? "color.surface.raised" : null;
+        string? token = selected ? "color.state.selected" : hover ? "color.state.hover" : null;
         if (token == FillToken) return;
         FillToken = token;
         _fill?.Dispose();

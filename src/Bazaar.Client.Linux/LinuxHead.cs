@@ -211,9 +211,13 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithOwnerApproval(ClientServer.Current, LinuxClientSessions.Store, () => Window, log)
             .WithSkills(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
+        // Chat views open an edited message's versions and group by the person's client.gc.group_window_min (docs/design/27, items 1 and 2),
+        // read once at start; the visual store below also declares the key, so its saves keep it in the shared file.
+        var chatSettings = new ClientSettingsStore([new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], options.Paths.SettingsFile, log);
+        var chatViews = ConfiguredChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current, () => ChatGroupWindow.Parse(chatSettings.GetValue(ChatGroupWindow.Key)));
         // Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).
         var chats = Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
-            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, _sharedWire.Requester, options.ProjectId);
+            ProfileCardChatViewFactory.ForEndpoint(chatViews, ClientServer.Current), ClientServer.Current, _sharedWire.Requester, options.ProjectId);
         context = context.With<IChatViewFactory>(chats).With(_gcList);
         if (_gcChats.Current is { } running)
         {
@@ -284,7 +288,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         // Tinted chrome where the session composites, and a flat desktop posture; the content stays opaque (doc 93).
         // The person's settings, the desktop's animation switch and the frame-budget monitor feed the same state.
-        var visualSettings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], options.Paths.SettingsFile, log);
+        var visualSettings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions, new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], options.Paths.SettingsFile, log);
         var motion = new MotionSettings(MotionPlatform.Desktop);
         var materials = new LinuxMaterialEnvironmentSource();
         // The window material follows the theme actually applied (flag, environment or setting), so Paper and Graphite have no Void edge.
@@ -353,7 +357,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private async Task OpenFirstChatAfterLoadAsync(Uri server, string token, string clientBuild)
     {
         await _gcList.LoadAsync(
-            ct => GcStartChoice.FetchAsync(server, token, "linux", clientBuild, TimeProvider.System, ct),
+            ct => GcStartChoice.FetchRailAsync(server, token, "linux", clientBuild, TimeProvider.System, ct),
             action => Dispatcher.UIThread.Post(action)).ConfigureAwait(false);
         Dispatcher.UIThread.Post(() => _gcList.OpenInitial());
     }
