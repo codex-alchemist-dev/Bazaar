@@ -204,7 +204,14 @@ public sealed partial class ChatView : UserControl, ISelectableHost
     {
         ArgumentNullException.ThrowIfNull(line);
         var returnFocus = Versions is null ? TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() : _versionsReturnFocus;
-        CloseVersions();
+        // A sheet being replaced closes without handing focus back; the new sheet takes it.
+        if (Versions is { } replaced)
+        {
+            Versions = null;
+            VersionsLayer.Children.Clear();
+            replaced.Close();
+        }
+
         var sheet = new MessageVersionsSheet(line);
         sheet.Closed += (_, _) =>
         {
@@ -499,9 +506,10 @@ public sealed partial class ChatView : UserControl, ISelectableHost
         var utcNow = clock.GetUtcNow();
         var local = TimeZoneInfo.ConvertTime(utcNow, zone);
         var midnight = DateTime.SpecifyKind(local.Date.AddDays(1), DateTimeKind.Unspecified);
-        if (zone.IsInvalidTime(midnight)) return midnight - local.DateTime;
+        var wallClock = midnight - local.DateTime;
+        if (zone.IsInvalidTime(midnight)) return wallClock;
         var due = new DateTimeOffset(midnight, zone.GetUtcOffset(midnight)) - utcNow;
-        return due > TimeSpan.Zero ? due : TimeSpan.FromSeconds(1);
+        return due > TimeSpan.Zero ? due : wallClock;
     }
 
     private void ScrollToNewest() =>

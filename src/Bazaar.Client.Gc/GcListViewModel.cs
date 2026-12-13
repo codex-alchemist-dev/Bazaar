@@ -273,7 +273,7 @@ public sealed class GcListViewModel : INotifyPropertyChanged
             var feed = await fetch(cancellationToken).ConfigureAwait(false);
             dispatch(() => Apply(feed));
         }
-        catch (Exception ex) when (ex is WireRequestException or InvalidOperationException or HttpRequestException or IOException)
+        catch (Exception ex) when (ex is WireRequestException or InvalidOperationException or HttpRequestException or IOException or OperationCanceledException or FormatException)
         {
             dispatch(() => ShowStatus(StatusFailed));
         }

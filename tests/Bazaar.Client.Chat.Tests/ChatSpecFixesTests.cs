@@ -115,6 +115,20 @@ public sealed class ChatSpecFixesTests
     }
 
     [AvaloniaFact]
+    public async Task Any_failure_of_the_history_source_shows_the_failed_note()
+    {
+        using var theme = new BundledTheme("void");
+        // A client disposed at sign-out is not on any list of expected failures; the sheet still says what happened.
+        var history = new FakeHistory(null) { Error = new ObjectDisposedException("HttpClient") };
+        var (window, view) = Show(new ConfiguredChatViewFactory(ChatViewFactory.Instance, history, null));
+
+        Row(window, 4).Body.EditedMarker!.RaiseEvent(new TappedEventArgs(InputElement.TappedEvent, null!));
+        await Settle(history.Pending, window);
+
+        Assert.Equal(MessageVersionsSheet.FailedText, view.Versions!.Note);
+    }
+
+    [AvaloniaFact]
     public void The_group_window_comes_from_the_setting_the_head_reads()
     {
         using var theme = new BundledTheme("void");
@@ -332,6 +346,8 @@ public sealed class ChatSpecFixesTests
 
         public bool Fail { get; init; }
 
+        public Exception? Error { get; init; }
+
         public (Guid Gc, Guid Message)? Asked { get; private set; }
 
         public Task Pending => _done.Task;
@@ -341,6 +357,7 @@ public sealed class ChatSpecFixesTests
             Asked = (gcId, messageId);
             await Task.Yield();
             _done.TrySetResult();
+            if (Error is not null) throw Error;
             if (Fail) throw new HttpRequestException("offline");
             return history;
         }

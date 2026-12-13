@@ -232,7 +232,7 @@ internal static class Program
             // Doc 101 section 1: the Bazaar token dictionary, the Fluent mapping and the control styles go in before any view is built, so
             // every token lookup resolves. The theme is --theme or BAZAAR_THEME, else the person's client.theme, else Void; the window
             // material reads the same applied name.
-            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], SettingsPath(), Console.Error.WriteLine);
+            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions, new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], SettingsPath(), Console.Error.WriteLine);
             Bazaar.Client.Theme.Avalonia.HeadTheme.Apply(Application.Current, Bazaar.Client.Theme.Avalonia.HeadTheme.ResolveName(args, Environment.GetEnvironmentVariable, settings.GetValue(ClientThemeSettings.Key)), Console.Error.WriteLine);
             VisualSettings.AppliedThemeName = () => Bazaar.Client.Theme.Avalonia.HeadTheme.Current;
             if (chatSettings is not null)
@@ -520,7 +520,8 @@ internal static class Program
         Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
             ProfileCardChatViewFactory.ForEndpoint(ConfiguredChatViews(), ClientServer.Current), ClientServer.Current, requests, projectId);
 
-    // Chat views open an edited message's versions and group by the person's client.gc.group_window_min (docs/design/27, items 1 and 2).
+    // Chat views open an edited message's versions and group by the person's client.gc.group_window_min (docs/design/27, items 1 and 2),
+    // read when the views are made; the visual store also declares the key, so its saves keep it in the shared file.
     private static ConfiguredChatViewFactory ConfiguredChatViews()
     {
         var settings = new ClientSettingsStore([new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], SettingsPath(), Console.Error.WriteLine);

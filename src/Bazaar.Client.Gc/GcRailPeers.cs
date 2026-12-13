@@ -29,26 +29,41 @@ public static class GcRailPeers
         ArgumentNullException.ThrowIfNull(members);
         var peers = new Dictionary<Guid, GcRailMember>();
         if (self is not { } me) return peers;
-        foreach (var item in reply.Items.Where(i => string.Equals(i.Kind, GcListItemViewModel.DirectMessageKind, StringComparison.Ordinal)))
+        // The DMs are asked together, so the rail waits for one round trip, not one per DM.
+        var dms = reply.Items.Where(i => string.Equals(i.Kind, GcListItemViewModel.DirectMessageKind, StringComparison.Ordinal)).ToList();
+        var answers = await Task.WhenAll(dms.Select(item => PeerAsync(item, me, members, cancellationToken))).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        for (int i = 0; i < dms.Count; i++)
         {
-            GcMembersReply answer;
-            try
-            {
-                answer = await members(item.GcId, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is Abstractions.Wire.WireRequestException or InvalidOperationException or IOException)
-            {
-                continue;
-            }
-
-            var others = answer.Items.Where(m => m.PrincipalId != me).ToList();
-            if (others.Count != 1) continue;
-            var peer = others[0];
-            string name = string.IsNullOrWhiteSpace(peer.Name) ? item.Title : peer.Name.Trim();
-            if (string.IsNullOrWhiteSpace(name)) continue;
-            peers[item.GcId] = new GcRailMember(peer.PrincipalId, name, string.Equals(peer.Kind, "agent", StringComparison.OrdinalIgnoreCase));
+            if (answers[i] is { } peer) peers[dms[i].GcId] = peer;
         }
 
         return peers;
+    }
+
+    // The other member of one DM, or null when it cannot be told. The peer only dresses an avatar, so any failure of this one request
+    // (refused, lost connection, a reply that will not decode) leaves that DM with the neutral face instead of failing the whole list.
+    private static async Task<GcRailMember?> PeerAsync(GcListItem item, Guid me, Func<Guid, CancellationToken, Task<GcMembersReply>> members, CancellationToken cancellationToken)
+    {
+        GcMembersReply answer;
+        try
+        {
+            answer = await members(item.GcId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+
+        var others = answer.Items.Where(m => m.PrincipalId != me).ToList();
+        if (others.Count != 1) return null;
+        var peer = others[0];
+        string name = string.IsNullOrWhiteSpace(peer.Name) ? item.Title : peer.Name.Trim();
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        return new GcRailMember(peer.PrincipalId, name, string.Equals(peer.Kind, "agent", StringComparison.OrdinalIgnoreCase));
     }
 }

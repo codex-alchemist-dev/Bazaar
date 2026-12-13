@@ -59,6 +59,34 @@ public sealed class GcRailPeersTests
     }
 
     [Fact]
+    public async Task The_dms_are_asked_together_and_one_failing_lookup_only_loses_its_own_face()
+    {
+        var lost = Guid.Parse("0196a6f0-0000-7000-8000-000000000315", CultureInfo.InvariantCulture);
+        var garbled = Guid.Parse("0196a6f0-0000-7000-8000-000000000316", CultureInfo.InvariantCulture);
+        var reply = new GcListReply(
+            [new GcListItem(lost, "Lost", "dm", 2, 1, null), new GcListItem(garbled, "Garbled", "dm", 2, 1, null), new GcListItem(_dm, "Charles", "dm", 2, 3, null)],
+            false,
+            null);
+        // Every request waits until all three are in flight, so a lookup that ran them one after another would never finish.
+        var allAsked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int asked = 0;
+        async Task<GcMembersReply> Members(Guid gc, CancellationToken ct)
+        {
+            if (Interlocked.Increment(ref asked) == 3) allAsked.TrySetResult();
+            await allAsked.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            if (gc == lost) throw new TaskCanceledException("the connection dropped");
+            if (gc == garbled) throw new FormatException("the reply would not decode");
+            return new GcMembersReply([new GcMemberItem(_me, "Dom", "human", "member"), new GcMemberItem(_charles, "Charles", "agent", "member")]);
+        }
+
+        var peers = await GcRailPeers.FindAsync(reply, _me, Members, TestContext.Current.CancellationToken);
+
+        var peer = Assert.Single(peers);
+        Assert.Equal(_dm, peer.Key);
+        Assert.Equal(_charles, peer.Value.PrincipalId);
+    }
+
+    [Fact]
     public void Applying_a_feed_puts_the_peer_on_its_row()
     {
         var list = new GcListViewModel(_ => null, _ => null);

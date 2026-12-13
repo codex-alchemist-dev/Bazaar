@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Avalonia.Controls;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.Chat.Abstractions;
@@ -76,8 +75,10 @@ public static class MessageVersions
         {
             history = await source.GetHistoryAsync(line.GcId, line.MessageId, cancellationToken).ConfigureAwait(true);
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException or OperationCanceledException or KeyNotFoundException or InvalidOperationException or FormatException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            // Any source may fail in its own way (a disposed client at sign-out, a refused request); the sheet says so instead of the
+            // UI thread meeting an unhandled exception from the event handler.
             if (!sheet.IsClosed) sheet.ShowNote(MessageVersionsSheet.FailedText);
             return sheet;
         }
