@@ -53,7 +53,8 @@ internal sealed class MnemonicNavigation(MnemonicKeyTargets targets)
     {
         var selectable = targets.Regions.SelectableOf(FocusRegion.Rail);
         var rail = targets.ChatRail;
-        var count = selectable?.Count ?? rail?.Count ?? -1;
+        // A rail selectable registered before its rows bind counts as missing while the GC list already has chats.
+        var count = selectable is { Count: > 0 } ? selectable.Count : rail?.Count ?? selectable?.Count ?? -1;
         if (count < 0)
         {
             return false;

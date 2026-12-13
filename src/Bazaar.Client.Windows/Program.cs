@@ -28,6 +28,7 @@ using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Dashboard;
 using Bazaar.Client.DeviceApproval;
 using Bazaar.Client.Engines;
+using Bazaar.Client.Focus;
 using Bazaar.Client.Fonts;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitGui;
@@ -37,6 +38,7 @@ using Bazaar.Client.GitSolarSystem.Panes;
 using Bazaar.Client.Hive;
 using Bazaar.Client.Interrupts;
 using Bazaar.Client.Launcher;
+using Bazaar.Client.LayoutHost;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
@@ -302,10 +304,32 @@ internal static class Program
             // Mica or acrylic on the window chrome and a flat desktop posture; the chat and panes are content and stay opaque (doc 93).
             // The person's theme, materials, density and motion level come from the client settings file; the OS reduced-motion flag
             // and the frame-budget monitor feed the same state (doc 93, Settings and Behaviour).
-            var settings = new ClientSettingsStore(VisualSettings.Definitions, SettingsPath(), Console.Error.WriteLine);
+            var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions], SettingsPath(), Console.Error.WriteLine);
             var motion = new MotionSettings(MotionPlatform.Desktop);
             var materials = new WindowsMaterialEnvironmentSource();
-            var visuals = ShellVisuals.Install(window, chatView, paneView, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion);
+            // The desktop shell of doc 100 section 2, shared with Linux: the GC rail, the chat it has open and the pane area side by side
+            // when wide, one at a time when compact, over the status bar. The key layer writes the status bar model and moves the region
+            // map. A first-run screen fills the window with no shell around it.
+            var statusBar = new StatusBarModel();
+            var regions = new RegionMap();
+            // The pane area: the layout's tabs, the panes a flag chose, or the pane a command opens (OpenKindAsync).
+            var paneArea = new ContentControl { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
+            ShellVisuals visuals;
+            if (firstRun is null)
+            {
+                // The views the window shows now leave it first: a control has one parent.
+                window.Content = null;
+                paneArea.Content = paneView;
+                var conversation = GcPaneView.Conversation(gcList, ChatViews(sharedWire.Requester, projectId));
+                var columns = new ShellColumns(GcPaneView.Rail(gcList), conversation, paneArea, statusBar, regions);
+                columns.Follow(settings, action => Dispatcher.UIThread.Post(action));
+                visuals = ShellVisuals.InstallColumns(window, columns, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion);
+            }
+            else
+            {
+                visuals = ShellVisuals.Install(window, firstRun, null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None);
+            }
+
             var reducedMotion = WindowsReducedMotion.Create();
             var binder = VisualSettingsBinder.Start(settings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
             window.Activated += (_, _) => reducedMotion.Refresh();
@@ -317,7 +341,20 @@ internal static class Program
                 var descriptor = await Task.Run(
                     () => paneFeeds.ResolveOrFallbackAsync(kind, kind, PaneEmptyModels.For(kind), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
                     cancellationToken);
-                await Dispatcher.UIThread.InvokeAsync(() => window.ShowPanes([descriptor], registry));
+                await Dispatcher.UIThread.InvokeAsync(() => ShowPane(descriptor));
+            }
+
+            // A pane opens in its tab when the layout has one, otherwise in the pane area, so the rail, chat and status bar stay.
+            void ShowPane(PaneDescriptor descriptor)
+            {
+                if (firstRun is not null)
+                {
+                    window.ShowPanes([descriptor], registry);
+                }
+                else if (paneArea.Content is not Control layout || !LayoutRenderer.TrySelect(layout, descriptor.Kind))
+                {
+                    paneArea.Content = new ScrollViewer { Content = PaneHost.Build([descriptor], registry) };
+                }
             }
 
             paneSurface.Bind(registry.Contains, OpenKindAsync);
@@ -339,17 +376,15 @@ internal static class Program
 
             // Keyboard mnemonics, the in-window palette and which-key (doc 41, doc 100 section 3): one key layer on the window. The
             // person's remaps live beside the cursor file; the key settings (client.keys.palette, client.hints.delay_ms,
-            // windows.keys.leader) come from the client settings file. The keys write the status bar and move the regions.
-            var keyStatusBar = new StatusBarModel();
-            var keyRegions = new Bazaar.Client.Focus.RegionMap();
+            // windows.keys.leader) come from the client settings file. The keys write the shell's status bar and move its regions.
             window.Opened += async (_, _) =>
             {
                 // The editor commands (edopen, ednew, edsave, eddiff) are typed text plus Enter, no Ctrl chord; with --athanor they run through the editor's dispatcher.
                 var dispatcher = showAthanor ? AthanorHeadComposition.CreateDispatcher(window, athanorModule) : null;
                 var keySettings = new ClientSettingsStore(MnemonicKeySettings.Definitions(MnemonicKeySettings.WindowsLeaderKey), SettingsPath(), Console.Error.WriteLine);
-                var targets = new MnemonicKeyTargets(keyRegions, keyStatusBar)
+                var targets = new MnemonicKeyTargets(regions, statusBar)
                 {
-                    TabRoot = () => paneView,
+                    TabRoot = () => paneArea.Content as Control ?? paneView,
                     Keys = MnemonicKeySettings.Read(keySettings.GetValue, MnemonicKeySettings.WindowsLeaderKey),
                 };
                 var head = await MnemonicHeadHost.AttachAsync(
@@ -450,13 +485,15 @@ internal static class Program
         }
     }
 
+    /// <summary>Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).</summary>
+    private static Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory ChatViews(Bazaar.Client.Abstractions.Wire.IWireRequester requests, Guid? projectId) =>
+        Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
+            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, requests, projectId);
+
     /// <summary>Adds the GC list and the chat the head runs to the pane services, so the GC pane shows them (docs/design/28, GC pane).</summary>
     private static PaneModuleContext WithGcList(PaneModuleContext context, GcListViewModel list, IChatViewModel? chat, Bazaar.Client.Abstractions.Wire.IWireRequester requests, Guid? projectId)
     {
-        // Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).
-        var chats = Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
-            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, requests, projectId);
-        var withList = context.With<IChatViewFactory>(chats).With(list);
+        var withList = context.With<IChatViewFactory>(ChatViews(requests, projectId)).With(list);
         return chat is null ? withList : withList.With<IChatViewModel>(chat);
     }
 
@@ -467,34 +504,49 @@ internal static class Program
         host.Shell.CommandRequested += async (_, command) =>
         {
             var id = command.CommandId;
-            if (id == SupportBundleClientModule.SaveCommandId)
+            try
             {
-                _ = Task.Run(() => SupportBundleCommands.SaveFromPalette(modules, ClientDataPaths.DataDir(), TimeProvider.System, Console.Error.WriteLine));
-                return;
-            }
-
-            if (router.TryInvoke(id))
-            {
-                return;
-            }
-
-            if (dispatcher is not null && await dispatcher.DispatchAsync(id) is { Handled: true } result)
-            {
-                if (result.Notice is { } notice)
+                if (id == SupportBundleClientModule.SaveCommandId)
                 {
-                    Console.Error.WriteLine($"Command {id}: {notice}");
+                    _ = Task.Run(() => SupportBundleCommands.SaveFromPalette(modules, ClientDataPaths.DataDir(), TimeProvider.System, Console.Error.WriteLine));
+                    return;
                 }
 
-                return;
-            }
+                if (router.TryInvoke(id))
+                {
+                    return;
+                }
 
-            if (host.Targets is { } targets)
+                if (dispatcher is not null && await dispatcher.DispatchAsync(id) is { Handled: true } result)
+                {
+                    if (result.Notice is { } notice)
+                    {
+                        Console.Error.WriteLine($"Command {id}: {notice}");
+                    }
+
+                    return;
+                }
+
+                // A rail command the key layer already carried out needs no pane here.
+                if (command.Navigated)
+                {
+                    return;
+                }
+
+                if (host.Targets is { } targets)
+                {
+                    targets.StatusBar.Notice = MnemonicStatusFeed.NoHandler(WhichKey.KeyLabel(command.Typed));
+                }
+
+                Console.Error.WriteLine($"Bazaar: no pane handles mnemonic command {id}");
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                targets.StatusBar.Notice = MnemonicStatusFeed.NoHandler(WhichKey.KeyLabel(command.Typed));
+                // An async handler must not throw: the exception would end the client.
+                Console.Error.WriteLine($"Bazaar: command {id} failed: {ex.Message}");
             }
-
-            Console.Error.WriteLine($"Bazaar: no pane handles mnemonic command {id}");
         };
+
     private static string SettingsPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "client-settings.json");
 

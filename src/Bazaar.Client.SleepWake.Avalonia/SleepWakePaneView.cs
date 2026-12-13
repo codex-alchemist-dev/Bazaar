@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.SleepWake;
 
@@ -18,7 +19,8 @@ public static class SleepWakePaneView
     {
         ArgumentNullException.ThrowIfNull(pane);
 
-        var content = new StackPanel { Spacing = 8, Margin = new Thickness(16) };
+        var content = Spaced(new StackPanel(), "space.sm");
+        ThemeBinding.BindLength(content, "space.lg", inset => content.Margin = new Thickness(inset));
         var root = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         var reasonText = string.Empty;
 
@@ -43,11 +45,11 @@ public static class SleepWakePaneView
                 content.Children.Add(reason);
             }
 
-            var list = new StackPanel { Spacing = 6, Name = "SleepWakeList" };
+            var list = Spaced(new StackPanel { Name = "SleepWakeList" }, "space.sm");
             foreach (var row in pane.Rows)
             {
                 var line = SleepWakePaneViewModel.Describe(row);
-                var body = new StackPanel { Spacing = 2 };
+                var body = Spaced(new StackPanel(), "space.xs");
                 body.Children.Add(new TextBlock { Text = SleepWords.State(row.State), FontWeight = FontWeight.SemiBold, Name = "StateWord" });
                 body.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, Name = "SleepLine" });
                 if (pane.CanForce && (row.CanForceWake || row.CanSleepNow))
@@ -66,15 +68,7 @@ public static class SleepWakePaneView
                     body.Children.Add(buttons);
                 }
 
-                var border = new Border
-                {
-                    Name = $"Row_{row.ServiceId}",
-                    Padding = new Thickness(10),
-                    BorderThickness = new Thickness(1),
-                    BorderBrush = Brush("Bazaar.brush.color.border.default"),
-                    CornerRadius = new CornerRadius(6),
-                    Child = body,
-                };
+                var border = Card(body, $"Row_{row.ServiceId}");
                 AutomationProperties.SetName(border, line);
                 list.Children.Add(border);
             }
@@ -109,7 +103,8 @@ public static class SleepWakePaneView
 
     private static Button Action(string text, string name, string accessible, Func<Task> run)
     {
-        var button = new Button { Content = text, Name = name, Margin = new Thickness(0, 0, 8, 0) };
+        var button = new Button { Content = text, Name = name };
+        ThemeBinding.BindLength(button, "space.sm", space => button.Margin = new Thickness(0, 0, space, 0));
         AutomationProperties.SetName(button, accessible);
         button.Click += async (_, _) => await run();
         return button;
@@ -120,16 +115,34 @@ public static class SleepWakePaneView
         var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Name = name };
         if (secondary)
         {
-            block.Foreground = Brush("Bazaar.brush.color.text.secondary");
+            Colour(block, "color.text.secondary");
         }
 
         AutomationProperties.SetName(block, text);
         return block;
     }
 
-    private static IBrush Brush(string key)
+    // A raised card: the raised surface, a hairline, the card radius and the medium padding.
+    private static Border Card(Control child, string name)
     {
-        var app = Application.Current;
-        return app is not null && app.TryGetResource(key, app.ActualThemeVariant, out var value) && value is IBrush brush ? brush : Brushes.Transparent;
+        var card = new Border { Name = name, BorderThickness = new Thickness(1), Child = child };
+        ThemeBinding.BindBrush(card, Border.BackgroundProperty, "color.surface.raised");
+        ThemeBinding.BindBrush(card, Border.BorderBrushProperty, "color.border.default");
+        ThemeBinding.BindRadius(card, "radius.md");
+        ThemeBinding.BindPadding(card, "space.md", "space.md");
+        return card;
+    }
+
+    private static T Spaced<T>(T panel, string token)
+        where T : StackPanel
+    {
+        ThemeBinding.BindLength(panel, token, space => panel.Spacing = space);
+        return panel;
+    }
+
+    private static TextBlock Colour(TextBlock block, string token)
+    {
+        ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, token);
+        return block;
     }
 }

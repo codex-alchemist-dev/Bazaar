@@ -29,8 +29,8 @@ public static class MnemonicStatusFeed
     /// <summary>The notice for a command nobody handles (doc 100 section 3.5): "No command runs kanban here".</summary>
     public static string NoHandler(string typed) => $"No command runs {typed} here";
 
-    /// <summary>Applies one step to <paramref name="bar"/>; <paramref name="effective"/> names the commands in the hints.</summary>
-    public static void Apply(StatusBarModel bar, MnemonicStep step, IReadOnlyList<MnemonicAssignment>? effective = null)
+    /// <summary>Applies one step to <paramref name="bar"/>; <paramref name="effective"/> names the commands in the hints and <paramref name="leader"/> is the leader key the labels show.</summary>
+    public static void Apply(StatusBarModel bar, MnemonicStep step, IReadOnlyList<MnemonicAssignment>? effective = null, char leader = ' ')
     {
         ArgumentNullException.ThrowIfNull(bar);
         ArgumentNullException.ThrowIfNull(step);
@@ -41,11 +41,11 @@ public static class MnemonicStatusFeed
             case RouteOutcome.Executed:
             case RouteOutcome.Cancelled:
                 bar.ClearTransient();
-                bar.Hints = HintsFor(step, effective);
+                bar.Hints = HintsFor(step, effective, leader);
                 return;
             case RouteOutcome.NoMatch:
                 bar.ClearTransient();
-                bar.Notice = step.Typed.Length > 0 ? $"No command matches {WhichKey.KeyLabel(step.Typed)}" : "No command matches that key";
+                bar.Notice = step.Typed.Length > 0 ? $"No command matches {WhichKey.KeyLabel(step.Typed, leader)}" : "No command matches that key";
                 return;
             case RouteOutcome.NoTarget:
                 bar.ClearTransient();
@@ -53,14 +53,14 @@ public static class MnemonicStatusFeed
                 return;
         }
 
-        bar.Pending = WhichKey.KeyLabel(step.Pending);
+        bar.Pending = WhichKey.KeyLabel(step.Pending, leader);
         bar.Overlay = step.Overlay ?? string.Empty;
-        bar.Hints = HintsFor(step, effective);
+        bar.Hints = HintsFor(step, effective, leader);
         bar.Notice = string.Empty;
     }
 
     /// <summary>The key hints for what the step leaves pending; the defaults when nothing is.</summary>
-    public static IReadOnlyList<KeyHint> HintsFor(MnemonicStep step, IReadOnlyList<MnemonicAssignment>? effective = null)
+    public static IReadOnlyList<KeyHint> HintsFor(MnemonicStep step, IReadOnlyList<MnemonicAssignment>? effective = null, char leader = ' ')
     {
         ArgumentNullException.ThrowIfNull(step);
         switch (step.Mode)
@@ -79,7 +79,7 @@ public static class MnemonicStatusFeed
                 .Where(h => h.Mnemonic.Length > 1 && h.Mnemonic[0] == ' ')
                 .GroupBy(h => h.Mnemonic[1])
                 .Select(g => new KeyHint(
-                    WhichKey.KeyLabel(g.Key.ToString()),
+                    WhichKey.KeyLabel(g.Key.ToString(), leader),
                     g.Count() == 1 ? WhichKey.TitleOf(g.First().CommandId, effective ?? []) : "more"))
                 .Take(3);
             return [.. next, new KeyHint("?", "all keys"), new KeyHint("Esc", "cancel")];

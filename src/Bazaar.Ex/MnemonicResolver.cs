@@ -73,9 +73,10 @@ public static class MnemonicResolver
             if (MnemonicTable.IsReservedFirstKey(assignment.Mnemonic[0]))
             {
                 // A shipped default the key table cannot hold (doc 100 section 3.3) fails on its own, with a notice, so the other
-                // mnemonics stay on. A remap or a company setting that does it is an error the person or company must fix.
+                // mnemonics stay on. So does a saved remap or company setting that starts with g, ? or :, which were allowed before
+                // doc 100 reserved them: dropping it keeps the person's other remaps. A remap on i was always refused and stays an error.
                 var reserved = ReservedText(assignment.Mnemonic);
-                if (assignment.Tier is MnemonicTier.Module or MnemonicTier.BuiltIn)
+                if (assignment.Tier is MnemonicTier.Module or MnemonicTier.BuiltIn || assignment.Mnemonic[0] != MnemonicTable.ReservedInsertKey)
                 {
                     notices.Add(new MnemonicNotice(
                         $"{assignment.CommandId}|{assignment.Mnemonic}|reserved",

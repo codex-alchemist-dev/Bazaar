@@ -34,15 +34,29 @@ public class MnemonicKeyLayerTests
         Assert.Contains(resolution.Notices, n => n.Message.Contains($"'{mnemonic}'", StringComparison.Ordinal) && n.Message.Contains("not used", StringComparison.Ordinal));
     }
 
-    [Theory]
-    [InlineData("gx")]
-    [InlineData("ix")]
-    public void A_person_mnemonic_with_a_reserved_first_key_is_an_error(string mnemonic)
+    [Fact]
+    public void A_person_remap_on_the_insert_key_is_an_error()
     {
-        var resolution = MnemonicResolver.Resolve([Assign("nav.x", mnemonic, MnemonicTier.Person)]);
+        var resolution = MnemonicResolver.Resolve([Assign("nav.x", "ix", MnemonicTier.Person)]);
 
         Assert.False(resolution.IsValid);
         Assert.Contains(resolution.Errors, e => e.Contains("reserved", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_saved_person_remap_on_g_from_before_doc_100_is_dropped_and_the_other_remaps_survive()
+    {
+        var resolution = MnemonicResolver.Resolve(
+        [
+            .. NavigationDefaults.Assignments,
+            Assign(NavigationDefaults.GcFirstCommandId, "gcx", MnemonicTier.Person, "person"),
+            Assign(NavigationDefaults.SettingsCommandId, "cfg", MnemonicTier.Person, "person"),
+        ]);
+
+        Assert.True(resolution.IsValid);
+        Assert.DoesNotContain(resolution.Effective, a => a.Mnemonic == "gcx");
+        Assert.Contains(resolution.Effective, a => a.Mnemonic == "cfg" && a.CommandId == NavigationDefaults.SettingsCommandId);
+        Assert.Contains(resolution.Notices, n => n.Message.Contains("'gcx'", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -120,7 +134,8 @@ public class MnemonicKeyLayerTests
     [InlineData(Key.OemSemicolon, null, Avalonia.Input.KeyModifiers.Shift, ':')]
     [InlineData(Key.OemSemicolon, null, Avalonia.Input.KeyModifiers.None, ';')]
     [InlineData(Key.OemQuestion, null, Avalonia.Input.KeyModifiers.Shift, '?')]
-    [InlineData(Key.G, "g", Avalonia.Input.KeyModifiers.Shift, 'G')]
+    [InlineData(Key.G, null, Avalonia.Input.KeyModifiers.Shift, 'G')]
+    [InlineData(Key.G, "g", Avalonia.Input.KeyModifiers.Shift, 'g')]
     [InlineData(Key.G, "G", Avalonia.Input.KeyModifiers.Shift, 'G')]
     [InlineData(Key.Space, " ", Avalonia.Input.KeyModifiers.None, ' ')]
     public void The_key_mapper_reads_colon_question_mark_shifted_letters_and_space(Key key, string? symbol, Avalonia.Input.KeyModifiers modifiers, char expected)
@@ -200,5 +215,23 @@ public class MnemonicKeyLayerTests
         Assert.Contains(combined, a => a.Mnemonic == "ngc" && a.Alias);
         Assert.DoesNotContain(combined, a => a.Mnemonic == "ngc1");
         Assert.True(MnemonicResolver.Resolve(combined).IsValid);
+    }
+
+    [Fact]
+    public void A_punctuation_leader_reads_as_that_key_in_the_lists_and_the_status_bar()
+    {
+        var effective = MnemonicHeadSetup.Combine([]);
+
+        Assert.Equal(", x", WhichKey.KeyLabel(" x", ','));
+        Assert.Equal("Space x", WhichKey.KeyLabel(" x"));
+        var all = WhichKey.ForAll(effective, "  ", ',');
+        Assert.Contains(new WhichKeyEntry(",", "Leader"), all.Sections[1].Entries);
+        Assert.Contains(new WhichKeyEntry(", ,", WhichKey.PaletteTitle), all.Sections[1].Entries);
+        Assert.Equal("After ,", WhichKey.ForPrefix(" ", [], effective, ',').Title);
+
+        var bar = new StatusBarModel();
+        MnemonicStatusFeed.Apply(bar, Step(RouteOutcome.LeaderPending) with { Pending = " ", Hints = [new MnemonicBinding("  ", MnemonicTable.PaletteCommandId)] }, effective, ',');
+        Assert.Equal(",", bar.Pending);
+        Assert.Contains(new KeyHint(",", WhichKey.PaletteTitle), bar.Hints);
     }
 }

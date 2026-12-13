@@ -11,7 +11,14 @@ using Bazaar.Client.LayoutHost;
 namespace Bazaar.Ex.Head;
 
 /// <summary>A command the keys asked for: its id, the count typed before it (0 = none) and the text that ran it, for notices.</summary>
-public sealed record MnemonicCommand(string CommandId, int Count, string Typed);
+public sealed record MnemonicCommand(string CommandId, int Count, string Typed)
+{
+    /// <summary>
+    /// True when the key layer already carried the command out on the rail (doc 100 section 3.5: <c>ngc1</c>, <c>topgc</c>). The head
+    /// still gets it, to bring the chat into view, but shows no "no command" notice when nothing else handles it.
+    /// </summary>
+    public bool Navigated { get; init; }
+}
 
 /// <summary>
 /// Connects a <see cref="MnemonicSession"/> to a top-level window (doc 100 section 3). It sees keys on the tunnelling route, so it runs
@@ -120,7 +127,7 @@ public sealed class MnemonicHost : IDisposable
         var step = _session.Handle(stroke, CurrentContext());
         if (_targets is not null)
         {
-            MnemonicStatusFeed.Apply(_targets.StatusBar, step, _session.Effective);
+            MnemonicStatusFeed.Apply(_targets.StatusBar, step, _session.Effective, _targets.Keys.Leader);
         }
 
         UpdateWhichKey(step);
@@ -164,7 +171,8 @@ public sealed class MnemonicHost : IDisposable
         var action = _deferred;
         _deferred = null;
         _deferredFor = null;
-        if (!e.Handled && action is not null)
+        // With no region active, Enter and Esc have nothing to act on, so they stay unhandled for the window and its dialogs.
+        if (!e.Handled && action is not null && (_targets is null || _targets.Regions.Active is not null))
         {
             e.Handled = true;
             RunAction(action);
@@ -299,7 +307,7 @@ public sealed class MnemonicHost : IDisposable
 
         if (step.Action?.Kind == RouterActionKind.ShowWhichKey)
         {
-            SetWhichKey(Ex.WhichKey.ForAll(_session.Effective, targets.Keys.PaletteText));
+            SetWhichKey(Ex.WhichKey.ForAll(_session.Effective, targets.Keys.PaletteText, targets.Keys.Leader));
             return;
         }
 
@@ -314,7 +322,7 @@ public sealed class MnemonicHost : IDisposable
             return;
         }
 
-        var sheet = Ex.WhichKey.ForPrefix(typed, step.Hints, _session.Effective);
+        var sheet = Ex.WhichKey.ForPrefix(typed, step.Hints, _session.Effective, targets.Keys.Leader);
         if (WhichKey is not null || targets.Keys.HintDelay <= TimeSpan.Zero)
         {
             SetWhichKey(sheet);

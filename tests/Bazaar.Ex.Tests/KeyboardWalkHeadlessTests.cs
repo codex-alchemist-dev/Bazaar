@@ -299,18 +299,88 @@ public class KeyboardWalkHeadlessTests
         Enter(w.Window);
         Assert.Equal([2, 0, 3], rail.Opened);
 
-        // Nothing unread: unread falls back to the Dashboard, run through the head's dispatcher.
+        // Nothing unread: unread falls back to the Dashboard. Each rail command also reached the head, which brings the chat into view.
         Type(w.Window, "unread");
         Enter(w.Window);
         await Task.Delay(20, TestContext.Current.CancellationToken);
         Assert.Equal([2, 0, 3], rail.Opened);
-        Assert.Equal([NavigationDefaults.DashboardCommandId], w.Ran);
+        Assert.Equal(
+            [NavigationDefaults.GcFirstCommandId, NavigationDefaults.GcFirstCommandId, NavigationDefaults.GcTopCommandId, NavigationDefaults.DashboardCommandId],
+            w.Ran);
 
         // A row the rail does not have says so.
         Type(w.Window, "9ngc");
         Enter(w.Window);
         Assert.Equal("There is no chat 9 in the rail; it has 4", w.Bar.Notice);
 
+        w.Host.Dispose();
+    }
+
+    [AvaloniaFact]
+    public async Task Enter_and_Esc_with_no_region_active_stay_unhandled_for_the_window()
+    {
+        var w = await StartAsync();
+        var handled = new List<bool>();
+        w.Window.KeyDown += (_, e) => handled.Add(e.Handled);
+
+        Enter(w.Window);
+        Esc(w.Window);
+
+        Assert.Equal([false, false], handled);
+        Assert.Null(w.Targets.Regions.Active);
+        w.Host.Dispose();
+    }
+
+    [AvaloniaFact]
+    public async Task A_palette_key_setting_that_clashes_with_a_mnemonic_falls_back_to_Space_Space_and_mnemonics_stay_on()
+    {
+        var window = new Window { Content = new Border() };
+        window.Show();
+        var log = new List<string>();
+        var keys = MnemonicKeySettings.Read(key => key == MnemonicKeySettings.PaletteKey ? "n g c 1" : null, MnemonicKeySettings.ClientLeaderKey);
+        Assert.Empty(keys.Warnings);
+        var targets = new MnemonicKeyTargets(new RegionMap(), new StatusBarModel()) { Keys = keys };
+
+        using var host = await MnemonicHeadHost.AttachAsync(
+            window, Path.Combine(Path.GetTempPath(), "bazaar-key-walk-tests", Guid.NewGuid().ToString("N") + ".json"), targets, log: log.Add, ct: TestContext.Current.CancellationToken);
+
+        Assert.True(host.Shell.IsActive);
+        Assert.Contains(log, l => l.Contains(MnemonicKeySettings.PaletteKey, StringComparison.Ordinal) && l.Contains("clashes", StringComparison.Ordinal));
+        Assert.Equal("  ", host.Targets!.Keys.PaletteText);
+        Assert.Same(targets.Regions, host.Targets.Regions);
+        Type(window, "  ");
+        Assert.True(host.Shell.IsPaletteOpen);
+    }
+
+    [AvaloniaFact]
+    public async Task A_rail_command_no_pane_handles_shows_no_notice_once_the_rail_opened_the_chat()
+    {
+        var rail = new FakeRail(count: 2, mostRecent: 0, firstUnread: -1);
+        var window = new Window { Content = new Border() };
+        window.Show();
+        var targets = new MnemonicKeyTargets(new RegionMap(), new StatusBarModel()) { ChatRail = rail };
+        using var host = await MnemonicHeadHost.AttachAsync(
+            window, Path.Combine(Path.GetTempPath(), "bazaar-key-walk-tests", Guid.NewGuid().ToString("N") + ".json"), targets, dispatcher: new ClientCommandDispatcher(), ct: TestContext.Current.CancellationToken);
+
+        Type(window, "ngc1");
+        Enter(window);
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+
+        Assert.Equal([0], rail.Opened);
+        Assert.Equal("", targets.StatusBar.Notice);
+        Assert.Equal("Chat", targets.StatusBar.Region);
+    }
+
+    [AvaloniaFact]
+    public async Task Adorners_of_the_shell_content_draw_under_the_key_layer_not_over_the_palette()
+    {
+        var w = await StartAsync();
+        var decorator = Assert.IsType<Avalonia.Controls.Primitives.VisualLayerManager>(w.Host.Layer!.Root.Children[0]);
+
+        var adorners = Avalonia.Controls.Primitives.AdornerLayer.GetAdornerLayer(w.Composer);
+        Assert.NotNull(adorners);
+        Assert.Contains(decorator, adorners.GetVisualAncestors());
+        Assert.True(w.Host.Layer.Root.Children.IndexOf(decorator) < w.Host.Layer.Root.Children.Count - 1);
         w.Host.Dispose();
     }
 }

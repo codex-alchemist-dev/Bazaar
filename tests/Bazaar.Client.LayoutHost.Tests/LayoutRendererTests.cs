@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Bazaar.Client.Abstractions.Panes;
+using Bazaar.Client.Icons;
+using Bazaar.Client.Icons.Avalonia;
 using Bazaar.Client.Layout;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
@@ -54,7 +56,115 @@ public class LayoutRendererTests
             new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "first"), Pane("bazaar.vault-search", "second")]));
 
         Assert.Equal(LayoutRenderer.TabsName, tabs.Name);
-        Assert.Equal(["Ok", "Vault"], tabs.GetLogicalDescendants().OfType<Button>().Where(b => b.Name == LayoutRenderer.TabName).Select(b => ((TextBlock)((StackPanel)b.Content!).Children[0]).Text));
+        Assert.Equal(["Ok", "Vault"], tabs.GetLogicalDescendants().OfType<Button>().Where(b => b.Name == LayoutRenderer.TabName).Select(b => ((StackPanel)b.Content!).Children.OfType<TextBlock>().Single().Text));
+    }
+
+    [AvaloniaFact]
+    public void Known_pane_kinds_get_their_line_icon_and_unknown_kinds_none()
+    {
+        var registry = Registry([]);
+        foreach (string kind in new[] { PaneKinds.Dashboard, PaneKinds.Kanban, PaneKinds.Terminal })
+        {
+            registry.Register(kind, d => new Vm(d.Kind, d.Title));
+        }
+
+        var tabs = new LayoutRenderer(registry).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane(PaneKinds.Dashboard), Pane(PaneKinds.Kanban), Pane(PaneKinds.Terminal), Pane("k.ok")]));
+
+        IconKind?[] icons = [.. TabButtons(tabs).Select(b => ((StackPanel)b.Content!).Children.OfType<BazaarIcon>().SingleOrDefault()?.Kind)];
+        Assert.Equal([IconKind.Dashboard, IconKind.Board, IconKind.Terminal, null], icons);
+        Assert.All(TabButtons(tabs).SelectMany(b => ((StackPanel)b.Content!).Children.OfType<BazaarIcon>()), icon => Assert.True(icon.IsDecorative));
+    }
+
+    [Theory]
+    [InlineData("bazaar.gc", IconKind.Chat)]
+    [InlineData("bazaar.constellation", IconKind.Constellation)]
+    [InlineData("bazaar.vault-search", IconKind.Vault)]
+    [InlineData("bazaar.settings", IconKind.Settings)]
+    [InlineData("bazaar.calendar", IconKind.Schedule)]
+    [InlineData("bazaar.ryusei-schedule", IconKind.Schedule)]
+    [InlineData("bazaar.roadmap", IconKind.Roadmap)]
+    [InlineData("bazaar.ryusei-workday", IconKind.Workday)]
+    [InlineData("bazaar.skills", IconKind.Skills)]
+    [InlineData("bazaar.pull-requests", IconKind.PullRequest)]
+    public void Pane_kinds_map_to_the_doc_100_icons(string kind, IconKind expected)
+    {
+        Assert.Equal(expected, PaneIcons.For(kind));
+    }
+
+    [Fact]
+    public void A_kind_with_no_fitting_icon_has_none()
+    {
+        Assert.Null(PaneIcons.For("bazaar.health"));
+        Assert.Null(PaneIcons.For(null));
+    }
+
+    [AvaloniaFact]
+    public void The_selected_tab_alone_carries_the_selected_class_and_the_underline()
+    {
+        var tabs = new LayoutRenderer(Registry([])).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "a"), Pane("k.ok", "b"), Pane("k.ok", "c")]));
+
+        Assert.True(LayoutRenderer.TrySelectTab(tabs, 1));
+
+        var buttons = TabButtons(tabs);
+        Assert.Equal([false, true, false], buttons.Select(b => b.Classes.Contains(LayoutRenderer.SelectedClass)));
+        Assert.Equal([false, true, false], buttons.Select(b => Underline(b).IsVisible));
+    }
+
+    [AvaloniaFact]
+    public void The_chosen_tab_is_scrolled_into_view_and_the_clipped_edges_fade()
+    {
+        var tabs = new LayoutRenderer(Registry([])).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [.. Enumerable.Range(0, 30).Select(i => Pane("k.ok", "t" + i))]));
+        var window = new Window { Width = 600, Height = 400, Content = tabs };
+        window.Show();
+        window.UpdateLayout();
+        var scroll = tabs.GetLogicalDescendants().OfType<ScrollViewer>().First(v => v.Content is StackPanel { Orientation: Avalonia.Layout.Orientation.Horizontal });
+        var (start, end) = Fades(tabs);
+        Assert.False(start.IsVisible);
+        Assert.True(end.IsVisible);
+
+        Assert.True(LayoutRenderer.TrySelectTab(tabs, 29));
+        window.UpdateLayout();
+
+        Assert.True(scroll.Offset.X > 0);
+        Avalonia.Rect shown = TabButtons(tabs)[29].Bounds;
+        Avalonia.Point origin = Avalonia.VisualExtensions.TranslatePoint(TabButtons(tabs)[29], default, scroll)!.Value;
+        Assert.True(origin.X >= 0 && origin.X + shown.Width <= scroll.Viewport.Width + 0.5, $"tab at {origin.X}, viewport {scroll.Viewport.Width}");
+        Assert.True(start.IsVisible);
+        Assert.False(end.IsVisible);
+
+        Assert.True(LayoutRenderer.TrySelectTab(tabs, 0));
+        window.UpdateLayout();
+        Assert.Equal(0, scroll.Offset.X);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_pane_sits_flush_with_no_card_border_or_radius()
+    {
+        var tabs = new LayoutRenderer(Registry([])).Render(new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "a")]));
+        var text = tabs.GetLogicalDescendants().OfType<TextBlock>().Single(t => t.Text == "pane:k.ok");
+
+        // The registry's pane view (title over body) is the wrapper's child; the wrapper is the nearest border above it.
+        var wrapper = text.GetLogicalAncestors().OfType<Border>().First();
+        Assert.Equal(default, wrapper.BorderThickness);
+        Assert.Equal(default, wrapper.CornerRadius);
+        Assert.Null(wrapper.Background);
+        Assert.Equal(default, wrapper.Margin);
+    }
+
+    private static List<Button> TabButtons(Control tabs) =>
+        [.. tabs.GetLogicalDescendants().OfType<Button>().Where(b => b.Name == LayoutRenderer.TabName)];
+
+    private static Border Underline(Button button) => ((Grid)button.Parent!).Children.OfType<Border>().Single();
+
+    // The two gradient borders over the strip's ends: start then end.
+    private static (Border Start, Border End) Fades(Control tabs)
+    {
+        var fades = tabs.GetLogicalDescendants().OfType<Border>().Where(b => b.Background is Avalonia.Media.LinearGradientBrush || (!b.IsHitTestVisible && b.Child is null)).ToList();
+        return (fades.Single(f => f.HorizontalAlignment == Avalonia.Layout.HorizontalAlignment.Left), fades.Single(f => f.HorizontalAlignment == Avalonia.Layout.HorizontalAlignment.Right));
     }
 
     [AvaloniaFact]

@@ -1,11 +1,9 @@
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -58,7 +56,7 @@ public class KeyLayerFramesTests
     private static async Task<Shot> OpenAsync()
     {
         var targets = new MnemonicKeyTargets(new RegionMap(), new StatusBarModel()) { Time = new FakeTimeProvider() };
-        var window = new Window { Width = 1500, Height = 950, Content = MockShell(targets.StatusBar) };
+        var window = new Window { Width = 1500, Height = 950, Content = MockShell(targets.StatusBar, targets.Regions) };
         ThemeBinding.BindBrush(window, TemplatedControl.BackgroundProperty, "color.background.base");
         window.Show();
         var host = await MnemonicHeadHost.AttachAsync(
@@ -144,40 +142,23 @@ public class KeyLayerFramesTests
         shot.Window.Close();
     }
 
-    // A rail, a chat and a pane column over a status bar that shows the key layer's mode, pending keys, hints and region.
-    private static DockPanel MockShell(StatusBarModel bar)
-    {
-        var rail = Column("color.background.surface", 260, Text("Chats", "font.size.heading"), Text("Release"), Text("Login flow"), Text("Nightly build"), Text("Design review"));
-        var panes = Column("color.background.surface", 360, Text("Build health", "font.size.heading"), Text("All checks passed on the last 12 runs."));
-        var chat = Column(
-            "color.background.base",
-            double.NaN,
+    // The shell of doc 100 section 2 (rail, chat and pane columns over the live status bar) with a little text in each column.
+    private static ShellColumns MockShell(StatusBarModel bar, RegionMap regions) => new(
+        Column(Text("Chats", "font.size.heading"), Text("Release"), Text("Login flow"), Text("Nightly build"), Text("Design review")),
+        Column(
             Text("Release", "font.size.heading"),
             Text("Charles: staging is green on all checks."),
             Text("Ada: the login flow is ready for review."),
-            Text("Grace: the nightly build failed in the server tests."));
+            Text("Grace: the nightly build failed in the server tests.")),
+        Column(Text("Build health", "font.size.heading"), Text("All checks passed on the last 12 runs.")),
+        bar,
+        regions);
 
-        var shell = new DockPanel { LastChildFill = true };
-        var status = StatusBar(bar);
-        DockPanel.SetDock(status, Dock.Bottom);
-        DockPanel.SetDock(rail, Dock.Left);
-        DockPanel.SetDock(panes, Dock.Right);
-        shell.Children.Add(status);
-        shell.Children.Add(rail);
-        shell.Children.Add(panes);
-        shell.Children.Add(chat);
-        return shell;
-    }
-
-    private static Border Column(string surface, double width, params Control[] children)
+    private static StackPanel Column(params Control[] children)
     {
         var stack = new StackPanel { Spacing = 12, Margin = new Thickness(16) };
         foreach (var child in children) stack.Children.Add(child);
-        var border = new Border { Width = width, Child = stack };
-        ThemeBinding.BindBrush(border, Border.BackgroundProperty, surface);
-        ThemeBinding.BindBrush(border, Border.BorderBrushProperty, "color.border.subtle");
-        border.BorderThickness = new Thickness(1, 0);
-        return border;
+        return stack;
     }
 
     private static TextBlock Text(string text, string size = "font.size.body")
@@ -186,21 +167,6 @@ public class KeyLayerFramesTests
         ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, "color.text.primary");
         block.Bind(TextBlock.FontSizeProperty, block.GetResourceObservable("Bazaar." + size));
         return block;
-    }
-
-    private static Border StatusBar(StatusBarModel bar)
-    {
-        var line = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0) };
-        ThemeBinding.BindBrush(line, TextBlock.ForegroundProperty, "color.text.secondary");
-        void Update() => line.Text = string.Join(
-            "   ",
-            new[] { bar.Mode, bar.Pending, bar.Region, string.Join("  ", bar.Hints.Select(h => $"{h.Keys} {h.Label}")), bar.Notice }.Where(s => s.Length > 0));
-        ((INotifyPropertyChanged)bar).PropertyChanged += (_, _) => Update();
-        Update();
-        var border = new Border { Height = 28, Child = line, BorderThickness = new Thickness(0, 1, 0, 0) };
-        ThemeBinding.BindBrush(border, Border.BackgroundProperty, "color.surface.sunken");
-        ThemeBinding.BindBrush(border, Border.BorderBrushProperty, "color.border.subtle");
-        return border;
     }
 
     private static void Save(Window window, string name)

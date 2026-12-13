@@ -27,10 +27,10 @@ public class CalcinatoTerminalPaneTests
 
         Assert.Contains(PaneKinds.Terminal, registry.Kinds);
         var pane = registry.Create(new PaneDescriptor(PaneKinds.Terminal, "Terminal", string.Empty, JsonElement.Parse("{}")));
-        var view = Assert.IsType<StackPanel>(registry.CreateView(pane));
-
-        // The registry puts the pane title above the body; the body is the terminal control.
-        Assert.IsType<TerminalControl>(view.Children[1]);
+        // The registry puts the pane title above the body (AvaloniaPaneViews.WithTitle): a two-row grid, so a pane that draws fills
+        // the height it is given; the body in the second row is the terminal control.
+        var view = Assert.IsType<Grid>(registry.CreateView(pane));
+        Assert.IsType<TerminalControl>(Assert.Single(view.Children, child => Grid.GetRow(child) == 1));
     }
 
     /// <summary>A host with no local backend and no remote streams. Opening anything fails, which the test never does.</summary>

@@ -168,11 +168,9 @@ public sealed class MnemonicShell : IDisposable
 
         if (_navigation is not null && _navigation.TryRun(command.CommandId, command.Count, out var followUp))
         {
-            if (followUp is not null)
-            {
-                Raise(new MnemonicCommand(followUp, 0, MnemonicOf(followUp)));
-            }
-
+            // The rail did the work; the head still hears of it so the chat comes into view. A follow-up (the Dashboard for unread
+            // with nothing unread) replaces the command.
+            Raise(followUp is null ? command with { Navigated = true } : new MnemonicCommand(followUp, 0, MnemonicOf(followUp)));
             return;
         }
 

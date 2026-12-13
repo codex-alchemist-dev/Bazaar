@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 
@@ -16,6 +17,10 @@ public sealed class MnemonicLayer
 {
     private readonly ContentControl _host;
     private readonly Grid _root = new();
+
+    // The content's own visual layers, so adorners drawn for the content (the shell's focus ring) sit under the scrim, the palette and
+    // which-key instead of on top of them in the window's layer.
+    private readonly VisualLayerManager _content = new();
     private readonly Grid _sheetLayer = new() { IsVisible = false };
     private readonly Border _scrim = new();
     private readonly Panel _sheets = new();
@@ -37,7 +42,7 @@ public sealed class MnemonicLayer
         };
         _sheetLayer.Children.Add(_scrim);
         _sheetLayer.Children.Add(_sheets);
-        _root.Children.Add(new Panel());
+        _root.Children.Add(_content);
         _root.Children.Add(_sheetLayer);
         _root.Children.Add(_whichKeySlot);
         _root.Children.Add(LiveRegion.Control);
@@ -52,7 +57,7 @@ public sealed class MnemonicLayer
     public Grid Root => _root;
 
     /// <summary>The content the head put in the window, now the first child of <see cref="Root"/>.</summary>
-    public Control? Content => _root.Children[0];
+    public Control? Content => _content.Child;
 
     /// <summary>True while a sheet (palette or remap screen) is shown.</summary>
     public bool IsSheetOpen => _shown.Count > 0;
@@ -139,7 +144,7 @@ public sealed class MnemonicLayer
         _whichKeySlot.IsVisible = false;
     }
 
-    // Puts new window content under the layer, in the first grid cell, and the layer in the window.
+    // Puts new window content under the layer, in its layer manager in the first grid cell, and the layer in the window.
     private void Adopt(Control? content)
     {
         _moving = true;
@@ -150,7 +155,7 @@ public sealed class MnemonicLayer
                 _host.Content = null;
             }
 
-            _root.Children[0] = content ?? new Panel();
+            _content.Child = content;
             _host.Content = _root;
         }
         finally

@@ -206,8 +206,9 @@ public sealed class AlertsPaneViewHeadlessTests
             Assert.Same(failing, Find<Border>(Show(AlertTierBadge.Create("Red", "Bazaar.brush.alert.red", "red")), "TierSwatch").Background);
 
             Application.Current.Resources.Remove("Bazaar.brush.color.health.failing.background");
+            // No token resolves, so the swatch stays unset (it draws nothing) and the tier word carries the meaning alone.
             var none = Find<Border>(Show(AlertTierBadge.Create("Blue", "Bazaar.brush.alert.blue", "blue")), "TierSwatch").Background;
-            Assert.Equal(Brushes.Transparent, none);
+            Assert.Null(none);
         }
         finally
         {

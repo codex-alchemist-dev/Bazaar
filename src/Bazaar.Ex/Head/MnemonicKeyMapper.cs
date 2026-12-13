@@ -21,17 +21,11 @@ public static class MnemonicKeyMapper
             return true;
         }
 
-        // A printable symbol carries the shifted character (Shift+W is "W"). Some platforms report the unshifted letter with Shift
-        // held, so Shift+g still reads as G (doc 100 section 3.3: G is the last item). Fall back to the key for letters, digits, : and ?.
+        // A printable symbol carries the character the layout produced (Shift+g is "G", and with Caps Lock on it is "g"), so it is trusted
+        // as is. With no symbol, the key gives letters (Shift for capitals, so Shift+g is G, the last item), digits, : and ?.
         if (keySymbol is { Length: 1 } symbol && !char.IsControl(symbol[0]))
         {
-            var typed = symbol[0];
-            if ((mapped & CoreModifiers.Shift) != 0 && char.IsAsciiLetterLower(typed))
-            {
-                typed = char.ToUpperInvariant(typed);
-            }
-
-            stroke = KeyStroke.OfChar(typed, mapped);
+            stroke = KeyStroke.OfChar(symbol[0], mapped);
             return true;
         }
 

@@ -144,6 +144,18 @@ public sealed class MnemonicHeadHost : IDisposable
         }
 
         var assignments = MnemonicHeadSetup.Combine(moduleCommands ?? []);
+        var fitted = PaletteKeysThatFit(keys, assignments, actorIsOwner, log);
+        if (!ReferenceEquals(fitted, keys))
+        {
+            keys = fitted;
+            targets = targets is null ? null : new MnemonicKeyTargets(targets.Regions, targets.StatusBar)
+            {
+                TabRoot = targets.TabRoot,
+                ChatRail = targets.ChatRail,
+                Keys = fitted,
+                Time = targets.Time,
+            };
+        }
         var runtime = await MnemonicRuntime.CreateAsync(
             assignments,
             store,
@@ -205,6 +217,26 @@ public sealed class MnemonicHeadHost : IDisposable
         return AttachCoreAsync(window, overridesPath, moduleCommands, dispatcher, log, targets, ct);
     }
 
+    // A palette key from the settings that the key table cannot hold next to the commands (it equals or clashes with a mnemonic) is
+    // refused like any other bad setting: the default applies, with a warning, so the mnemonics stay on.
+    private static MnemonicKeyOptions PaletteKeysThatFit(MnemonicKeyOptions keys, IReadOnlyList<MnemonicAssignment> assignments, bool actorIsOwner, Action<string>? log)
+    {
+        var defaults = MnemonicKeyOptions.Default;
+        if (keys.PaletteText == defaults.PaletteText)
+        {
+            return keys;
+        }
+
+        var resolution = MnemonicResolver.Resolve(assignments, actorIsOwner);
+        if (!resolution.IsValid || resolution.BuildTable(keys.PaletteKeys) is not null)
+        {
+            return keys;
+        }
+
+        log?.Invoke($"Bazaar: {MnemonicKeySettings.PaletteKey} '{WhichKey.KeyLabel(keys.PaletteText)}' clashes with a command's mnemonic; the palette opens with {MnemonicKeySettings.DefaultPalette}.");
+        return keys with { PaletteKeys = defaults.PaletteKeys };
+    }
+
     private static Task<MnemonicHeadHost> AttachCoreAsync(
         Window window,
         string overridesPath,
@@ -240,6 +272,12 @@ public sealed class MnemonicHeadHost : IDisposable
         try
         {
             var result = await _dispatcher!.DispatchAsync(commandId).ConfigureAwait(true);
+            if (!result.Handled && command.Navigated)
+            {
+                // The rail already opened the chat; a head with no pane for it has nothing to add.
+                return;
+            }
+
             if (!result.Handled && Targets is { } targets)
             {
                 targets.StatusBar.Notice = MnemonicStatusFeed.NoHandler(WhichKey.KeyLabel(command.Typed));

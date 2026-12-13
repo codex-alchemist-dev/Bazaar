@@ -3,17 +3,23 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Org.Panes;
 
-/// <summary>The Org pane body: a lens selector, the reports_to tree and the loan rows. Read-only; colours come from theme tokens.</summary>
+/// <summary>
+/// The Org pane body: a lens selector, the reports_to tree and the loan rows. Read-only. Colours, sizes and spacing come from theme
+/// tokens and follow a live theme switch; quieter rows (repeats, ended loans, empty states) take the muted text colour instead of a
+/// lowered opacity, so their contrast stays checkable.
+/// </summary>
 internal static class OrgPaneViews
 {
-    private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
+    private const string _secondaryTextToken = "color.text.secondary";
+    private const string _mutedTextToken = "color.text.muted";
 
     internal static StackPanel Org(OrgPaneViewModel org)
     {
-        var body = new StackPanel { Spacing = 8 };
+        var body = Spaced(new StackPanel(), "space.sm");
 
         var lens = new ComboBox
         {
@@ -22,18 +28,18 @@ internal static class OrgPaneViews
             HorizontalAlignment = HorizontalAlignment.Left,
         };
         AutomationProperties.SetName(lens, "Org lens");
-        var content = new StackPanel { Spacing = 6 };
+        var content = Spaced(new StackPanel(), "space.xs");
 
-        var notice = new TextBlock { Text = OrgPaneViewModel.NoAuthorityNotice, TextWrapping = TextWrapping.Wrap, FontSize = 11 };
-        SetThemeBrush(notice, TextBlock.ForegroundProperty, _secondaryTextToken);
+        var notice = Colour(new TextBlock { Text = OrgPaneViewModel.NoAuthorityNotice, TextWrapping = TextWrapping.Wrap }, _secondaryTextToken);
+        ThemeBinding.BindLength(notice, "font.size.caption", size => notice.FontSize = size);
 
         void Render()
         {
             content.Children.Clear();
-            content.Children.Add(new TextBlock { Text = "Reports to", FontWeight = FontWeight.SemiBold });
+            content.Children.Add(Heading("Reports to"));
             if (org.Tree.Count == 0)
             {
-                content.Children.Add(new TextBlock { Text = "No agents in this scope.", Opacity = 0.7 });
+                content.Children.Add(Colour(new TextBlock { Text = "No agents in this scope." }, _mutedTextToken));
             }
 
             foreach (var row in org.Tree)
@@ -41,23 +47,33 @@ internal static class OrgPaneViews
                 var text = new TextBlock
                 {
                     Text = row.Label,
-                    Margin = new Thickness(16 * row.Depth, 0, 0, 0),
-                    Opacity = row.IsRepeat ? 0.6 : 1,
                     FontStyle = row.IsRepeat ? FontStyle.Italic : FontStyle.Normal,
                 };
+                var depth = row.Depth;
+                ThemeBinding.BindLength(text, "space.lg", indent => text.Margin = new Thickness(indent * depth, 0, 0, 0));
+                if (row.IsRepeat)
+                {
+                    Colour(text, _mutedTextToken);
+                }
+
                 AutomationProperties.SetName(text, row.Label);
                 content.Children.Add(text);
             }
 
-            content.Children.Add(new TextBlock { Text = "Loans", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
+            content.Children.Add(Heading("Loans"));
             if (org.Loans.Count == 0)
             {
-                content.Children.Add(new TextBlock { Text = "No loans in this scope.", Opacity = 0.7 });
+                content.Children.Add(Colour(new TextBlock { Text = "No loans in this scope." }, _mutedTextToken));
             }
 
             foreach (var loan in org.Loans)
             {
-                var text = new TextBlock { Text = loan.Line, TextWrapping = TextWrapping.Wrap, Opacity = loan.IsEnded ? 0.5 : 1 };
+                var text = new TextBlock { Text = loan.Line, TextWrapping = TextWrapping.Wrap };
+                if (loan.IsEnded)
+                {
+                    Colour(text, _mutedTextToken);
+                }
+
                 AutomationProperties.SetName(text, loan.Line);
                 content.Children.Add(text);
             }
@@ -79,12 +95,23 @@ internal static class OrgPaneViews
         return body;
     }
 
-    private static void SetThemeBrush(AvaloniaObject target, AvaloniaProperty property, string token)
+    // A section heading: semibold, with the medium spacing above it so the tree and the loans read as two groups.
+    private static TextBlock Heading(string text)
     {
-        var app = Application.Current;
-        var brush = app is not null && app.TryGetResource(token, app.ActualThemeVariant, out var value) && value is IBrush found
-            ? found
-            : Brushes.Transparent;
-        target.SetValue(property, brush);
+        var heading = new TextBlock { Text = text, FontWeight = FontWeight.SemiBold };
+        ThemeBinding.BindLength(heading, "space.md", space => heading.Margin = new Thickness(0, space, 0, 0));
+        return heading;
+    }
+
+    private static TextBlock Colour(TextBlock block, string token)
+    {
+        ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, token);
+        return block;
+    }
+
+    private static StackPanel Spaced(StackPanel panel, string token)
+    {
+        ThemeBinding.BindLength(panel, token, space => panel.Spacing = space);
+        return panel;
     }
 }

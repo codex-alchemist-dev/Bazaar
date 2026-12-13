@@ -24,7 +24,7 @@ public static class WhichKey
     /// The list after a pending leader sequence: the next keys the registry allows after <paramref name="typed"/> (which starts with
     /// Space), each with what it runs; several commands behind one key are named together. <c>?</c> always lists every key.
     /// </summary>
-    public static WhichKeySheet ForPrefix(string typed, IReadOnlyList<MnemonicBinding> candidates, IReadOnlyList<MnemonicAssignment> effective)
+    public static WhichKeySheet ForPrefix(string typed, IReadOnlyList<MnemonicBinding> candidates, IReadOnlyList<MnemonicAssignment> effective, char leader = ' ')
     {
         ArgumentNullException.ThrowIfNull(typed);
         ArgumentNullException.ThrowIfNull(candidates);
@@ -36,18 +36,18 @@ public static class WhichKey
                      .GroupBy(c => c.Mnemonic[typed.Length]))
         {
             var titles = group.Select(c => TitleOf(c.CommandId, effective)).Distinct(StringComparer.Ordinal).ToList();
-            entries.Add(new WhichKeyEntry(KeyLabel(group.Key.ToString()), JoinTitles(titles)));
+            entries.Add(new WhichKeyEntry(KeyLabel(group.Key.ToString(), leader), JoinTitles(titles)));
         }
 
         entries.Add(new WhichKeyEntry("?", "All keys"));
-        return new WhichKeySheet("After " + KeyLabel(typed), [new WhichKeySection(string.Empty, entries)]);
+        return new WhichKeySheet("After " + KeyLabel(typed, leader), [new WhichKeySection(string.Empty, entries)]);
     }
 
     /// <summary>
     /// The full list, shown at once on <c>?</c>: the motions and modes of doc 100 section 3.3, then every command's primary mnemonic.
     /// A mnemonic that starts with a motion key is listed with its <c>:</c> prefix (<c>:kanban</c>), because that is how it is typed.
     /// </summary>
-    public static WhichKeySheet ForAll(IReadOnlyList<MnemonicAssignment> effective, string paletteKeys)
+    public static WhichKeySheet ForAll(IReadOnlyList<MnemonicAssignment> effective, string paletteKeys, char leader = ' ')
     {
         ArgumentNullException.ThrowIfNull(effective);
         ArgumentNullException.ThrowIfNull(paletteKeys);
@@ -65,13 +65,13 @@ public static class WhichKey
         [
             new("i", "Write in the chat"),
             new(":", "Type a command"),
-            new("Space", "Leader"),
-            new(KeyLabel(paletteKeys), PaletteTitle),
+            new(KeyLabel(" ", leader), "Leader"),
+            new(KeyLabel(paletteKeys, leader), PaletteTitle),
         ];
         var commands = effective
             .Where(a => !a.Alias)
             .OrderBy(a => a.Mnemonic, StringComparer.Ordinal)
-            .Select(a => new WhichKeyEntry(Typable(a.Mnemonic), a.Title))
+            .Select(a => new WhichKeyEntry(Typable(a.Mnemonic, leader), a.Title))
             .ToList();
 
         List<WhichKeySection> sections = [new("Move", move), new("Modes", modes)];
@@ -83,8 +83,11 @@ public static class WhichKey
         return new WhichKeySheet("Keys", sections);
     }
 
-    /// <summary>How a key sequence reads on a chip: a space is the word <c>Space</c>, so <c>"  "</c> reads <c>Space Space</c>.</summary>
-    public static string KeyLabel(string keys)
+    /// <summary>
+    /// How a key sequence reads on a chip: a space is the leader, the word <c>Space</c> by default, so <c>"  "</c> reads <c>Space Space</c>.
+    /// With a punctuation leader from the settings (<paramref name="leader"/>) the space reads as that key, the one the person presses.
+    /// </summary>
+    public static string KeyLabel(string keys, char leader = ' ')
     {
         ArgumentNullException.ThrowIfNull(keys);
         var parts = new List<string>();
@@ -103,7 +106,7 @@ public static class WhichKey
                 run.Clear();
             }
 
-            parts.Add("Space");
+            parts.Add(leader == ' ' ? "Space" : leader.ToString());
         }
 
         if (run.Length > 0)
@@ -118,10 +121,10 @@ public static class WhichKey
     /// A mnemonic as the person types it in Normal mode: with a <c>:</c> in front when its first key is a motion (<c>h j k l G</c>),
     /// so <c>kanban</c> reads <c>:kanban</c> (doc 100 section 3.3).
     /// </summary>
-    public static string Typable(string mnemonic)
+    public static string Typable(string mnemonic, char leader = ' ')
     {
         ArgumentNullException.ThrowIfNull(mnemonic);
-        return mnemonic.Length > 0 && MnemonicTable.RequiresCommandPrefix(mnemonic[0]) ? ":" + mnemonic : KeyLabel(mnemonic);
+        return mnemonic.Length > 0 && MnemonicTable.RequiresCommandPrefix(mnemonic[0]) ? ":" + mnemonic : KeyLabel(mnemonic, leader);
     }
 
     /// <summary>The title of a command in the registry; the palette has its own name.</summary>
