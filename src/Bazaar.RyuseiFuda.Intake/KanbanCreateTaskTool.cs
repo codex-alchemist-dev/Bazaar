@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gateway;
 using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
 using Bazaar.Server.Agents.Turns.Tools;
 
@@ -12,7 +13,7 @@ namespace Bazaar.RyuseiFuda.Intake;
 /// under the operator's limits, tied to a roadmap objective; the card is moved to Ready as the system when the objective is active, and
 /// an optional assignee is woken through the existing assignment wake. The actor is always the calling agent, never an argument.
 /// </summary>
-public sealed class KanbanCreateTaskTool(TaskService tasks, IIntakeObjectives objectives, IntakeOptions options) : IContextualTool
+public sealed class KanbanCreateTaskTool(TaskService tasks, IIntakeObjectives objectives, IntakeOptions options, IRyuseiAgentDirectory? directory = null) : IContextualTool
 {
     /// <summary>The exact registered name.</summary>
     public const string ToolName = "kanban.create_task";
@@ -39,6 +40,19 @@ public sealed class KanbanCreateTaskTool(TaskService tasks, IIntakeObjectives ob
     private readonly TaskService _tasks = tasks ?? throw new ArgumentNullException(nameof(tasks));
     private readonly IIntakeObjectives _objectives = objectives ?? throw new ArgumentNullException(nameof(objectives));
     private readonly IntakeOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly IRyuseiAgentDirectory? _directory = directory;
+
+    /// <summary>True when there is no directory to ask, or the directory knows <paramref name="agentId"/> as an active agent.</summary>
+    internal static async Task<bool> IsActiveAgentAsync(IRyuseiAgentDirectory? directory, Guid caller, Guid agentId, CancellationToken ct)
+    {
+        if (directory is null)
+        {
+            return true;
+        }
+
+        var lookup = await directory.ResolveAsync(caller, [agentId], ct).ConfigureAwait(false);
+        return lookup.Targets.FirstOrDefault(x => x.AgentId == agentId) is { IsActive: true };
+    }
 
     /// <inheritdoc />
     public async Task<string> ExecuteAsync(JsonElement args, ToolCallContext context, CancellationToken cancellationToken)
@@ -80,6 +94,17 @@ public sealed class KanbanCreateTaskTool(TaskService tasks, IIntakeObjectives ob
             }
 
             assignee = parsed;
+        }
+
+        // A real model hands a card to whatever id it has seen in its context, and the only one it always sees is the owner's. A card assigned to a person or to
+        // an id nobody holds is never claimed and never revived (found in the real-model loop run, reports/loop-real-model-2026-12-13.md). A small model also
+        // ends its turn with prose instead of retrying after a refusal, so the card is still made, unassigned, and the result says why; the dispatch pass then
+        // offers it to an idle teammate. Without a directory (no Ryusei project) the check is skipped, as before.
+        string? assigneeIgnored = null;
+        if (assignee is { } named && !await IsActiveAgentAsync(_directory, context.AgentId, named, cancellationToken).ConfigureAwait(false))
+        {
+            assignee = null;
+            assigneeIgnored = "assigneeAgentId is not an active agent on this team, so the card was made without an assignee. It is offered to an idle teammate; do not retry.";
         }
 
         // Every card change needs its GC for the reason line, so a turn with no GC cannot create one.
@@ -140,6 +165,11 @@ public sealed class KanbanCreateTaskTool(TaskService tasks, IIntakeObjectives ob
         }
 
         var node = new JsonObject { ["ok"] = true, ["status"] = "created", ["taskId"] = taskId.ToString("D"), ["state"] = state };
+        if (assigneeIgnored is not null)
+        {
+            node["assigneeIgnored"] = assigneeIgnored;
+        }
+
         if (assignee is { } agent)
         {
             var assigned = await _tasks.AssignAsync(taskId, agent, actor, version, cancellationToken).ConfigureAwait(false);

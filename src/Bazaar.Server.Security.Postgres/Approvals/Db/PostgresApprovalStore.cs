@@ -21,7 +21,7 @@ namespace Bazaar.Server.Security.Approvals.Db;
 /// <paramref name="sealer"/> may be null only for a read-only listing process that holds no key (the Kodo TUI): it cannot write, and a
 /// sealed payload or target reads as a marker instead of text.
 /// </remarks>
-public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource, IColumnSealer? sealer) : IApprovalStore, IPendingApprovalLister, IGrantedApprovalReader
+public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource, IColumnSealer? sealer) : IApprovalStore, IPendingApprovalLister, IGrantedApprovalReader, IApprovalGrantLookup
 {
     /// <summary>What a read-only store without a key returns in place of a sealed payload.</summary>
     public const string SealedPayloadMarker = "{}";
@@ -88,6 +88,23 @@ public sealed class PostgresApprovalStore(NpgsqlDataSource dataSource, IColumnSe
         }
 
         return rows;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<ApprovalRequest?> FindAsync(string agentId, string tool, byte[] argsHash, ApprovalStatus status, DateTimeOffset now, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
+        ArgumentNullException.ThrowIfNull(argsHash);
+        await using var cmd = dataSource.CreateCommand(
+            $"SELECT {_columns} FROM approval WHERE agent_id = $1 AND tool = $2 AND args_hash = $3 AND status = $4 AND expires_at > $5 " +
+            "ORDER BY requested_at DESC LIMIT 1");
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = agentId });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = tool });
+        cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = argsHash });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = ToSql(status) });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = TruncateToMicroseconds(now) });
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? await MapAsync(reader, ct).ConfigureAwait(false) : null;
     }
 
     /// <inheritdoc />
