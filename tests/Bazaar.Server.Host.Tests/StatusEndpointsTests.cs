@@ -295,6 +295,24 @@ public sealed class StatusEndpointsTests
     }
 
     [Fact]
+    public async Task Memory_inbox_routes_take_post_but_not_put_delete_or_patch()
+    {
+        var (app, client, _) = await StartAsync();
+        await using (app)
+        {
+            // Doc 08 section 7.7: the owner's decision and erase routes are POSTs. No route is mapped in this test app, so a method the gate lets through reaches routing (404).
+            var ct = TestContext.Current.CancellationToken;
+            var id = Guid.NewGuid();
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.PostAsync($"/memory/inbox/{id}/promote", new StringContent("{}"), ct)).StatusCode);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.PostAsync($"/memory/inbox/{id}/reject", new StringContent("{}"), ct)).StatusCode);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, (await client.PostAsync("/memory/erase", new StringContent("{}"), ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.PutAsync("/memory/erase", new StringContent("{}"), ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.DeleteAsync($"/memory/inbox/{id}", ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.PostAsync("/memory/other", new StringContent("{}"), ct)).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Walkthrough_prefs_path_accepts_get_and_put_only()
     {
         var (app, client, _) = await StartAsync();
