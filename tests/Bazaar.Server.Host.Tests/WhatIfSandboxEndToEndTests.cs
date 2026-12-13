@@ -180,7 +180,7 @@ public sealed class WhatIfSandboxEndToEndTests
                     ["Bazaar:WhatIf:Push:CheckoutPath"] = Path.Combine(root, "push-checkout"),
                     ["Bazaar:WhatIf:Push:RemoteUrl"] = remote,
                     ["Bazaar:WhatIf:Push:Repository"] = "owner/name",
-                })
+                }.WithMount(dataRoot))
                 .AddKekHostConfig()
                 .Build();
 

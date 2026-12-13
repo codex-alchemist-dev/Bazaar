@@ -6,7 +6,7 @@ namespace Bazaar.Server.InstanceBundle;
 internal static class BundleFiles
 {
     /// <summary>Top-level data root folders a bundle never copies: the database (the base set holds it), logs, local backups, and the Vault (its own bundle).</summary>
-    public static readonly string[] SkippedDataRootFolders = ["pg", "logs", "backups", "vault", "ops", "kodo"];
+    public static readonly string[] SkippedDataRootFolders = ["pg", "logs", "backups", "vault-mount", "ops", "kodo"];
 
     public static async Task<string> HashAsync(string path, CancellationToken ct)
     {
@@ -57,6 +57,12 @@ internal static class BundleFiles
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             ct.ThrowIfCancellationRequested();
+            if (Path.GetFileName(file) is "scope.lock" or "scope.lease")
+            {
+                // OS lock files of a sealed scope (doc 61): held by the running host, never data.
+                continue;
+            }
+
             var relative = Path.GetRelativePath(source, file);
             var top = relative.Split(Path.DirectorySeparatorChar, 2)[0];
             if (skipTopLevel.Contains(top, StringComparer.Ordinal) && relative.Contains(Path.DirectorySeparatorChar, StringComparison.Ordinal))

@@ -44,7 +44,7 @@ $env:Bazaar__Host__BootRoot = $BootRoot; $env:Bazaar__Host__DataRoot = $DataRoot
 $env:Bazaar__Database__Mode = 'Managed'; $env:Bazaar__Database__BundleRoot = $BundleRoot; $env:Bazaar__Database__DataRoot = $DataRoot; $env:Bazaar__Database__Port = "$DbPort"
 $env:Bazaar__Http__BlobRoot = (Join-Path $DataRoot 'blobs'); $env:DOTNET_ENVIRONMENT = 'Development'
 $env:Bazaar__Ops__DataDirectory = (Join-Path $DataRoot 'ops'); $env:Bazaar__Kodo__DataDirectory = (Join-Path $DataRoot 'kodo')
-$env:Bazaar__Host__DataVolume__DevOptOut = 'true'
+$env:Bazaar__Host__DataVolume__DevOptOut = 'true'; $env:Bazaar__SealedVault__MountRootAttested = 'true'; $env:Bazaar__SealedGit__TempRoot = (Join-Path $DataRoot 'vault-mount\tmp')
 $dotnet = (Get-Command dotnet).Source; $HostDll = Join-Path $AppDir 'Bazaar.Server.Host.dll'
 $script:Step = 0; $script:StepName = ''; $script:HostProc = $null; $script:T0 = Get-Date
 function Log([string]$m) { $line = "$((Get-Date).ToUniversalTime().ToString('s'))Z $m"; Add-Content -Path $Log -Value $line -Encoding utf8; Write-Host $line }
@@ -114,15 +114,23 @@ function Invoke-Sql([string]$Sql) {
     if ($LASTEXITCODE -ne 0) { throw "psql failed: $r" }
     $r
 }
-function Vault-Git { & git -c "safe.directory=$((Join-Path $DataRoot 'vault') -replace '\\','/')" -C (Join-Path $DataRoot 'vault') @args }
+# The Vault is always sealed (doc 61): at rest it is ciphertext under sealed\, and the plaintext mount exists only while the host runs.
+function Get-VaultSealedSha {
+    $root = Join-Path $DataRoot 'sealed'
+    $lines = Get-ChildItem -Path $root -Recurse -File | Where-Object { $_.Name -notin @('scope.lock', 'scope.lease') } | Sort-Object { $_.FullName.Substring($root.Length) } |
+        ForEach-Object { "$($_.FullName.Substring($root.Length) -replace '\\','/') $((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())" }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($lines -join "`n")))) | ForEach-Object { $_.ToString('x2') }) -join ''
+}
+function Get-VaultPlainLeft { $v = Join-Path $DataRoot 'vault-mount\vault'; if ((Test-Path $v) -and (Get-ChildItem $v -Force | Select-Object -First 1)) { 'yes' } else { 'no' } }
 $script:AuditN = 0
 function Get-Fingerprint {
     $n = $script:AuditN
     $sql = "select 'message_versions', count(*)::text from gc_message_version union all select 'message_body_hex', encode(body_ct,'hex') from gc_message_version union all select 'gc_head_seq', head_seq::text from gc union all select 'cards', count(*)::text from tasks union all select 'card_title', title from tasks union all select 'audit_prefix_rows', count(*)::text from audit_log where seq <= $n union all select 'audit_prefix_md5', md5(string_agg(encode(hash,'hex'), ',' order by seq)) from audit_log where seq <= $n union all select 'audit_chain_breaks', count(*)::text from (select prev_hash, lag(hash) over (order by seq) as before from audit_log) c where before is not null and prev_hash <> before union all select 'entry_ref_sealed_rows', count(*)::text from entry_ref where snapshot_ct is not null union all select 'entry_ref_plain_rows', count(*)::text from entry_ref where snapshot_ct is null union all select 'entry_ref_sealed_value', encode(snapshot_ct,'hex') || ' ' || encode(snapshot_nonce,'hex') || ' ' || snapshot_key_id::text from entry_ref where snapshot_ct is not null union all select 'dek_wrapped_md5', md5(string_agg(encode(wrapped_dek,'hex'),',' order by dek_id)) from column_dek union all select 'tables', count(*)::text from information_schema.tables where table_schema='public'"
     $rows = Invoke-Sql $sql | ForEach-Object { $_ -replace '\|', ' ' }
     $rows
-    "vault_head $(Vault-Git rev-parse HEAD)"
-    "vault_note $((Get-Content (Join-Path $DataRoot 'vault\Drill.md') -Raw).Trim())"
+    "vault_sealed_sha $(Get-VaultSealedSha)"
+    "vault_plain_left $(Get-VaultPlainLeft)"
     "sealed_password_sha256 $((Get-FileHash (Join-Path $DataRoot 'secrets\managed-postgres-superuser.sealed') -Algorithm SHA256).Hash.ToLowerInvariant())"
     $sha = [Security.Cryptography.SHA256]::Create(); $all = [IO.MemoryStream]::new()
     foreach ($f in (Get-ChildItem (Join-Path $DataRoot 'config') -Filter *.json | Sort-Object Name)) { $b = [IO.File]::ReadAllBytes($f.FullName); $all.Write($b, 0, $b.Length) }
@@ -170,10 +178,9 @@ insert into entry_ref(gc_id, seq, ref_kind, ref_id, snapshot)
 commit;
 "@
 try { Invoke-Sql $seed | Out-Null } catch { Die "seed SQL failed: $_" }
-$vault = Join-Path $DataRoot 'vault'
-Set-Content -Path (Join-Path $vault 'Drill.md') -Value '# Drill note' -Encoding ascii
-Vault-Git add Drill.md; Vault-Git -c user.name=drill -c user.email=drill@example.invalid commit -qm 'drill note'
-if ($LASTEXITCODE -ne 0) { Die 'vault note failed' }
+# The install's setup made the default Vault through the sealed provider, so the Vault note is its sealed Constitution; no plaintext copy may be left.
+if ((Get-VaultPlainLeft) -ne 'no') { Die 'a plaintext Vault is left on disk with the host stopped' }
+if (-not (Get-ChildItem -Path (Join-Path $DataRoot 'sealed') -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1)) { Die 'no sealed Vault files exist' }
 # A real sealed-column value: the operator seals the plain entry_ref row with the host's own command (doc 63 section 9), host stopped, so the
 # backup carries a ciphertext that only the KEK chain can open. The seal runs before the audit head is read because it appends audit rows.
 Close-Pg

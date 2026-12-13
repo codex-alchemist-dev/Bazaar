@@ -15,7 +15,7 @@ It needs root, Debian or Ubuntu, the .NET SDK on `PATH` (or `DOTNET_ROOT`), port
 Steps:
 
 1. A clean managed install on PostgreSQL 18 (`scripts/install/install-linux.sh --development --pg-major 18 --extra-pg-major 19`). The extra flag installs the 19 packages and links `pg/19` next to `pg/18` in the bundle root.
-2. Real state is written: a chat message with its event, a board card, a Vault note and a pgvector probe table with an HNSW index. A fingerprint of all of it is taken, including the audit log prefix and its hash chain.
+2. Real state is written: a chat message with its event, a board card, a sealed Vault file and a pgvector probe table with an HNSW index. A fingerprint of all of it is taken, including the audit log prefix and its hash chain.
 3. Negative checks: `db upgrade --to 19` is refused while the host runs, and `--to 20` is refused (one major at a time).
 4. `Bazaar.Server.Host db upgrade --to 19` runs: a verified `pg_dump` (the restore point), `pg_upgrade --check`, then the copy-mode `pg_upgrade`, then the data volume marker is moved to the new cluster's system identifier (doc 63 [PROPOSED]).
 5. Rollback proof: the 18 data directory is opened again and must match the fingerprint.

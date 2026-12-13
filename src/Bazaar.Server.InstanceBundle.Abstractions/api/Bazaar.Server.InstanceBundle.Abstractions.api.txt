@@ -3,7 +3,6 @@ F:Bazaar.Server.InstanceBundle.InstanceBundleFormat.BootFolder
 F:Bazaar.Server.InstanceBundle.InstanceBundleFormat.DataFolder
 F:Bazaar.Server.InstanceBundle.InstanceBundleFormat.ManifestFileName
 F:Bazaar.Server.InstanceBundle.InstanceBundleFormat.PostgresFolder
-F:Bazaar.Server.InstanceBundle.InstanceBundleFormat.VaultBundleFileName
 F:Bazaar.Server.InstanceBundle.InstanceBundleFormat.Version
 M:Bazaar.Server.InstanceBundle.InstanceBundleFile.#ctor(System.String,System.String,System.Int64)
 M:Bazaar.Server.InstanceBundle.InstanceBundleFile.Deconstruct(System.String&,System.String&,System.Int64&)
