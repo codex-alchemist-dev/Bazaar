@@ -6,7 +6,7 @@ namespace Bazaar.Client.PhoneCoach.Avalonia.Tests;
 
 public class StripAndPeekHeadlessTests
 {
-    private static readonly string[] Names = ["General", "Kanban", "Review"];
+    private static readonly string[] _names = ["General", "Kanban", "Review"];
 
     [AvaloniaFact]
     public void Strip_lists_every_name_with_the_current_one_highlighted()
@@ -14,7 +14,7 @@ public class StripAndPeekHeadlessTests
         var strip = new ChatNameStrip();
         new Window { Content = strip, Width = 360, Height = 200 }.Show();
 
-        strip.Update(ChatStrip.From(Names, 1));
+        strip.Update(ChatStrip.From(_names, 1));
 
         Assert.Equal(3, strip.NameButtons.Count);
         Assert.Equal(1, strip.NameButtons[1].Opacity);
@@ -27,11 +27,11 @@ public class StripAndPeekHeadlessTests
     {
         var strip = new ChatNameStrip();
         new Window { Content = strip, Width = 360, Height = 200 }.Show();
-        strip.Update(ChatStrip.From(Names, 0));
+        strip.Update(ChatStrip.From(_names, 0));
         Assert.False(strip.PreviousHintVisible);
         Assert.True(strip.NextHintVisible);
 
-        strip.Update(ChatStrip.From(Names, 2));
+        strip.Update(ChatStrip.From(_names, 2));
 
         Assert.Equal("Review", strip.State.Current);
         Assert.True(strip.PreviousHintVisible);
@@ -45,7 +45,7 @@ public class StripAndPeekHeadlessTests
     {
         var strip = new ChatNameStrip();
         new Window { Content = strip, Width = 360, Height = 200 }.Show();
-        strip.Update(ChatStrip.From(Names, 0));
+        strip.Update(ChatStrip.From(_names, 0));
         int? tapped = null;
         strip.Selected += (_, index) => tapped = index;
 
@@ -58,7 +58,7 @@ public class StripAndPeekHeadlessTests
     public void Strip_names_are_accessible()
     {
         var strip = new ChatNameStrip();
-        strip.Update(ChatStrip.From(Names, 0));
+        strip.Update(ChatStrip.From(_names, 0));
 
         Assert.Equal(["General", "Kanban", "Review"], strip.NameButtons.Select(b => global::Avalonia.Automation.AutomationProperties.GetName(b) ?? "").ToArray());
     }
@@ -68,11 +68,11 @@ public class StripAndPeekHeadlessTests
     {
         var peek = new PeekEdges();
 
-        peek.Update(ChatStrip.From(Names, 0));
+        peek.Update(ChatStrip.From(_names, 0));
         Assert.False(peek.LeftVisible);
         Assert.True(peek.RightVisible);
 
-        peek.Update(ChatStrip.From(Names, 1));
+        peek.Update(ChatStrip.From(_names, 1));
         Assert.True(peek.LeftVisible);
         Assert.True(peek.RightVisible);
 

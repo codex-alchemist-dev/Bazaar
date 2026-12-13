@@ -27,7 +27,7 @@ public sealed class ChatNameStrip : Border
         _options = options ?? PhoneCoachOptions.Default;
         _names.Spacing = _options.StripSpacingDp;
         Height = _options.StripHeightDp;
-        Background = ThemeTokens.Brush(PhoneCoachOptions.StripSurfaceToken, Brushes.Transparent);
+        ThemeTokens.Bind(this, BackgroundProperty, PhoneCoachOptions.StripSurfaceToken);
         _previousHint = Hint("‹", HorizontalAlignment.Left);
         _nextHint = Hint("›", HorizontalAlignment.Right);
         _scroller = new ScrollViewer
@@ -95,8 +95,6 @@ public sealed class ChatNameStrip : Border
 
     private void Highlight()
     {
-        var text = ThemeTokens.Brush(PhoneCoachOptions.StripTextToken, Brushes.White);
-        var muted = ThemeTokens.Brush(PhoneCoachOptions.StripMutedToken, Brushes.Gray);
         var buttons = NameButtons;
         for (int i = 0; i < buttons.Count; i++)
         {
@@ -104,7 +102,7 @@ public sealed class ChatNameStrip : Border
             if (buttons[i].Content is TextBlock label)
             {
                 label.FontWeight = current ? FontWeight.SemiBold : FontWeight.Normal;
-                label.Foreground = current ? text : muted;
+                ThemeTokens.Bind(label, TextBlock.ForegroundProperty, current ? PhoneCoachOptions.StripTextToken : PhoneCoachOptions.StripMutedToken);
             }
 
             // The neighbours sit at a lower opacity so the current chat reads first and they read as peeking in.
@@ -118,16 +116,20 @@ public sealed class ChatNameStrip : Border
         }
     }
 
-    private TextBlock Hint(string glyph, HorizontalAlignment side) => new()
+    private TextBlock Hint(string glyph, HorizontalAlignment side)
     {
-        Text = glyph,
-        FontSize = _options.StripFontSize,
-        Foreground = ThemeTokens.Brush(PhoneCoachOptions.StripMutedToken, Brushes.Gray),
-        HorizontalAlignment = side,
-        VerticalAlignment = VerticalAlignment.Center,
-        IsHitTestVisible = false,
-        IsVisible = false,
-        // The chevrons are decoration: the position is spoken from the strip's own text.
-        [AutomationProperties.AccessibilityViewProperty] = AccessibilityView.Raw,
-    };
+        var hint = new TextBlock
+        {
+            Text = glyph,
+            FontSize = _options.StripFontSize,
+            HorizontalAlignment = side,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false,
+            IsVisible = false,
+            // The chevrons are decoration: the position is spoken from the strip's own text.
+            [AutomationProperties.AccessibilityViewProperty] = AccessibilityView.Raw,
+        };
+        ThemeTokens.Bind(hint, TextBlock.ForegroundProperty, PhoneCoachOptions.StripMutedToken);
+        return hint;
+    }
 }

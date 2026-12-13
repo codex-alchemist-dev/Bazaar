@@ -56,7 +56,9 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
         _registry = registry;
         _paneBody = paneBody;
 
-        var title = new TextBlock { Text = "Bazaar", FontSize = 22, Margin = new Thickness(16, 16, 16, 8), FontWeight = FontWeight.SemiBold };
+        var title = new TextBlock { Text = "Bazaar", FontWeight = FontWeight.SemiBold };
+        MobileTheme.Length(title, "font.size.title", size => title.FontSize = size);
+        MobileTheme.Length(title, "space.lg", space => title.Margin = new Thickness(space, space, space, space / 2));
         DockPanel.SetDock(title, Dock.Top);
 
         // The gesture layer wraps the pager and is the last child, so DockPanel gives it the remaining height.
@@ -304,7 +306,7 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
 
         if (_pages.Count == 0)
         {
-            _pager.Items.Add(new TextBlock { Text = "No panes yet", Margin = new Thickness(16), FontSize = 16 });
+            _pager.Items.Add(MobileTheme.Placeholder("No panes yet"));
             RefreshStrip();
             return;
         }
@@ -328,19 +330,17 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
 
     private Grid PageView(IReadOnlyList<string> kinds)
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Margin = new Thickness(8) };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
+        MobileTheme.Length(grid, "space.sm", space => grid.Margin = new Thickness(space));
         for (var i = 0; i < kinds.Count; i++)
         {
-            Control body = _paneBody?.Invoke(kinds[i]) ?? new TextBlock { Text = kinds[i], TextWrapping = TextWrapping.Wrap, FontSize = 16 };
-            var placeholder = new Border
-            {
-                Padding = new Thickness(12),
-                Margin = new Thickness(8),
-                BorderThickness = new Thickness(1),
-                BorderBrush = Brushes.Gray,
-                CornerRadius = new CornerRadius(4),
-                Child = body,
-            };
+            Control body = _paneBody?.Invoke(kinds[i]) ?? MobileTheme.Placeholder(kinds[i]);
+            var placeholder = new Border { BorderThickness = new Thickness(1), Child = body };
+            MobileTheme.Brush(placeholder, Border.BackgroundProperty, "color.surface.raised");
+            MobileTheme.Brush(placeholder, Border.BorderBrushProperty, "color.border.default");
+            MobileTheme.Length(placeholder, "radius.md", radius => placeholder.CornerRadius = new CornerRadius(radius));
+            MobileTheme.Length(placeholder, "space.sm", space => placeholder.Margin = new Thickness(space));
+            MobileTheme.Length(placeholder, "space.md", space => placeholder.Padding = new Thickness(space));
             Grid.SetColumn(placeholder, i);
             grid.Children.Add(placeholder);
         }
