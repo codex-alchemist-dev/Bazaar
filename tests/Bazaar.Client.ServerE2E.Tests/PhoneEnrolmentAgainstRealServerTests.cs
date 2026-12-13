@@ -9,8 +9,8 @@ using Bazaar.Client.DeviceEnrolment;
 using Bazaar.Client.OwnerId;
 using Bazaar.Client.SignIn;
 using Bazaar.DeviceApproval;
-using Bazaar.Server.SignIn.WebAuthn.Tests;
 using Bazaar.Server.DeviceEnrolment.Android.Tests;
+using Bazaar.Server.SignIn.WebAuthn.Tests;
 
 namespace Bazaar.Client.ServerE2E.Tests;
 
