@@ -13,6 +13,9 @@ public class FreshCompanyFixture : RealServerFixture
 {
     protected override bool FreshCompany => true;
 
+    /// <summary>The owner's software passkey ceremony after <see cref="CreateCompanyAndSignInAsync"/>, so a test can sign in again as another device.</summary>
+    public SignInCeremony? Ceremony { get; private set; }
+
     /// <summary>The one-time code the create-company screen needs before an owner exists, or null when the host has printed none.</summary>
     public string? SetupCode()
     {
@@ -48,7 +51,7 @@ public class FreshCompanyFixture : RealServerFixture
     /// restarted, the owner enrols a software passkey with the printed sign-in code, and the shipped sign-in client trades the handoff for
     /// a session. Returns the open HTTP client, the sign-in service and the owner's access token.
     /// </summary>
-    public async Task<(HttpClient Http, HttpSignInService Service, string Token)> CreateCompanyAndSignInAsync(string companyName, string ownerName, CancellationToken ct)
+    public async Task<(HttpClient Http, HttpSignInService Service, string Token)> CreateCompanyAndSignInAsync(string companyName, string ownerName, CancellationToken ct, string deviceClass = "linux")
     {
         var http = new HttpClient { BaseAddress = new Uri(Origin + "/"), Timeout = TimeSpan.FromSeconds(60) };
         var code = SetupCode() ?? throw new InvalidOperationException("The host printed no setup code:\n" + HostOutput);
@@ -64,10 +67,10 @@ public class FreshCompanyFixture : RealServerFixture
 
         await RestartHostAsync();
         var signInCode = SignInCode() ?? throw new InvalidOperationException("The restarted host printed no sign-in code:\n" + HostOutput);
-        var ceremony = new SignInCeremony(http, Origin, "localhost");
+        var ceremony = Ceremony = new SignInCeremony(http, Origin, "localhost");
         var (begin, finish) = await ceremony.RegisterAsync(signInCode, null, ct);
         if (begin != System.Net.HttpStatusCode.OK || finish != System.Net.HttpStatusCode.OK) throw new InvalidOperationException($"Passkey registration: {begin} {finish}");
-        var service = new HttpSignInService(http, new InMemorySessionStore(), "linux", "e2e");
+        var service = new HttpSignInService(http, new InMemorySessionStore(), deviceClass, "e2e");
         var result = await service.RedeemHandoffAsync((await ceremony.AssertAsync(ct))!, ct);
         if (!result.Succeeded) throw new InvalidOperationException("Sign-in: " + result.Message);
         return (http, service, (await service.CurrentSessionAsync(ct))!.AccessToken);

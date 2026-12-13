@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:oi="using:Bazaar.Client.OwnerId.Avalonia"
+             x:Class="Bazaar.Client.OwnerId.Avalonia.EnrolDeviceView"
+             x:DataType="oi:EnrolDeviceViewModel">
+  <StackPanel Margin="16" Spacing="12">
+    <TextBlock Text="Approve from this phone" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
+    <TextBlock Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" />
+    <TextBlock Text="Run the enrol command on your server, then type the 10-character code it prints. The code works once and lasts 15 minutes." TextWrapping="Wrap" IsVisible="{Binding !IsEnrolled}" />
+    <TextBox Name="CodeInput" Text="{Binding Code, Mode=TwoWay}" PlaceholderText="Enrolment code" MinHeight="56" FontSize="20" MaxLength="16" IsVisible="{Binding !IsEnrolled}" />
+    <Button Name="EnrolButton" Content="Enrol this phone" Command="{Binding EnrolCommand}" MinHeight="56" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsVisible="{Binding !IsEnrolled}" />
+    <TextBlock Name="NoticeText" Text="{Binding Notice}" IsVisible="{Binding HasNotice}" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

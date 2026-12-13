@@ -181,6 +181,7 @@
     <ProjectReference Include="..\Bazaar.Server.OwnerRecovery.Http\Bazaar.Server.OwnerRecovery.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment.WebAuthn\Bazaar.Server.DeviceEnrolment.WebAuthn.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment.Tpm\Bazaar.Server.DeviceEnrolment.Tpm.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment.Android\Bazaar.Server.DeviceEnrolment.Android.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Biometric\Bazaar.Server.Biometric.csproj" />
     <ProjectReference Include="..\Bazaar.Install.OwnerApproval\Bazaar.Install.OwnerApproval.csproj" />
     <ProjectReference Include="..\Bazaar.Install.Postgres\Bazaar.Install.Postgres.csproj" />
@@ -272,6 +273,11 @@
     <ProjectReference Include="..\Bazaar.ModuleRebuild.Component\Bazaar.ModuleRebuild.Component.csproj" />
     <ProjectReference Include="..\Bazaar.ModulePermissions\Bazaar.ModulePermissions.csproj" />
     <ProjectReference Include="..\Bazaar.ModulePermissions.Audit\Bazaar.ModulePermissions.Audit.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.Fs\Bazaar.ModulePermissions.Fs.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.Http\Bazaar.ModulePermissions.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.Secrets\Bazaar.ModulePermissions.Secrets.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.Process\Bazaar.ModulePermissions.Process.csproj" />
+    <ProjectReference Include="..\Bazaar.ModulePermissions.HostServices\Bazaar.ModulePermissions.HostServices.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Postgres\Bazaar.Server.Setup.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Host\Bazaar.Server.Setup.Host.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Probes\Bazaar.Server.Setup.Probes.csproj" />
@@ -294,6 +300,7 @@
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget\Bazaar.Server.Reimport.KanbanTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Dispatch\Bazaar.RyuseiFuda.Dispatch.csproj" />
+    <ProjectReference Include="..\Bazaar.RyuseiFuda.AssignLine\Bazaar.RyuseiFuda.AssignLine.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Revive\Bazaar.RyuseiFuda.Revive.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.PeerReview\Bazaar.RyuseiFuda.PeerReview.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcPing\Bazaar.Server.GcPing.csproj" />
@@ -306,6 +313,7 @@
     <ProjectReference Include="..\Bazaar.Skills.Http\Bazaar.Skills.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Skills.Postgres\Bazaar.Skills.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Anchor\Bazaar.RyuseiFuda.Anchor.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Security.ApprovalNotices\Bazaar.Server.Security.ApprovalNotices.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TeamChat\Bazaar.Server.TeamChat.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.OwnCards\Bazaar.RyuseiFuda.OwnCards.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.PlanningRound\Bazaar.RyuseiFuda.PlanningRound.csproj" />
@@ -595,6 +603,7 @@
     <ProjectReference Include="..\Bazaar.Server.Council.Http\Bazaar.Server.Council.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.Hosting\Bazaar.Server.Council.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.AgentTools\Bazaar.Server.Council.AgentTools.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Council.GcLine\Bazaar.Server.Council.GcLine.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.SiteAccess\Bazaar.Server.Council.SiteAccess.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.SiteAccess.Postgres\Bazaar.Server.Council.SiteAccess.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc.Archive\Bazaar.Server.Gc.Archive.csproj" />

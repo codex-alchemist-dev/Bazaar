@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.DeviceEnrolment.Android\Bazaar.Server.DeviceEnrolment.Android.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.DeviceEnrolment.Tpm\Bazaar.Server.DeviceEnrolment.Tpm.csproj" />
+  </ItemGroup>
+</Project>

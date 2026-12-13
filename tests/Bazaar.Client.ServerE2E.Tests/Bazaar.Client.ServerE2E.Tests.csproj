@@ -19,6 +19,9 @@
     <!-- The passkey ceremony of the end-to-end harness (a software authenticator), so the screens sign in with a real passkey. -->
     <Compile Include="..\Bazaar.EndToEnd.Tests\Harness\SoftwarePasskey.cs" Link="Harness\SoftwarePasskey.cs" />
     <Compile Include="..\Bazaar.EndToEnd.Tests\Harness\SignInCeremony.cs" Link="Harness\SignInCeremony.cs" />
+    <!-- Phone enrolment against a real host (doc 32 section 5b): a software WebAuthn authenticator and an Android-shaped attestation chain. Test-only. -->
+    <Compile Include="..\Bazaar.Server.SignIn.WebAuthn.Tests\TestAuthenticator.cs" Link="Harness\TestAuthenticator.cs" />
+    <Compile Include="..\Bazaar.Server.DeviceEnrolment.Android.Tests\AttestationChain.cs" Link="Harness\AttestationChain.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Core\Bazaar.Client.Core.csproj" />
@@ -41,6 +44,10 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat.Attachments.Avalonia\Bazaar.Client.Chat.Attachments.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.SignIn\Bazaar.Client.SignIn.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.DeviceEnrolment\Bazaar.Client.DeviceEnrolment.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Approvals\Bazaar.Approvals.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Approvals.Postgres\Bazaar.Approvals.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.DeviceEnrolment.Android\Bazaar.Server.DeviceEnrolment.Android.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.SignIn.Avalonia\Bazaar.Client.SignIn.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Gc\Bazaar.Client.Gc.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Gc.Avalonia\Bazaar.Client.Gc.Avalonia.csproj" />

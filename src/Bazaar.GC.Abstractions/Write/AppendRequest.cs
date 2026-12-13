@@ -148,7 +148,7 @@ public sealed record AppendRef(string Kind, string Id, string SnapshotJson)
     public const int MaxIdLength = 300;
 
     /// <summary>The kinds an <c>entry_ref</c> row accepts.</summary>
-    public static IReadOnlyList<string> Kinds { get; } = ["pr", "task", "vault_doc", "gc", "blob", "decision"];
+    public static IReadOnlyList<string> Kinds { get; } = ["pr", "task", "vault_doc", "gc", "blob", "decision", "approval"];
 }
 
 /// <summary>[PROPOSED] How an event changes the archived state of its GC.</summary>

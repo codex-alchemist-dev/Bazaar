@@ -22,7 +22,7 @@ public sealed class MemoryContextComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["agent-turns", "gc", "constellation", "constellation-postgres"],
+        SoftDependsOn: ["agent-turns", "gc", "constellation", "constellation-postgres", "presence-sources"],
         Provides: ["feature:memory-context"],
         // The memory service (IMemoryContextService) and the GC context reader are resolved at read time; without them the source adds nothing.
         Description: "Adds relevant agent memory, with provenance, to the model context of an agent turn.",

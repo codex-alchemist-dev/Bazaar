@@ -65,6 +65,66 @@ public sealed class MemoryContextServiceTests(ConstellationDb db) : IClassFixtur
     }
 
     [Fact]
+    public async Task A_realistic_trigger_message_recalls_the_stored_note_and_an_unrelated_message_recalls_nothing()
+    {
+        SkipWithoutDatabase();
+        var f = await Fixture.CreateAsync(db);
+        string agent = "agent-" + f.Seed.Tag;
+        var (soak, _) = await f.NoteAsync(agent, "Soak run on the lab cluster", "Start the soak with the nightly profile and watch the memory graph for leaks.");
+        var (billing, _) = await f.NoteAsync(agent, "Invoice export", "Monthly invoices are exported as CSV by the billing job.");
+
+        var recalled = await f.Service(new RecordingAudit()).RetrieveAsync(
+            MemoryContextCaller.Agent(agent, "sess-1"),
+            Fixture.Request(agent, "Can you start the soak run on the lab cluster tonight?"),
+            Ct);
+        var unrelated = await f.Service(new RecordingAudit()).RetrieveAsync(
+            MemoryContextCaller.Agent(agent, "sess-1"),
+            Fixture.Request(agent, "What should we order for lunch on Friday, pizza or noodles?"),
+            Ct);
+
+        Assert.True(recalled.IsSuccess, recalled.Message);
+        Assert.Equal(soak.ToString("D"), recalled.Result!.Hits[0].DocId);
+        Assert.DoesNotContain(recalled.Result.Hits, h => h.DocId == billing.ToString("D"));
+        Assert.True(unrelated.IsSuccess, unrelated.Message);
+        Assert.Empty(unrelated.Result!.Hits);
+    }
+
+    [Fact]
+    public async Task A_note_is_found_by_its_title_when_the_body_never_names_the_topic()
+    {
+        SkipWithoutDatabase();
+        var f = await Fixture.CreateAsync(db);
+        string agent = "agent-" + f.Seed.Tag;
+        var (doc, _) = await f.NoteAsync(agent, "Rollback playbook", "Revert the last release, then tell the owner what happened.");
+
+        var outcome = await f.Service(new RecordingAudit()).RetrieveAsync(
+            MemoryContextCaller.Agent(agent, "sess-1"),
+            Fixture.Request(agent, "Where is the rollback playbook for the new build?"),
+            Ct);
+
+        Assert.True(outcome.IsSuccess, outcome.Message);
+        Assert.Equal(doc.ToString("D"), Assert.Single(outcome.Result!.Hits).DocId);
+    }
+
+    [Fact]
+    public async Task A_message_with_a_term_only_in_another_agents_note_still_reads_nothing_of_it()
+    {
+        SkipWithoutDatabase();
+        var f = await Fixture.CreateAsync(db);
+        string other = "other-" + f.Seed.Tag;
+        string me = "me-" + f.Seed.Tag;
+        await f.NoteAsync(other, "Private vendor deal", "The vendor discount is confidential.");
+
+        var outcome = await f.Service(new RecordingAudit()).RetrieveAsync(
+            MemoryContextCaller.Agent(me, "sess-1"),
+            Fixture.Request(me, "Tell me about the vendor discount deal"),
+            Ct);
+
+        Assert.True(outcome.IsSuccess, outcome.Message);
+        Assert.Empty(outcome.Result!.Hits);
+    }
+
+    [Fact]
     public async Task A_body_agent_id_that_differs_from_the_session_is_unauthorized_and_reads_nothing()
     {
         SkipWithoutDatabase();
@@ -192,6 +252,67 @@ public sealed class MemoryContextServiceTests(ConstellationDb db) : IClassFixtur
         Assert.Equal("project", hit.Scope);
         Assert.Equal("vault", hit.Origin);
         Assert.False(withProject.Result.LexicalOnly);
+    }
+
+    [Fact]
+    public async Task A_turn_recalls_its_project_note_and_a_company_note_but_never_another_projects_or_another_agents_private_note()
+    {
+        SkipWithoutDatabase();
+        var f = await Fixture.CreateAsync(db);
+        var p = "p" + f.Seed.Tag;
+        var q = "q" + f.Seed.Tag;
+        var projectNote = await f.Seed.DocAsync($"projects/{p}/memory/shared.md", "decision", $"Project {f.Word}");
+        var otherProject = await f.Seed.DocAsync($"projects/{q}/memory/shared.md", "decision", $"Other project {f.Word}");
+        var company = await f.Seed.DocAsync($"company/memory/lesson.md", "decision", $"Company {f.Word}");
+        await f.SetBodyAsync(projectNote, $"Project note {f.Word}.");
+        await f.SetBodyAsync(otherProject, $"Other project note {f.Word}.");
+        await f.SetBodyAsync(company, $"Company lesson {f.Word}.");
+        var (mine, _) = await f.NoteAsync("agent-a", "mine", $"Mine {f.Word}.");
+        await f.NoteAsync("agent-b", "theirs", $"Theirs {f.Word}.");
+        var membership = new StaticProjectMembership(new Dictionary<string, ProjectMembers>
+        {
+            [p] = new(new HashSet<string> { "agent-a" }, new HashSet<string>()),
+            [q] = new(new HashSet<string> { "agent-b" }, new HashSet<string>()),
+        });
+        var audit = new RecordingAudit();
+        var service = f.Service(audit, access: new VaultPathAccess(membership));
+        var a = MemoryContextCaller.Agent("agent-a");
+
+        var inP = await service.RetrieveAsync(a, Fixture.Request("agent-a", f.Word) with { ProjectScope = p, Trigger = "turn_start" }, Ct);
+        Assert.True(inP.IsSuccess, inP.Message);
+        Assert.Equivalent(
+            new[] { mine, projectNote, company }.Select(d => d.ToString("D")).Order().ToArray(),
+            inP.Result!.Hits.Select(h => h.DocId).Order().ToArray(),
+            strict: true);
+        Assert.Equal(["company", "private", "project"], inP.Result.Hits.Select(h => h.Scope).Order().ToArray());
+
+        // A project the agent is not a member of adds nothing, and the audit entry records no project scope.
+        var inQ = await service.RetrieveAsync(a, Fixture.Request("agent-a", f.Word) with { ProjectScope = q }, Ct);
+        Assert.DoesNotContain(otherProject.ToString("D"), inQ.Result!.Hits.Select(h => h.DocId));
+        Assert.DoesNotContain(inQ.Result.Hits, h => h.Scope == "project");
+        using (var payload = JsonDocument.Parse(audit.Entries[^1].Payload))
+            Assert.Equal(JsonValueKind.Null, payload.RootElement.GetProperty("project_scope").ValueKind);
+
+        // No project at all: the private area plus the company tier, as before plus the company tier.
+        var none = await service.RetrieveAsync(a, Fixture.Request("agent-a", f.Word), Ct);
+        Assert.Equal(new[] { company.ToString("D"), mine.ToString("D") }.Order().ToArray(), none.Result!.Hits.Select(h => h.DocId).Order().ToArray());
+
+        // The company tier can be turned off for a call.
+        var noCompany = await service.RetrieveAsync(a, Fixture.Request("agent-a", f.Word) with { ProjectScope = p, IncludeCompany = false }, Ct);
+        Assert.DoesNotContain(company.ToString("D"), noCompany.Result!.Hits.Select(h => h.DocId));
+        Assert.Contains(projectNote.ToString("D"), noCompany.Result.Hits.Select(h => h.DocId));
+    }
+
+    [Fact]
+    public async Task A_malformed_trigger_is_refused()
+    {
+        SkipWithoutDatabase();
+        var f = await Fixture.CreateAsync(db);
+
+        var outcome = await f.Service(new RecordingAudit()).RetrieveAsync(
+            MemoryContextCaller.Agent("agent-a"), Fixture.Request("agent-a", f.Word) with { Trigger = "Turn Start!" }, Ct);
+
+        Assert.Equal(MemoryContextErrorCodes.BadRequest, outcome.ErrorCode);
     }
 
     [Fact]

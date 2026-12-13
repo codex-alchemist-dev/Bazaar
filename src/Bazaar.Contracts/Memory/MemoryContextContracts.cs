@@ -14,7 +14,10 @@ namespace Bazaar.Contracts.Memory;
 /// <param name="MaxHits">Maximum hits. 0 takes the server default; larger values are clamped.</param>
 /// <param name="AlreadyInContext">Note ids or doc ids the turn already carries; they are dropped before packing.</param>
 /// <param name="IncludeHistory">True to also return superseded notes as labelled history, never above their current head.</param>
+/// <param name="IncludeCompany">True (the default) to put the company tier (<c>company/memory/</c>) in scope whatever <paramref name="ProjectScope"/> says; the caller's own read rights still apply (doc "Agent-turn wiring").</param>
+/// <param name="Trigger">Why the call runs (<c>turn_start</c>, <c>task_change</c>, <c>gc_change</c>, <c>new_project</c>, <c>tool</c>), for the injection metrics of doc 64 section 13.5; null when unknown. Never changes what is read.</param>
 [WirePayload(WireTypes.MemoryContext)]
+[method: System.Text.Json.Serialization.JsonConstructor]
 public sealed record MemoryContextRequest(
     string AgentId,
     string QueryText,
@@ -22,7 +25,42 @@ public sealed record MemoryContextRequest(
     int TokenBudget,
     int MaxHits,
     IReadOnlyList<string>? AlreadyInContext,
-    bool IncludeHistory = false);
+    bool IncludeHistory = false,
+    bool IncludeCompany = true,
+    string? Trigger = null)
+{
+    /// <summary>The shape before <see cref="IncludeCompany"/> and <see cref="Trigger"/> existed; the company tier is in scope, no trigger is named.</summary>
+    public MemoryContextRequest(
+        string agentId,
+        string queryText,
+        string? projectScope,
+        int tokenBudget,
+        int maxHits,
+        IReadOnlyList<string>? alreadyInContext,
+        bool includeHistory)
+        : this(agentId, queryText, projectScope, tokenBudget, maxHits, alreadyInContext, includeHistory, true, null)
+    {
+    }
+
+    /// <summary>The deconstruction of the shape before <see cref="IncludeCompany"/> and <see cref="Trigger"/> existed.</summary>
+    public void Deconstruct(
+        out string agentId,
+        out string queryText,
+        out string? projectScope,
+        out int tokenBudget,
+        out int maxHits,
+        out IReadOnlyList<string>? alreadyInContext,
+        out bool includeHistory)
+    {
+        agentId = AgentId;
+        queryText = QueryText;
+        projectScope = ProjectScope;
+        tokenBudget = TokenBudget;
+        maxHits = MaxHits;
+        alreadyInContext = AlreadyInContext;
+        includeHistory = IncludeHistory;
+    }
+}
 
 /// <summary>
 /// One packed hit of a memory context retrieval: the fields of <see cref="MemoryHitDto"/> plus graph position and provenance. A

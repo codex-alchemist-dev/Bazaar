@@ -141,6 +141,8 @@ public sealed class Team(Options o)
             var handSeq = long.Parse(await ScalarAsync("SELECT seq::text FROM entry_ref WHERE gc_id = $1 AND ref_kind = 'task' AND ref_id = $2 ORDER BY seq DESC LIMIT 1", room, card.ToString("D"), ct) ?? "0", CultureInfo.InvariantCulture);
             Check(handSeq > 0, "hand-off message has the card attached");
             Check((await ColumnAsync("SELECT target_principal_id::text FROM gc_mention WHERE gc_id = $1 AND seq = " + handSeq, room, ct)).SequenceEqual([_engineer.ToString("D")]), "hand-off message pings the engineer");
+            Check(await ScalarAsync("SELECT count(*)::text FROM gc_message m JOIN gc_mention x ON x.gc_id = m.gc_id AND x.seq = m.first_seq WHERE m.gc_id = $1 AND m.author_id = '00000000-0000-0000-0000-000000000000' AND x.target_principal_id = '" + _engineer.ToString("D") + "'", room, ct) == "0",
+                "hand-off is one chat line: the assignment adds no second system ping");
 
             // 4. The engineer works, then the card reaches Review and the pass asks the reviewer in the chat.
             Check(await WaitStateAsync(card, "review", 240, ct), "engineer moved the card to Review");

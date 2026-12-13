@@ -68,7 +68,7 @@ public sealed class KanbanHandOffTool(TaskService? tasks, TeamChatPoster poster)
         }
 
         var actor = new TaskActor(TaskActorKind.Agent, context.AgentId);
-        var assigned = await tasks.AssignAsync(card.Id, to.Value, actor, card.Version, cancellationToken).ConfigureAwait(false);
+        var assigned = await tasks.AssignAsync(card.Id, to.Value, actor, card.Version, new AssignOptions(Announce: false), cancellationToken).ConfigureAwait(false);
         if (assigned.Status != TransitionStatus.Applied)
         {
             return TeamChatJson.Refused("assign_refused", "The card was not assigned: " + assigned.Outcome + ".");
@@ -76,8 +76,13 @@ public sealed class KanbanHandOffTool(TaskService? tasks, TeamChatPoster poster)
 
         var post = await poster.PostAsync(
             context.AgentId, context.TurnId, card.OriginGcId, [to.Value], message, [TeamChatRefs.ForTask(card)], new AgentPostOrigin(context.GcId, null), cancellationToken).ConfigureAwait(false);
-        return post.Status == AgentPingStatus.Posted
-            ? new JsonObject { ["ok"] = true, ["status"] = "handed_off", ["gcId"] = card.OriginGcId.ToString("D"), ["seq"] = post.Seq }.ToJsonString()
-            : new JsonObject { ["ok"] = true, ["status"] = "assigned_not_posted", ["message"] = "The card is assigned but the message was refused." }.ToJsonString();
+        if (post.Status == AgentPingStatus.Posted)
+        {
+            return new JsonObject { ["ok"] = true, ["status"] = "handed_off", ["gcId"] = card.OriginGcId.ToString("D"), ["seq"] = post.Seq }.ToJsonString();
+        }
+
+        // A hand-off nobody can read is not a hand-off (owner ruling 2026-12-12: no hidden wakes): give the card back to its previous owner, silently.
+        await tasks.AssignAsync(card.Id, card.OwnerAgentId, TaskActor.SystemActor, assigned.Version ?? card.Version + 1, new AssignOptions(Announce: false), cancellationToken).ConfigureAwait(false);
+        return TeamChatJson.Refused("post_refused", "The hand-off message was refused, so the card was not handed over.");
     }
 }

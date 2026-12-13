@@ -34,10 +34,10 @@ public interface ICallInWorld
     Task<Guid?> CoverOfAsync(Guid agentId, CancellationToken ct);
 
     /// <summary>Writes the call-in wake. False when the same wake exists already (a no-op).</summary>
-    Task<bool> EnqueueWakeAsync(Guid agentId, Guid alertId, CancellationToken ct);
+    Task<bool> EnqueueWakeAsync(Guid agentId, Guid alertId, CancellationToken ct, int ordinal = 1);
 
     /// <summary>True while the call-in wake for the alert is still pending for the agent.</summary>
-    Task<bool> IsWakePendingAsync(Guid agentId, Guid alertId, CancellationToken ct);
+    Task<bool> IsWakePendingAsync(Guid agentId, Guid alertId, CancellationToken ct, int ordinal = 1);
 
     /// <summary>True while the agent holds a live turn lease.</summary>
     Task<bool> HasLiveTurnAsync(Guid agentId, CancellationToken ct);
@@ -56,5 +56,6 @@ public interface ICallInWorld
 /// <param name="Kind"><c>called_in</c>, <c>released</c> or <c>skipped</c>.</param>
 /// <param name="AlertId">The alert.</param>
 /// <param name="AgentId">The agent called in or released, or null.</param>
+/// <param name="Ordinal">1 for the first call-in of the alert, 2 for the second (doc 09).</param>
 /// <param name="Reason">Short token: <c>primary</c>, <c>cover</c>, <c>alert_closed</c>, <c>turn_done</c>, <c>no_agent</c>, <c>vacation</c>.</param>
-public sealed record CallInNote(string Kind, Guid AlertId, Guid? AgentId, string Reason);
+public sealed record CallInNote(string Kind, Guid AlertId, Guid? AgentId, string Reason, int Ordinal = 1);
