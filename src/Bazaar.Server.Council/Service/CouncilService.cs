@@ -57,6 +57,7 @@ public sealed partial class CouncilService : ICouncilService
     private readonly IDecidedVoteSink[] _decidedVoteSinks;
     private readonly ILogger<CouncilService> _logger;
     private readonly ICouncilVoteRequestSink? _voteRequests;
+    private readonly ICouncilVoteAnnouncer[] _announcers;
     private readonly ICouncilReasoningCipher? _cipher;
 
     /// <summary>
@@ -77,7 +78,8 @@ public sealed partial class CouncilService : ICouncilService
         ILogger<CouncilService>? logger = null,
         ICouncilReasoningCipher? cipher = null,
         ICouncilVoteRequestSink? voteRequests = null,
-        IEnumerable<IDecidedVoteSink>? decidedVoteSinks = null)
+        IEnumerable<IDecidedVoteSink>? decidedVoteSinks = null,
+        IEnumerable<ICouncilVoteAnnouncer>? announcers = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _gcEvents = gcEvents ?? throw new ArgumentNullException(nameof(gcEvents));
@@ -91,6 +93,7 @@ public sealed partial class CouncilService : ICouncilService
         _decidedVoteSinks = decidedVoteSinks?.ToArray() ?? [];
         _logger = logger ?? NullLogger<CouncilService>.Instance;
         _voteRequests = voteRequests;
+        _announcers = announcers?.ToArray() ?? [];
         _cipher = cipher;
         _options.Validate();
     }
@@ -180,6 +183,23 @@ public sealed partial class CouncilService : ICouncilService
     /// </summary>
     private async Task RequestBallotsAsync(CouncilVoteRecord vote, BallotPhase phase, CancellationToken ct)
     {
+        var voters = vote.EligibleVoterIds.Order(StringComparer.Ordinal).ToArray();
+
+        // The visible line goes first, so the voters read the motion in the chat before their private request arrives.
+        foreach (var announcer in _announcers)
+        {
+            try
+            {
+                await announcer.AnnounceAsync(
+                    new CouncilVoteAnnouncement(vote.VoteId, vote.GcId, phase, vote.SubjectRef, vote.ProposerId, vote.Options, voters, vote.DeadlineAt),
+                    ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogAnnounceFailed(_logger, ex, vote.VoteId, phase);
+            }
+        }
+
         if (_voteRequests is null)
         {
             return;
@@ -187,9 +207,7 @@ public sealed partial class CouncilService : ICouncilService
 
         try
         {
-            await _voteRequests.RequestBallotsAsync(
-                new CouncilBallotRequest(vote.VoteId, vote.GcId, phase, vote.EligibleVoterIds.Order(StringComparer.Ordinal).ToArray(), vote.DeadlineAt),
-                ct);
+            await _voteRequests.RequestBallotsAsync(new CouncilBallotRequest(vote.VoteId, vote.GcId, phase, voters, vote.DeadlineAt), ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -841,6 +859,9 @@ public sealed partial class CouncilService : ICouncilService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Membership sink {Sink} failed for Council vote {VoteId}; the sweeper will re-drive it.")]
     private static partial void LogSinkFailed(ILogger logger, Exception ex, Guid voteId, string sink);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not post the {Phase} vote line for Council vote {VoteId}; the vote carries on without it.")]
+    private static partial void LogAnnounceFailed(ILogger logger, Exception ex, Guid voteId, BallotPhase phase);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not request {Phase} ballots for Council vote {VoteId}; voters are not woken for this round.")]
     private static partial void LogBallotRequestFailed(ILogger logger, Exception ex, Guid voteId, BallotPhase phase);

@@ -33,7 +33,8 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
         ToolGrantGate? toolGrantGate = null,
         IPendingToolGrantSource? toolGrantSource = null,
         IGrantApplySender? grantApply = null,
-        IGitHubAppKeyUploadClient? keyUploads = null)
+        IGitHubAppKeyUploadClient? keyUploads = null,
+        object? enrolment = null)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         Kind = descriptor.Kind;
@@ -43,6 +44,7 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
         _toolGrantGate = toolGrantGate;
         _toolGrantSource = toolGrantSource;
         _grantApply = grantApply;
+        Enrolment = enrolment;
         KeyUpload = keyUploads is null ? null : new GitHubAppKeyUploadViewModel(keyUploads);
         BackCommand = new ApprovalCommand(CloseDetail, () => _detail is not null);
         RefreshCommand = new ApprovalCommand(() => _ = RefreshAsync(), () => true);
@@ -66,6 +68,14 @@ public sealed class ApprovalsPaneViewModel : IPaneViewModel, INotifyPropertyChan
     public GitHubAppKeyUploadViewModel? KeyUpload { get; }
 
     public bool HasKeyUpload => KeyUpload is not null;
+
+    /// <summary>
+    /// The head's enrolment card (doc 32 section 5b), a view model the pane only hosts. It shows while this phone has no approval key,
+    /// so the notice that says it cannot decide comes with the way to fix that. Null when the head supplies none.
+    /// </summary>
+    public object? Enrolment { get; }
+
+    public bool HasEnrolment => Enrolment is not null && _gate is null;
 
     public ApprovalCommand BackCommand { get; }
 

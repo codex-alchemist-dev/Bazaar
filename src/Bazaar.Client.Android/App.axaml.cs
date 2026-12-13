@@ -313,6 +313,9 @@ public sealed class App : Avalonia.Application, IDisposable
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}")));
         // The GC pane takes the chat from the head. With no GC chosen yet there is none, and the pane says so.
         if (_chatModel is not null) features = features.With(_chatModel);
+        // The enrolment card (doc 32 section 5b): shown on the approvals pane while the phone has no approval key. A successful run writes
+        // approval_device_id and owner_human_id, which the next start reads above to build the gates.
+        features = features.With(AndroidEnrolment.Create(ClientServer.Current, () => MainActivity.Current, Session!.Store, alreadyEnrolled: gate is not null));
         if (gate is not null) features = features.With(gate);
         if (grantGate is not null) features = features.With(grantGate);
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
