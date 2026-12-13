@@ -175,6 +175,16 @@ public sealed class RyuseiTriggerServiceRuleTests
         Assert.Equal(RyuseiRefusal.NotAuthorized, RyuseiAuthority.CheckCancel(Agent(_coworker), _self).Refusal);
     }
 
+    [Fact]
+    public void Only_the_owner_may_pause_or_cancel_the_standing_planning_trigger()
+    {
+        var purpose = RyuseiAuthority.StandingPlanningPurposePrefix + " The planner looks at the active objectives.";
+        Assert.Equal(RyuseiRefusal.NotAuthorized, RyuseiAuthority.CheckStanding(Agent(_self), purpose, resuming: false).Refusal);
+        Assert.True(RyuseiAuthority.CheckStanding(RyuseiActor.ForOwner(_owner), purpose, resuming: false).IsAllowed);
+        Assert.True(RyuseiAuthority.CheckStanding(Agent(_self), purpose, resuming: true).IsAllowed);
+        Assert.True(RyuseiAuthority.CheckStanding(Agent(_self), "Check the build", resuming: false).IsAllowed);
+    }
+
     // Caps and shape.
 
     [Fact]

@@ -293,6 +293,7 @@
     <Project Path="src/Bazaar.Server.ReviewLedger/Bazaar.Server.ReviewLedger.csproj" />
     <Project Path="src/Bazaar.Server.PsychWard.Abstractions/Bazaar.Server.PsychWard.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.PsychWard/Bazaar.Server.PsychWard.csproj" />
+    <Project Path="src/Bazaar.Server.PsychWard.Http/Bazaar.Server.PsychWard.Http.csproj" />
     <Project Path="src/Bazaar.Server.Health.Abstractions/Bazaar.Server.Health.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Health/Bazaar.Server.Health.csproj" />
     <Project Path="external/Module.Kodo/src/Kodo/Kodo.csproj" />
@@ -1283,6 +1284,7 @@
     <Project Path="tests/Bazaar.Server.OutcomeLedger.Tests/Bazaar.Server.OutcomeLedger.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ReviewLedger.Tests/Bazaar.Server.ReviewLedger.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.PsychWard.Tests/Bazaar.Server.PsychWard.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.PsychWard.Http.Tests/Bazaar.Server.PsychWard.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reputation.Tests/Bazaar.Server.Reputation.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Health.Tests/Bazaar.Server.Health.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Jobs.Postgres.Tests/Bazaar.Server.Jobs.Postgres.Tests.csproj" />
