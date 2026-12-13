@@ -47,7 +47,8 @@ public sealed class LinuxHeadTests : IDisposable
 
         var kinds = LinuxLayout.DefaultKinds(head.Registry);
 
-        Assert.Equal([PaneKinds.Dashboard, PaneKinds.Constellation, PaneKinds.VaultSearch], kinds.Take(3));
+        // Doc 100 section 2: dashboard, board, constellation, vault, then the rest.
+        Assert.Equal([PaneKinds.Dashboard, PaneKinds.Kanban, PaneKinds.Constellation, PaneKinds.VaultSearch], kinds.Take(4));
         Assert.DoesNotContain(LinuxLayout.ChatKind, kinds);
         foreach (var kind in new[] { PaneKinds.Hive, PaneKinds.Council, PaneKinds.Settings, PaneKinds.Calendar, PaneKinds.Org, PaneKinds.Terminal, PaneKinds.Alerts })
         {

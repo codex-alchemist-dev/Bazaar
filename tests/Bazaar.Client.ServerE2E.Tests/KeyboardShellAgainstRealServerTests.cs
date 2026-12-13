@@ -113,6 +113,7 @@ public sealed class KeyboardShellAgainstRealServerTests(FreshCompanyFixture serv
             Assert.True(tabs.FindIndex(t => t.Classes.Contains(LayoutRenderer.SelectedClass)) == 2, "3gt should select the third tab. " + Why());
             Press(window, "gT");
             Assert.True(tabs.FindIndex(t => t.Classes.Contains(LayoutRenderer.SelectedClass)) == 1, "gT should step back one tab. " + Why());
+            Assert.Equal(["bazaar.dashboard", "bazaar.kanban", "bazaar.constellation", "bazaar.vault-search"], tabs.Take(4).Select(t => t.Tag as string));
 
             // i enters Insert in the chat draft; text and Enter send through the real socket; Esc returns to Normal.
             Press(window, "i");
@@ -166,6 +167,19 @@ public sealed class KeyboardShellAgainstRealServerTests(FreshCompanyFixture serv
             await SettleAsync();
             Assert.Equal(regions.Active ?? FocusRegion.Chat, columns.ShownRegion);
             Screenshots.Save(window, "49-keys-compact-after-h");
+
+            // The same shell in Paper (doc 100 section 6: Void and Paper frames), wide again with the board shown.
+            window.Width = 1500;
+            Press(window, ":kanban");
+            Hit(window, Avalonia.Input.Key.Enter);
+            Assert.Equal("paper", head.SwitchTheme("paper"));
+            await SettleAsync();
+            Screenshots.Save(window, "50-keys-paper-board");
+            Press(window, ":dashboard");
+            Hit(window, Avalonia.Input.Key.Enter);
+            await SettleAsync();
+            Screenshots.Save(window, "51-keys-paper-dashboard");
+            head.SwitchTheme("void");
 
             Assert.DoesNotContain(log, line => line.Contains("failed", StringComparison.OrdinalIgnoreCase));
         }

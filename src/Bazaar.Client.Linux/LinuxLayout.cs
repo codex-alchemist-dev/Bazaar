@@ -16,14 +16,15 @@ internal static class LinuxLayout
 {
     /// <summary>
     /// The default pane tabs (doc 41 section 4.9: GC rail, chat, pane tabs). The GC pane is not a tab: the head puts it beside the tabs as
-    /// the chat (<see cref="ChatKind"/>), with its list as the rail. The tabs open with the Dashboard, the Constellation and the Vault, then
-    /// carry every other pane the head composed, in the manifest's pager order (doc 30 section 1), so no shipped pane is unreachable.
+    /// the chat (<see cref="ChatKind"/>), with its list as the rail. The tabs open in doc 100 section 2's default order (Dashboard, Board,
+    /// Constellation, Vault), then carry every other pane the head composed, in the manifest's pager order (doc 30 section 1), so no
+    /// shipped pane is unreachable.
     /// </summary>
     public static string[] DefaultKinds(PaneRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
 
-        string[] first = [PaneKinds.Dashboard, PaneKinds.Constellation, PaneKinds.VaultSearch];
+        string[] first = [PaneKinds.Dashboard, PaneKinds.Kanban, PaneKinds.Constellation, PaneKinds.VaultSearch];
         return [.. first.Concat(registry.Kinds.Where(k => k != ChatKind && !first.Contains(k) && !_needsSelection.Contains(k)))];
     }
 
