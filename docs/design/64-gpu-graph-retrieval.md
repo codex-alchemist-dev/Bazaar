@@ -124,7 +124,7 @@ Every stage runs over the principal's readable node set only. The range mask (se
 
 ### 3A.1 Seeds
 
-- Lexical: Postgres full-text, unchanged. Vector: top-k on the selected backend (GPU, CPU or pgvector).
+- Lexical: Postgres full-text. **PROPOSED amendment (owner decision pending, 2026-12-13; Constellation core audit finding, `reports/constellation-core-audit-2026-12-13.md`):** the query is built from the content words of the trigger message joined with OR (stop words and request filler dropped, at most 24 terms), not the whole message ANDed, and a document scores its best block's `ts_rank` plus three times its title's `ts_rank`. An AND of a whole sentence found no note for a realistic message. The vector seed and RRF fusion are unchanged, and no reindex is needed (the title match reads `vault_docs.title` through its own expression index). Built in `MemoryLexicalQuery` and `PgMemoryContextReader`. Vector: top-k on the selected backend (GPU, CPU or pgvector).
 - Block hits collapse to their document node (`doc_id`) before fusion; the collapse rule (best block, or a sum) is decision 9 in section 17.
 - Fusion: today's `RrfFusion.Fuse` with today's constants.
 - Optional seed from context: the GC, task or plan the agent is working in can be added as a pinned seed (setting `graph_retrieval.seed.work_context`, default off), so retrieval starts from where the work is, not only from the query text.
