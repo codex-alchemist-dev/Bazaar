@@ -27,8 +27,8 @@ public static class GcPaneView
         var rail = new Border { Child = new GcListView(list), BorderThickness = new global::Avalonia.Thickness(0, 0, 1, 0) };
         Bazaar.Client.Motion.Avalonia.ThemeBinding.BindBrush(rail, Border.BorderBrushProperty, "color.border.default");
         Bazaar.Client.Motion.Avalonia.ThemeBinding.BindBrush(rail, Border.BackgroundProperty, "color.background.surface");
-        // 256 is the rail width until layout.sidebar.width.expanded resolves, as ShellColumns does; the token replaces it.
-        rail.Width = 256;
+        // 260 is the rail width of doc 100 section 2 until layout.sidebar.width.expanded resolves, as ShellColumns does; the token replaces it.
+        rail.Width = 260;
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), MinHeight = 480 };
         Bazaar.Client.Motion.Avalonia.ThemeBinding.BindLength(rail, "layout.sidebar.width.expanded", width => rail.Width = width);
         conversation.Margin = new global::Avalonia.Thickness(12, 0, 0, 0);

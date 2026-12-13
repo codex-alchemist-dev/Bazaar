@@ -73,7 +73,8 @@ public sealed class MnemonicHost : IDisposable
 
     /// <summary>
     /// The style class of a modal in-window surface, such as a notice sheet (doc 101 section 6). While focus is inside an element with
-    /// this class the host stands aside, so keys typed at the modal never run mnemonics behind it. The same value as
+    /// this class, or such an element shows on the window's overlay layer, the host stands aside, so keys typed at the modal never run
+    /// mnemonics behind it. The same value as
     /// <c>Bazaar.Client.Motion.Avalonia.NoticeSheet.ModalClass</c>.
     /// </summary>
     public const string ModalClass = "bazaar-modal";
@@ -401,9 +402,13 @@ public sealed class MnemonicHost : IDisposable
             ImeComposing: false);
     }
 
+    // A modal owns the keys while focus is inside it, and also while it shows on the overlay layer with the focus left outside (a
+    // notice sheet never takes the focus itself, doc 45).
     private bool FocusInModal() =>
-        _top.FocusManager?.GetFocusedElement() is Visual focused
-        && focused.GetSelfAndVisualAncestors().OfType<StyledElement>().Any(v => v.Classes.Contains(ModalClass));
+        (_top.FocusManager?.GetFocusedElement() is Visual focused
+            && focused.GetSelfAndVisualAncestors().OfType<StyledElement>().Any(v => v.Classes.Contains(ModalClass)))
+        || (Avalonia.Controls.Primitives.OverlayLayer.GetOverlayLayer(_top) is { } layer
+            && layer.Children.Any(c => c.IsVisible && c.Classes.Contains(ModalClass)));
 
     private TextBox? FirstTextInput() =>
         _top.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.IsEffectivelyVisible && t.IsEffectivelyEnabled);

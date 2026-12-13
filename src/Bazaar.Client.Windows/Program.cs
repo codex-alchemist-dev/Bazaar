@@ -156,7 +156,8 @@ internal static class Program
             ClientDataPaths.DataDir(Environment.GetEnvironmentVariable),
             Console.Error.WriteLine);
         _ = clientServices.RunAsync();
-        // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
+        // The modules load in the manifest's pager order. The default tabs (WindowsLayout) put the Dashboard, the board, Constellation and Vault
+        // first, then the other panes; the GC pane is the rail and the chat column, never a tab (doc 100 section 2).
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
         // The project the Kanban board and the Schedule pane show is chosen before the window opens, off the UI thread, within 3 s (doc 93 section 8).
         var projectId = new ProjectSelection(OrgDirectoryProjectSource.Create(ClientServer.Current), new FileProjectSelectionStore(ProjectSelectionPath()))
@@ -320,6 +321,12 @@ internal static class Program
             // when wide, one at a time when compact, over the status bar. The key layer writes the status bar model and moves the region
             // map. A first-run screen fills the window with the shell hidden behind it until first run completes.
             var statusBar = new StatusBarModel();
+            // The connection chip (doc 100 section 2, doc 27) follows the head's always-on socket, the panes' shared wire: connecting,
+            // live, offline with the age of what it last received, or update required when the server closed with 4426.
+            var wire = sharedWire.Client;
+            var connectionChip = new ConnectionChipFeed(statusBar, () => new ConnectionReading(wire.IsConnected, wire.Stopped == WireClientStopReason.UpgradeRequired, wire.Stopped is not null));
+            connectionChip.Start();
+            window.Closed += (_, _) => connectionChip.Dispose();
             var regions = new RegionMap();
             // The rail answers j, k and Enter in its region (doc 100 section 3.3).
             regions.Register(FocusRegion.Rail, gcList.Selection);

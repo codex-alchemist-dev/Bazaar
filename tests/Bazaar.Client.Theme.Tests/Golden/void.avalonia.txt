@@ -109,7 +109,7 @@
   <x:Double x:Key="Bazaar.material.opacity">0.85</x:Double>
   <Color x:Key="Bazaar.material.fallback.chrome">#0B0D12</Color>
   <SolidColorBrush x:Key="Bazaar.brush.material.fallback.chrome" Color="{StaticResource Bazaar.material.fallback.chrome}" />
-  <Color x:Key="Bazaar.material.fallback.sheet">#12151C</Color>
+  <Color x:Key="Bazaar.material.fallback.sheet">#1B1F29</Color>
   <SolidColorBrush x:Key="Bazaar.brush.material.fallback.sheet" Color="{StaticResource Bazaar.material.fallback.sheet}" />
   <x:Double x:Key="Bazaar.motion.duration.hover">80</x:Double>
   <x:Double x:Key="Bazaar.motion.duration.palette">120</x:Double>
@@ -126,7 +126,7 @@
   <x:Double x:Key="Bazaar.motion.liquid.ripple.size">160</x:Double>
   <x:Double x:Key="Bazaar.motion.liquid.ripple.duration">900</x:Double>
   <x:Double x:Key="Bazaar.motion.liquid.merge.softness">0.6</x:Double>
-  <x:Double x:Key="Bazaar.layout.sidebar.width.expanded">256</x:Double>
+  <x:Double x:Key="Bazaar.layout.sidebar.width.expanded">260</x:Double>
   <x:Double x:Key="Bazaar.layout.sidebar.width.collapsed">48</x:Double>
   <x:Double x:Key="Bazaar.layout.strip.height">48</x:Double>
   <x:Double x:Key="Bazaar.layout.sheet.width">448</x:Double>

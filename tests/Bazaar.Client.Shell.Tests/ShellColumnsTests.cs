@@ -1,7 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Bazaar.Client.Focus;
 using Bazaar.Client.Materials;
 using Bazaar.Client.Motion;
@@ -234,6 +237,177 @@ public class ShellColumnsTests
         regions.Focus(FocusRegion.Panes);
         regions.MoveSelection(1);
         Assert.Equal(0, vault.List.Selected);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("void")]
+    [InlineData("graphite")]
+    [InlineData("paper")]
+    public void The_rail_is_260_px_wide_in_every_bundled_theme(string theme)
+    {
+        ThemeApplier.Apply(Application.Current!, BundledThemes.Load(theme));
+        var shell = new ShellColumns(new Border(), new Border(), new Border(), new StatusBarModel(), new RegionMap());
+        var window = new Window { Width = 1500, Height = 950, Content = shell };
+        window.Show();
+        window.UpdateLayout();
+
+        // Doc 100 section 2: "the GC rail (fixed, 260 px, layout.sidebar.width.expanded)".
+        Assert.Equal(260d, RailToken());
+        Assert.Equal(260, shell.RailColumn!.Bounds.Right);
+        window.Close();
+    }
+
+    private static readonly MaterialEnvironment _translucentLinux = new(MaterialPlatform.Linux, TransparencyAvailable: true);
+
+    private static (Window Window, ShellColumns Shell, ShellVisuals Visuals) Install(MaterialEnvironment env, string theme = "void")
+    {
+        ThemeApplier.Apply(Application.Current!, BundledThemes.Load(theme));
+        var window = new Window { Width = 1500, Height = 950 };
+        var shell = new ShellColumns(new Border(), new Border(), new Border(), new StatusBarModel(), new RegionMap());
+        var visuals = ShellVisuals.InstallColumns(window, shell, new FixedSource(env), new FlatPostureSource(), BundledThemes.Load(theme), new MotionSettings(MotionPlatform.Desktop), new NoFrames());
+        window.Show();
+        window.UpdateLayout();
+        return (window, shell, visuals);
+    }
+
+    [AvaloniaFact]
+    public void Where_the_material_is_translucent_the_window_material_shows_through_the_rail_and_the_chat_and_panes_stay_opaque()
+    {
+        var (window, shell, visuals) = Install(_translucentLinux);
+
+        // Doc 93: "Mica or acrylic on window and rail; opaque editor and message list".
+        Assert.True(Assert.IsType<SolidColorBrush>(window.Background).Color.A < 255);
+        Assert.True(shell.RailShowsBackdrop);
+        Assert.Equal(Colors.Transparent, Assert.IsType<ImmutableSolidColorBrush>(shell.RailColumn!.Background).Color);
+        Assert.Equal(Colors.Transparent, Assert.IsType<ImmutableSolidColorBrush>(shell.Background).Color);
+        Assert.Equal(Application.Current!.FindResource("Bazaar.brush.color.background.base"), shell.ChatColumn!.Background);
+        Assert.Equal(Application.Current!.FindResource("Bazaar.brush.color.background.surface"), shell.PanesColumn!.Background);
+
+        // A theme switch re-emits every token; the clear rail stays clear.
+        ThemeApplier.Apply(Application.Current!, BundledThemes.Load("paper"));
+        window.UpdateLayout();
+        Assert.Equal(Colors.Transparent, Assert.IsType<ImmutableSolidColorBrush>(shell.RailColumn.Background).Color);
+        Assert.Equal(Colors.Transparent, Assert.IsType<ImmutableSolidColorBrush>(shell.Background).Color);
+        visuals.Dispose();
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public void Reduce_transparency_an_opaque_setting_or_no_compositor_keep_the_rail_opaque(bool reduce, bool opaqueSetting, bool noTransparency)
+    {
+        var env = _translucentLinux with
+        {
+            ReduceTransparency = reduce,
+            Level = opaqueSetting ? MaterialLevel.Opaque : MaterialLevel.Auto,
+            TransparencyAvailable = !noTransparency,
+        };
+        var (window, shell, visuals) = Install(env);
+
+        Assert.Equal(255, Assert.IsType<SolidColorBrush>(window.Background).Color.A);
+        Assert.False(shell.RailShowsBackdrop);
+        Assert.Equal(Application.Current!.FindResource("Bazaar.brush.color.background.surface"), shell.RailColumn!.Background);
+        Assert.Equal(Application.Current!.FindResource("Bazaar.brush.color.background.base"), shell.Background);
+        visuals.Dispose();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_refresh_after_the_environment_turns_opaque_makes_the_rail_opaque_again()
+    {
+        var source = new MutableSource(_translucentLinux);
+        ThemeApplier.Apply(Application.Current!, BundledThemes.Load("graphite"));
+        var window = new Window { Width = 1500, Height = 950 };
+        var shell = new ShellColumns(new Border(), new Border(), new Border(), new StatusBarModel(), new RegionMap());
+        var visuals = ShellVisuals.InstallColumns(window, shell, source, new FlatPostureSource(), BundledThemes.Load("graphite"), new MotionSettings(MotionPlatform.Desktop), new NoFrames());
+        window.Show();
+        Assert.True(shell.RailShowsBackdrop);
+
+        source.Current = _translucentLinux with { ReduceTransparency = true };
+        visuals.Materials.Refresh();
+
+        Assert.False(shell.RailShowsBackdrop);
+        Assert.Equal(Application.Current!.FindResource("Bazaar.brush.color.background.surface"), shell.RailColumn!.Background);
+        visuals.Dispose();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_window_publishes_overlay_and_sheet_materials_translucent_or_on_the_overlay_colour()
+    {
+        var (window, _, visuals) = Install(_translucentLinux);
+        var overlay = Assert.IsType<SolidColorBrush>(window.FindResource(ShellMaterials.OverlayBrushKey));
+        var sheet = Assert.IsType<SolidColorBrush>(window.FindResource(ShellMaterials.SheetBrushKey));
+        Assert.True(overlay.Color.A < 255);
+        Assert.True(sheet.Color.A < 255);
+        visuals.Dispose();
+        window.Close();
+
+        var (opaqueWindow, _, opaqueVisuals) = Install(_translucentLinux with { ReduceTransparency = true });
+        var expected = ((ISolidColorBrush)Application.Current!.FindResource("Bazaar.brush.color.surface.overlay")!).Color;
+        Assert.Equal(expected, Assert.IsType<SolidColorBrush>(opaqueWindow.FindResource(ShellMaterials.OverlayBrushKey)).Color);
+        Assert.Equal(expected, Assert.IsType<SolidColorBrush>(opaqueWindow.FindResource(ShellMaterials.SheetBrushKey)).Color);
+        opaqueVisuals.Dispose();
+        opaqueWindow.Close();
+    }
+
+    [AvaloniaFact]
+    public void When_compact_hides_the_column_with_the_keyboard_focus_the_focus_falls_to_the_column_that_shows()
+    {
+        ThemeApplier.Apply(Application.Current!, BundledThemes.Load("void"));
+        var regions = new RegionMap();
+        var railButton = new Button { Content = "Row" };
+        var shell = new ShellColumns(new Border { Child = railButton }, new Border { Child = new TextBox() }, new Border(), new StatusBarModel(), regions);
+        var window = new Window { Width = 1500, Height = 950, Content = shell };
+        window.Show();
+        window.UpdateLayout();
+        railButton.Focus();
+        Assert.True(railButton.IsFocused);
+
+        window.Width = 900;
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(shell.IsCompact);
+        Assert.False(shell.RailColumn!.IsVisible);
+        var focused = Assert.IsAssignableFrom<Visual>(window.FocusManager!.GetFocusedElement());
+        Assert.True(ReferenceEquals(focused, shell.ChatColumn) || shell.ChatColumn!.IsVisualAncestorOf(focused));
+        // The focus lands on the column, not in its text box, so the key layer stays in Normal mode; the active region is untouched.
+        Assert.IsNotType<TextBox>(focused);
+        Assert.Null(regions.Active);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_compact_switch_moves_no_focus_when_nothing_was_focused_and_carries_focus_that_a_hidden_column_held()
+    {
+        ThemeApplier.Apply(Application.Current!, BundledThemes.Load("void"));
+        var regions = new RegionMap();
+        var paneButton = new Button { Content = "Tab" };
+        var shell = new ShellColumns(new Border(), new Border(), new Border { Child = paneButton }, new StatusBarModel(), regions);
+        var window = new Window { Width = 900, Height = 950, Content = shell };
+        window.Show();
+        window.UpdateLayout();
+
+        // Nothing focused (doc 27): switching columns focuses nothing.
+        regions.Focus(FocusRegion.Panes);
+        window.UpdateLayout();
+        Assert.True(shell.PanesColumn!.IsVisible);
+        Assert.Null(window.FocusManager!.GetFocusedElement());
+
+        // The person focuses a control in the panes; a region motion to the chat hides them, so the focus falls to the chat column.
+        paneButton.Focus();
+        regions.Focus(FocusRegion.Chat);
+        window.UpdateLayout();
+        Assert.Same(shell.ChatColumn, window.FocusManager.GetFocusedElement());
+        window.Close();
+    }
+
+    private sealed class MutableSource(MaterialEnvironment env) : IMaterialEnvironmentSource
+    {
+        public MaterialEnvironment Current { get; set; } = env;
     }
 
     private sealed class HostPane(FakeList list) : Border, ISelectableHost

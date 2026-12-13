@@ -19,6 +19,29 @@ internal static class Tokens
         return control;
     }
 
+    /// <summary>
+    /// Binds <paramref name="property"/> to the window resource <paramref name="materialKey"/>, the material brush the desktop shell
+    /// publishes for a chrome surface (doc 93, Materials: translucent where the policy allows it, the opaque fallback otherwise), and to
+    /// colour token <paramref name="fallbackToken"/> while the window has no such resource.
+    /// </summary>
+    public static T Material<T>(this T control, AvaloniaProperty property, string materialKey, string fallbackToken)
+        where T : Control
+    {
+        IBrush? material = null, fallback = null;
+        void Apply() => control.SetValue(property, material ?? fallback);
+        control.GetResourceObservable(materialKey).Subscribe(new Observer(value =>
+        {
+            material = value as IBrush;
+            Apply();
+        }));
+        control.GetResourceObservable("Bazaar.brush." + fallbackToken).Subscribe(new Observer(value =>
+        {
+            fallback = value as IBrush;
+            Apply();
+        }));
+        return control;
+    }
+
     /// <summary>Binds <paramref name="property"/> (a double) to length or number token <paramref name="token"/>.</summary>
     public static T Number<T>(this T control, AvaloniaProperty property, string token)
         where T : Control
