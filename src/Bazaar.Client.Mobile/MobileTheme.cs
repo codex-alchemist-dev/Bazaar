@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Mobile;
 
@@ -18,10 +19,10 @@ internal static class MobileTheme
     public static void Length(Control target, string lengthToken, Action<double> apply) =>
         target.GetResourceObservable("Bazaar." + lengthToken).Subscribe(new LengthObserver(apply));
 
-    /// <summary>The text a page or screen shows when no view is registered for it: body text in the secondary colour, inset.</summary>
+    /// <summary>The text a page or screen shows when no view is registered for it: phone body text in the secondary colour, inset.</summary>
     public static TextBlock Placeholder(string text)
     {
-        var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
+        var block = ThemeVisuals.PhoneBodyType(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
         Brush(block, TextBlock.ForegroundProperty, "color.text.secondary");
         Length(block, "space.lg", space => block.Margin = new Thickness(space));
         return block;

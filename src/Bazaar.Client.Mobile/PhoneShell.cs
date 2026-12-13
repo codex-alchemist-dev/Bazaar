@@ -6,6 +6,7 @@ using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.BackStack.Abstractions;
 using Bazaar.Client.Gestures;
 using Bazaar.Client.Gestures.Avalonia;
+using Bazaar.Client.Materials;
 using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Panes.Abstractions;
@@ -57,8 +58,8 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
         _registry = registry;
         _paneBody = paneBody;
 
-        var title = new TextBlock { Text = "Bazaar", FontWeight = FontWeight.SemiBold };
-        MobileTheme.Length(title, "font.size.title", size => title.FontSize = size);
+        // The phone screen title: the heading family at the phone title size (doc 101 sections 2 and 6.1).
+        var title = ThemeVisuals.PhoneTitle("Bazaar");
         MobileTheme.Length(title, "space.lg", space => title.Margin = new Thickness(space, space, space, space / 2));
         DockPanel.SetDock(title, Dock.Top);
 
@@ -237,6 +238,20 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
 
     /// <summary>Stops listening to the back stack and the system back gesture.</summary>
     public void Dispose() => _presenter?.Dispose();
+
+    /// <summary>
+    /// Applies the material policy to the phone's translucent chrome (doc 93 Materials; doc 101 section 6.1): the strip follows the
+    /// strip decision, the radial the overlay decision and sheets the sheet decision, so reduce-transparency, battery saver, a missed
+    /// frame budget or <c>client.materials = opaque</c> turn them opaque. The head calls it once the shell is built and again whenever
+    /// the materials environment may have changed (the settings binder applied a change, or the app resumed).
+    /// </summary>
+    public void ApplyMaterials(IMaterialPolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        PhoneMaterial.SetOpaque(this, policy.Resolve(MaterialSurface.Sheet).IsOpaque);
+        PhoneMaterial.SetOpaque(_strip, policy.Resolve(MaterialSurface.Strip).IsOpaque);
+        PhoneMaterial.SetOpaque(Gestures.Radial, policy.Resolve(MaterialSurface.Overlay).IsOpaque);
+    }
 
     private bool Step(int delta)
     {

@@ -7,10 +7,10 @@ namespace Bazaar.Client.Theme;
 
 /// <summary>
 /// Parses and validates a theme file. Pure: no Avalonia types and no I/O.
-/// Rules: schemaVersion 1, 2 or 3 (an older file is migrated to 3 by <see cref="ThemeDefaults"/>); known top-level fields only;
+/// Rules: schemaVersion 1 to 4 (an older file is migrated to 4 by <see cref="ThemeDefaults"/>); known top-level fields only;
 /// every token of the file's version present with the right kind and no unknown tokens; text contrast pairs
 /// (<see cref="ThemeTokens.ContrastPairs"/>) opaque and at least 4.5:1, graphic pairs (<see cref="ThemeTokens.GraphicContrastPairs"/>)
-/// opaque and at least 3:1, both checked after migration; no URL, markup, script or remote-font content in any string (names
+/// opaque and at least 3:1, both checked after migration; the phone body line at least as tall as the phone body text; no URL, markup, script or remote-font content in any string (names
 /// and keys included).
 /// </summary>
 public static partial class ThemeValidator
@@ -83,6 +83,7 @@ public static partial class ThemeValidator
             CheckHues(values, issues);
             CheckMaterial(values, issues);
             CheckMotionFloor(values, issues);
+            CheckPhoneType(values, issues);
 
             if (issues.Count > 0 || name is null || polarity is null)
             {
@@ -430,6 +431,19 @@ public static partial class ThemeValidator
                 "/tokens/motion.duration.reduced",
                 "motion-floor",
                 $"The reduced-motion duration may not exceed {ThemeTokens.ReducedDurationFloorMs} ms."));
+        }
+    }
+
+    /// <summary>The phone body line (doc 93: body 15/22 on phone) is never shorter than its text, or wrapped lines would overlap.</summary>
+    private static void CheckPhoneType(Dictionary<string, string> values, List<ThemeIssue> issues)
+    {
+        if (values.TryGetValue("font.size.phone.body", out string? size) && values.TryGetValue("font.lineheight.phone.body", out string? line)
+            && double.Parse(line, CultureInfo.InvariantCulture) < double.Parse(size, CultureInfo.InvariantCulture))
+        {
+            issues.Add(new ThemeIssue(
+                "/tokens/font.lineheight.phone.body",
+                "phone-line-height",
+                "The phone body line height may not be smaller than font.size.phone.body."));
         }
     }
 

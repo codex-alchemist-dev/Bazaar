@@ -19,7 +19,7 @@ public class ThemeV3Tests
         ThemeDefinition light = Load(ThemeFixtures.Read("light.theme.json"));
 
         Assert.Equal(ThemeTokens.Required.Count, dark.Tokens.Count);
-        Assert.Equal(3, dark.SchemaVersion);
+        Assert.Equal(ThemeTokens.SchemaVersion, dark.SchemaVersion);
 
         // Dark lifts surfaces toward the text (lighter), light lifts them toward white: either way raised and overlay sit
         // further from the ground than the surface does.
@@ -44,7 +44,7 @@ public class ThemeV3Tests
 
         ThemeDefinition theme = Load(json);
 
-        Assert.Equal(3, theme.SchemaVersion);
+        Assert.Equal(ThemeTokens.SchemaVersion, theme.SchemaVersion);
         Assert.Equal("400", theme.Tokens["motion.duration.sheet"]);
         Assert.Equal("auto", theme.Tokens["material.mode"]);
         Assert.Equal(BundledThemes.Load("graphite").Tokens["color.hue.5"], theme.Tokens["color.hue.5"]);
@@ -319,13 +319,13 @@ public class ThemeV3Tests
         return root.ToJsonString();
     }
 
-    /// <summary>A bundled theme written back as a schemaVersion 2 file: the v3 tokens removed.</summary>
+    /// <summary>A bundled theme written back as a schemaVersion 2 file: the v3 and later tokens removed.</summary>
     private static string AsV2(string bundled, Action<JsonObject> change)
     {
         return Mutate(bundled, root =>
         {
             root["schemaVersion"] = 2;
-            foreach (TokenSpec spec in ThemeTokens.Required.Where(spec => spec.Since == 3))
+            foreach (TokenSpec spec in ThemeTokens.Required.Where(spec => spec.Since >= 3))
             {
                 Tokens(root).Remove(spec.Name);
             }

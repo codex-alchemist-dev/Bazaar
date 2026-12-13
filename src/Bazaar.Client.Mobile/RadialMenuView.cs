@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Mobile;
 
@@ -10,22 +11,27 @@ namespace Bazaar.Client.Mobile;
 /// with the sector under the finger highlighted. It draws only; <see cref="RadialMenu"/> decides what a release does.
 /// </summary>
 /// <remarks>
-/// Every disc is an overlay surface with a hairline and primary text. The disc under the finger, and the centre while dictation is
-/// live, takes the accent with the on-accent text: the accent marks the person's own selection (doc 101 section 1.1). Colours come
-/// from theme resources by name and follow a theme switch live.
+/// Every disc is translucent chrome (doc 93 Materials; doc 101 section 6.1): the theme's material tint at <c>material.opacity</c> over
+/// the screen behind, with a control edge and primary text in the phone body size, and opaque (<c>material.fallback.sheet</c>) when
+/// transparency is reduced (<see cref="Bazaar.Client.Motion.Avalonia.PhoneMaterial.OpaqueProperty"/>) or the theme's material is opaque.
+/// The disc under the finger, and the centre while dictation is live, takes the accent with the on-accent text: the accent marks the
+/// person's own selection (doc 101 section 1.1). Colours come from theme resources by name and follow a theme switch live.
 /// </remarks>
 public sealed class RadialMenuView : Canvas
 {
     public const string CentreLabel = "Dictate";
 
-    /// <summary>The theme resource key for the sector and centre surface (doc 93: views name tokens, never literals).</summary>
-    public const string SurfaceToken = "Bazaar.brush.color.surface.overlay";
+    /// <summary>
+    /// The theme resource key for the tint of the sector and centre surface (doc 93: views name tokens, never literals), drawn at
+    /// <c>material.opacity</c>.
+    /// </summary>
+    public const string SurfaceToken = PhoneMaterial.TintKey;
 
     /// <summary>The theme resource key for the label text.</summary>
     public const string TextToken = "Bazaar.brush.color.text.primary";
 
-    /// <summary>The theme resource key for the hairline round each disc.</summary>
-    public const string BorderToken = "Bazaar.brush.color.border.default";
+    /// <summary>The theme resource key for the edge round each disc: the control edge, so a disc reads over any content (doc 101 section 2).</summary>
+    public const string BorderToken = "Bazaar.brush.color.border.strong";
 
     /// <summary>The theme resource key for the fill of the disc under the finger.</summary>
     public const string HighlightToken = "Bazaar.brush.color.accent.default";
@@ -90,7 +96,15 @@ public sealed class RadialMenuView : Canvas
 
     private static void Mark(Border border, bool on)
     {
-        Bind(border, Border.BackgroundProperty, on ? HighlightToken : SurfaceToken);
+        if (on)
+        {
+            Bind(border, Border.BackgroundProperty, HighlightToken);
+        }
+        else
+        {
+            PhoneMaterial.Bind(border, Border.BackgroundProperty, PhoneSurface.Radial, SurfaceToken);
+        }
+
         Bind(border, Border.BorderBrushProperty, on ? HighlightToken : BorderToken);
         if (border.Child is TextBlock label)
         {
@@ -110,14 +124,14 @@ public sealed class RadialMenuView : Canvas
             Height = size,
             CornerRadius = new CornerRadius(size / 2),
             BorderThickness = new Thickness(1),
-            Child = new TextBlock
+            Child = ThemeVisuals.PhoneBodyType(new TextBlock
             {
                 Text = text,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.Wrap,
                 TextAlignment = TextAlignment.Center,
-            },
+            }),
         };
         Mark(disc, on: false);
         return disc;

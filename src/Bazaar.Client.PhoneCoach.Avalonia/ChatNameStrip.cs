@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.PhoneCoach.Avalonia;
 
@@ -13,6 +14,11 @@ namespace Bazaar.Client.PhoneCoach.Avalonia;
 /// current one is in view and its neighbours peek in from the edges, and a chevron on each side with a neighbour hints that a swipe goes
 /// that way. It draws only; the shell feeds it a <see cref="ChatStripState"/> and acts on <see cref="Selected"/>.
 /// </summary>
+/// <remarks>
+/// The strip is translucent chrome (doc 93 Materials): the <c>Bazaar.Strip.Surface</c> tint at <c>material.opacity</c>, opaque when the
+/// theme or <see cref="PhoneMaterial.OpaqueProperty"/> asks. Names are phone body text and each is a tap target at least 48 dp square,
+/// with the pressed fill and no hover fill (doc 93 "Desktop and phone split").
+/// </remarks>
 public sealed class ChatNameStrip : Border
 {
     private readonly PhoneCoachOptions _options;
@@ -26,8 +32,8 @@ public sealed class ChatNameStrip : Border
     {
         _options = options ?? PhoneCoachOptions.Default;
         _names.Spacing = _options.StripSpacingDp;
-        Height = _options.StripHeightDp;
-        ThemeTokens.Bind(this, BackgroundProperty, PhoneCoachOptions.StripSurfaceToken);
+        Height = Math.Max(_options.StripHeightDp, ThemeVisuals.PhoneMinTarget);
+        PhoneMaterial.Bind(this, BackgroundProperty, PhoneSurface.Strip, PhoneCoachOptions.StripSurfaceToken);
         _previousHint = Hint("‹", HorizontalAlignment.Left);
         _nextHint = Hint("›", HorizontalAlignment.Right);
         _scroller = new ScrollViewer
@@ -35,7 +41,7 @@ public sealed class ChatNameStrip : Border
             Content = _names,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Stretch,
         };
         Child = new Grid { Children = { _scroller, _previousHint, _nextHint } };
         AutomationProperties.SetName(this, "Chats");
@@ -79,14 +85,22 @@ public sealed class ChatNameStrip : Border
         for (int i = 0; i < _state.Names.Count; i++)
         {
             int index = i;
+            var label = new TextBlock { Text = _state.Names[i], TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            ThemeVisuals.PhoneBodyType(label);
             var button = new Button
             {
-                Content = new TextBlock { Text = _state.Names[i], FontSize = _options.StripFontSize, TextTrimming = TextTrimming.CharacterEllipsis },
+                Content = label,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Padding = new Thickness(_options.StripSpacingDp / 2, 0),
-                VerticalAlignment = VerticalAlignment.Center,
+                MinHeight = ThemeVisuals.PhoneMinTarget,
+                MinWidth = ThemeVisuals.PhoneMinTarget,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
             };
+            // No hover on a touch screen: the hover fill would stay lit after a tap. The pressed fill stays (doc 93).
+            button.Resources["ButtonBackgroundPointerOver"] = Brushes.Transparent;
             AutomationProperties.SetName(button, _state.Names[i]);
             button.Click += (_, _) => Selected?.Invoke(this, index);
             _names.Children.Add(button);
@@ -116,12 +130,11 @@ public sealed class ChatNameStrip : Border
         }
     }
 
-    private TextBlock Hint(string glyph, HorizontalAlignment side)
+    private static TextBlock Hint(string glyph, HorizontalAlignment side)
     {
         var hint = new TextBlock
         {
             Text = glyph,
-            FontSize = _options.StripFontSize,
             HorizontalAlignment = side,
             VerticalAlignment = VerticalAlignment.Center,
             IsHitTestVisible = false,
@@ -130,6 +143,7 @@ public sealed class ChatNameStrip : Border
             [AutomationProperties.AccessibilityViewProperty] = AccessibilityView.Raw,
         };
         ThemeTokens.Bind(hint, TextBlock.ForegroundProperty, PhoneCoachOptions.StripMutedToken);
+        ThemeVisuals.PhoneBodyType(hint);
         return hint;
     }
 }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "name": "Paper",
   "base": "light",
   "tokens": {
@@ -125,6 +125,11 @@
     "layout.row.height": 32,
     "layout.listrow.height": 44,
     "layout.tabstrip.height": 40,
-    "layout.statusbar.height": 28
+    "layout.statusbar.height": 28,
+    "font.size.phone.body": 15,
+    "font.size.phone.small": 12,
+    "font.size.phone.heading": 18,
+    "font.size.phone.title": 22,
+    "font.lineheight.phone.body": 22
   }
 }

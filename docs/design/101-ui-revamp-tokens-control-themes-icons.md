@@ -41,7 +41,7 @@ These rules sharpen doc 100 section 4 where the first pass fell back on generic 
 - **Reading measure:** message and document text is capped at about 72 characters per line. Wide panes add margin, not line length.
 
 ## 2. Token layer: theme schemaVersion 3 [PROPOSED]
-Version 3 is additive: every v1 and v2 token keeps its name and meaning. `ThemeDefaults` migrates v1 and v2 files by deriving the new tokens from the old ones, so imported themes keep working. The validator accepts versions 1 to 3, always writes 3, and still rejects unknown tokens. Resource keys keep the doc 27 convention: `Bazaar.<token>` holds the Color, Double or FontFamily, and `Bazaar.brush.<token>` holds the brush.
+Version 3 is additive: every v1 and v2 token keeps its name and meaning. `ThemeDefaults` migrates v1 and v2 files by deriving the new tokens from the old ones, so imported themes keep working. The validator accepts versions 1 to 4, always writes the current version (4, which adds only the phone type tokens of section 6.1), and still rejects unknown tokens. Resource keys keep the doc 27 convention: `Bazaar.<token>` holds the Color, Double or FontFamily, and `Bazaar.brush.<token>` holds the brush.
 
 | Group | Tokens | Rule |
 |---|---|---|
@@ -99,7 +99,7 @@ The screens follow doc 100 sections 2 to 4: the three-column shell and status ba
 ## 6.1 Phone [PROPOSED]
 The phone keeps its own structure and behaviour (doc 29; doc 93 "Desktop and phone split"; doc 100 section 5). This doc changes only how the phone reads tokens. It brings no desktop structure, key model, focus ring, hover state or desktop density to the phone.
 - **Applier profile.** The Android head installs the same token dictionary, theme variant and Fluent mapping as the desktop heads (section 3). It does not install the desktop-only styles: hover fills, the keyboard focus ring and the 32 px row and control heights. Pressed fills stay. `ThemeApplier` takes the profile as an argument; desktop is the default.
-- **Phone type scale.** Doc 93 sets body 15/22 on the phone, small 12, and headings 22 and 18. The theme schema carries these as phone tokens next to the desktop ramp: `font.size.phone.body` 15, `font.size.phone.small` 12, `font.size.phone.heading` 18 and `font.size.phone.title` 22, with line heights `font.lineheight.phone.body` 22. Phone views read only the phone tokens. The desktop ramp (section 2) is unchanged.
+- **Phone type scale.** Doc 93 sets body 15/22 on the phone, small 12, and headings 22 and 18. The theme schema carries these as phone tokens next to the desktop ramp (schemaVersion 4; v1 to v3 files gain the defaults on migration): `font.size.phone.body` 15, `font.size.phone.small` 12, `font.size.phone.heading` 18 and `font.size.phone.title` 22, with line heights `font.lineheight.phone.body` 22. Phone views read only the phone tokens. The desktop ramp (section 2) is unchanged.
 - **Targets.** Every phone control meets doc 93's 48 dp minimum. A headless test checks the phone views.
 - **Translucency.** Doc 93's materials rule holds: the top strip, the radial and sheets are translucent, tinted from tokens over what lies behind. Message lists stay opaque. Reduced transparency makes them opaque.
 - **Token names.** The `Bazaar.Strip.*`, `Bazaar.Coach.*` and `Bazaar.Accent` keys doc 93 names are installed as aliases of the shared semantic tokens. Phone code binds those keys, so doc 93 stays true and a theme still needs only one set of values.
