@@ -70,7 +70,7 @@ public sealed class DispatchPassTests
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero));
         var options = new DispatchOptions { Enabled = true };
         tweak?.Invoke(options);
-        return (new DispatchPass(world, options, time), world, time);
+        return (new DispatchPass(world, options, time, random: () => 0), world, time);
     }
 
     [Fact]
@@ -219,6 +219,26 @@ public sealed class DispatchPassTests
         time.Advance(TimeSpan.FromMinutes(2));
         Assert.Equal(1, (await pass.RunAsync(TestContext.Current.CancellationToken)).Offered);
         Assert.NotNull(world.Cards[card].Owner);
+    }
+
+    [Fact]
+    public async Task Backoff_gets_a_random_extra_so_holds_do_not_expire_together()
+    {
+        var world = new FakeWorld();
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero));
+        var options = new DispatchOptions { Enabled = true, OfferTimeout = TimeSpan.FromMinutes(1), BackoffBase = TimeSpan.FromMinutes(10), BackoffMax = TimeSpan.FromHours(1), BackoffJitter = 0.5 };
+        using var pass = new DispatchPass(world, options, time, random: () => 1.0);
+        world.AddAgent();
+        world.AddCard();
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+        time.Advance(TimeSpan.FromMinutes(2));
+        await pass.RunAsync(TestContext.Current.CancellationToken);
+
+        // Hold is 10 minutes plus the full 50 percent: 15 minutes.
+        time.Advance(TimeSpan.FromMinutes(14));
+        Assert.Equal(0, (await pass.RunAsync(TestContext.Current.CancellationToken)).Offered);
+        time.Advance(TimeSpan.FromMinutes(2));
+        Assert.Equal(1, (await pass.RunAsync(TestContext.Current.CancellationToken)).Offered);
     }
 
     [Fact]

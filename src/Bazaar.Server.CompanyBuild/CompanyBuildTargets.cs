@@ -1,4 +1,5 @@
 using Bazaar.Server.CompanyBuild.Abstractions;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.CompanyBuild;
 
@@ -41,12 +42,13 @@ public static class CompanyBuildTargets
     }
 
     /// <summary>The build step for <see cref="CompanyBuildPipeline"/>: publishes one target into the folder the pipeline gives it.</summary>
-    public static Func<CompanyBuildTarget, string, CancellationToken, Task> PublishStep(string configuration = "Release") =>
+    public static Func<CompanyBuildTarget, string, CancellationToken, Task> PublishStep(string configuration = "Release", BoundedProcessOptions? buildLimits = null) =>
         (target, outputDirectory, cancellationToken) => DotnetPublishBuildStep.RunAsync(
             target.ProjectPath,
             outputDirectory,
             cancellationToken,
             configuration,
             target.RuntimeIdentifier,
-            target.ExtraArguments);
+            target.ExtraArguments,
+            buildLimits);
 }

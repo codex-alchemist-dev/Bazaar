@@ -303,11 +303,12 @@ public sealed class SealedGitProviderTests : IDisposable
             ["Bazaar:SealedVault:MountRoot"] = MountRoot,
             ["Memory:Vault:RepoPath"] = Path.Combine(_dir, "plain"),
         })));
-        Assert.Throws<InvalidOperationException>(() => new SealedVaultComponent().AddServices(new ServiceCollection(), Config(new()
+        // No git engine: the Vault degrades (M10) instead of stopping the start; it refuses every call.
+        Assert.Null(Record.Exception(() => new SealedVaultComponent().AddServices(new ServiceCollection(), Config(new()
         {
             ["Bazaar:SealedVault:Name"] = "acme",
             ["Memory:Vault:RepoPath"] = RepoPath,
-        })));
+        }))));
     }
 
     [Fact]
@@ -374,7 +375,9 @@ public sealed class SealedGitProviderTests : IDisposable
         File.WriteAllBytes(RepoPath + ".bazaar-sealed-mount", []);
         var services = new ServiceCollection();
         services.AddSingleton<IGitProvider, LibGit2GitProvider>();
-        Assert.Throws<InvalidOperationException>(() => new SealedVaultComponent().AddServices(services, Config(new() { ["Memory:Vault:RepoPath"] = RepoPath })));
+        // No mount root can be derived: the Vault degrades and refuses every call (M10). The sealed marker is left untouched.
+        Assert.Null(Record.Exception(() => new SealedVaultComponent().AddServices(services, Config(new() { ["Memory:Vault:RepoPath"] = RepoPath }))));
+        Assert.True(File.Exists(RepoPath + ".bazaar-sealed-mount"));
     }
 
     [Fact]

@@ -77,3 +77,16 @@ public sealed record TaskEventRecord(
 
 /// <summary>One column move read from <c>task_events</c>: the task, the SQL state names it left and entered, and when (doc 12, Events).</summary>
 public sealed record TaskTransitionFact(Guid TaskId, string From, string To, DateTimeOffset At);
+
+/// <summary>
+/// A bounded read of one column (see <see cref="IKanbanTaskStore.ListByStateAsync"/>). <paramref name="ProjectIds"/> empty means every board.
+/// <paramref name="UnownedOnly"/> keeps tasks with no owner; <paramref name="UnblockedOnly"/> keeps tasks whose blockers are all Done or Withdrawn.
+/// <paramref name="OldestUpdateFirst"/> orders by last update, otherwise by creation. <paramref name="Limit"/> caps the rows.
+/// </summary>
+public sealed record TaskStateQuery(
+    IReadOnlyCollection<Guid> ProjectIds,
+    TaskState State,
+    int Limit,
+    bool UnownedOnly = false,
+    bool UnblockedOnly = false,
+    bool OldestUpdateFirst = false);

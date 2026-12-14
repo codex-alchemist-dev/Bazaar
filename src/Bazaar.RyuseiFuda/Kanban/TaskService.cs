@@ -441,6 +441,17 @@ public sealed class TaskService : IKanbanTaskWithdrawal, IAcceptanceVerdictSink,
     /// <summary>A task row by id, or null. Read-only, no locks; the wire move handler uses it to check a card's project before moving it.</summary>
     public Task<TaskRecord?> GetTaskAsync(Guid taskId, CancellationToken ct = default) => _store.GetTaskAsync(taskId, ct);
 
+    /// <summary>One bounded read of a column across boards (see <see cref="TaskStateQuery"/>). Read-only, no locks.</summary>
+    public Task<IReadOnlyList<TaskRecord>> ListByStateAsync(TaskStateQuery query, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return _store.ListByStateAsync(query, ct);
+    }
+
+    /// <summary>The distinct agents that own a task in the column, across boards (empty means all). Read-only, no locks.</summary>
+    public Task<IReadOnlyList<Guid>> ListOwnersInStateAsync(IReadOnlyCollection<Guid> projectIds, TaskState state, CancellationToken ct = default) =>
+        _store.ListOwnersInStateAsync(projectIds, state, ct);
+
     /// <summary>The links of a task (PRs, commits, GCs, Vault documents), in kind then reference order. Read-only.</summary>
     public Task<IReadOnlyList<TaskLink>> ListLinksAsync(Guid taskId, CancellationToken ct = default) => _store.ListLinksAsync(taskId, ct);
 

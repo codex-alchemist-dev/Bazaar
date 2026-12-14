@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Git;
 using Microsoft.Extensions.Hosting;
 
@@ -26,6 +27,11 @@ public sealed class VaultIndexStartupCatchUp(IVaultCatchUp catchUp, IGitProvider
         catch (ArgumentException)
         {
             // An empty repository has no HEAD yet; the first landed commit starts the index.
+            return;
+        }
+        catch (PartUnavailableException)
+        {
+            // The sealed Vault is unavailable (no git engine or mount root): the index waits, and the start goes on (degrade, never fail).
             return;
         }
 
