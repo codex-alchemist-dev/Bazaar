@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Bazaar.Secrets;
 using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Identity.Kek;
@@ -23,6 +24,18 @@ public static class PostgresGitHubAppKeyImport
         ArgumentNullException.ThrowIfNull(credentials);
 
         await using var dataSource = NpgsqlDataSource.Create(connectionString);
+        await ImportAsync(dataSource, kek, agentId, credentials, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>The same write over a data source the caller owns (the host subcommand database port), which this method does not dispose.</summary>
+    public static async Task ImportAsync(DbDataSource source, IKekProvider kek, string agentId, GitHubAppCredentials credentials, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(kek);
+        ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
+        ArgumentNullException.ThrowIfNull(credentials);
+
+        var dataSource = (NpgsqlDataSource)source;
         var audit = new PostgresAuditLog(dataSource);
         var store = new SecretStore(
             kek,

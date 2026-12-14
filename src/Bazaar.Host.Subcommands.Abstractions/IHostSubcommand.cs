@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Host.Subcommands;
@@ -19,17 +20,34 @@ public interface IHostSubcommand
     Task<int> RunAsync(HostSubcommandContext context, string[] args, CancellationToken ct);
 }
 
-/// <summary>What a subcommand may use: the output, the host configuration and the database opener. No service provider.</summary>
-public sealed class HostSubcommandContext(TextWriter output, IConfiguration configuration, IHostSubcommandDatabase database)
+/// <summary>
+/// What a subcommand may use: the output, the host configuration, the database opener and the loaded components. No service provider.
+/// </summary>
+public sealed class HostSubcommandContext
 {
+    /// <summary>Creates the context a host hands to one subcommand.</summary>
+    public HostSubcommandContext(TextWriter output, IConfiguration configuration, IHostSubcommandDatabase database, IReadOnlyList<ICdaxModule>? components = null)
+    {
+        Output = output ?? throw new ArgumentNullException(nameof(output));
+        Configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        Database = database ?? throw new ArgumentNullException(nameof(database));
+        Components = components ?? [];
+    }
+
     /// <summary>Where the command writes. Never write secrets or connection strings here.</summary>
-    public TextWriter Output { get; } = output ?? throw new ArgumentNullException(nameof(output));
+    public TextWriter Output { get; }
 
     /// <summary>The same configuration sources the service reads.</summary>
-    public IConfiguration Configuration { get; } = configuration ?? throw new ArgumentNullException(nameof(configuration));
+    public IConfiguration Configuration { get; }
 
     /// <summary>Opens the host database for a command that needs it.</summary>
-    public IHostSubcommandDatabase Database { get; } = database ?? throw new ArgumentNullException(nameof(database));
+    public IHostSubcommandDatabase Database { get; }
+
+    /// <summary>
+    /// The components this host loaded (BAZAAR-COMPONENTS section 3.3), so a command can ask the components that provide a role for what they
+    /// register (the KEK provider registrations) without a service provider. Empty in a test that passes none.
+    /// </summary>
+    public IReadOnlyList<ICdaxModule> Components { get; }
 }
 
 /// <summary>The pre-module data source for a subcommand (BAZAAR-COMPONENTS section 3.4).</summary>
