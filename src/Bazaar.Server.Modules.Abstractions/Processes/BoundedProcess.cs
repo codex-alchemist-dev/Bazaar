@@ -68,7 +68,39 @@ public static class BoundedProcess
     /// stderr (and stdin when <paramref name="standardInput"/> is given). The process is not disposed. Cancelling <paramref name="ct"/> kills
     /// the tree and throws; a timeout or an over-long output kills the tree and is reported in the result.
     /// </summary>
-    public static async Task<BoundedProcessResult> RunAsync(Process process, BoundedProcessOptions options, CancellationToken ct, string? standardInput = null)
+    public static Task<BoundedProcessResult> RunAsync(Process process, BoundedProcessOptions options, CancellationToken ct, string? standardInput = null) =>
+        RunCoreAsync(process, options, async (token) =>
+        {
+            if (standardInput is not null)
+            {
+                await process.StandardInput.WriteAsync(standardInput.AsMemory(), token).ConfigureAwait(false);
+                process.StandardInput.Close();
+            }
+        }, ct);
+
+    /// <summary>
+    /// The same run with binary stdin (a volume key, for one). The bytes are written once and stdin is closed, so the child sees end of input. A child that
+    /// exits without reading its input is not an error here: its exit code says why, as it did before this runner existed.
+    /// </summary>
+    public static Task<BoundedProcessResult> RunAsync(Process process, BoundedProcessOptions options, ReadOnlyMemory<byte> standardInputBytes, CancellationToken ct) =>
+        RunCoreAsync(process, options, async (token) =>
+        {
+            try
+            {
+                if (!standardInputBytes.IsEmpty)
+                {
+                    await process.StandardInput.BaseStream.WriteAsync(standardInputBytes, token).ConfigureAwait(false);
+                }
+
+                process.StandardInput.Close();
+            }
+            catch (IOException)
+            {
+                // The child exited without reading its input.
+            }
+        }, ct);
+
+    private static async Task<BoundedProcessResult> RunCoreAsync(Process process, BoundedProcessOptions options, Func<CancellationToken, Task> writeInput, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(process);
         ArgumentNullException.ThrowIfNull(options);
@@ -90,12 +122,7 @@ public static class BoundedProcess
         var pumps = Task.WhenAll(stdout.PumpAsync(process.StandardOutput, OnExceeded), stderr.PumpAsync(process.StandardError, OnExceeded));
         try
         {
-            if (standardInput is not null)
-            {
-                await process.StandardInput.WriteAsync(standardInput.AsMemory(), limit.Token).ConfigureAwait(false);
-                process.StandardInput.Close();
-            }
-
+            await writeInput(limit.Token).ConfigureAwait(false);
             await process.WaitForExitAsync(limit.Token).ConfigureAwait(false);
             await pumps.WaitAsync(limit.Token).ConfigureAwait(false);
         }

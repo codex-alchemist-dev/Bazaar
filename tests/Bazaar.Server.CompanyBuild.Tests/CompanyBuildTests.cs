@@ -161,7 +161,7 @@ public sealed class DotnetPublishBuildStepTests
     {
         var missing = Path.Combine(Path.GetTempPath(), "bazaar-missing-" + Guid.NewGuid().ToString("N") + ".csproj");
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
             DotnetPublishBuildStep.RunAsync(missing, Path.GetTempPath(), TestContext.Current.CancellationToken));
 
         Assert.Contains("exited with code", ex.Message);

@@ -61,10 +61,11 @@ public static class CompanyBuildPackaging
     /// The build step for <see cref="CompanyBuildPipeline"/>: packaging targets run their script, every other target publishes as
     /// <see cref="CompanyBuildTargets.PublishStep"/> does. The Velopack target publishes into a scratch folder first and removes it after.
     /// </summary>
-    public static Func<CompanyBuildTarget, string, CancellationToken, Task> Step(string sourceRoot, string version, string channel, string configuration = "Release")
+    public static Func<CompanyBuildTarget, string, CancellationToken, Task> Step(string sourceRoot, string version, string channel, string configuration = "Release", CompanyBuildProcessLimits? limits = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceRoot);
-        var publish = CompanyBuildTargets.PublishStep(configuration);
+        limits ??= CompanyBuildProcessLimits.Defaults;
+        var publish = CompanyBuildTargets.PublishStep(configuration, limits.Build);
         return async (target, outputDirectory, cancellationToken) =>
         {
             switch (target.Id)
@@ -74,7 +75,7 @@ public static class CompanyBuildPackaging
                     try
                     {
                         await publish(target, scratch, cancellationToken).ConfigureAwait(false);
-                        await ProcessRunner.RunAsync("pwsh", VelopackArguments(sourceRoot, version, channel, scratch, outputDirectory), sourceRoot, cancellationToken).ConfigureAwait(false);
+                        await ProcessRunner.RunAsync("pwsh", VelopackArguments(sourceRoot, version, channel, scratch, outputDirectory), sourceRoot, limits.Package, cancellationToken).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -86,10 +87,10 @@ public static class CompanyBuildPackaging
 
                     break;
                 case MsixId:
-                    await ProcessRunner.RunAsync("pwsh", MsixArguments(sourceRoot, configuration, outputDirectory), sourceRoot, cancellationToken).ConfigureAwait(false);
+                    await ProcessRunner.RunAsync("pwsh", MsixArguments(sourceRoot, configuration, outputDirectory), sourceRoot, limits.Package, cancellationToken).ConfigureAwait(false);
                     break;
                 case FlatpakId:
-                    await ProcessRunner.RunAsync("bash", FlatpakArguments(sourceRoot, outputDirectory), sourceRoot, cancellationToken).ConfigureAwait(false);
+                    await ProcessRunner.RunAsync("bash", FlatpakArguments(sourceRoot, outputDirectory), sourceRoot, limits.Package, cancellationToken).ConfigureAwait(false);
                     break;
                 default:
                     await publish(target, outputDirectory, cancellationToken).ConfigureAwait(false);

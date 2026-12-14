@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.DataVolume.Windows;
 
@@ -9,8 +10,6 @@ namespace Bazaar.Server.DataVolume.Windows;
 /// </summary>
 internal sealed class ProcessCommandRunner : ICommandRunner
 {
-    private const int _maxOutputChars = 256 * 1024;
-
     private static readonly Dictionary<string, string> _tools = new(StringComparer.OrdinalIgnoreCase)
     {
         [SystemTools.PowerShell] = Path.Combine("WindowsPowerShell", "v1.0", "powershell.exe"),
@@ -18,6 +17,25 @@ internal sealed class ProcessCommandRunner : ICommandRunner
         [SystemTools.Icacls] = "icacls.exe",
         [SystemTools.Mountvol] = "mountvol.exe",
     };
+
+    /// <summary>
+    /// The limits of one system tool run (weekly audit 2026-12-14, W7; docs/design/16 "Bounded host commands"): diskpart, icacls, mountvol and PowerShell
+    /// finish in minutes; past fifteen minutes, or over 4 Mi characters on one stream, the tree is killed. A killed tool returns exit code -1 with no
+    /// stdout, so no caller parses a cut listing.
+    /// </summary>
+    public static readonly BoundedProcessOptions DefaultLimits = new(TimeSpan.FromMinutes(15), 4 * 1024 * 1024);
+
+    private readonly BoundedProcessOptions _limits;
+
+    public ProcessCommandRunner()
+        : this(DefaultLimits)
+    {
+    }
+
+    internal ProcessCommandRunner(BoundedProcessOptions limits)
+    {
+        _limits = limits.Validated();
+    }
 
     public async ValueTask<CommandResult> RunAsync(CommandSpec command, CancellationToken cancellationToken)
     {
@@ -39,40 +57,12 @@ internal sealed class ProcessCommandRunner : ICommandRunner
 
         using var process = new Process { StartInfo = info };
         process.Start();
-        try
-        {
-            var stdout = ReadCappedAsync(process.StandardOutput, cancellationToken);
-            var stderr = ReadCappedAsync(process.StandardError, cancellationToken);
-            if (command.StandardInput is not null)
-            {
-                await process.StandardInput.WriteAsync(command.StandardInput.AsMemory(), cancellationToken);
-                process.StandardInput.Close();
-            }
-
-            await process.WaitForExitAsync(cancellationToken);
-            return new CommandResult(process.ExitCode, await stdout, await stderr);
-        }
-        catch
-        {
-            if (!process.HasExited)
-                process.Kill(entireProcessTree: true);
-            throw;
-        }
-    }
-
-    private static async Task<string> ReadCappedAsync(StreamReader reader, CancellationToken cancellationToken)
-    {
-        var text = new StringBuilder();
-        var buffer = new char[4096];
-        int read;
-        while ((read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
-        {
-            // Keep draining so the child never blocks on a full pipe, but keep only a bounded prefix.
-            if (text.Length < _maxOutputChars)
-                text.Append(buffer, 0, Math.Min(read, _maxOutputChars - text.Length));
-        }
-
-        return text.ToString();
+        var result = await BoundedProcess.RunAsync(process, _limits, cancellationToken, command.StandardInput).ConfigureAwait(false);
+        if (result.TimedOut)
+            return new CommandResult(-1, string.Empty, $"{command.Tool} passed its {_limits.Timeout} limit and was killed.");
+        if (result.OutputExceeded)
+            return new CommandResult(-1, string.Empty, $"{command.Tool} wrote more than {_limits.MaxOutputChars} characters to one stream and was killed.");
+        return new CommandResult(result.ExitCode, result.StandardOutput, result.StandardError);
     }
 }
 

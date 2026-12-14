@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.Providers.Windows;
 
@@ -161,17 +162,26 @@ public sealed partial class WindowsServiceHostProvider : IServiceHostProvider
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
             CreateNoWindow = true,
         };
 
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("sc.exe could not be started.");
 
-        // sc.exe prints its errors on standard output too, so the text is returned whatever the exit code.
-        var output = await process.StandardOutput.ReadToEndAsync(ct);
-        await process.WaitForExitAsync(ct);
-        return output;
+        // sc.exe prints its errors on standard output too, so the text is returned whatever the exit code. Bounded (weekly audit 2026-12-14, W7):
+        // a tool past its limit, or flooding output, is killed and the call fails rather than parsing a cut listing.
+        var result = await BoundedProcess.RunAsync(process, ScLimits, ct);
+        if (result.TimedOut || result.OutputExceeded)
+        {
+            throw new InvalidOperationException("sc.exe passed its limit or wrote too much output and was killed.");
+        }
+
+        return result.StandardOutput;
     }
+
+    /// <summary>sc.exe answers in well under a second; two minutes and 1 Mi characters per stream are generous bounds (W7).</summary>
+    private static readonly BoundedProcessOptions ScLimits = new(TimeSpan.FromMinutes(2), 1024 * 1024);
 
     private static string ScExecutable => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "sc.exe");
 }

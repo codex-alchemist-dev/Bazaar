@@ -53,8 +53,8 @@ public sealed class CompanyBuildPackagingTests
     public async Task A_failing_program_is_reported_with_its_exit_code()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Needs bash, which is not guaranteed on a Windows host.");
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            ProcessRunner.RunAsync("bash", ["-c", "echo boom >&2; exit 7"], null, TestContext.Current.CancellationToken));
+        var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
+            ProcessRunner.RunAsync("bash", ["-c", "echo boom >&2; exit 7"], null, CompanyBuildProcessLimits.Defaults.Package, TestContext.Current.CancellationToken));
 
         Assert.Contains("exited with code 7", error.Message);
         Assert.Contains("boom", error.Message);
