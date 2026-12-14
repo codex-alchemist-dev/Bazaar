@@ -1,6 +1,6 @@
 # Windows Sandbox VM provider and host-compatibility metadata
 
-Status: PROPOSED (owner request, 2026-11-16, via the Windows Sandbox thread). Spike S-WSB has run on the owner's PC and verified start, list, stop, exec and the single-instance refusal (`docs/spikes/S-WSB.md`); facts it did not cover remain unverified (section 8).
+Status: DROPPED FOR AGENT VMS (owner, 2026-12-10; DECISIONS-LOG round 50). One Windows Sandbox instance runs per host, so it cannot carry an agent pair, and it is not an agent VM provider any more. The facts below stay as the record of the spike. Earlier status: PROPOSED (owner request, 2026-11-16, via the Windows Sandbox thread). Spike S-WSB has run on the owner's PC and verified start, list, stop, exec and the single-instance refusal (`docs/spikes/S-WSB.md`); facts it did not cover remain unverified (section 8).
 Depends on: `16-agent-vms-and-environments.md` (VM contract, lifecycle, topology), `03-server-host-and-providers.md` (provider roles and selection), `41-client-gui-customization-and-dsl.md` (module manifest, section 8) · Used by: `42-deps-as-modules.md` (install checks), `49-gap-decisions-operations.md`
 
 ## Purpose
