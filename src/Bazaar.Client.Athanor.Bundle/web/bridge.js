@@ -240,7 +240,7 @@
     }
   });
 
-  self.MonacoEnvironment = { getWorkerUrl: function () { return 'monaco/vs/editor/editor.worker.js'; } };
+  self.MonacoEnvironment = { getWorkerUrl: function () { return 'monaco/vs/assets/editor.worker-Dpo8bqBT.js'; } };
   require.config({ paths: { vs: 'monaco/vs' } });
   require(['vs/editor', 'vs/basic-languages/monaco.contribution'], function (api) {
     monacoApi = api;

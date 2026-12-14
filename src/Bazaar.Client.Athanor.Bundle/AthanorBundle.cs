@@ -48,7 +48,7 @@ public static class AthanorBundle
         "monaco/vs/loader.js",
         "monaco/vs/editor.js",
         "monaco/vs/editor/editor.main.css",
-        "monaco/vs/editor/editor.worker.js",
+        "monaco/vs/assets/editor.worker-Dpo8bqBT.js",
         "monaco/vs/basic-languages/monaco.contribution.js",
         "monaco/LICENSE",
     ];
