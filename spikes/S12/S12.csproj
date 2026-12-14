@@ -13,7 +13,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <!-- Core only: no WinForms/WPF controls; the controller is parented to an HWND created by NativeControlHost. -->
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="web\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="web" />
