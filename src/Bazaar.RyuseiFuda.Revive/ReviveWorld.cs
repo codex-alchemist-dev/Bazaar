@@ -8,33 +8,14 @@ using Bazaar.Server.Agents.Scheduling;
 namespace Bazaar.RyuseiFuda.Revive;
 
 /// <summary>The production <see cref="IReviveWorld"/>: boards through <see cref="TaskService"/>, agents and the inbox through their ports.</summary>
-public sealed class ReviveWorld(TaskService tasks, IBoardDirectoryReader boards, IAgentStore agents, IInboxStore inbox, IAgentWakeGate? wakeGate) : IReviveWorld
+public sealed class ReviveWorld(TaskService tasks, IAgentStore agents, IInboxStore inbox, IAgentWakeGate? wakeGate, int maxCards = 500) : IReviveWorld
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<ReviveCard>> ReadInProgressAsync(IReadOnlyCollection<Guid> projectIds, CancellationToken ct)
     {
-        var served = projectIds.Count > 0
-            ? projectIds
-            : [.. (await boards.ListBoardsAsync(ct).ConfigureAwait(false)).Select(b => b.BoardId)];
-        var result = new List<ReviveCard>();
-        foreach (var projectId in served)
-        {
-            var snapshot = await tasks.GetBoardSnapshotAsync(projectId, ct).ConfigureAwait(false);
-            foreach (var card in snapshot.Cards)
-            {
-                if (card.State != KanbanText.ToSql(TaskState.InProgress) || card.OwnerAgentId is not { } owner)
-                {
-                    continue;
-                }
-
-                if (await tasks.GetTaskAsync(card.Id, ct).ConfigureAwait(false) is { State: TaskState.InProgress } record)
-                {
-                    result.Add(new ReviveCard(record.Id, owner, record.Version, record.UpdatedAt, record.OriginGcId, record.Title));
-                }
-            }
-        }
-
-        return result;
+        // One bounded statement; the longest-idle cards come first, which are the ones a pass acts on.
+        var rows = await tasks.ListByStateAsync(new TaskStateQuery([.. projectIds], TaskState.InProgress, maxCards, OldestUpdateFirst: true), ct).ConfigureAwait(false);
+        return [.. rows.Where(r => r.OwnerAgentId is not null).Select(r => new ReviveCard(r.Id, r.OwnerAgentId!.Value, r.Version, r.UpdatedAt, r.OriginGcId, r.Title))];
     }
 
     /// <inheritdoc />

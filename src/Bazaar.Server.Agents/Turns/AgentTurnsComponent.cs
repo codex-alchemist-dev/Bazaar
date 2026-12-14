@@ -125,6 +125,18 @@ public sealed class AgentTurnsComponent : ICdaxModule
         return options;
     }
 
+    /// <summary>Reads the dispatcher options: <c>Bazaar:AgentTurns:Tools:ToolCallTimeout</c> (a time span, or <c>-00:00:00.001</c> for none). An unset key keeps the default; a zero or negative value other than "none" throws at startup.</summary>
+    internal static ToolDispatcherOptions ToolDispatcherFrom(IConfiguration configuration)
+    {
+        var timeout = configuration.GetSection(ToolDispatcherOptions.SectionName).GetValue<TimeSpan?>("ToolCallTimeout") ?? ToolDispatcherOptions.Default.ToolCallTimeout;
+        if (timeout != Timeout.InfiniteTimeSpan && timeout <= TimeSpan.Zero)
+        {
+            throw new InvalidOperationException($"{ToolDispatcherOptions.SectionName}:ToolCallTimeout must be positive (or -00:00:00.001 for no limit).");
+        }
+
+        return new ToolDispatcherOptions { ToolCallTimeout = timeout };
+    }
+
     private static int Int(IConfiguration configuration, string key, int fallback)
     {
         var raw = configuration[key];
@@ -189,7 +201,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<IInFlightCallStore>(),
             sp.GetRequiredService<IAuditLog>(),
             sp.GetRequiredService<TimeProvider>(),
-            options: null,
+            options: ToolDispatcherFrom(configuration),
             taintListeners: sp.GetServices<ITaintRaisedListener>(),
             logger: sp.GetService<ILogger<ToolDispatcher>>(),
             // Optional (doc 80 section 6.4a): with the tool-hooks module loaded, its chain runs around every call.

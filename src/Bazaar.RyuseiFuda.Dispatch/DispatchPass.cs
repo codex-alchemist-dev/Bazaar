@@ -8,7 +8,7 @@ public sealed record DispatchPassResult(int Offered, int Withdrawn, int Claimed)
 /// idle agent by assigning it, withdraws offers that are not claimed in time, and keeps the backoff and cap ledger in memory.
 /// Passes are serialised, and a stale version makes a second assign of the same card a Conflict, so one card never has two claimants.
 /// </summary>
-public sealed class DispatchPass(IDispatchWorld world, DispatchOptions options, TimeProvider time, ICardOfferExclusions? exclusions = null) : IDisposable
+public sealed class DispatchPass(IDispatchWorld world, DispatchOptions options, TimeProvider time, ICardOfferExclusions? exclusions = null, Func<double>? random = null) : IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<Guid, Offer> _open = [];
@@ -93,7 +93,7 @@ public sealed class DispatchPass(IDispatchWorld world, DispatchOptions options, 
     {
         var count = (previous?.Count ?? 0) + 1;
         var seconds = options.BackoffBase.TotalSeconds * Math.Pow(2, Math.Min(count - 1, 30));
-        var hold = TimeSpan.FromSeconds(Math.Min(seconds, options.BackoffMax.TotalSeconds));
+        var hold = TimeSpan.FromSeconds(Math.Min(seconds, options.BackoffMax.TotalSeconds) * (1 + options.BackoffJitter * (random ?? Random.Shared.NextDouble)()));
         return new Miss(count, now + hold);
     }
 

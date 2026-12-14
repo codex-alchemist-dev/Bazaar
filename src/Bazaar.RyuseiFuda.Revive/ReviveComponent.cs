@@ -62,10 +62,10 @@ public sealed class ReviveComponent : ICdaxModule
         services.AddSingleton<IContextSource>(sp => new ReviveContextSource(sp.GetRequiredService<TaskService>(), TimeProvider.System));
         services.TryAddSingleton<IReviveWorld>(sp => new ReviveWorld(
             sp.GetRequiredService<TaskService>(),
-            sp.GetRequiredService<IBoardDirectoryReader>(),
             sp.GetRequiredService<IAgentStore>(),
             sp.GetRequiredService<IInboxStore>(),
-            sp.GetService<IAgentWakeGate>()));
+            sp.GetService<IAgentWakeGate>(),
+            sp.GetRequiredService<ReviveOptions>().MaxCardsPerPass));
         services.TryAddSingleton(sp => new RevivePass(sp.GetRequiredService<IReviveWorld>(), sp.GetRequiredService<ReviveOptions>(), TimeProvider.System, sp.GetRequiredService<IReviveLedger>(), sp.GetService<ICardOfferExclusions>(),
             sp.GetService<IReviveNotices>() ?? (sp.GetService<IGcPinger>() is { } pinger ? new GcReviveNotices(pinger, sp.GetRequiredService<IAgentStore>()) : null)));
         services.AddHostedServiceOrIdle(

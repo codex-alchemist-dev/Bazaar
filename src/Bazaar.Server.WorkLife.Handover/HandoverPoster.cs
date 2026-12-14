@@ -5,6 +5,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Create;
+using Bazaar.Server.GcPing;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Setup.FirstRun;
 using Microsoft.Extensions.Logging;
@@ -47,7 +48,8 @@ public sealed class GcHandoverPoster(
     HandoverOptions options,
     IFirstRunOwner? owner = null,
     IInboxStore? inbox = null,
-    ILogger<GcHandoverPoster>? logger = null) : IHandoverPoster, IAgentHomeGcPoster
+    ILogger<GcHandoverPoster>? logger = null,
+    Func<IGcPinger?>? pinger = null) : IHandoverPoster, IAgentHomeGcPoster, IAgentHomeGcPinger
 {
     private readonly ILogger _log = (ILogger?)logger ?? NullLogger.Instance;
     private readonly ConcurrentDictionary<Guid, bool> _ensured = new();
@@ -80,6 +82,31 @@ public sealed class GcHandoverPoster(
             HandoverPostOutcome.Failed => HomeGcPostOutcome.Failed,
             _ => HomeGcPostOutcome.Nothing,
         };
+    }
+
+    /// <summary>Posts a visible line in the home GC that starts with an @mention of the agent, through the GC pinger, as the system.</summary>
+    public async Task<HomeGcPostOutcome> PostMentioningAsync(Guid agentId, string clientMessageId, string text, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(clientMessageId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        if (pinger?.Invoke() is not { } ping)
+        {
+            return HomeGcPostOutcome.Nothing;
+        }
+
+        var gcId = HandoverHomeGc.IdFor(agentId);
+        try
+        {
+            var name = (await agents.GetAsync(agentId, ct).ConfigureAwait(false))?.Name ?? "the agent";
+            await EnsureHomeAsync(agentId, gcId, name, ct).ConfigureAwait(false);
+            var result = await ping.PostAsync(gcId, agentId, clientMessageId, [PingPart.Mention(agentId, name), PingPart.Text(" " + text)], ct).ConfigureAwait(false);
+            return result.Posted ? HomeGcPostOutcome.Posted : HomeGcPostOutcome.Nothing;
+        }
+        catch (Exception ex) when (ex is GcNotFoundException or GcArchivedException or GcCreateRefusedException)
+        {
+            HandoverLog.GcUnusable(_log, gcId, agentId);
+            return HomeGcPostOutcome.Nothing;
+        }
     }
 
     private async Task<HandoverPostOutcome> PostAsync(

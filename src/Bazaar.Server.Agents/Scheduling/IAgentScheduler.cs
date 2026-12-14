@@ -15,6 +15,8 @@ public interface IAgentScheduler
 /// What one pass did. <see cref="AgentsDue"/> counts the agents the pass read as having due work. Every other count
 /// partitions that set: a turn started, or an agent skipped for one reason (the kill switch, an <see cref="IAsyncAgentWakeGate"/> such as the Constitution gate, the work-life schedule or a provider limit,
 /// the loop guard, a lease held elsewhere, nothing due by the time the turn was started, or an error). Errors never stop the pass.
+/// <c>DueBacklog</c> is the due-backlog gauge: how many due agents (that no turn is already running for) this pass left for a later one because of
+/// <c>MaxAgentsPerPass</c>, counted from one look-ahead of the cap plus the running turns, so it is a lower bound. <c>AgentsInFlight</c> is the turns still running.
 /// </summary>
 public sealed record AgentSchedulerPass(
     int AgentsDue,
@@ -25,7 +27,9 @@ public sealed record AgentSchedulerPass(
     int Errors,
     int SkippedByKillSwitch = 0,
     int SkippedByAvailability = 0,
-    int SkippedByAsyncGate = 0)
+    int SkippedByAsyncGate = 0,
+    int DueBacklog = 0,
+    int AgentsInFlight = 0)
 {
     /// <summary>A pass that found no due agents.</summary>
     public static AgentSchedulerPass Empty { get; } = new(0, 0, 0, 0, 0, 0);

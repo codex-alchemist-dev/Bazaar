@@ -21,6 +21,9 @@ public sealed class DispatchOptions
     /// <summary>Time between passes.</summary>
     public TimeSpan PassInterval { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>Most cards one pass reads from the boards, in one bounded query (the oldest first). A backlog past it is read on later passes as cards move.</summary>
+    public int MaxCardsPerPass { get; set; } = 500;
+
     /// <summary>Most offers one pass makes.</summary>
     public int MaxOffersPerPass { get; set; } = 1;
 
@@ -35,6 +38,9 @@ public sealed class DispatchOptions
 
     /// <summary>Hold on a (card, agent) pair, and on an agent, after one miss. Doubles per miss in a row.</summary>
     public TimeSpan BackoffBase { get; set; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>Random extra on each backoff, as a fraction of it (0.1 is up to 10 percent longer), so held cards and agents do not all come due on one pass.</summary>
+    public double BackoffJitter { get; set; } = 0.1;
 
     /// <summary>The longest backoff.</summary>
     public TimeSpan BackoffMax { get; set; } = TimeSpan.FromHours(2);
@@ -63,11 +69,13 @@ public sealed class DispatchOptions
     {
         Require(PassInterval >= TimeSpan.FromSeconds(1), nameof(PassInterval));
         Require(MaxOffersPerPass >= 1, nameof(MaxOffersPerPass));
+        Require(MaxCardsPerPass >= 1, nameof(MaxCardsPerPass));
         Require(MaxOpenOffers >= 1, nameof(MaxOpenOffers));
         Require(MaxOffersPerAgentPerHour >= 1, nameof(MaxOffersPerAgentPerHour));
         Require(OfferTimeout > TimeSpan.Zero, nameof(OfferTimeout));
         Require(BackoffBase > TimeSpan.Zero, nameof(BackoffBase));
         Require(BackoffMax >= BackoffBase, nameof(BackoffMax));
+        Require(BackoffJitter is >= 0 and <= 1, nameof(BackoffJitter));
         Require(MaxMissesInARow >= 1, nameof(MaxMissesInARow));
     }
 

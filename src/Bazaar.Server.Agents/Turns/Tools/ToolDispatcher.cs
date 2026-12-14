@@ -74,6 +74,7 @@ public sealed partial class ToolDispatcher(
     private const string _inFlightReason = "in flight at crash";
     private const string _unknownPolicyOutcomeReason = "unknown policy outcome";
     private const string _cancelledReason = "cancelled";
+    private const string _toolTimedOutReason = "tool_timeout";
     private const string _toolFailedResult = """{"error":"tool failed"}""";
     private const string _auditKind = "tool.dispatch";
 
@@ -246,9 +247,26 @@ public sealed partial class ToolDispatcher(
         try
         {
             // A contextual tool gets the caller the dispatcher already verified (doc 15). Other tools keep the plain call.
-            resultJson = implementation is IContextualTool contextual
-                ? await contextual.ExecuteAsync(args, new ToolCallContext(request.AgentId, request.SessionId, request.TurnId, request.ChainDepth, Guid.TryParse(request.GcId, out var gcId) ? gcId : null), cancellationToken)
-                : await implementation.ExecuteAsync(args, cancellationToken);
+            // One call may not run past ToolCallTimeout. The tool gets a token that the timeout cancels, and the wait itself is bounded
+            // too, so a tool that ignores its token still frees the turn slot.
+            var limit = _options.ToolCallTimeout;
+            using var timeoutSource = limit == Timeout.InfiniteTimeSpan ? null : new CancellationTokenSource(limit, time);
+            using var callTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource?.Token ?? CancellationToken.None);
+            var callToken = callTimeout.Token;
+            var running = implementation is IContextualTool contextual
+                ? contextual.ExecuteAsync(args, new ToolCallContext(request.AgentId, request.SessionId, request.TurnId, request.ChainDepth, Guid.TryParse(request.GcId, out var gcId) ? gcId : null), callToken)
+                : implementation.ExecuteAsync(args, callToken);
+            try
+            {
+                resultJson = limit == Timeout.InfiniteTimeSpan ? await running : await running.WaitAsync(limit, time, cancellationToken);
+            }
+            catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested && callToken.IsCancellationRequested))
+            {
+                // Nobody awaits the abandoned call any more; read its fault so it never surfaces as an unobserved task exception.
+                _ = running.ContinueWith(static t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                resultJson = _toolFailedResult;
+                failure = _toolTimedOutReason;
+            }
         }
         catch (OperationCanceledException)
         {
