@@ -20,6 +20,9 @@ public sealed class HostFeatureCodeTests
 
     private const string _allowedComposition = "tests/Bazaar.Architecture.Tests/host-composition-allowed.txt";
 
+    /// <summary>The kernel operator commands <c>Program.cs</c> may dispatch by name (BAZAAR-COMPONENTS section 3.3); each line is <c>name | reason</c>.</summary>
+    private const string _kernelSubcommands = "tests/Bazaar.Architecture.Tests/host-kernel-subcommands.txt";
+
     /// <summary>The host that doc 04 rule 1 names. The other named hosts are not in scope of this rule.</summary>
     private const string _host = "Bazaar.Server.Host";
 
@@ -53,6 +56,13 @@ public sealed class HostFeatureCodeTests
         @"""[^""\n]*\b(?:SELECT|INSERT INTO|DELETE FROM|UPDATE\s+[a-z_.]+\s+SET)\b|\bHttpClient\b",
         RegexOptions.CultureInvariant);
 
+    /// <summary>A top-level static class: wiring in <c>Composition/</c>, but in <c>Startup/</c> it is where a static operator command used to hide from the guard.</summary>
+    private static readonly Regex _staticClass = new(
+        @"^(?:public |internal )?static (?:partial )?class ",
+        RegexOptions.CultureInvariant | RegexOptions.Multiline);
+
+    private const string _startupPrefix = "src/Bazaar.Server.Host/Startup/";
+
     private static bool InCompositionFolder(string path) =>
         _compositionPrefixes.Any(c => path.StartsWith(c, StringComparison.Ordinal));
 
@@ -60,13 +70,16 @@ public sealed class HostFeatureCodeTests
     /// Repo-relative paths of host source files that are not composition. A file outside <c>Composition/</c> and <c>Startup/</c> always
     /// counts. A file inside them counts too when it declares a non-static top-level type, or holds SQL or <c>HttpClient</c>, unless
     /// <paramref name="allowed"/> names it with a written reason (BAZAAR-COMPONENTS section 6 rule 9): a folder name alone proves nothing.
+    /// A static class in <c>Startup/</c> counts as well (M8: static operator commands were never seen), unless it is on the same allow-list.
     /// </summary>
     internal static IEnumerable<string> FeatureFiles(IEnumerable<(string Path, string Text)> sources, ISet<string> allowed) =>
         sources
             .Select(s => (Path: s.Path.Replace('\\', '/'), s.Text))
             .Where(s => !InCompositionFolder(s.Path)
                 || (!allowed.Contains(s.Path)
-                    && (HasNonStaticType(s.Text) || _featureContent.IsMatch(s.Text))))
+                    && (HasNonStaticType(s.Text)
+                        || (s.Path.StartsWith(_startupPrefix, StringComparison.Ordinal) && _staticClass.IsMatch(s.Text))
+                        || _featureContent.IsMatch(s.Text))))
             .Select(s => s.Path)
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal);
@@ -145,13 +158,27 @@ public sealed class HostFeatureCodeTests
         var found = FeatureFiles(
         [
             ("src/Bazaar.Server.Host/Composition/Wiring.cs", "public static class Wiring { }"),
-            ("src/Bazaar.Server.Host/Startup/Y.cs", "public static class Y { }"),
             ("src/Bazaar.Server.Host/Program.cs", "var x = 1;"),
             ("src/Bazaar.Server.Host/Composition/Hidden.cs", "namespace N;\n\npublic sealed class HiddenFeature { }"),
             ("src/Bazaar.Server.Host/Startup/Sql.cs", "public static class Sql { const string S = \"SELECT 1\"; }"),
             ("src/Bazaar.Server.Host/Status/B.cs", "public static class B { }"),
         ], none).ToArray();
         Assert.Equal(["src/Bazaar.Server.Host/Composition/Hidden.cs", "src/Bazaar.Server.Host/Startup/Sql.cs", "src/Bazaar.Server.Host/Status/B.cs"], found);
+    }
+
+    [Fact]
+    public void Feature_predicate_counts_a_static_class_in_startup_but_not_in_composition()
+    {
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        var found = FeatureFiles(
+        [
+            ("src/Bazaar.Server.Host/Startup/PlantedSubcommand.cs", "namespace N;\n\npublic static class PlantedSubcommand { }"),
+            ("src/Bazaar.Server.Host/Composition/Extensions.cs", "public static class Extensions { }"),
+        ], none).ToArray();
+        Assert.Equal(["src/Bazaar.Server.Host/Startup/PlantedSubcommand.cs"], found);
+
+        var allowed = new HashSet<string>(["src/Bazaar.Server.Host/Startup/PlantedSubcommand.cs"], StringComparer.Ordinal);
+        Assert.Empty(FeatureFiles([("src/Bazaar.Server.Host/Startup/PlantedSubcommand.cs", "public static class PlantedSubcommand { }")], allowed));
     }
 
     [Fact]
@@ -191,6 +218,35 @@ public sealed class HostFeatureCodeTests
     [Fact]
     public void Program_maps_platform_routes_only() =>
         Assert.Empty(ModuleRouteMaps(File.ReadAllText(Path.Combine(RepoPaths.Root, "src", _host, "Program.cs"))).ToArray());
+
+    private static readonly Regex _dispatchedName = new(@"args\[0\]\.Equals\(\s*""([^""]+)""", RegexOptions.CultureInvariant);
+
+    /// <summary>Subcommand names a program source dispatches by hand that are not kernel commands (BAZAAR-COMPONENTS section 3.3): a feature command is contributed through <c>IHostSubcommand</c>.</summary>
+    internal static IEnumerable<string> FeatureSubcommandNames(string programText, ISet<string> kernel) =>
+        _dispatchedName.Matches(programText)
+            .Select(m => m.Groups[1].Value)
+            .Where(name => !kernel.Contains(name))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
+
+    [Fact]
+    public void Program_dispatches_kernel_subcommands_only() =>
+        Assert.Empty(FeatureSubcommandNames(File.ReadAllText(Path.Combine(RepoPaths.Root, "src", _host, "Program.cs")), Baseline(_kernelSubcommands)).ToArray());
+
+    [Fact]
+    public void Program_guard_flags_a_planted_feature_subcommand()
+    {
+        var kernel = new HashSet<string>(["migrate", "db"], StringComparer.Ordinal);
+        Assert.Equal(["github-app"], FeatureSubcommandNames("if (args[0].Equals(\"migrate\", X)) { }\nif (args[0].Equals(\"github-app\", X)) { }", kernel).ToArray());
+    }
+
+    [Fact]
+    public void Kernel_subcommand_list_is_the_four_documented_names_with_reasons()
+    {
+        var lines = File.ReadAllLines(Path.Combine(RepoPaths.Root, _kernelSubcommands)).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToArray();
+        Assert.All(lines, l => Assert.True(l.Contains('|') && l.Split('|')[1].Trim().Length > 10, "No reason: " + l));
+        Assert.Equal(["db", "migrate", "storage", "volume"], lines.Select(l => l.Split('|')[0].Trim()).Order(StringComparer.Ordinal).ToArray());
+    }
 
     [Fact]
     public void Program_guard_flags_a_planted_module_route_map() =>
