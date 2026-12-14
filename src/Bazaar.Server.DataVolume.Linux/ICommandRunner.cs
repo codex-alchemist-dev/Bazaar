@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Text;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.DataVolume.Linux;
 
@@ -17,7 +17,24 @@ internal interface ICommandRunner
 
 internal sealed class ProcessCommandRunner : ICommandRunner
 {
-    private const int _maxOutputBytes = 64 * 1024;
+    /// <summary>
+    /// The limits of one volume command (weekly audit 2026-12-14, W7; docs/design/16 "Bounded host commands"): cryptsetup, mount and the rest finish
+    /// in minutes; past fifteen minutes, or over 4 Mi characters on one stream, the tree is killed. A killed command returns exit code -1 with no
+    /// stdout, so no caller parses a cut listing.
+    /// </summary>
+    public static readonly BoundedProcessOptions DefaultLimits = new(TimeSpan.FromMinutes(15), 4 * 1024 * 1024);
+
+    private readonly BoundedProcessOptions _limits;
+
+    public ProcessCommandRunner()
+        : this(DefaultLimits)
+    {
+    }
+
+    internal ProcessCommandRunner(BoundedProcessOptions limits)
+    {
+        _limits = limits.Validated();
+    }
 
     public async ValueTask<CommandResult> RunAsync(string fileName, IReadOnlyList<string> arguments, ReadOnlyMemory<byte> standardInput, CancellationToken cancellationToken)
     {
@@ -28,8 +45,8 @@ internal sealed class ProcessCommandRunner : ICommandRunner
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
         };
         foreach (var argument in arguments)
             info.ArgumentList.Add(argument);
@@ -39,45 +56,13 @@ internal sealed class ProcessCommandRunner : ICommandRunner
 
         using var process = new Process { StartInfo = info };
         process.Start();
-        try
-        {
-            var stdout = ReadBoundedAsync(process.StandardOutput, cancellationToken);
-            var stderr = ReadBoundedAsync(process.StandardError, cancellationToken);
 
-            // Stdin carries the volume key. It is written once and closed, so cryptsetup sees end of input.
-            try
-            {
-                if (!standardInput.IsEmpty)
-                    await process.StandardInput.BaseStream.WriteAsync(standardInput, cancellationToken).ConfigureAwait(false);
-                process.StandardInput.Close();
-            }
-            catch (IOException)
-            {
-                // The program exited without reading its input; its exit code says why.
-            }
-
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            return new CommandResult(process.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false));
-        }
-        catch (OperationCanceledException)
-        {
-            if (!process.HasExited)
-                process.Kill(entireProcessTree: true);
-            throw;
-        }
-    }
-
-    private static async Task<string> ReadBoundedAsync(StreamReader reader, CancellationToken cancellationToken)
-    {
-        var builder = new StringBuilder();
-        var buffer = new char[4096];
-        int read;
-        while ((read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            if (builder.Length < _maxOutputBytes)
-                builder.Append(buffer, 0, Math.Min(read, _maxOutputBytes - builder.Length));
-        }
-
-        return builder.ToString();
+        // Stdin carries the volume key. It is written once and closed, so cryptsetup sees end of input.
+        var result = await BoundedProcess.RunAsync(process, _limits, standardInput, cancellationToken).ConfigureAwait(false);
+        if (result.TimedOut)
+            return new CommandResult(-1, string.Empty, $"{Path.GetFileName(fileName)} passed its {_limits.Timeout} limit and was killed.");
+        if (result.OutputExceeded)
+            return new CommandResult(-1, string.Empty, $"{Path.GetFileName(fileName)} wrote more than {_limits.MaxOutputChars} characters to one stream and was killed.");
+        return new CommandResult(result.ExitCode, result.StandardOutput, result.StandardError);
     }
 }

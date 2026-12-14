@@ -1,3 +1,5 @@
+using Bazaar.Server.Processes;
+
 namespace Bazaar.Server.CompanyBuild;
 
 /// <summary>
@@ -28,19 +30,21 @@ public static class DotnetPublishBuildStep
     }
 
     /// <summary>Runs the publish and throws with the tail of stderr when it exits non-zero, so the runner can report it.</summary>
-    /// <exception cref="InvalidOperationException">The process could not start or exited with a non-zero code.</exception>
+    /// <exception cref="CompanyBuildProcessException">The process could not start, passed its time limit, or exited with a non-zero code.</exception>
     public static async Task RunAsync(
         string projectPath,
         string outputDirectory,
         CancellationToken cancellationToken,
         string configuration = "Release",
         string? runtimeIdentifier = null,
-        IReadOnlyList<string>? extraArguments = null)
+        IReadOnlyList<string>? extraArguments = null,
+        BoundedProcessOptions? limits = null)
     {
         await ProcessRunner.RunAsync(
             "dotnet",
             BuildArguments(projectPath, outputDirectory, configuration, runtimeIdentifier, extraArguments),
             workingDirectory: null,
+            limits ?? CompanyBuildProcessLimits.Defaults.Build,
             cancellationToken).ConfigureAwait(false);
     }
 }

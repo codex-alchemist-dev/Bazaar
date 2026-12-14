@@ -1,14 +1,23 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Components.ManagedPostgres;
 
-/// <summary>Runs PostgreSQL tools with System.Diagnostics.Process. Arguments go through ArgumentList, so nothing is shell-parsed.</summary>
+/// <summary>
+/// Runs PostgreSQL tools with System.Diagnostics.Process. Arguments go through ArgumentList, so nothing is shell-parsed. A tool run is bounded
+/// (weekly audit 2026-12-14, W7; docs/design/16 "Bounded host commands"): past its time limit, or over its output cap on one stream, the tool's tree is
+/// killed and the run throws <see cref="PostgresProcessException"/>. Long-lived children (<see cref="Start"/>) are the postmaster and run until stopped.
+/// </summary>
 public sealed class ProcessPostgresCommandRunner : IPostgresCommandRunner
 {
     private static readonly TimeSpan _attachedPollInterval = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>The shipped limit of one tool run: a restore or a dump of a large cluster can take hours; nothing runs forever.</summary>
+    public static readonly BoundedProcessOptions DefaultCommandLimits = new(TimeSpan.FromHours(2), 64 * 1024 * 1024);
+
     private readonly Func<int, string?> _processNameOf;
+    private readonly BoundedProcessOptions _commandLimits;
 
     public ProcessPostgresCommandRunner()
         : this(ReadProcessName)
@@ -17,9 +26,16 @@ public sealed class ProcessPostgresCommandRunner : IPostgresCommandRunner
 
     /// <summary>Test seam: resolves a pid to its process name, or null when no such process exists.</summary>
     public ProcessPostgresCommandRunner(Func<int, string?> processNameOf)
+        : this(processNameOf, null)
+    {
+    }
+
+    /// <summary>Runs tools with the given limits; null keeps <see cref="DefaultCommandLimits"/>.</summary>
+    public ProcessPostgresCommandRunner(Func<int, string?> processNameOf, BoundedProcessOptions? commandLimits)
     {
         ArgumentNullException.ThrowIfNull(processNameOf);
         _processNameOf = processNameOf;
+        _commandLimits = (commandLimits ?? DefaultCommandLimits).Validated();
     }
 
     /// <inheritdoc />
@@ -50,26 +66,18 @@ public sealed class ProcessPostgresCommandRunner : IPostgresCommandRunner
         startInfo.RedirectStandardInput = standardInput is not null;
 
         using var process = StartProcess(fileName, startInfo);
-        var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
-        if (standardInput is not null)
+        var result = await BoundedProcess.RunAsync(process, _commandLimits, cancellationToken, standardInput).ConfigureAwait(false);
+        if (result.TimedOut)
         {
-            await process.StandardInput.WriteAsync(standardInput.AsMemory(), cancellationToken);
-            process.StandardInput.Close();
+            throw new PostgresProcessException($"'{fileName}' passed its {_commandLimits.Timeout} limit and was killed.");
         }
 
-        try
+        if (result.OutputExceeded)
         {
-            await process.WaitForExitAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            KillTree(process);
-            throw;
+            throw new PostgresProcessException($"'{fileName}' wrote more than {_commandLimits.MaxOutputChars} characters to one stream and was killed.");
         }
 
-        var output = await stdout + await stderr;
-        return new PostgresCommandResult(process.ExitCode, output);
+        return new PostgresCommandResult(result.ExitCode, result.StandardOutput + result.StandardError);
     }
 
     /// <inheritdoc />
@@ -123,18 +131,6 @@ public sealed class ProcessPostgresCommandRunner : IPostgresCommandRunner
         catch (Win32Exception ex)
         {
             throw new PostgresProcessException($"Could not start '{fileName}': {ex.Message}", ex);
-        }
-    }
-
-    private static void KillTree(Process process)
-    {
-        try
-        {
-            process.Kill(entireProcessTree: true);
-        }
-        catch (InvalidOperationException)
-        {
-            return;
         }
     }
 

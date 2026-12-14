@@ -27,6 +27,8 @@ public static class CompanyBuildHostOptions
     /// <exception cref="InvalidOperationException">The section is partly filled in, or a value is malformed.</exception>
     public static void Register(IServiceCollection services, IConfiguration configuration)
     {
+        // The child-process limits (W7) are always registered, so a build started on this host uses the operator's timeouts.
+        services.TryAddSingleton(CompanyBuildProcessLimits.FromConfiguration(configuration));
         var section = configuration.GetSection(SectionName);
         var companyId = Value(section["CompanyId"]);
         var address = Value(section["ServerAddress"]);
