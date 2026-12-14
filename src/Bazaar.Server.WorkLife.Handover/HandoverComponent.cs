@@ -33,7 +33,7 @@ public sealed class HandoverComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["work-life-scheduler"],
-        SoftDependsOn: ["kanban", "agent-turns", "gc"],
+        SoftDependsOn: ["kanban", "agent-turns", "gc", "gc-ping"],
         Provides: ["feature:work-life-handover"],
         Description: "Posts a handover note when an agent's drain ends and a daily plan when its shift starts.",
         Tags: ["work-life", "agents"]);
