@@ -126,6 +126,7 @@ The checker runs in a clean clone, not in the agent's working tree. It stores ex
 | GC messages, company-wide | 5 a second at the busiest hour | 50 a second | PROPOSED planning figure |
 | Active GCs | 30 | 30 (the rate carries the 10x) | PROPOSED planning figure |
 | One GC, every agent answering at once | 20 appends | 200 appends | doc 01 testing (200 concurrent appends) |
+| Work loop [PROPOSED, 2026-12-14] | 20 agents, 30 boards | 200 agents, 300 boards, 6 000 cards | `WorkLoopBoardLoadTests` (Dispatch, Revive and Peer review read their column in a fixed number of statements, capped) and `InboxAgentSchedulerScaleTests` (200 agents, a tenth hanging: every healthy agent is woken, the due backlog drains); doc 06 "Work loop at 10x agents" |
 | Model calls in flight | 20 | 200 | wake loop: 20 agents per pass |
 | Mail burst | 20 sends (every agent mails once) | 200 sends | `security.quota.mail_sent_per_day` 20 per mailbox (doc 22) |
 | Background jobs | 120 an hour | a 600-job backlog drained by 4 pollers | PROPOSED planning figure; Module.Jobs poll 5 s, batch 10 |
