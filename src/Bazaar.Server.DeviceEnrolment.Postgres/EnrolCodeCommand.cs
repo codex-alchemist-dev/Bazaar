@@ -1,10 +1,11 @@
+using System.Data.Common;
 using Bazaar.Server.Security.Audit.Db;
 using Npgsql;
 
 namespace Bazaar.Server.DeviceEnrolment.Postgres;
 
 /// <summary>
-/// The body of the host's <c>enrol-code</c> subcommand (doc 32 section 5b). The host resolves the connection string and calls this; the
+/// The body of the <c>enrol-code</c> subcommand (<see cref="EnrolCodeSubcommand"/>) (doc 32 section 5b). The host resolves the connection string and calls this; the
 /// Postgres wiring stays in the module. Prints the code once and returns 0, or prints the refusal and returns 1.
 /// </summary>
 public static class EnrolCodeCommand
@@ -12,6 +13,14 @@ public static class EnrolCodeCommand
     public static async Task<int> RunAsync(string connectionString, TextWriter output, DateTimeOffset now, CancellationToken ct = default)
     {
         await using var dataSource = NpgsqlDataSource.Create(connectionString);
+        return await RunAsync(dataSource, output, now, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>The same command over a data source the caller owns (the host subcommand database port), which this method does not dispose.</summary>
+    public static async Task<int> RunAsync(DbDataSource source, TextWriter output, DateTimeOffset now, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var dataSource = (NpgsqlDataSource)source;
         var audit = new PostgresAuditLog(dataSource);
         var service = new EnrolCodeService(
             new PostgresEnrolOwnerDirectory(dataSource),

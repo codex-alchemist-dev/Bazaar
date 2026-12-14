@@ -1,0 +1,7 @@
+# Kernel operator commands that stay in Bazaar.Server.Host (BAZAAR-COMPONENTS section 3.3, PROPOSED, 2026-12-14 M8).
+# Program.cs may dispatch these names by hand; every other operator command is a feature command and is contributed by a component through IHostSubcommand.
+# Format: <name> | <reason>. Adding a name needs a docs change to section 3.3 first.
+migrate | Kernel: runs the component migrations before any module can load (doc 04, doc 03 step 4).
+db | Kernel: creates, upgrades and rolls back the managed database cluster, which has to exist before any module opens its store.
+volume | Kernel: the encrypted data volume lifecycle (doc 63), a precondition of every module that stores data.
+storage | Kernel: data-volume and key-custody bootstrap (init, bootstrap, seal-backfill; doc 63), run before the host.

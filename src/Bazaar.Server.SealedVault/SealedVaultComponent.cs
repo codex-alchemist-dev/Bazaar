@@ -9,6 +9,7 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.SealedVault;
 
@@ -59,10 +60,12 @@ public sealed class SealedVaultComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
+    /// <summary>The degraded part name of the Vault (module <c>sealed-vault</c>, part <c>vault</c>).</summary>
+    public const string VaultPart = "vault";
+
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         // The Vault lives under the mount root: Memory:Vault:RepoPath when the operator names one, else <data root>/vault-mount/vault, the
         // place setup's default Vault uses (doc 45 step 13a). With neither a repo path nor a data root there is no Vault and nothing to seal.
@@ -73,35 +76,43 @@ public sealed class SealedVaultComponent : ICdaxModule
             : defaultMount is null ? null : Path.Combine(defaultMount, DefaultRepoFolder);
         if (repoPath is null)
         {
+            services.AddModuleHealth(Manifest, UnavailableProbe(null));
             return;
         }
 
-        var mountRoot = configuration[MountRootKey] is { Length: > 0 } configuredRoot
-            ? configuredRoot
-            : defaultMount ?? throw new InvalidOperationException($"{MountRootKey} is required: the Vault is always sealed.");
+        var name = configuration[NameKey] is { Length: > 0 } configuredName ? configuredName : "company";
+        var mountRoot = configuration[MountRootKey] is { Length: > 0 } configuredRoot ? configuredRoot : defaultMount;
+        var engines = services.Where(d => d.ServiceType == typeof(IGitProvider) && !d.IsKeyedService).ToList();
+        var engine = engines.LastOrDefault();
+
+        // Degrade, never fail (BAZAAR-COMPONENTS 4.3). Without an engine or a mount root nothing can be sealed, so the Vault is unavailable:
+        // every call refuses and nothing is read or written in the clear (the Vault is always sealed, #2832).
+        var degraded = engine is null
+            ? new DegradedPart(ManifestDefinition.Id, VaultPart, ["IGitProvider (no git engine installed)"])
+            : mountRoot is null
+                ? new DegradedPart(ManifestDefinition.Id, VaultPart, ["a mount root (Bazaar:SealedVault:MountRoot or Bazaar:Host:DataRoot)"])
+                : null;
+        services.AddModuleHealth(Manifest, UnavailableProbe(degraded));
+        if (degraded is not null)
+        {
+            foreach (var descriptor in engines)
+            {
+                // The plaintext engine goes too, so no caller can resolve it around the Vault refusal.
+                services.Remove(descriptor);
+            }
+
+            services.AddSingleton<IGitProvider>(new UnavailableSealedGitProvider(null, null, name, repoPath, degraded));
+            services.AddSingleton<ISealedVault>(sp => sp.GetRequiredService<IGitProvider>() as ISealedVault
+                ?? throw new InvalidOperationException("The unavailable Vault stand-in must implement ISealedVault."));
+            services.AddHostedService(sp => new UnavailableVaultNotice(sp.GetService<ILogger<UnavailableVaultNotice>>(), degraded));
+            return;
+        }
+
         var worktreeRoot = configuration[_worktreeRootKey] is { Length: > 0 } configured
             ? configured
             : repoPath.TrimEnd('/', '\\') + ".memory-worktrees";
-        var options = new SealedVaultOptions(
-            configuration[NameKey] is { Length: > 0 } name ? name : "company",
-            mountRoot,
-            repoPath,
-            worktreeRoot,
-            Flag(configuration, AdoptStaleMountKey)).Normalised();
+        var options = new SealedVaultOptions(name, mountRoot!, repoPath, worktreeRoot, Flag(configuration, AdoptStaleMountKey)).Normalised();
         var attested = Flag(configuration, MountRootAttestedKey);
-
-        var engines = services.Where(d => d.ServiceType == typeof(IGitProvider) && !d.IsKeyedService).ToList();
-        var engine = engines.LastOrDefault();
-        if (engine is null)
-        {
-            // No git engine is installed, so nothing can write a Vault; an explicit Vault path with no engine is a broken install.
-            if (configuration[_repoPathKey] is { Length: > 0 })
-            {
-                throw new InvalidOperationException($"A Vault is configured ({_repoPathKey}) but no IGitProvider is registered.");
-            }
-
-            return;
-        }
 
         foreach (var descriptor in engines)
         {
@@ -114,13 +125,13 @@ public sealed class SealedVaultComponent : ICdaxModule
         Type[] needs = [typeof(ISealedGitRepoFactory), typeof(ISealAuditSink)];
         services.AddDegradationNeed(ManifestDefinition.Id, "sealed-git", needs);
         services.AddSingleton(sp => new SealedGitProvider(
-            CreateEngine(sp, engine),
+            CreateEngine(sp, engine!),
             sp.GetRequiredService<ISealedGitRepoFactory>().Open(options.Name),
             options,
             sp.GetRequiredService<ISealAuditSink>(),
             sp.GetService<IMountRootVerifier>() ?? new ProcMountsRootVerifier(attested)));
         services.AddSingleton<IGitProvider>(sp => sp.Missing(ManifestDefinition.Id, "sealed-git", needs) is { } part
-            ? new UnavailableSealedGitProvider(CreateEngine(sp, engine), options, part)
+            ? new UnavailableSealedGitProvider(CreateEngine(sp, engine!), options, options.Name, options.RepoPath, part)
             : sp.GetRequiredService<SealedGitProvider>());
         if (configuration["Memory:Vault:WriterName"] is { Length: > 0 } writerName && configuration["Memory:Vault:WriterEmail"] is { Length: > 0 } writerEmail)
         {
@@ -130,6 +141,14 @@ public sealed class SealedVaultComponent : ICdaxModule
         services.AddSingleton<ISealedVault>(sp => sp.GetRequiredService<IGitProvider>() as ISealedVault
             ?? sp.GetRequiredService<SealedGitProvider>());
     }
+
+    /// <summary>
+    /// Health for the Vault: NotWired while the unavailable stand-in is in use, named with the reason so the report says why
+    /// (no git engine, or no mount root).
+    /// </summary>
+    private static ModuleProbe UnavailableProbe(DegradedPart? degraded) =>
+        new(degraded is null ? VaultPart : VaultPart + ": " + degraded.Reason, (sp, _) =>
+            ValueTask.FromResult(sp.GetService<IGitProvider>() is UnavailableSealedGitProvider ? ProbeOutcome.NotWired : ProbeOutcome.Ok));
 
     private static bool Flag(IConfiguration configuration, string key) => bool.TryParse(configuration[key], out var value) && value;
 

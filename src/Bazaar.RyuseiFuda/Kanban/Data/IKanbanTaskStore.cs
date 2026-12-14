@@ -36,6 +36,15 @@ public interface IKanbanTaskStore
     /// <summary>A project's tasks, oldest first, no locks.</summary>
     Task<IReadOnlyList<TaskRecord>> ListByProjectAsync(Guid projectId, CancellationToken ct);
 
+    /// <summary>
+    /// The tasks in one column across the given boards (empty means every board), filtered and capped in one query, no locks. Work-loop passes
+    /// use it instead of a board snapshot plus one read per card.
+    /// </summary>
+    Task<IReadOnlyList<TaskRecord>> ListByStateAsync(TaskStateQuery query, CancellationToken ct);
+
+    /// <summary>The distinct owners of the tasks in one column across the given boards (empty means every board), no locks. At most one row per agent.</summary>
+    Task<IReadOnlyList<Guid>> ListOwnersInStateAsync(IReadOnlyCollection<Guid> projectIds, TaskState state, CancellationToken ct);
+
     /// <summary>The Backlog, Ready, In progress and Review cards an agent owns, any board, at most <paramref name="limit"/> (oldest update first), no locks.</summary>
     Task<IReadOnlyList<TaskRecord>> ListOpenByOwnerAsync(Guid ownerAgentId, int limit, CancellationToken ct);
 

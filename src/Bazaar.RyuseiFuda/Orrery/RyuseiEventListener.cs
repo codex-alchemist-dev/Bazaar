@@ -34,6 +34,7 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
     private readonly GcListenerOptions _options;
     private readonly TimeProvider _time;
     private readonly ILogger<RyuseiEventListener> _logger;
+    private readonly Func<double> _jitter;
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly Channel<long> _taskEventSeqs = Channel.CreateUnbounded<long>(new UnboundedChannelOptions { SingleReader = true });
@@ -50,7 +51,8 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
         IGcWakeSource gc,
         GcListenerOptions? options = null,
         TimeProvider? timeProvider = null,
-        ILogger<RyuseiEventListener>? logger = null)
+        ILogger<RyuseiEventListener>? logger = null,
+        Func<double>? jitter = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(bridge);
@@ -60,6 +62,7 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
         _gc = gc;
         _options = options ?? GcListenerOptions.Default;
         _time = timeProvider ?? TimeProvider.System;
+        _jitter = jitter ?? Random.Shared.NextDouble;
         _logger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<RyuseiEventListener>.Instance;
     }
 
@@ -113,6 +116,9 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
         _stop.Dispose();
     }
 
+    /// <summary>The wait before a retry: the configured minimum plus up to half of it, so listeners that lost the same connection do not retry together.</summary>
+    private TimeSpan ReconnectDelay() => _options.ReconnectMin + (_options.ReconnectMin * (0.5 * _jitter()));
+
     private async Task FollowGcAsync(CancellationToken ct)
     {
         using var subscription = _gc.Subscribe();
@@ -133,7 +139,7 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
                 LogWaitFailed(_logger, ex);
                 try
                 {
-                    await Task.Delay(_options.ReconnectMin, _time, ct).ConfigureAwait(false);
+                    await Task.Delay(ReconnectDelay(), _time, ct).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {

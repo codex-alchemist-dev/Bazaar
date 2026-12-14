@@ -64,7 +64,16 @@ public sealed class JobsComponent : ICdaxModule
         services.TryAddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
         // Bazaar:Jobs:LeaseSeconds is how long a claimed job stays leased before another poller may take it over (doc 03, "Background jobs").
         // Registered before AddModuleJobs, which only adds its default when none is present.
-        services.TryAddSingleton(new JobPollerOptions { LeaseDuration = LeaseFrom(configuration) });
+        // Bazaar:Jobs:MaxConcurrency, HandlerTimeoutMinutes and Kinds:<kind>:* (JobsTuning) set how many jobs run at once and how long each may run.
+        var tuning = JobsTuning.From(configuration);
+        services.TryAddSingleton(tuning.Apply(new JobPollerOptions { LeaseDuration = LeaseFrom(configuration) }));
+        services.TryAddSingleton(sp => new JobPoller(
+            sp.GetRequiredService<IJobStore>(),
+            tuning.Wrap(sp.GetServices<IJobHandler>()).ToArray(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<JobPollerOptions>(),
+            sp.GetRequiredService<RecurringJobScheduler>(),
+            sp.GetServices<IJobClaimGate>()));
         services.AddModuleJobs();
     }
 

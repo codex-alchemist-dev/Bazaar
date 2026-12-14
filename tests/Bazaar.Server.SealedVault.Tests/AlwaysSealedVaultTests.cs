@@ -68,20 +68,29 @@ public sealed class AlwaysSealedVaultTests
     }
 
     [Fact]
-    public void A_vault_with_no_mount_root_and_no_data_root_fails_the_start()
+    public void A_vault_with_no_mount_root_and_no_data_root_degrades_instead_of_failing()
     {
         var configuration = Config(("Memory:Vault:RepoPath", Path.Combine(Root, "vault")));
+        var services = WithEngine();
 
-        Assert.Throws<InvalidOperationException>(() => new SealedVaultComponent().AddServices(WithEngine(), configuration));
+        var ex = Record.Exception(() => new SealedVaultComponent().AddServices(services, configuration));
+
+        Assert.Null(ex);
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IGitProvider) && d.ImplementationType == typeof(LibGit2GitProvider));
+        Assert.Contains(services, d => d.ServiceType == typeof(IGitProvider) && d.ImplementationInstance is UnavailableSealedGitProvider);
     }
 
     [Fact]
-    public void A_vault_with_no_git_engine_fails_the_start()
+    public void A_vault_with_no_git_engine_degrades_instead_of_failing()
     {
         var configuration = Config(
             ("Memory:Vault:RepoPath", Path.Combine(Root, "mount", "vault")),
             (SealedVaultComponent.MountRootKey, Path.Combine(Root, "mount")));
+        var services = new ServiceCollection();
 
-        Assert.Throws<InvalidOperationException>(() => new SealedVaultComponent().AddServices(new ServiceCollection(), configuration));
+        var ex = Record.Exception(() => new SealedVaultComponent().AddServices(services, configuration));
+
+        Assert.Null(ex);
+        Assert.Contains(services, d => d.ServiceType == typeof(ISealedVault));
     }
 }

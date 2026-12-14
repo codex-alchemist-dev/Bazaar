@@ -1,6 +1,7 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Gc.Create;
+using Bazaar.Server.GcPing;
 
 namespace Bazaar.Server.WorkLife.Handover.Tests;
 
@@ -61,6 +62,48 @@ public sealed class HandoverPosterTests
         writer.MissingGcs.Add(HandoverHomeGc.IdFor(_agent));
 
         Assert.Equal(HomeGcPostOutcome.Nothing, await poster.PostAsync(_agent, "k", "text", CancellationToken.None));
+    }
+
+    private sealed class RecordingPinger : IGcPinger
+    {
+        public List<(Guid Gc, Guid SealAs, string Key, IReadOnlyList<PingPart> Parts)> Posts { get; } = [];
+
+        public Task<Bazaar.Server.Agents.Turns.Posting.GcMentionRoster> MembersAsync(Guid gcId, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<PingResult> PostAsync(Guid gcId, Guid sealAsAgentId, string key, IReadOnlyList<PingPart> parts, CancellationToken ct)
+        {
+            Posts.Add((gcId, sealAsAgentId, key, parts));
+            return Task.FromResult(new PingResult(true, false, 1, [sealAsAgentId], []));
+        }
+
+        public Task<bool> JoinAsync(Guid gcId, Guid principalId, string key, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task A_mentioning_post_is_one_visible_line_in_the_home_gc_that_pings_the_agent()
+    {
+        var pinger = new RecordingPinger();
+        var ensurer = new FakeEnsurer();
+        var poster = new GcHandoverPoster(new FakeCards(), new FakeWriter(), new FakeCodec(), new FakeAgents(), ensurer, new HandoverOptions(), new FakeOwner(null), pinger: () => pinger);
+
+        var outcome = await poster.PostMentioningAsync(_agent, "guard:x", "the loop guard stopped this agent.", CancellationToken.None);
+
+        Assert.Equal(HomeGcPostOutcome.Posted, outcome);
+        var post = Assert.Single(pinger.Posts);
+        Assert.Equal(HandoverHomeGc.IdFor(_agent), post.Gc);
+        Assert.Equal("guard:x", post.Key);
+        Assert.Equal(_agent, Assert.IsType<MentionPart>(post.Parts[0]).PrincipalId);
+        Assert.Contains("loop guard stopped", Assert.IsType<TextPart>(post.Parts[1]).Value, StringComparison.Ordinal);
+        Assert.Single(ensurer.Requests);
+    }
+
+    [Fact]
+    public async Task A_mentioning_post_is_Nothing_without_a_pinger()
+    {
+        var (poster, writer, _, _) = Make(null);
+
+        Assert.Equal(HomeGcPostOutcome.Nothing, await poster.PostMentioningAsync(_agent, "k", "text", CancellationToken.None));
+        Assert.Empty(writer.Appended);
     }
 
     [Fact]
