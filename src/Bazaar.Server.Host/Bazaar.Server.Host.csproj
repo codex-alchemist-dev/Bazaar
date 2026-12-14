@@ -264,7 +264,7 @@
     <ProjectReference Include="..\Bazaar.Host.Endpoints.Abstractions\Bazaar.Host.Endpoints.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Host.Subcommands.Abstractions\Bazaar.Host.Subcommands.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.MemoryGraph.Postgres\Bazaar.Server.Constellation.MemoryGraph.Postgres.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Rewrap.Postgres\Bazaar.Server.Identity.Kek.Rewrap.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Identity.Commands\Bazaar.Server.Identity.Commands.csproj" />
     <ProjectReference Include="..\Bazaar.Host.Database.Abstractions\Bazaar.Host.Database.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Host.Database.Postgres\Bazaar.Host.Database.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.InstalledModules.Component\Bazaar.InstalledModules.Component.csproj" />

@@ -12,7 +12,7 @@ The owner asked three things on 2026-11-19: are VMs modules, do the providers (H
 |---|---|---|---|
 | Hyper-V | Hyper-V backend module | Windows | PR #688, not merged |
 | KVM/QEMU | `Bazaar.Server.Vms.Kvm` | Linux | PR #840, not merged |
-| Windows Sandbox | `Bazaar.Server.Vms.WindowsSandbox` (doc 50) | Windows | merged; not registered in any host composition |
+| Windows Sandbox | `Bazaar.Server.Vms.WindowsSandbox` (doc 50) | Windows | dropped for agent VMs (owner, 2026-12-10); merged; not registered in any host composition |
 | microVM (Firecracker, Cloud Hypervisor) | `Bazaar.Server.Vms.MicroVm` (this doc) | Linux with KVM | PROPOSED |
 | Android emulator | `Bazaar.Server.Vms.Android` (this doc) | Windows, Linux, macOS | PROPOSED |
 | iOS Simulator | `Bazaar.Server.Vms.Ios` (this doc) | macOS only | PROPOSED |
@@ -190,7 +190,7 @@ Doc 16 and the existing routes give a client no way to ask which device provider
 - **Screen view is not in v1 of the pane.** A client screen view needs its own request and a decision about how pixels, which are untrusted and may hold secrets (section 8, rule 5), reach a human. It is a follow-up and a separate section.
 
 ### 9.2 Backend routing and the provider selector (PROPOSED)
-Doc 16's lifecycle takes one `IVmBackend`, and the pair selector reads a fixed candidate list. Several providers must coexist (Windows Sandbox, Hyper-V and KVM when they land, Android, microVM), each an optional module with no one-per-role limit. This section says how a VM reaches the backend that owns it.
+Doc 16's lifecycle takes one `IVmBackend`, and the pair selector reads a fixed candidate list. Several providers must coexist (Hyper-V and KVM when they land, Android, microVM; Windows Sandbox was dropped for agent VMs on 2026-12-10), each an optional module with no one-per-role limit. This section says how a VM reaches the backend that owns it.
 
 **Contribution.** Each provider module registers one `IVmBackendSource` (in `Bazaar.Server.Vms`) through DI: its `Kind`, the guest OSes it runs, its `Placement` (`Pair`: may serve doc 16's Windows and Linux pair; `OnDemand`: an extra guest that `vms.devices.enabled` must list), a `Preference` number, and `GetCurrentAsync`, which returns the backend for the next operation, whether it is usable now, and a plain reason when it is not. A source that is also an `IVmProvider` (probe, and `ICapacityLimitedProvider` where it has a cap) can be a pair candidate. No list of providers is written in the host; a module that is not installed simply contributes nothing.
 

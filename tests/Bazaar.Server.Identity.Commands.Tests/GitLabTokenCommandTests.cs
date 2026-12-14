@@ -1,14 +1,11 @@
-using Bazaar.Server.Host.Startup;
-using Microsoft.Extensions.Configuration;
-
-namespace Bazaar.Server.Host.Tests;
+namespace Bazaar.Server.Identity.Commands.Tests;
 
 /// <summary>The operator's <c>gitlab-token import</c> command refuses bad input before it touches a database or a key (doc 14 "GitLab access tokens" [PROPOSED]).</summary>
-public sealed class GitLabTokenSubcommandTests : IDisposable
+public sealed class GitLabTokenCommandTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bazaar-gitlab-token-" + Guid.NewGuid().ToString("N"));
 
-    public GitLabTokenSubcommandTests() => Directory.CreateDirectory(_root);
+    public GitLabTokenCommandTests() => Directory.CreateDirectory(_root);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -25,9 +22,8 @@ public sealed class GitLabTokenSubcommandTests : IDisposable
 
     private static async Task<(int Exit, string Output)> RunAsync(params string[] args)
     {
-        using var output = new StringWriter();
-        var exit = await GitLabTokenSubcommand.RunAsync(args, output, new ConfigurationBuilder().Build(), Ct);
-        return (exit, output.ToString());
+        var (exit, output, _) = await CommandHarness.RunAsync(new GitLabTokenCommand(), Ct, args);
+        return (exit, output);
     }
 
     [Theory]
@@ -75,5 +71,30 @@ public sealed class GitLabTokenSubcommandTests : IDisposable
 
         Assert.Equal(1, exit);
         Assert.Contains("refused", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_good_token_file_reaches_the_database_port_and_a_refusal_there_is_one_safe_line()
+    {
+        var file = Path.Combine(_root, "good");
+        await File.WriteAllTextAsync(file, "glpat-good-token\n", Ct);
+
+        var (exit, output, database) = await CommandHarness.RunAsync(new GitLabTokenCommand(), Ct, "import", "--agent", "agent-1", "--token-file", file);
+
+        Assert.Equal(1, exit);
+        Assert.Equal(1, database.Opens);
+        Assert.Contains("database refused for the test", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("glpat", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_manifest_provides_the_host_subcommand_role_and_describes_itself()
+    {
+        var manifest = GitLabTokenCommand.ManifestDefinition;
+
+        Assert.Equal("gitlab-token", new GitLabTokenCommand().Name);
+        Assert.Contains("host:subcommand:gitlab-token", manifest.Provides);
+        Assert.False(string.IsNullOrWhiteSpace(manifest.Description));
+        Assert.NotEmpty(manifest.Tags ?? []);
     }
 }

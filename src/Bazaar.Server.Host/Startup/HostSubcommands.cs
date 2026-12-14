@@ -48,7 +48,7 @@ public static class HostSubcommands
         var subcommand = (IHostSubcommand)match;
         if (!CdaxModuleRegistration.IsEnabled(configuration, match.Manifest))
         {
-            await output.WriteLineAsync($"{subcommand.Name} refused: the {match.Manifest.Id} component is switched off.".AsMemory(), ct);
+            await output.WriteLineAsync($"{subcommand.Name} refused: module not installed (the {match.Manifest.Id} component is switched off).".AsMemory(), ct);
             return 1;
         }
 
@@ -56,7 +56,7 @@ public static class HostSubcommands
         {
             // Disposed when the command ends, so a managed cluster this command started is stopped with it.
             await using var database = new HostSubcommandDatabase(configuration);
-            var context = new HostSubcommandContext(output, configuration, database);
+            var context = new HostSubcommandContext(output, configuration, database, HostComponents.All);
             return await subcommand.RunAsync(context, args[1..], ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

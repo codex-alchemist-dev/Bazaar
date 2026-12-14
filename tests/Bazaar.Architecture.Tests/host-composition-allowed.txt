@@ -40,3 +40,19 @@ src/Bazaar.Server.Host/Composition/WireDiscoveryHostComposition.cs | Host side o
 src/Bazaar.Server.Host/Startup/InstanceLockWatchdog.cs | Start-up (doc 03 step 3): re-checks the instance lock through the neutral IInstanceLock port and stops the host when another instance owns it.
 src/Bazaar.Server.Host/Startup/HostSubcommands.cs | Start-up: dispatches contributed IHostSubcommand components and opens the pre-module database for them (BAZAAR-COMPONENTS 3.3 and 3.4, PROPOSED).
 src/Bazaar.Server.Host/Startup/OperatorDatabase.cs | Start-up: the operator commands (migrate, kek, enrol-code, github-app) open the database through IHostConnectionSource before any module loads (doc 42 6.8).
+# Static classes in Startup/ (M8, 2026-12-14): the guard counts them now, because static operator commands hid there. Each is start-up wiring or a kernel command (host-kernel-subcommands.txt); a feature command is contributed by a component through IHostSubcommand instead.
+src/Bazaar.Server.Host/Startup/DbSubcommand.cs | Kernel command db (doc 04, 42): wiring over the managed Postgres maintenance module; the work is in that module.
+src/Bazaar.Server.Host/Startup/HostConfigFiles.cs | Start-up: reads the host bootstrap config files (vault, kek, custody) before the service provider exists.
+src/Bazaar.Server.Host/Startup/HostConfigurationSetup.cs | Start-up: builds the one configuration the service and every operator command share.
+src/Bazaar.Server.Host/Startup/HostDatabaseProviders.cs | Start-up: finds the database provider through the distribution list before the service provider exists (BAZAAR-COMPONENTS 3.4).
+src/Bazaar.Server.Host/Startup/HostMigrations.cs | Start-up: collects the migration files of the components for the migration runner.
+src/Bazaar.Server.Host/Startup/HostSubcommands.cs | Start-up: the one dispatcher of contributed IHostSubcommand commands; it names no feature type.
+src/Bazaar.Server.Host/Startup/LegacyModuleSettings.cs | Start-up: maps old module setting keys to Cdax:Modules keys before the kernel reads them.
+src/Bazaar.Server.Host/Startup/LegacySettingKeys.cs | Start-up: the table of old setting keys that LegacyModuleSettings and the settings store map forward.
+src/Bazaar.Server.Host/Startup/MigrateSubcommand.cs | Kernel command migrate (doc 03 step 4, doc 04): runs the component migrations before any module loads.
+src/Bazaar.Server.Host/Startup/OperatorDatabase.cs | Start-up: the database lease of an operator command, over the host connection source port.
+src/Bazaar.Server.Host/Startup/SealBackfillSubcommand.cs | Kernel command storage seal-backfill (doc 63, workstream 2.8): sub-verb of storage that reads the backfill roles from the distribution manifest.
+src/Bazaar.Server.Host/Startup/StorageBootstrapSubcommand.cs | Kernel command storage init and bootstrap (doc 63): data volume and KEK custody setup, run before the host.
+src/Bazaar.Server.Host/Startup/StorageSubcommand.cs | Kernel command storage (doc 63): dispatches its verbs onto the data volume and custody modules.
+src/Bazaar.Server.Host/Startup/VolumePlatform.cs | Start-up: the data volume operators and providers of this OS, shared by volume and storage.
+src/Bazaar.Server.Host/Startup/VolumeSubcommand.cs | Kernel command volume (doc 63 section 4): open, close and status of the encrypted data volume.

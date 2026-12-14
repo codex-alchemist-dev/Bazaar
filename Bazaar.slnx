@@ -191,6 +191,7 @@
     <Project Path="src/Bazaar.Host.Subcommands.Abstractions/Bazaar.Host.Subcommands.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.MemoryGraph.Postgres/Bazaar.Server.Constellation.MemoryGraph.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Identity.Kek.Rewrap.Postgres/Bazaar.Server.Identity.Kek.Rewrap.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Identity.Commands/Bazaar.Server.Identity.Commands.csproj" />
     <Project Path="src/Bazaar.Host.Options/Bazaar.Host.Options.csproj" />
     <Project Path="src/Bazaar.Host.Database.Abstractions/Bazaar.Host.Database.Abstractions.csproj" />
     <Project Path="src/Bazaar.Host.Database.Postgres/Bazaar.Host.Database.Postgres.csproj" />
@@ -1253,6 +1254,7 @@
     <Project Path="tests/Bazaar.Ex.Tests/Bazaar.Ex.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Components.Backup.Tests/Bazaar.Server.Components.Backup.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.InstanceBundle.Tests/Bazaar.Server.InstanceBundle.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Identity.Commands.Tests/Bazaar.Server.Identity.Commands.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.InstanceBundle.WalArchive.Tests/Bazaar.Server.InstanceBundle.WalArchive.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.InstanceBundle.Offsite.Tests/Bazaar.Server.InstanceBundle.Offsite.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OwnerRecovery.Tests/Bazaar.Server.OwnerRecovery.Tests.csproj" />
