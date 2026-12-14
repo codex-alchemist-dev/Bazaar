@@ -25,3 +25,16 @@ public interface IAgentHomeGcPoster
     /// </summary>
     Task<HomeGcPostOutcome> PostAsync(Guid agentId, string clientMessageId, string text, CancellationToken ct);
 }
+
+/// <summary>
+/// Posts one visible, system-authored line into an agent's fixed home GC that starts with an @mention of the agent itself (docs/design/09, "Home GC
+/// and wrap-up turn"; docs/design/15, "Loop guards"). It is the place for a notice about an agent that has no other GC to show it in, such as a
+/// loop-guard trip during a card trigger turn. The mention wakes the agent as any mention does; the wake gate still holds a stopped agent.
+/// </summary>
+public interface IAgentHomeGcPinger
+{
+    /// <summary>
+    /// Posts <paramref name="text"/> after a mention of the agent. <paramref name="clientMessageId"/> keys the post, so a repeat writes nothing new.
+    /// </summary>
+    Task<HomeGcPostOutcome> PostMentioningAsync(Guid agentId, string clientMessageId, string text, CancellationToken ct);
+}

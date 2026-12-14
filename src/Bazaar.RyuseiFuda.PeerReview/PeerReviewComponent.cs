@@ -52,11 +52,11 @@ public sealed class PeerReviewComponent : ICdaxModule
 
         services.TryAddSingleton<IPeerReviewWorld>(sp => new PeerReviewWorld(
             sp.GetRequiredService<TaskService>(),
-            sp.GetRequiredService<IBoardDirectoryReader>(),
             sp.GetRequiredService<IGcPinger>(),
             sp.GetRequiredService<IAgentStore>(),
             sp.GetRequiredService<IInboxStore>(),
-            sp.GetService<IAgentAvailabilityReader>()));
+            sp.GetService<IAgentAvailabilityReader>(),
+            sp.GetRequiredService<PeerReviewOptions>().MaxCardsPerPass));
         services.TryAddSingleton(sp => new PeerReviewPass(sp.GetRequiredService<IPeerReviewWorld>(), sp.GetRequiredService<PeerReviewOptions>()));
         services.AddHostedServiceOrIdle(
             "ryusei-peer-review", "pass",

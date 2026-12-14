@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gc;
 using Bazaar.LoopGuard.Abstractions;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.WorkLife;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.LoopGuard;
@@ -23,7 +24,8 @@ public sealed partial class LoopTripRecorder(
     IPsychWardGate psychWard,
     ILogger<LoopTripRecorder> logger,
     TimeProvider? time = null,
-    IEnumerable<ILoopTripObserver>? observers = null) : ILoopTripHandler
+    IEnumerable<ILoopTripObserver>? observers = null,
+    IAgentHomeGcPinger? homeGc = null) : ILoopTripHandler
 {
     /// <summary>The system author id for notices written by this handler.</summary>
     public static readonly Guid SystemAuthorId = Guid.Parse("00000000-0000-7000-8000-00000000106d");
@@ -40,9 +42,12 @@ public sealed partial class LoopTripRecorder(
         ArgumentException.ThrowIfNullOrWhiteSpace(trip.Kind);
 
         await StepAsync("guard_event", () => WriteGuardEventAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
-        // A trip with no GC (a wake trip) has nowhere to post a notice; the guard_event row and the ward admission still happen.
+        // A trip with a GC posts there. A trip with none (a card trigger turn, a wake trip of an agent never woken by a GC line) posts one
+        // visible line in each agent's home GC instead, with an @mention, so no trip is silent (owner rule: GCs are visible, no side channels).
         if (trip.HasGc)
             await StepAsync("notice", () => WriteNoticeAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
+        else if (homeGc is not null)
+            await StepAsync("home_notice", () => WriteHomeNoticesAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
         await StepAsync("psych_ward", () => psychWard.AdmitAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
         foreach (var observer in observers ?? [])
         {
@@ -99,6 +104,16 @@ public sealed partial class LoopTripRecorder(
             PayloadJson = payload.ToJsonString(),
         };
         await writer.AppendAsync(request, ct).ConfigureAwait(false);
+    }
+
+    private async Task WriteHomeNoticesAsync(LoopTrip trip, CancellationToken ct)
+    {
+        var minute = _time.GetUtcNow().ToUnixTimeSeconds() / 60;
+        foreach (var agentId in trip.AgentIds)
+        {
+            var text = $"the loop guard stopped this agent ({trip.Kind}): {trip.Reason}. The trip is recorded and the agent is held until the hold ends or the owner clears it.";
+            await homeGc!.PostMentioningAsync(agentId, $"guard:{trip.Kind}:{agentId:N}:{minute}", text, ct).ConfigureAwait(false);
+        }
     }
 
     /// <summary>The idempotency key for one trip's notice: GC, kind, agent set and the minute.</summary>

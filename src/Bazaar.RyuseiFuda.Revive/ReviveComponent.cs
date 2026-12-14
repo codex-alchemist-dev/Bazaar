@@ -1,10 +1,10 @@
-using Bazaar.Server.GcPing;
 using Bazaar.Degradation;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.GcPing;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -62,10 +62,10 @@ public sealed class ReviveComponent : ICdaxModule
         services.AddSingleton<IContextSource>(sp => new ReviveContextSource(sp.GetRequiredService<TaskService>(), TimeProvider.System));
         services.TryAddSingleton<IReviveWorld>(sp => new ReviveWorld(
             sp.GetRequiredService<TaskService>(),
-            sp.GetRequiredService<IBoardDirectoryReader>(),
             sp.GetRequiredService<IAgentStore>(),
             sp.GetRequiredService<IInboxStore>(),
-            sp.GetService<IAgentWakeGate>()));
+            sp.GetService<IAgentWakeGate>(),
+            sp.GetRequiredService<ReviveOptions>().MaxCardsPerPass));
         services.TryAddSingleton(sp => new RevivePass(sp.GetRequiredService<IReviveWorld>(), sp.GetRequiredService<ReviveOptions>(), TimeProvider.System, sp.GetRequiredService<IReviveLedger>(), sp.GetService<ICardOfferExclusions>(),
             sp.GetService<IReviveNotices>() ?? (sp.GetService<IGcPinger>() is { } pinger ? new GcReviveNotices(pinger, sp.GetRequiredService<IAgentStore>()) : null)));
         services.AddHostedServiceOrIdle(

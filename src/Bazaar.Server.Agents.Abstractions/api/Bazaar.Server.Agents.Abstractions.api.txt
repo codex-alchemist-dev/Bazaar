@@ -1,4 +1,4 @@
-api-version: 1.8.0
+api-version: 1.9.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -67,6 +67,7 @@ F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.Denied
 F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.Executed
 F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.PendingApproval
 F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.Unknown
+F:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.SectionName
 F:Bazaar.Server.Agents.Turns.TurnBoundaryPoint.AfterBegin
 F:Bazaar.Server.Agents.Turns.TurnBoundaryPoint.AfterComplete
 F:Bazaar.Server.Agents.Turns.TurnBoundaryPoint.BeforeBegin
@@ -769,6 +770,7 @@ P:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.SessionId
 P:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.TurnId
 P:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.Default
 P:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.ReaderReadOnlyTools
+P:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.ToolCallTimeout
 P:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.ConcurrencySafe
 P:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Name
 P:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Tool
