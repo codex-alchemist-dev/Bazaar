@@ -23,7 +23,7 @@ on:
       pgvector_version:
         description: 'pgvector version whose tag archive is hashed (#487)'
         required: true
-        default: '0.8.7'
+        default: '1.0.0'
       pg19_binaries_url:
         description: 'EDB PostgreSQL 19 Windows binaries zip to hash on both runners (#491 step 2). Empty skips the job.'
         required: false
@@ -207,7 +207,7 @@ jobs:
       - name: Dump on 18, restore on 19, compare checksums
         run: bash scripts/ci/pg-upgrade-dump-restore.sh pgvector/pgvector:pg18 pgvector/pgvector:pg19
 
-  # pgvector 0.8.7 archive hash (#487). Downloads the tag archive on two different runner OSes and fails if the
+  # pgvector 1.0.0 archive hash (#487; was 0.8.7). Downloads the tag archive on two different runner OSes and fails if the
   # SHA-256 differs, so a pin only goes into versions.txt when both agree. Also prints the tag's commit SHA so
   # the owner can compare it with the upstream release. Run it with workflow_dispatch.
   pgvector-sha256:

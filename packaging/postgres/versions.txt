@@ -3,12 +3,15 @@
 # Bump deliberately: the bundle check in CI must pass before a new value merges.
 # PG_MAJOR is the default major the build and the layout check use. Each major pins its own EDB download as
 # PG<major>_VERSION, PG<major>_EDB_BUILD and PG<major>_SHA256. A major with no pins cannot be built (the scripts stop).
-# PostgreSQL 19 gets its three keys when EDB publishes a Windows 19 zip and both runners agree on its hash (#491).
+# PostgreSQL 19 pins (19.0, EDB build 1): the Windows zip hash agreed on both runners in workflow run 49200258536 (2026-12-14).
 PG_MAJOR=18
 PG18_VERSION=18.7
 PG18_EDB_BUILD=1
-PGVECTOR_VERSION=0.8.7
+PG19_VERSION=19.0
+PG19_EDB_BUILD=1
+PGVECTOR_VERSION=1.0.0
 # SHA-256 of each download, checked by build-pgvector-windows.ps1 before use. Pinned from a download on the owner's PC
 # on 2026-11-09 (18.0). The pgvector 0.8.7 value was computed on both a Linux and a Windows GitHub runner from the v0.8.7 archive on 2026-11-15 and matched (run 43711548274). The pgvector 0.8.2 value was computed in CI from the v0.8.2 GitHub archive on 2026-11-12. The 18.6 value was computed from the EDB download on 2026-11-11; the 18.7 value was computed from the EDB download on 2026-11-12; the upstream publishers do not publish these values here, so re-check them when a version is bumped.
 PG18_SHA256=EAD0BBC27FB678FA24DCF86B738981323042ABD073C744103BF7F3AED23F9A33
-PGVECTOR_SHA256=CAC0B10C360F05B2D521200105BA3697E773D4CD3731F5A915A7E37EBE0BEA85
+PGVECTOR_SHA256=4C51677B5620BCE4544F06B34E354805CE05662BE58927AE6119CE54C4D15952
+PG19_SHA256=BC397F1E58F018E364262074C2E9D960F6169E7436892DBE6E73313D1BB201FF
