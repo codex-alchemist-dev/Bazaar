@@ -7,7 +7,6 @@
              x:DataType="chat:ChatViewModel">
   <UserControl.Styles>
     <Style Selector="TextBlock.meta">
-      <Setter Property="FontSize" Value="{DynamicResource Bazaar.font.size.caption}" />
       <Setter Property="Foreground" Value="{DynamicResource Bazaar.brush.color.text.muted}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -32,7 +31,7 @@
                     IsVisible="{Binding IsTyping}"
                     AutomationProperties.Name="Typing indicator">
           <motion:TypingDots VerticalAlignment="Center" IsVisible="{Binding IsTyping}" />
-          <TextBlock Classes="meta" Text="{Binding TypingLabel}" />
+          <TextBlock x:Name="TypingText" Classes="meta" Text="{Binding TypingLabel}" />
         </StackPanel>
         <Border x:Name="MentionPopup"
                 AutomationProperties.Name="Mention suggestions"

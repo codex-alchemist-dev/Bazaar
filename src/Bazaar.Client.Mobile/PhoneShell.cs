@@ -57,6 +57,8 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
         ArgumentNullException.ThrowIfNull(registry);
         _registry = registry;
         _paneBody = paneBody;
+        // Every view in the shell is phone UI: shared views such as the chat take their phone profile from this (doc 101 section 6.1).
+        ThemeVisuals.SetIsPhone(this, true);
 
         // The phone screen title: the heading family at the phone title size (doc 101 sections 2 and 6.1).
         var title = ThemeVisuals.PhoneTitle("Bazaar");

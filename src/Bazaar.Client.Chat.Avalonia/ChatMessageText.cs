@@ -39,6 +39,7 @@ public sealed class ChatMessageText : TextBlock
     internal const string NeutralFill = "color.state.pressed";
 
     private bool _building;
+    private readonly List<IDisposable> _runSizes = [];
 
     static ChatMessageText()
     {
@@ -52,9 +53,10 @@ public sealed class ChatMessageText : TextBlock
     {
         TextWrapping = TextWrapping.Wrap;
         HorizontalAlignment = HorizontalAlignment.Left;
-        FontSize = ThemeVisuals.BodySize;
         ChatVisuals.BindFamily(this, "font.family.ui");
-        ThemeBinding.BindLength(this, "font.size.body", size => FontSize = size);
+        // The body size and, in the phone shell, the phone body size on its 22 line (doc 101 section 6.1).
+        ChatType.Size(this, ChatTypeRole.Body);
+        ChatType.Lines(this);
         ThemeBinding.BindBrush(this, ForegroundProperty, "color.text.primary");
         MaxWidth = ThemeVisuals.ReadingMeasure(FontSize);
     }
@@ -118,6 +120,8 @@ public sealed class ChatMessageText : TextBlock
             bool plain = !Edited && pieces.All(p => !p.IsMention && p.Inlines.All(i => i.Kind == ChatInlineKind.Text));
             MentionChips = [];
             EditedMarker = null;
+            foreach (var size in _runSizes) size.Dispose();
+            _runSizes.Clear();
             if (plain)
             {
                 Inlines?.Clear();
@@ -156,13 +160,14 @@ public sealed class ChatMessageText : TextBlock
         }
     }
 
-    // Words stay in the body face; code and ids go to mono at the mono size, code on the neutral fill so it reads as a span.
+    // Words stay in the body face; code and ids go to mono at the mono size (on the phone, the message's own phone body size), code on
+    // the neutral fill so it reads as a span.
     private Run Piece(ChatInline inline)
     {
         var run = new Run(inline.Text);
         if (inline.Kind == ChatInlineKind.Text) return run;
         run.Bind(TextElement.FontFamilyProperty, this.GetResourceObservable("Bazaar.font.family.mono"));
-        run.Bind(TextElement.FontSizeProperty, this.GetResourceObservable("Bazaar.font.size.mono"));
+        _runSizes.Add(ChatType.Bind(this, ChatTypeRole.InlineMono, size => run.FontSize = size));
         if (inline.Kind == ChatInlineKind.Code) run.Bind(TextElement.BackgroundProperty, this.GetResourceObservable("Bazaar.brush." + NeutralFill));
         return run;
     }
@@ -170,9 +175,9 @@ public sealed class ChatMessageText : TextBlock
     // A mention chip: the name in primary text, medium weight, on accent-subtle for the reader and the neutral fill for others.
     private static Border MentionChip(string text, bool reader)
     {
-        var label = new TextBlock { Text = text, FontWeight = FontWeight.Medium, FontSize = ThemeVisuals.BodySize };
+        var label = new TextBlock { Text = text, FontWeight = FontWeight.Medium };
         ChatVisuals.BindFamily(label, "font.family.ui");
-        ThemeBinding.BindLength(label, "font.size.body", size => label.FontSize = size);
+        ChatType.Size(label, ChatTypeRole.Body);
         ThemeBinding.BindBrush(label, TextBlock.ForegroundProperty, "color.text.primary");
         var chip = new Border { Child = label, Tag = reader ? "reader" : "other" };
         ThemeBinding.BindBrush(chip, Border.BackgroundProperty, reader ? "color.accent.subtle" : NeutralFill);
@@ -184,7 +189,7 @@ public sealed class ChatMessageText : TextBlock
 
     private TextBlock Marker()
     {
-        var marker = ThemeVisuals.Caption(EditedWord);
+        var marker = ChatVisuals.Caption(EditedWord);
         marker.TextWrapping = TextWrapping.NoWrap;
         marker.Cursor = new Cursor(StandardCursorType.Hand);
         ToolTip.SetTip(marker, "Show the earlier versions");

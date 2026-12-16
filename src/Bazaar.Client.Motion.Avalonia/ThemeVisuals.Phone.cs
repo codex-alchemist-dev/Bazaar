@@ -18,6 +18,27 @@ public static partial class ThemeVisuals
     /// <summary>The smallest touch target on the phone, in dp (doc 93 "Targets": 48 dp minimum). A floor, not a token: never smaller.</summary>
     public const double PhoneMinTarget = 48;
 
+    /// <summary>
+    /// Marks a subtree as phone UI (inherited). The phone shell sets it on itself, so a shared view placed in a phone page (the chat) takes
+    /// its phone profile: the phone type tokens, 48 dp targets, no hover and no key hints (doc 101 section 6.1). Default false: desktop.
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsPhoneProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>("IsPhone", typeof(ThemeVisuals), defaultValue: false, inherits: true);
+
+    /// <summary>True when <paramref name="control"/> sits in phone UI (<see cref="IsPhoneProperty"/>).</summary>
+    public static bool GetIsPhone(Control control)
+    {
+        ArgumentNullException.ThrowIfNull(control);
+        return control.GetValue(IsPhoneProperty);
+    }
+
+    /// <summary>Marks (true) or unmarks (false) <paramref name="control"/> and its descendants as phone UI.</summary>
+    public static void SetIsPhone(Control control, bool value)
+    {
+        ArgumentNullException.ThrowIfNull(control);
+        control.SetValue(IsPhoneProperty, value);
+    }
+
     /// <summary>The phone body size (doc 93: body 15/22 on phone; token <c>font.size.phone.body</c>).</summary>
     public const double PhoneBodySize = 15;
 

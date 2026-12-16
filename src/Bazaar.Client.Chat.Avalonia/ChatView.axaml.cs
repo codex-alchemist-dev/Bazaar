@@ -30,6 +30,12 @@ namespace Bazaar.Client.Chat;
 /// composer, a sunken well with the send and attach icon buttons. Its DataContext is an <see cref="IChatViewModel"/>. The message list is
 /// keyboard-selectable through <see cref="Selection"/> (region <see cref="FocusRegion.Chat"/>); activating a message opens its actions.
 /// </summary>
+/// <remarks>
+/// In the phone shell (<see cref="ThemeVisuals.IsPhoneProperty"/>, set by the shell) the same view takes its phone profile (doc 101
+/// section 6.1; doc 93 "Desktop and phone split"): every text reads the phone type tokens, the draft, send and attach controls are at
+/// least <see cref="ThemeVisuals.PhoneMinTarget"/> square, rows show no hover fill, and the composer carries no key hints: its placeholder
+/// is <see cref="PhonePlaceholder"/> and the send button has no key tooltip.
+/// </remarks>
 public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
 {
     /// <summary>
@@ -111,6 +117,12 @@ public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
     /// <summary>The composer's placeholder while the person writes: the keys the draft answers (doc 100 section 4).</summary>
     public const string WritingPlaceholder = "Enter to send, Shift+Enter for a new line, @ to mention someone";
 
+    /// <summary>The composer's placeholder on the phone, which has no key model: plain words, no key hints (doc 101 section 6.1).</summary>
+    public const string PhonePlaceholder = "Message";
+
+    // The send button's tooltip on the desktop; the phone shows none (a touch screen has no hover and the key is a desktop hint).
+    private const string _sendTip = "Send (Enter)";
+
     /// <summary>
     /// The message list for keyboard selection, for region <see cref="FocusRegion.Chat"/>: <c>j</c>/<c>k</c> move the selected message,
     /// <c>Enter</c> opens its actions. The head registers it with its region map.
@@ -162,10 +174,16 @@ public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
     }
 
     /// <summary>
-    /// The composer's placeholder, the key hints (doc 100 section 4, "a composer with a placeholder of the key hints"):
-    /// <see cref="IdlePlaceholder"/> until the draft has focus, then <see cref="WritingPlaceholder"/>.
+    /// The composer's placeholder. On the desktop, the key hints (doc 100 section 4, "a composer with a placeholder of the key hints"):
+    /// <see cref="IdlePlaceholder"/> until the draft has focus, then <see cref="WritingPlaceholder"/>. On the phone always
+    /// <see cref="PhonePlaceholder"/>.
     /// </summary>
-    public string Placeholder => DraftBox.IsFocused || DraftBox.IsKeyboardFocusWithin ? WritingPlaceholder : IdlePlaceholder;
+    public string Placeholder => IsPhone
+        ? PhonePlaceholder
+        : DraftBox.IsFocused || DraftBox.IsKeyboardFocusWithin ? WritingPlaceholder : IdlePlaceholder;
+
+    /// <summary>True while the view sits in phone UI (<see cref="ThemeVisuals.IsPhoneProperty"/>) and shows its phone profile.</summary>
+    public bool IsPhone => ThemeVisuals.GetIsPhone(this);
 
     /// <summary>The edit history showing over the chat now, or null.</summary>
     public MessageVersionsSheet? Versions { get; private set; }
@@ -258,6 +276,7 @@ public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
         if (change.Property == AttachmentPresenterProperty) ComposeAttachments();
         else if (change.Property == GroupWindowProperty) Reshape();
         else if (change.Property == ChatTitleProperty) NameDraft();
+        else if (change.Property == ThemeVisuals.IsPhoneProperty) ApplyProfile();
         else if (change.Property == ReaderNameProperty)
         {
             foreach (var row in Lines.GetVisualDescendants().OfType<ChatMessageRow>()) row.RefreshReader();
@@ -331,14 +350,45 @@ public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
         DraftBox.PlaceholderText = Placeholder;
         NameDraft();
         ChatVisuals.BindFamily(DraftBox, "font.family.ui");
-        ThemeBinding.BindLength(DraftBox, "font.size.body", size => DraftBox.FontSize = size);
+        ChatType.Bind(DraftBox, ChatTypeRole.Body, size => DraftBox.FontSize = size);
+        ChatType.Size(StatusLine, ChatTypeRole.Body);
+        ChatType.Size(ErrorLine, ChatTypeRole.Body);
+        ChatType.Size(TypingText, ChatTypeRole.Caption);
 
         SendIcon.Size = ThemeVisuals.BodySize + 2;
         ThemeBinding.BindLength(SendButton, "space.sm", x => SendButton.Padding = new Thickness(x));
         ThemeBinding.BindLength(SendButton, "radius.sm", r => SendButton.CornerRadius = new CornerRadius(r));
-        ToolTip.SetTip(SendButton, "Send (Enter)");
         UpdateComposerFocus();
         UpdateSendIcon();
+        ApplyProfile();
+    }
+
+    // The desktop or phone profile of the composer (doc 101 section 6.1): on the phone the draft, send and attach controls are at least
+    // 48 dp, the placeholder is plain words and the send button has no key tooltip. Text sizes follow on their own (ChatType).
+    private void ApplyProfile()
+    {
+        bool phone = IsPhone;
+        foreach (var control in new Control?[] { SendButton, DraftBox, AttachButtonSlot.Content as Control })
+        {
+            if (control is null) continue;
+            if (phone)
+            {
+                control.MinHeight = ThemeVisuals.PhoneMinTarget;
+                if (control is not TextBox) control.MinWidth = ThemeVisuals.PhoneMinTarget;
+            }
+            else if (control.IsSet(MinHeightProperty) && control.MinHeight.Equals(ThemeVisuals.PhoneMinTarget))
+            {
+                // Back on the desktop: only the floor the phone set is taken off, never a size the control came with.
+                control.ClearValue(MinHeightProperty);
+                control.ClearValue(MinWidthProperty);
+            }
+        }
+
+        // The taller draft keeps its line (and the placeholder) centred against the send button.
+        if (phone) DraftBox.VerticalContentAlignment = VerticalAlignment.Center;
+        else DraftBox.ClearValue(TextBox.VerticalContentAlignmentProperty);
+        ToolTip.SetTip(SendButton, phone ? null : _sendTip);
+        DraftBox.PlaceholderText = Placeholder;
     }
 
     private void UpdateComposerFocus()
@@ -363,13 +413,19 @@ public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
         var name = new TextBlock { FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
         name.Bind(TextBlock.TextProperty, new global::Avalonia.Data.Binding(nameof(MentionSuggestion.Name)));
         ThemeBinding.BindBrush(name, TextBlock.ForegroundProperty, "color.text.primary");
-        var agent = ThemeVisuals.Caption("agent");
+        ChatType.Size(name, ChatTypeRole.Body);
+        var agent = ChatVisuals.Caption("agent");
         agent.VerticalAlignment = VerticalAlignment.Center;
         agent.Bind(IsVisibleProperty, new global::Avalonia.Data.Binding(nameof(MentionSuggestion.IsAgent)));
         var line = new StackPanel { Orientation = Orientation.Horizontal, Children = { name, agent } };
         ThemeBinding.BindLength(line, "space.sm", x => line.Spacing = x);
         var row = new Border { Child = line, Background = ChatVisuals.Clear };
         row.Classes.Add("mention-row");
+        // A name is a tap target on the phone, so the row is at least 48 dp tall there (doc 93 Targets).
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ThemeVisuals.IsPhoneProperty) row.MinHeight = ThemeVisuals.GetIsPhone(row) ? ThemeVisuals.PhoneMinTarget : 0;
+        };
         ThemeBinding.BindRadius(row, "radius.sm");
         ThemeBinding.BindPadding(row, "space.sm", "space.xs");
         IDisposable? fill = null;
@@ -408,6 +464,7 @@ public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
         PendingTraySlot.Content = Adopt(PendingTraySlot, presenter is not null && draft is not null ? presenter.CreatePendingTray(draft) : null);
         PendingTraySlot.IsVisible = PendingTraySlot.Content is not null;
         foreach (var slot in Lines.GetVisualDescendants().OfType<ChatAttachmentSlot>()) slot.Redraw(force: true);
+        ApplyProfile();
     }
 
     // The presenter keeps one button and one tray per draft, so a second view of the same chat (the chat reopened from the rail, ngc1 or

@@ -9,7 +9,8 @@ namespace Bazaar.Client.Chat;
 
 /// <summary>
 /// Small pieces the chat draws that the shared building blocks (<see cref="ThemeVisuals"/>) do not have: a quiet outline pill for the
-/// role and model badges, the date separator's hairline and text bound to the type ramp. Tokens only.
+/// role and model badges, the date separator's hairline and text bound to the type ramp. Tokens only. Their type follows
+/// <see cref="ChatType"/>, so the same pieces read the phone type tokens inside the phone shell (doc 101 section 6.1).
 /// </summary>
 internal static class ChatVisuals
 {
@@ -22,9 +23,8 @@ internal static class ChatVisuals
     /// </summary>
     public static Border QuietPill(TextBlock label)
     {
-        label.FontSize = ThemeVisuals.LabelSize;
         label.VerticalAlignment = VerticalAlignment.Center;
-        ThemeBinding.BindLength(label, "font.size.label", size => label.FontSize = size);
+        ChatType.Size(label, ChatTypeRole.Label);
         ThemeBinding.BindBrush(label, TextBlock.ForegroundProperty, "color.text.secondary");
         BindFamily(label, "font.family.ui");
         var pill = new Border { Child = label, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
@@ -46,12 +46,26 @@ internal static class ChatVisuals
     public static void BindFamily(Control control, string familyToken) =>
         control.Bind(TextBlock.FontFamilyProperty, control.GetResourceObservable("Bazaar." + familyToken));
 
-    /// <summary>A machine value (a cost) in mono at the mono size, in the muted text colour.</summary>
+    /// <summary>A machine value (a cost) in mono at the mono size (phone: the phone small size), in the muted text colour.</summary>
     public static TextBlock MutedMono(string text)
     {
-        var mono = ThemeVisuals.Mono(text);
-        mono.VerticalAlignment = VerticalAlignment.Center;
+        var mono = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
+        BindFamily(mono, "font.family.mono");
+        ChatType.Size(mono, ChatTypeRole.Mono);
         ThemeBinding.BindBrush(mono, TextBlock.ForegroundProperty, "color.text.muted");
         return mono;
+    }
+
+    /// <summary>
+    /// A caption (a time, a date separator, "agent", "edited"): the UI face at the caption size (phone: the phone small size), muted text,
+    /// as <see cref="ThemeVisuals.Caption"/> draws it on the desktop.
+    /// </summary>
+    public static TextBlock Caption(string text)
+    {
+        var caption = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
+        BindFamily(caption, "font.family.ui");
+        ChatType.Size(caption, ChatTypeRole.Caption);
+        ThemeBinding.BindBrush(caption, TextBlock.ForegroundProperty, "color.text.muted");
+        return caption;
     }
 }
