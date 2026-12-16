@@ -176,6 +176,9 @@ public sealed class GcListView : UserControl
         ArgumentNullException.ThrowIfNull(item);
         (var trailing, time) = Trailing(item, now);
         var row = ThemeVisuals.ListRow(item.Title, GcRailRows.Preview(item), Leading(item), trailing);
+        // The rows run flush to the rail's edge, where the shell draws the region's focus ring over the column (doc 100 sections 3.4 and
+        // 4): the accent bar sits just inside the ring, so the selected row keeps its bar while the rail is the active region.
+        ThemeBinding.BindLength(row, "focus.ring.width", width => row.BarInset = width);
         // The time sits level with the title and the pill with the preview, so the trailing column spans the row's height.
         trailing.VerticalAlignment = VerticalAlignment.Stretch;
         if (GcRailRows.Pill(item) != GcUnreadPill.None)
