@@ -1,7 +1,6 @@
 # 61. Graph retrieval engine: RAG plus DAG on many cores and the GPU (GraphDRAG, server side)
 
-Status: PROPOSED (2026-11-20). Design only. Nothing in this document is built. Every decision below is PROPOSED unless it is quoted from a DECIDED source, which is named. One open owner trade-off (section 17); every other earlier question is settled there.
-Status: PROPOSED (2026-11-20). Design only. Nothing in this document is built. Every decision below is PROPOSED unless it is quoted from a DECIDED source, which is named. No open owner trade-off: the earlier cross-project question is answered by the owner (2026-11-20, section 0), and every other earlier question is settled in section 17.
+Status: PROPOSED (2026-11-20). Design only. The CPU kernel is built in `Bazaar.Server.Constellation.GraphRetrieval.Cpu` (section 4.2.1); the GPU engine is not built. Every decision below is PROPOSED unless it is quoted from a DECIDED source, which is named. No open owner trade-off: the earlier cross-project question is answered by the owner (2026-11-20, section 0), and every other earlier question is settled in section 17.
 Depends on: constellation-memory-graph.md (the retriever this doc accelerates), 19-constellation-and-git-solar-system.md ("Agent memory governance (GraphDRAG)", DECIDED 2026-11-13; renderer and GPU path), 08-memory-system.md (sections 8 and 9: retrieval, embeddings), 18-vault.md (access, search, block embeddings), 04-postgres-schema-and-migrations.md (embedding profile), 03-server-host-and-providers.md (provider seam, settings registry), 40-core-feature-modules-audit.md and 42-deps-as-modules.md (module shape, pgvector as a module), 46-kodo-health-module.md (module health contract), 15-security-taint-and-approvals.md and 48-gap-decisions-security-identity.md (audit), 35-spikes-plan.md (spike S28 is added by this doc), constellation-scale-and-lod.md (measured Arc B580 facts).
 Used by: none yet.
 
@@ -125,7 +124,7 @@ Every stage runs over the principal's readable node set only. The range mask (se
 
 ### 3A.1 Seeds
 
-- Lexical: Postgres full-text, unchanged. Vector: top-k on the selected backend (GPU, CPU or pgvector).
+- Lexical: Postgres full-text. **PROPOSED amendment (owner decision pending, 2026-12-13; Constellation core audit finding, `reports/constellation-core-audit-2026-12-13.md`):** the query is built from the content words of the trigger message joined with OR (stop words and request filler dropped, at most 24 terms), not the whole message ANDed, and a document scores its best block's `ts_rank` plus three times its title's `ts_rank`. An AND of a whole sentence found no note for a realistic message. The vector seed and RRF fusion are unchanged, and no reindex is needed (the title match reads `vault_docs.title` through its own expression index). Built in `MemoryLexicalQuery` and `PgMemoryContextReader`. Vector: top-k on the selected backend (GPU, CPU or pgvector).
 - Block hits collapse to their document node (`doc_id`) before fusion; the collapse rule (best block, or a sum) is decision 9 in section 17.
 - Fusion: today's `RrfFusion.Fuse` with today's constants.
 - Optional seed from context: the GC, task or plan the agent is working in can be added as a pinned seed (setting `graph_retrieval.seed.work_context`, default off), so retrieval starts from where the work is, not only from the query text.
@@ -348,7 +347,7 @@ The seam itself is a few lines in `Server.Constellation`. Doc 40 records that Co
 
 ### 4.2.1 Implementation notes: the CPU engine (built)
 
-Status: implemented in `Bazaar.Server.GraphRetrieval` for expansion, closure, PPR and subgraph assembly. Vector top-k, the index builder from Postgres, the delta feed, engine selection, the breaker, the shadow checker and Kodo health are later work packages and are not part of this change. Where this doc is silent the choices below apply; each is a field of `CpuGraphKernelOptions` or of the request, with the safe default shown.
+Status: implemented in `Bazaar.Server.Constellation.GraphRetrieval.Cpu` for expansion, closure, PPR and subgraph assembly. Vector top-k, the index builder from Postgres, the delta feed, engine selection, the breaker, the shadow checker and Kodo health are later work packages and are not part of this change. Where this doc is silent the choices below apply; each is a field of `CpuGraphKernelOptions` or of the request, with the safe default shown.
 
 - **Dependencies.** Both projects depend on the BCL only (the Abstractions project does not reference `Bazaar.Core`, unlike the table in 4.1), so the engine is pure logic. The interface drops `TryVectorTopKAsync` for now (no embedding matrix yet) and adds `TryAssembleSubgraphAsync`; `DeclineReason` gains `InvalidRequest` for malformed input (bad seed index, negative score, decay outside (0, 1], mask length not equal to the node count). A kernel still never throws for these.
 - **Node ids.** `GraphSnapshotBuilder` maps document ids to dense ints in ordinal order of the id string, and sorts and de-duplicates edges per (source, target, kind), keeping the largest weight, so one graph always gives one snapshot. Ties everywhere are broken by that dense id. Weights are stored as `float` (GPU friendly) and combined in `double`.

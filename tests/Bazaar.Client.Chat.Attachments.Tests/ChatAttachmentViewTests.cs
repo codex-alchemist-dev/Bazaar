@@ -95,14 +95,16 @@ public class ChatAttachmentViewTests
             new WireEntryRef("blob", "ab12", """{"mediaType":"image/png","size":120}"""),
             new WireEntryRef("pr", "https://github.com/acme/app/pull/12", "{}"),
             new WireEntryRef("task", _card.ToString("D"), """{"title":"Fix login","state":"review"}"""),
-            new WireEntryRef("vault_doc", "projects/demo/objective.md", """{"title":"Ship the demo"}"""));
+            new WireEntryRef("vault_doc", "projects/demo/objective.md", """{"title":"Ship the demo"}"""),
+            new WireEntryRef("blob", "cd34", """{"mediaType":"application/pdf","size":1300000,"name":"budget-q4.pdf"}"""));
         await SettleAsync();
 
         var strip = view.GetVisualDescendants().OfType<AttachmentStrip>().Single();
-        Assert.Equal(["blob", "pr", "task", "vault_doc"], strip.Chips.Select(c => c.Attachment.Kind));
+        Assert.Equal(["blob", "pr", "task", "vault_doc", "blob"], strip.Chips.Select(c => c.Attachment.Kind));
         Assert.True(strip.ThumbnailLoaded);
         var texts = strip.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.Contains("Fix login", texts);
+        Assert.Contains("budget-q4.pdf", texts);
         Assert.Contains("Review", texts);
         Assert.Contains("acme/app #12", texts);
         Assert.Contains("Ship the demo", texts);

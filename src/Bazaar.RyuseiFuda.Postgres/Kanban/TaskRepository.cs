@@ -69,6 +69,56 @@ public sealed class TaskRepository(NpgsqlDataSource dataSource)
         return result;
     }
 
+    /// <summary>One column across boards in one statement, with the owner, blocker and limit filters in SQL (a blocker counts as unfinished unless it is Done or Withdrawn).</summary>
+    public async Task<IReadOnlyList<TaskRecord>> ListByStateAsync(TaskStateQuery query, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var order = query.OldestUpdateFirst ? "updated_at, id" : "created_at, id";
+        await using var cmd = dataSource.CreateCommand($"""
+            SELECT {_columns} FROM tasks
+            WHERE state = @state
+              AND (cardinality(@projects) = 0 OR project_id = ANY(@projects))
+              AND (NOT @unowned OR owner_agent_id IS NULL)
+              AND (NOT @unblocked OR NOT EXISTS (
+                    SELECT 1 FROM task_edges e LEFT JOIN tasks b ON b.id = e.blocker_id
+                    WHERE e.blocked_id = tasks.id AND (b.id IS NULL OR b.state NOT IN ('done', 'withdrawn'))))
+            ORDER BY {order}
+            LIMIT @limit
+            """);
+        cmd.Parameters.AddWithValue("state", KanbanText.ToSql(query.State));
+        cmd.Parameters.AddWithValue("projects", query.ProjectIds.ToArray());
+        cmd.Parameters.AddWithValue("unowned", query.UnownedOnly);
+        cmd.Parameters.AddWithValue("unblocked", query.UnblockedOnly);
+        cmd.Parameters.AddWithValue("limit", query.Limit);
+        var result = new List<TaskRecord>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            result.Add(Read(reader));
+        }
+
+        return result;
+    }
+
+    /// <summary>The distinct owners of the tasks in one column.</summary>
+    public async Task<IReadOnlyList<Guid>> ListOwnersInStateAsync(IReadOnlyCollection<Guid> projectIds, TaskState state, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("""
+            SELECT DISTINCT owner_agent_id FROM tasks
+            WHERE state = @state AND owner_agent_id IS NOT NULL AND (cardinality(@projects) = 0 OR project_id = ANY(@projects))
+            """);
+        cmd.Parameters.AddWithValue("state", KanbanText.ToSql(state));
+        cmd.Parameters.AddWithValue("projects", projectIds.ToArray());
+        var result = new List<Guid>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            result.Add(reader.GetGuid(0));
+        }
+
+        return result;
+    }
+
     /// <summary>The open (Backlog, Ready, In progress, Review) cards an agent owns, oldest update first.</summary>
     public async Task<IReadOnlyList<TaskRecord>> ListOpenByOwnerAsync(Guid ownerAgentId, int limit, CancellationToken ct = default)
     {

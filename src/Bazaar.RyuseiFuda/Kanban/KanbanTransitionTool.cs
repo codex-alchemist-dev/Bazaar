@@ -100,11 +100,18 @@ public sealed class KanbanTransitionTool(TaskService tasks) : IContextualTool
                 node["ok"] = false;
                 node["status"] = "conflict";
                 node["currentVersion"] = result.Version;
+                // A small model reads the result, not the tool description: say what to do next (real-model loop evaluation, 2026-12-13).
+                node["message"] = $"The card changed since you read it. Its current version is {result.Version}. Call kanban.transition again with expectedVersion {result.Version}.";
                 break;
             case TransitionStatus.Refused:
                 node["ok"] = false;
                 node["status"] = "refused";
                 node["outcome"] = OutcomeText(result.Outcome);
+                if (RefusalMessage(result.Outcome) is { } message)
+                {
+                    node["message"] = message;
+                }
+
                 if (result.UnfinishedBlockers.Count > 0)
                 {
                     var blockers = new JsonArray();
@@ -126,6 +133,18 @@ public sealed class KanbanTransitionTool(TaskService tasks) : IContextualTool
 
         return node;
     }
+
+    /// <summary>
+    /// What a model should do after a refusal, in fixed text (never model text). A small model reads the result and not the tool description, and without a
+    /// next step it ended its turn in prose (real-model loop evaluation, reports/loop-real-model-2026-12-13.md). Null for outcomes that need no hint.
+    /// </summary>
+    internal static string? RefusalMessage(TransitionOutcome outcome) => outcome switch
+    {
+        TransitionOutcome.NotATransition => "That move is not allowed from the card's current column. Move one column at a time: ready, then in_progress, then review. Claim a card you were assigned with to=in_progress.",
+        TransitionOutcome.NeedsLinks => "Review needs a commit or pull request linked to this card. Commit your change with git_commit (the commit is linked to the card), then move the card to review again with the version the last call returned.",
+        TransitionOutcome.MissingReason => "This move needs a reason. Call kanban.transition again with a one-line reason.",
+        _ => null,
+    };
 
     private static string OutcomeText(TransitionOutcome outcome) => outcome switch
     {

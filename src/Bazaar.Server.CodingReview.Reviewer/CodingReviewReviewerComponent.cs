@@ -44,8 +44,8 @@ public sealed class CodingReviewReviewerComponent : ICdaxModule
         services.Replace(ServiceDescriptor.Singleton<IReviewModelDirectory>(sp =>
             new ConfiguredReviewModelDirectory(sp.GetRequiredService<Bazaar.Server.CodingRunner.ICodingAgentModels>(), sp.GetRequiredService<ReviewerOptions>())));
         services.Replace(ServiceDescriptor.Singleton<IReviewerSession>(sp =>
-            new GatewayReviewerSession(sp.GetRequiredService<Bazaar.Server.Gateway.IModelGateway>(), sp.GetRequiredService<ReviewerAgentSource>(), sp.GetRequiredService<ReviewerOptions>())));
+            new GatewayReviewerSession(sp.GetRequiredService<Bazaar.Server.Gateway.IModelGateway>(), sp.GetRequiredService<ReviewerAgentSource>(), sp.GetRequiredService<ReviewerOptions>(), sp)));
         services.Replace(ServiceDescriptor.Singleton<IReviewResultSink>(sp =>
-            new GcReviewResultSink(sp, sp.GetRequiredService<ReviewerAgentSource>(), sp.GetService<Microsoft.Extensions.Logging.ILogger<GcReviewResultSink>>())));
+            new GcReviewResultSink(sp, sp.GetRequiredService<ReviewerAgentSource>(), sp.GetService<Microsoft.Extensions.Logging.ILogger<GcReviewResultSink>>(), sp.GetRequiredService<ReviewerOptions>())));
     }
 }

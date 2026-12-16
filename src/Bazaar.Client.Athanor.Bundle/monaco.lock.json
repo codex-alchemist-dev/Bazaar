@@ -1,19 +1,16 @@
 {
   "package": "monaco-editor",
-  "version": "0.57.0",
+  "version": "0.58.0",
   "license": "MIT",
-  "tarballUrl": "https://registry.npmjs.org/monaco-editor/-/monaco-editor-0.57.0.tgz",
-  "tarballSha256": "3ea1712fbacd3290cf4751007e3a5b57cc279767607812d4c3e57925fb0b05c2",
+  "tarballUrl": "https://registry.npmjs.org/monaco-editor/-/monaco-editor-0.58.0.tgz",
+  "tarballSha256": "253af1cef64c21ada6743ab7b6786116fa00e30a0a42107f860e7a745d0ebfde",
   "sourceRoot": "package/min/vs",
   "include": [
     "loader.js",
     "editor.js",
     "editor-*.js",
     "toggleHighContrast-*.js",
-    "editorWorkerHost-*.js",
-    "initialize-*.js",
     "editor/editor.main.css",
-    "editor/editor.worker.js",
     "assets/editor.worker-*.js",
     "assets/editorWebWorkerMain-*.js",
     "basic-languages/monaco.contribution.js",
@@ -36,5 +33,5 @@
     "dockerfile-*.js",
     "ini-*.js"
   ],
-  "bundleSha256": "e4bc9e664097b559f7824e87f56e41d1fe180208509271285650f9a373c1a674"
+  "bundleSha256": "56b2bedcd035e5eb987b4b77617d86a1e0865b81745b8daf5ba7ee3a133e51cf"
 }

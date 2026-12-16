@@ -56,6 +56,7 @@ using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.MemoryInbox.Avalonia;
 using Bazaar.Client.Skills.Avalonia;
 using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
@@ -203,6 +204,7 @@ internal static class Program
                 .WithSoulProfiles(ClientServer.Current)
                 .WithCompanyGrowth(ClientServer.Current)
                 .WithSkills(ClientServer.Current)
+                .WithMemoryInbox(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
                 .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}"))),
             terminals);

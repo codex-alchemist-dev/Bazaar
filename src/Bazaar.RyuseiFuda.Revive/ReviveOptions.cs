@@ -15,6 +15,9 @@ public sealed class ReviveOptions
     /// <summary>Boards to serve. Empty serves every board.</summary>
     public List<Guid> ProjectIds { get; set; } = [];
 
+    /// <summary>Most cards one pass reads from the boards, in one bounded query (the oldest first). A backlog past it is read on later passes as cards move.</summary>
+    public int MaxCardsPerPass { get; set; } = 500;
+
     /// <summary>Time between passes.</summary>
     public TimeSpan PassInterval { get; set; } = TimeSpan.FromSeconds(60);
 
@@ -75,6 +78,7 @@ public sealed class ReviveOptions
     {
         Require(PassInterval >= TimeSpan.FromSeconds(1), nameof(PassInterval));
         Require(IdleGap > TimeSpan.Zero, nameof(IdleGap));
+        Require(MaxCardsPerPass >= 1, nameof(MaxCardsPerPass));
         Require(MaxGap >= IdleGap, nameof(MaxGap));
         Require(MaxResumesPerCardPerDay >= 1, nameof(MaxResumesPerCardPerDay));
         Require(MaxResumesPerAgentPerHour >= 1, nameof(MaxResumesPerAgentPerHour));

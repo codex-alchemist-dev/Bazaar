@@ -61,7 +61,7 @@ public class HostCompatibilityTests
     }
 
     [Theory]
-    [InlineData("macos")]
+    [InlineData("freebsd")]
     [InlineData("Windows")]
     [InlineData("")]
     public void Unknown_operating_system_names_are_rejected(string os)
@@ -107,5 +107,31 @@ public class HostCompatibilityTests
         var result = ModuleManifestValidator.Validate(manifest);
 
         Assert.Contains(result.Issues, i => i.Path.StartsWith("/host", StringComparison.Ordinal) && i.Code == "unknown-value");
+    }
+
+    [Theory]
+    [InlineData("android-emulator")]
+    [InlineData("microvm")]
+    [InlineData("xcode-simulator")]
+    [InlineData("virtualization-framework")]
+    public void Device_provider_features_are_known_and_checked(string feature)
+    {
+        var requirements = new HostRequirements(1, ["linux", "macos"], ["x64", "arm64"], [feature]);
+
+        Assert.Empty(HostCompatibility.ValidateRequirements(requirements));
+        Assert.Empty(HostCompatibility.Check(requirements, Facts("linux", "x64", feature)));
+        var issue = Assert.Single(HostCompatibility.Check(requirements, Facts("macos", "arm64")));
+        Assert.Equal("feature-missing", issue.Code);
+        Assert.Contains(feature, issue.Message);
+    }
+
+    [Fact]
+    public void The_macos_host_os_is_known_and_a_mac_only_module_refuses_a_windows_host()
+    {
+        var mac = new HostRequirements(1, ["macos"], ["arm64"], ["xcode-simulator"]);
+
+        Assert.Empty(HostCompatibility.Check(mac, Facts("macos", "arm64", "xcode-simulator")));
+        Assert.Contains(HostCompatibility.Check(mac, Facts("windows", "x64", "xcode-simulator")), i => i.Code == "os-unsupported");
+        Assert.Contains(HostCompatibility.ValidateRequirements(new HostRequirements(1, ["freebsd"], ["x64"], [])), i => i.Code == "unknown-value");
     }
 }

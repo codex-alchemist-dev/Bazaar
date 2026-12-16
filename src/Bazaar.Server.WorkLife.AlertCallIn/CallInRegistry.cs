@@ -43,7 +43,43 @@ public sealed class CallInRegistry : IAvailabilityOverrides
         }
     }
 
+    private readonly ConcurrentDictionary<Guid, History> _history = new(); // alert id -> the first call-in, until the alert closes
+
+    internal void NoteFirst(Guid alertId, Guid agentId, string reason, DateTimeOffset at) => _history.TryAdd(alertId, new History(agentId, reason, at));
+
+    /// <summary>The first call-in of an alert that has had exactly one, or null.</summary>
+    internal History? FirstOnly(Guid alertId) => _history.TryGetValue(alertId, out var h) && !h.SecondDone ? h : null;
+
+    /// <summary>Marks the second call-in (or its refusal) done, so there is never a third.</summary>
+    internal void MarkSecondDone(Guid alertId)
+    {
+        if (_history.TryGetValue(alertId, out var h))
+        {
+            h.SecondDone = true;
+        }
+    }
+
+    /// <summary>Forgets the history of every alert not in <paramref name="openAlerts"/>.</summary>
+    internal void PruneHistory(IReadOnlySet<Guid> openAlerts)
+    {
+        foreach (var id in _history.Keys.Where(id => !openAlerts.Contains(id)))
+        {
+            _history.TryRemove(id, out _);
+        }
+    }
+
     internal bool Has(Guid alertId) => _byAlert.ContainsKey(alertId);
+
+    internal sealed class History(Guid agentId, string reason, DateTimeOffset at)
+    {
+        public Guid AgentId { get; } = agentId;
+
+        public string Reason { get; } = reason;
+
+        public DateTimeOffset At { get; } = at;
+
+        public bool SecondDone { get; set; }
+    }
 
     private sealed class Entry(Guid agentId)
     {

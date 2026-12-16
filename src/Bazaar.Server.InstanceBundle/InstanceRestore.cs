@@ -95,7 +95,6 @@ internal sealed class InstanceRestore(IProcessRunner processes, TimeProvider tim
             await Step(log, restoreId, "database", databaseDetail, ct).ConfigureAwait(false);
             await output.WriteLineAsync(($"instance restore {restoreId}: {databaseDetail}.").AsMemory(), ct).ConfigureAwait(false);
 
-            await RestoreVaultAsync(paths, source, restoreId, log, ct).ConfigureAwait(false);
             await Step(log, restoreId, "done", "restored; start the host to continue (the data volume guard runs first)", ct).ConfigureAwait(false);
             await output.WriteLineAsync(($"instance restore {restoreId}: done. Start the host; it runs the data volume guard before anything else.").AsMemory(), ct).ConfigureAwait(false);
         }
@@ -173,32 +172,6 @@ internal sealed class InstanceRestore(IProcessRunner processes, TimeProvider tim
         }
 
         return manifest;
-    }
-
-    private async Task RestoreVaultAsync(InstancePaths paths, string source, string restoreId, string log, CancellationToken ct)
-    {
-        var bundle = Path.Combine(source, InstanceBundleFormat.VaultBundleFileName);
-        if (!File.Exists(bundle))
-        {
-            await Step(log, restoreId, "vault", "no Vault in the bundle", ct).ConfigureAwait(false);
-            return;
-        }
-
-        var vault = Path.Combine(paths.DataRoot, "vault");
-        var clone = await processes.RunAsync("git", ["clone", "--quiet", bundle, vault], null, ct).ConfigureAwait(false);
-        if (clone.ExitCode != 0)
-        {
-            throw ProcessFailedException.From("git clone", clone);
-        }
-
-        // The bundle file is not a remote the Vault should ever push to.
-        var remote = await processes.RunAsync("git", ["-C", vault, "remote", "remove", "origin"], null, ct).ConfigureAwait(false);
-        if (remote.ExitCode != 0)
-        {
-            throw ProcessFailedException.From("git remote remove", remote);
-        }
-
-        await Step(log, restoreId, "vault", "Vault restored from its bundle", ct).ConfigureAwait(false);
     }
 
     private async Task Step(string log, string restoreId, string step, string detail, CancellationToken ct)

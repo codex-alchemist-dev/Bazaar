@@ -21,7 +21,7 @@ public sealed partial class AthanorBundleTests
     [Fact]
     public void Lock_pins_the_release_licence_and_a_sha256()
     {
-        Assert.Equal("0.57.0", AthanorBundle.MonacoVersion);
+        Assert.Equal("0.58.0", AthanorBundle.MonacoVersion);
         Assert.Equal("MIT", AthanorBundle.MonacoLicense);
         Assert.Matches("^[0-9a-f]{64}$", AthanorBundle.PinnedBundleSha256);
     }

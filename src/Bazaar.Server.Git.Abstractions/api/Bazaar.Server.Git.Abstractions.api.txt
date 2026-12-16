@@ -1,4 +1,4 @@
-api-version: 1.2.0
+api-version: 1.3.0
 F:Bazaar.Server.Git.CheckState.Failure
 F:Bazaar.Server.Git.CheckState.Pending
 F:Bazaar.Server.Git.CheckState.Skipped
@@ -19,6 +19,7 @@ F:Bazaar.Server.Git.GitOperation.ForgeRead
 F:Bazaar.Server.Git.GitOperation.ForgeWrite
 F:Bazaar.Server.Git.GitOperation.Push
 F:Bazaar.Server.Git.GitOperation.Read
+F:Bazaar.Server.Git.OwnerCredentialScope.CredentialName
 F:Bazaar.Server.Git.PrState.Closed
 F:Bazaar.Server.Git.PrState.Merged
 F:Bazaar.Server.Git.PrState.Open
@@ -62,6 +63,9 @@ M:Bazaar.Server.Git.ForgePrFact.Equals(System.Object)
 M:Bazaar.Server.Git.ForgePrFact.GetHashCode()
 M:Bazaar.Server.Git.ForgePrFact.ToString()
 M:Bazaar.Server.Git.ForgeRateLimitedException.#ctor(System.Nullable`1[System.TimeSpan])
+M:Bazaar.Server.Git.ForgeRoutingGitCredentialSource.#ctor(Bazaar.Server.Git.IGitCredentialSource,System.Collections.Generic.IReadOnlyDictionary`2[System.String,Bazaar.Server.Git.IGitCredentialSource])
+M:Bazaar.Server.Git.ForgeRoutingGitCredentialSource.For(System.String)
+M:Bazaar.Server.Git.ForgeRoutingGitCredentialSource.LeaseAsync(Bazaar.Server.Git.RepoRef,Bazaar.Server.Git.GitOperation,System.Threading.CancellationToken)
 M:Bazaar.Server.Git.GitCommitInfo.#ctor(System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.DateTimeOffset,System.String,System.Collections.Generic.IReadOnlyList`1[System.String])
 M:Bazaar.Server.Git.GitCommitInfo.Deconstruct(System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.DateTimeOffset&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
 M:Bazaar.Server.Git.GitCommitInfo.Equals(Bazaar.Server.Git.GitCommitInfo)
@@ -165,6 +169,7 @@ M:Bazaar.Server.Git.OpenPrRequest.Equals(Bazaar.Server.Git.OpenPrRequest)
 M:Bazaar.Server.Git.OpenPrRequest.Equals(System.Object)
 M:Bazaar.Server.Git.OpenPrRequest.GetHashCode()
 M:Bazaar.Server.Git.OpenPrRequest.ToString()
+M:Bazaar.Server.Git.OwnerCredentialScope.Use()
 M:Bazaar.Server.Git.PagedResult`1.#ctor(System.Collections.Generic.IReadOnlyList`1[T],System.Boolean)
 M:Bazaar.Server.Git.PagedResult`1.Deconstruct(System.Collections.Generic.IReadOnlyList`1[T]&,System.Boolean&)
 M:Bazaar.Server.Git.PagedResult`1.Equals(Bazaar.Server.Git.PagedResult`1[T])
@@ -310,6 +315,7 @@ P:Bazaar.Server.Git.OpenPrRequest.Body
 P:Bazaar.Server.Git.OpenPrRequest.Head
 P:Bazaar.Server.Git.OpenPrRequest.Repo
 P:Bazaar.Server.Git.OpenPrRequest.Title
+P:Bazaar.Server.Git.OwnerCredentialScope.Active
 P:Bazaar.Server.Git.PagedResult`1.HasMore
 P:Bazaar.Server.Git.PagedResult`1.Items
 P:Bazaar.Server.Git.PrDetail.Additions
@@ -374,6 +380,7 @@ T:Bazaar.Server.Git.ForgeMergedPr
 T:Bazaar.Server.Git.ForgeNotFoundException
 T:Bazaar.Server.Git.ForgePrFact
 T:Bazaar.Server.Git.ForgeRateLimitedException
+T:Bazaar.Server.Git.ForgeRoutingGitCredentialSource
 T:Bazaar.Server.Git.GitCommitInfo
 T:Bazaar.Server.Git.GitCredential
 T:Bazaar.Server.Git.GitCredentialUnavailableException
@@ -401,6 +408,7 @@ T:Bazaar.Server.Git.ListPrsQuery
 T:Bazaar.Server.Git.MergeRequest
 T:Bazaar.Server.Git.MergeResult
 T:Bazaar.Server.Git.OpenPrRequest
+T:Bazaar.Server.Git.OwnerCredentialScope
 T:Bazaar.Server.Git.PagedResult`1
 T:Bazaar.Server.Git.PrDetail
 T:Bazaar.Server.Git.PrFile

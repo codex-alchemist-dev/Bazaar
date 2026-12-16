@@ -60,11 +60,11 @@ public sealed class DispatchComponent : ICdaxModule
 
         services.TryAddSingleton<IDispatchWorld>(sp => new DispatchWorld(
             sp.GetRequiredService<TaskService>(),
-            sp.GetRequiredService<IBoardDirectoryReader>(),
             sp.GetRequiredService<IAgentStore>(),
             sp.GetRequiredService<IGcMembershipSource>(),
             sp.GetRequiredService<IInboxStore>(),
-            sp.GetService<IAgentWakeGate>()));
+            sp.GetService<IAgentWakeGate>(),
+            sp.GetRequiredService<DispatchOptions>().MaxCardsPerPass));
         services.TryAddSingleton(sp => new DispatchPass(sp.GetRequiredService<IDispatchWorld>(), sp.GetRequiredService<DispatchOptions>(), TimeProvider.System, sp.GetService<ICardOfferExclusions>()));
         services.AddHostedServiceOrIdle(
             "ryusei-dispatch", "pass",

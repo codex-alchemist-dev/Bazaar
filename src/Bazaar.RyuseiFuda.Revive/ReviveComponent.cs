@@ -4,6 +4,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.GcPing;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,7 +29,7 @@ public sealed class ReviveComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["kanban"],
         Provides: ["feature:ryusei-resume"],
-        SoftDependsOn: ["agent-turns", "gc"],
+        SoftDependsOn: ["agent-turns", "gc", "gc-ping"],
         Description: "Re-wakes the owner of an In progress card that has no queued or running wake, after an idle gap, with caps.",
         Tags: ["company"]);
 
@@ -61,11 +62,12 @@ public sealed class ReviveComponent : ICdaxModule
         services.AddSingleton<IContextSource>(sp => new ReviveContextSource(sp.GetRequiredService<TaskService>(), TimeProvider.System));
         services.TryAddSingleton<IReviveWorld>(sp => new ReviveWorld(
             sp.GetRequiredService<TaskService>(),
-            sp.GetRequiredService<IBoardDirectoryReader>(),
             sp.GetRequiredService<IAgentStore>(),
             sp.GetRequiredService<IInboxStore>(),
-            sp.GetService<IAgentWakeGate>()));
-        services.TryAddSingleton(sp => new RevivePass(sp.GetRequiredService<IReviveWorld>(), sp.GetRequiredService<ReviveOptions>(), TimeProvider.System, sp.GetRequiredService<IReviveLedger>(), sp.GetService<ICardOfferExclusions>()));
+            sp.GetService<IAgentWakeGate>(),
+            sp.GetRequiredService<ReviveOptions>().MaxCardsPerPass));
+        services.TryAddSingleton(sp => new RevivePass(sp.GetRequiredService<IReviveWorld>(), sp.GetRequiredService<ReviveOptions>(), TimeProvider.System, sp.GetRequiredService<IReviveLedger>(), sp.GetService<ICardOfferExclusions>(),
+            sp.GetService<IReviveNotices>() ?? (sp.GetService<IGcPinger>() is { } pinger ? new GcReviveNotices(pinger, sp.GetRequiredService<IAgentStore>()) : null)));
         services.AddHostedServiceOrIdle(
             "ryusei-resume", "pass",
             [typeof(TaskService), typeof(IBoardDirectoryReader), typeof(IAgentStore), typeof(IInboxStore), typeof(IReviveLedger)],

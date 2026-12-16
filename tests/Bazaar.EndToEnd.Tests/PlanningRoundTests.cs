@@ -109,6 +109,9 @@ public abstract class PlanningRoundChecks(PlanningRoundFixture env)
         Assert.True(seen == "in_progress", await DiagnosticsAsync("The engineer never claimed the card.", cts.Token));
         Assert.Equal(worker.AgentId.ToString("D"), await ScalarAsync("SELECT owner_agent_id::text FROM tasks WHERE id = $1", cardId, cts.Token));
 
+        // The assignment wake tells the engineer the card's version and to claim first (a real model guessed expectedVersion 1 without it; docs/design/12, "What the assignment wake shows").
+        Assert.Contains(env.Model.Requests, r => r.Body.Contains("Claim it first: kanban.transition with to=in_progress and expectedVersion=3", StringComparison.Ordinal) && r.Body.Contains("version 3", StringComparison.Ordinal));
+
         // One trigger only: the pass did not make a second one.
         Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM ryusei_trigger WHERE $1 = ANY (target_agent_ids)", planner.AgentId, cts.Token));
     }

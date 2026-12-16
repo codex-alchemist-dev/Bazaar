@@ -90,6 +90,70 @@ public sealed class GcContextSource(IGcAgentContextReader stream, IGcReadAccess 
             var text = message.Text.Length > _options.MaxMessageChars
                 ? message.Text[.._options.MaxMessageChars]
                 : message.Text;
-            return $"[{message.N.ToString(CultureInfo.InvariantCulture)}] {message.AuthorId:D}: {text}";
+            var line = $"[{message.N.ToString(CultureInfo.InvariantCulture)}] {message.AuthorId:D}: {text}";
+            return message.Refs is { Count: > 0 } refs ? line + "\n" + AttachmentLine(refs) : line;
         }));
+
+    /// <summary>Longest text taken from one snapshot field, and from the whole line (doc 01, "Agent wake context").</summary>
+    private const int _maxFieldChars = 200, _maxLineChars = 600;
+
+    /// <summary>
+    /// One <c>attached:</c> line naming each reference of a message from its frozen snapshot (doc 01 "Agent wake context", PROPOSED). Snapshot
+    /// text is data: control characters are dropped and each field and the whole line are cut. File bytes are never included.
+    /// </summary>
+    internal static string AttachmentLine(IReadOnlyList<WireEntryRef> refs)
+    {
+        var parts = refs.Select(Describe);
+        var line = "    attached: " + string.Join("; ", parts);
+        return line.Length > _maxLineChars ? line[.._maxLineChars] + "..." : line;
+    }
+
+    private static string Describe(WireEntryRef r)
+    {
+        System.Text.Json.JsonDocument? doc = null;
+        try
+        {
+            try { doc = System.Text.Json.JsonDocument.Parse(string.IsNullOrWhiteSpace(r.Snapshot) ? "{}" : r.Snapshot); }
+            catch (System.Text.Json.JsonException) { }
+
+            string? Str(string name) =>
+                doc is not null && doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                && doc.RootElement.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? Clean(v.GetString()) : null;
+            long? Num(string name) =>
+                doc is not null && doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                && doc.RootElement.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.Number && v.TryGetInt64(out var n) ? n : null;
+
+            var id = Clean(r.Id) ?? "";
+            switch (r.Kind)
+            {
+                case "task":
+                    var state = Str("state");
+                    return $"card \"{Str("title") ?? "untitled"}\"{(state is null ? "" : $" ({state})")} id {id}";
+                case "pr":
+                    return $"pull request {id}";
+                case "vault_doc":
+                    return $"document {id}";
+                case "blob":
+                    var detail = string.Join(", ", new[] { Str("mediaType"), Num("size") is { } size ? size.ToString(CultureInfo.InvariantCulture) + " bytes" : null }.Where(x => x is not null));
+                    return $"file \"{Str("name") ?? "unnamed"}\"{(detail.Length == 0 ? "" : $" ({detail})")} hash {id}";
+                default:
+                    return $"{Clean(r.Kind)} {id}";
+            }
+        }
+        finally
+        {
+            doc?.Dispose();
+        }
+    }
+
+    private static string? Clean(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return null;
+        var chars = value.Where(c => !char.IsControl(c)).ToArray();
+        var text = new string(chars).Trim();
+        if (text.Length > _maxFieldChars)
+            text = text[.._maxFieldChars];
+        return text.Length == 0 ? null : text;
+    }
 }

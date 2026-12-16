@@ -78,6 +78,7 @@ public sealed partial class LoopModel : IAsyncDisposable
             var called = new List<string>();
             var lastTool = "";
             var lastRole = "";
+            var lastUser = new StringBuilder();
             if (doc.RootElement.TryGetProperty("messages", out var messages))
             {
                 foreach (var m in messages.EnumerateArray())
@@ -85,6 +86,15 @@ public sealed partial class LoopModel : IAsyncDisposable
                     lastRole = m.TryGetProperty("role", out var r) ? r.GetString() ?? "" : "";
                     var content = m.TryGetProperty("content", out var c) ? (c.ValueKind == JsonValueKind.String ? c.GetString() ?? "" : c.ToString()) : "";
                     text.AppendLine(content);
+                    if (lastRole == "user")
+                    {
+                        // A turn's own calls follow its last user message. Earlier turns of the same agent are history: counting their calls made a
+                        // resumed card look committed (soak v3: needs_links until the repeat guard tripped).
+                        called.Clear();
+                        lastUser.Clear();
+                        lastUser.Append(content);
+                    }
+
                     if (lastRole == "tool")
                     {
                         lastTool = content;
@@ -150,10 +160,17 @@ public sealed partial class LoopModel : IAsyncDisposable
                 Interlocked.Increment(ref _plannerCalls);
                 next = PlannerStep(full, called);
             }
+            else if (offered.Contains("git_commit") && lastUser.ToString().Contains("Your shift is ending and you rest after this turn", StringComparison.Ordinal))
+            {
+                // The wrap-up turn (doc 09) is no task session: no worktree is bound, so patch and commit have nothing to write in. The scripted
+                // engineer only stops. (Run 5 moved the card to Review here, was refused needs_links 20 times and tripped the repeat-call guard.)
+                Interlocked.Increment(ref _otherCalls);
+                next = null;
+            }
             else if (offered.Contains("git_commit"))
             {
                 Interlocked.Increment(ref _engineerCalls);
-                next = await EngineerStepAsync(full, called, http.RequestAborted);
+                next = await EngineerStepAsync(lastUser.Length > 0 && CardPattern().IsMatch(lastUser.ToString()) ? lastUser.ToString() : full, called, http.RequestAborted);
             }
             else
             {

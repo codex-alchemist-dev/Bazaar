@@ -14,14 +14,14 @@ PG18_TARBALL=postgresql-18.7.tar.gz
 PG18_URL=https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.gz
 PG18_SHA256=19c2dc7d8520e10532d082b43c36c4d2dcc6cd9e40506c6f598e7338f84bbde7
 
-PG19_VERSION=19rc2
-PG19_TARBALL=postgresql-19rc2.tar.gz
-PG19_URL=https://ftp.postgresql.org/pub/source/v19rc2/postgresql-19rc2.tar.gz
-PG19_SHA256=ea5b4ebcbc0b0e8c804a647af546ffa05727c55087b0458c818c1f8058c229b7
+PG19_VERSION=19.0
+PG19_TARBALL=postgresql-19.0.tar.gz
+PG19_URL=https://ftp.postgresql.org/pub/source/v19.0/postgresql-19.0.tar.gz
+PG19_SHA256=763a0da85d78278db309b7fdc63dc7f980b256507a97384f074a6c78dd6d926a
 
-# pgvector: the same pin as versions.txt (computed on a Linux and a Windows GitHub runner from the v0.8.7 GitHub archive,
-# 2026-11-15; both agreed, run 43711548274). Keep this equal to versions.txt when either moves.
-PGVECTOR_VERSION=0.8.7
-PGVECTOR_TARBALL=pgvector-0.8.7.tar.gz
-PGVECTOR_URL=https://github.com/pgvector/pgvector/archive/refs/tags/v0.8.7.tar.gz
-PGVECTOR_SHA256=CAC0B10C360F05B2D521200105BA3697E773D4CD3731F5A915A7E37EBE0BEA85
+# pgvector: the same pin as versions.txt (computed on a Linux and a Windows GitHub runner from the v1.0.0 GitHub archive,
+# 2026-12-14; both agreed, workflow run 49200258536). Keep this equal to versions.txt when either moves.
+PGVECTOR_VERSION=1.0.0
+PGVECTOR_TARBALL=pgvector-1.0.0.tar.gz
+PGVECTOR_URL=https://github.com/pgvector/pgvector/archive/refs/tags/v1.0.0.tar.gz
+PGVECTOR_SHA256=4C51677B5620BCE4544F06B34E354805CE05662BE58927AE6119CE54C4D15952

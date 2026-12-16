@@ -5,6 +5,7 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Presence.Sources.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -25,9 +26,13 @@ public sealed class MemoryContextSourceTests
     private static TurnContextRequest Request(Guid? gc = null, long? seq = 5) =>
         new(_agent, Guid.NewGuid(), TurnRole.Actor, "mention", [], gc?.ToString("D"), seq);
 
-    private static MemoryContextSource Source(FakeReader? reader, FakeMemory? memory)
+    private static MemoryContextSource Source(FakeReader? reader, FakeMemory? memory, IGcKindLookup? kinds = null, IAgentProjectLookup? projects = null)
     {
         var services = new ServiceCollection();
+        if (kinds is not null)
+            services.AddSingleton(kinds);
+        if (projects is not null)
+            services.AddSingleton(projects);
         if (reader is not null)
             services.AddSingleton<IGcAgentContextReader>(reader);
         if (memory is not null)
@@ -123,9 +128,73 @@ public sealed class MemoryContextSourceTests
     }
 
     [Fact]
+    public async Task A_project_gc_passes_its_project_and_asks_for_the_company_tier()
+    {
+        var memory = new FakeMemory(Ok());
+        await Source(new FakeReader("q"), memory, new FakeKinds(new GcKindInfo(TurnGcKind.Project, "atlas"))).ReadAsync(Request(_gc), CancellationToken.None);
+
+        Assert.Equal("atlas", memory.Request!.ProjectScope);
+        Assert.True(memory.Request.IncludeCompany);
+        Assert.Equal("turn_start", memory.Request.Trigger);
+    }
+
+    [Fact]
+    public async Task A_gc_with_no_project_falls_back_to_the_agents_current_project()
+    {
+        var memory = new FakeMemory(Ok());
+        await Source(new FakeReader("q"), memory, new FakeKinds(GcKindInfo.Other), new FakeProjects("borealis")).ReadAsync(Request(_gc), CancellationToken.None);
+
+        Assert.Equal("borealis", memory.Request!.ProjectScope);
+    }
+
+    [Fact]
+    public async Task No_project_keeps_the_private_area_and_the_company_tier()
+    {
+        var memory = new FakeMemory(Ok());
+        await Source(new FakeReader("q"), memory).ReadAsync(Request(_gc), CancellationToken.None);
+
+        Assert.Null(memory.Request!.ProjectScope);
+        Assert.True(memory.Request.IncludeCompany);
+    }
+
+    [Fact]
+    public async Task An_invalid_project_slug_is_never_passed_on()
+    {
+        var memory = new FakeMemory(Ok());
+        await Source(new FakeReader("q"), memory, new FakeKinds(new GcKindInfo(TurnGcKind.Project, "../other"))).ReadAsync(Request(_gc), CancellationToken.None);
+
+        Assert.Null(memory.Request!.ProjectScope);
+    }
+
+    [Fact]
+    public async Task A_failing_project_lookup_still_gives_memory_without_a_project()
+    {
+        var memory = new FakeMemory(Ok(Hit("D-1")));
+        var items = await Source(new FakeReader("q"), memory, new ThrowingKinds()).ReadAsync(Request(_gc), CancellationToken.None);
+
+        Assert.Single(items);
+        Assert.Null(memory.Request!.ProjectScope);
+    }
+
+    [Fact]
     public void The_source_follows_the_gc_backread()
     {
         Assert.True(Source(null, null).Order > ContextSourceOrder.GcBackread);
+    }
+
+    private sealed class FakeKinds(GcKindInfo info) : IGcKindLookup
+    {
+        public ValueTask<GcKindInfo> LookupAsync(Guid gcId, CancellationToken ct) => ValueTask.FromResult(info);
+    }
+
+    private sealed class ThrowingKinds : IGcKindLookup
+    {
+        public ValueTask<GcKindInfo> LookupAsync(Guid gcId, CancellationToken ct) => throw new InvalidOperationException("boom");
+    }
+
+    private sealed class FakeProjects(string? slug) : IAgentProjectLookup
+    {
+        public ValueTask<string?> GetCurrentProjectAsync(Guid agentId, CancellationToken ct) => ValueTask.FromResult(slug);
     }
 
     private sealed class FakeReader(string? text) : IGcAgentContextReader

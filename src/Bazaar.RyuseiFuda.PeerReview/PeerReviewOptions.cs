@@ -15,6 +15,9 @@ public sealed class PeerReviewOptions
     /// <summary>Boards to serve. Empty serves every board.</summary>
     public List<Guid> ProjectIds { get; set; } = [];
 
+    /// <summary>Most cards one pass reads from the boards, in one bounded query (the oldest first). A backlog past it is read on later passes as cards move.</summary>
+    public int MaxCardsPerPass { get; set; } = 500;
+
     /// <summary>Time between passes.</summary>
     public TimeSpan PassInterval { get; set; } = TimeSpan.FromSeconds(20);
 
@@ -45,6 +48,11 @@ public sealed class PeerReviewOptions
         if (PassInterval <= TimeSpan.Zero)
         {
             throw new ArgumentException("PassInterval must be positive.", nameof(PassInterval));
+        }
+
+        if (MaxCardsPerPass < 1)
+        {
+            throw new ArgumentException("MaxCardsPerPass must be at least 1.", nameof(MaxCardsPerPass));
         }
 
         if (ReAskAfter < TimeSpan.Zero)

@@ -33,6 +33,26 @@ public class MemoryWriteQueueTests
     }
 
     [Fact]
+    public async Task A_write_the_vault_can_never_commit_is_quarantined_and_does_not_block_later_writes()
+    {
+        var sink = new RecordingBatchSink();
+        var spool = new InMemoryMemorySpool();
+        var queue = new MemoryWriteQueue(_agent, sink, spool, new FakeTimeProvider(_start), refusal: MemoryWritePaths.Refusal);
+
+        await queue.EnqueueAsync(Item("company/memory/lessons/x-12345678.md"), Ct);
+        await queue.EnqueueAsync(Item($"agents/{_agent}/memory/lessons/y-12345678.md"), Ct);
+        await queue.FlushTurnAsync(Ct);
+
+        Assert.Single(sink.Commits);
+        Assert.Single(sink.Commits[0].Items);
+        Assert.Equal(0, queue.PendingCount);
+        Assert.Equal(0, spool.Count);
+        var kept = Assert.Single(await spool.ReadQuarantinedAsync(Ct));
+        Assert.Equal("company/memory/lessons/x-12345678.md", kept.Item.Path);
+        Assert.False(string.IsNullOrEmpty(kept.Reason));
+    }
+
+    [Fact]
     public async Task Turn_flush_with_nothing_pending_makes_no_commit()
     {
         var sink = new RecordingBatchSink();

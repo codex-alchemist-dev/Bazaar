@@ -108,6 +108,11 @@ public sealed class MemoryContextService : IMemoryContextService
             return MemoryContextOutcome.Fail(MemoryContextErrorCodes.BadRequest, "The project scope must be a project slug.");
         }
 
+        if (request.Trigger is { } trigger && (trigger.Length > 32 || !trigger.All(c => char.IsAsciiLetterLower(c) || c == '_')))
+        {
+            return MemoryContextOutcome.Fail(MemoryContextErrorCodes.BadRequest, "The trigger must be a short lower snake case name.");
+        }
+
         if (request.TokenBudget < 0 || request.MaxHits < 0)
         {
             return MemoryContextOutcome.Fail(MemoryContextErrorCodes.BadRequest, "Token budget and max hits must not be negative.");
@@ -132,9 +137,26 @@ public sealed class MemoryContextService : IMemoryContextService
         int budget = request.TokenBudget == 0 ? limits.MaxTokens : Math.Min(request.TokenBudget, limits.MaxTokens);
         int maxHits = request.MaxHits == 0 ? limits.MaxHits : Math.Min(request.MaxHits, limits.MaxHits);
 
-        string[] scope = request.ProjectScope is null
-            ? [$"agents/{request.AgentId}/memory/"]
-            : [$"agents/{request.AgentId}/memory/", $"projects/{request.ProjectScope}/"];
+        // The project area is in scope only when the principal may read it: an agent that is not a member of the project (doc 93) gets
+        // no project prefix, and the per-row and per-hop checks below still apply (deny by default).
+        string? projectScope = request.ProjectScope;
+        if (projectScope is not null && principal.Kind == VaultPrincipalKind.Agent && !CanReadProject(principal, projectScope))
+        {
+            projectScope = null;
+        }
+
+        var scopeList = new List<string> { $"agents/{request.AgentId}/memory/" };
+        if (projectScope is not null)
+        {
+            scopeList.Add($"projects/{projectScope}/");
+        }
+
+        if (request.IncludeCompany)
+        {
+            scopeList.Add("company/memory/");
+        }
+
+        string[] scope = [.. scopeList];
         var alreadyInContext = new HashSet<string>(request.AlreadyInContext ?? [], StringComparer.Ordinal);
         var texts = new Dictionary<string, PackedText>(StringComparer.Ordinal);
         var eligible = new HashSet<string>(StringComparer.Ordinal);
@@ -210,7 +232,9 @@ public sealed class MemoryContextService : IMemoryContextService
             ["route"] = caller.Route,
             ["session"] = caller.Session,
             ["agent_scope"] = request.AgentId,
-            ["project_scope"] = request.ProjectScope,
+            ["project_scope"] = projectScope,
+            ["include_company"] = request.IncludeCompany,
+            ["trigger"] = request.Trigger,
             ["result_count"] = hits.Count,
             // "tokens_used" in the spec; the payload guard refuses any key containing "token", so the count is "budget_used".
             ["budget_used"] = tokensUsed,
@@ -234,6 +258,9 @@ public sealed class MemoryContextService : IMemoryContextService
 
         return MemoryContextOutcome.Ok(new MemoryContextResult(hits, retrieval.LexicalOnly, retrieval.LexicalOnlyReason, tokensUsed, truncated, auditId));
     }
+
+    private bool CanReadProject(VaultPrincipal who, string slug) =>
+        VaultPath.TryParse($"projects/{slug}/memory/probe", out VaultPath? parsed) && _access.CanRead(who, parsed!);
 
     private bool CanRead(VaultPrincipal who, string path) =>
         VaultPath.TryParse(path, out VaultPath? parsed) && _access.CanRead(who, parsed!);

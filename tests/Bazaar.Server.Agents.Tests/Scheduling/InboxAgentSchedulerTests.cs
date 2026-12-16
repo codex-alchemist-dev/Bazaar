@@ -120,7 +120,7 @@ public sealed class InboxAgentSchedulerTests
         var pass = await Scheduler(due).RunOnceAsync(Ct);
 
         Assert.Equal(AgentSchedulerPass.Empty, pass);
-        Assert.Equal([20], due.Limits);
+        Assert.Equal([21], due.Limits); // the cap plus one look-ahead (nothing running)
         Assert.Empty(_guard.Wakes);
         Assert.Empty(_runner.Requests);
     }
@@ -306,9 +306,10 @@ public sealed class InboxAgentSchedulerTests
 
         var pass = await Scheduler(due, Options(maxAgentsPerPass: 2)).RunOnceAsync(Ct);
 
-        Assert.Equal([2], due.Limits);
+        Assert.Equal([3], due.Limits);
         Assert.Equal(2, pass.AgentsDue);
         Assert.Equal(2, pass.TurnsStarted);
+        Assert.Equal(1, pass.DueBacklog);
     }
 
     [Fact]
@@ -545,14 +546,46 @@ public sealed class InboxAgentSchedulerTests
 
         // The second pass returned while the first is still held by the slow agent: it skipped that agent and ran the other one again.
         Assert.False(first.IsCompleted);
-        Assert.Equal(2, second.AgentsDue);
+        // The running agent is left out of the look, so it is neither counted as due nor as a skipped lease.
+        Assert.Equal(1, second.AgentsDue);
         Assert.Equal(1, second.TurnsStarted);
-        Assert.Equal(1, second.SkippedLeaseNotAcquired);
+        Assert.Equal(1, second.AgentsInFlight);
         Assert.Equal(1, _runner.Requests.Count(r => r.AgentId == slow));
 
         release.SetResult();
         var finished = await first;
         Assert.Equal(2, finished.TurnsStarted);
+    }
+
+    [Fact]
+    public async Task Slow_turns_do_not_hide_the_agents_behind_them_from_a_pass_that_is_capped_to_fewer_agents()
+    {
+        // Head of line (weekly audit Y6): the running agents stay due, so with a cap of 1 and the first agent running, the old look saw only that agent.
+        var agents = Agents(3);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var slowStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _runner.OnRun = async (request, ct) =>
+        {
+            if (request.AgentId == agents[0])
+            {
+                slowStarted.TrySetResult();
+                await release.Task.WaitAsync(ct);
+            }
+
+            return TurnEndReason.FinalMessage;
+        };
+        var scheduler = Scheduler(new FakeDueAgentReader(agents), Options(maxAgentsPerPass: 1));
+
+        var first = scheduler.RunOnceAsync(Ct);
+        await slowStarted.Task.WaitAsync(Ct);
+        var second = await scheduler.RunOnceAsync(Ct);
+
+        Assert.Equal(1, second.TurnsStarted);
+        Assert.Equal(1, _runner.Requests.Count(r => r.AgentId == agents[1]));
+        Assert.Equal(1, second.DueBacklog);
+
+        release.SetResult();
+        await first;
     }
 
     [Fact]

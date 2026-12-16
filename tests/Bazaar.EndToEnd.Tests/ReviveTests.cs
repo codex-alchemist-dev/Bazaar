@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Text;
+using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Contracts.Wire;
+using Bazaar.Contracts.Wire.Codec;
 using Bazaar.EndToEnd.Tests.Harness;
 using Npgsql;
 
@@ -21,6 +24,13 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         var cardId = Guid.NewGuid();
         await GrantAsync(a.AgentId, ct);
 
+        // Owner ruling 2026-12-12: agents speak in the chat. The resume turn's reply is read back from the card's origin chat over the wire.
+        var client = NewClient();
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(150));
+        var run = client.RunAsync(cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + a.GcId.ToString("D"), cts.Token);
+
         await InsertCardAsync(cardId, a.AgentId, a.GcId, ct);
         await using (var link = env.Db.CreateCommand("INSERT INTO task_links (task_id, kind, ref) VALUES ($1, 'commit', 'e2e0000000000000000000000000000000000002')"))
         {
@@ -34,6 +44,27 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         Assert.True(await WaitForStateAsync(cardId, "review", 90, ct) == "review", await DiagnosticsAsync("The stalled card was never re-woken to Review.", ct));
         var wakes = await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct);
         Assert.True(wakes == "1", await DiagnosticsAsync("Expected exactly one resume wake, saw " + wakes, ct));
+
+        // Two visible lines, in either order: the system's note that the owner is being woken (it does not mention the agent, so the wake is not doubled), and the agent's own reply.
+        WireGcMessage? note = null, reply = null;
+        while (note is null || reply is null)
+        {
+            var message = await client.Messages.ReadAsync(cts.Token);
+            if (message.AuthorId == a.AgentId)
+            {
+                reply ??= message;
+            }
+            else if (message.Text.Contains("is being woken to carry on", StringComparison.Ordinal) && message.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal))
+            {
+                note ??= message;
+            }
+        }
+
+        Assert.True(note.Text.Contains("Stalled work", StringComparison.Ordinal), "note: " + note.Text);
+        Assert.True(note.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal), "note: " + note.Text);
+        Assert.Empty(note.Mentions);
+        Assert.False(string.IsNullOrWhiteSpace(reply.Text), "The resumed agent said nothing in the card's chat.");
+        await StopAsync(cts, run);
 
         // The ledger row is in Postgres (migration ryusei/0005), so the caps and the reassign clock survive a restart.
         Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM revive_resume WHERE task_id = $1 AND n = 1 AND card_version = 3", cardId, null, ct));
@@ -59,12 +90,28 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         }
 
         // No call is queued for this card, so every turn on it ends with a plain reply and the card never changes.
+        var client = NewClient();
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(200));
+        var run = client.RunAsync(cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + a.GcId.ToString("D"), cts.Token);
         await InsertCardAsync(cardId, a.AgentId, a.GcId, ct);
 
         var state = await WaitForStateAsync(cardId, "ready", 120, ct);
         Assert.True(state == "ready", await DiagnosticsAsync("The stalled card was never handed back to Ready.", ct));
         Assert.True(int.Parse(await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:resume:' || $2::text || ':%'", a.AgentId, cardId, ct) ?? "0", CultureInfo.InvariantCulture) >= 2,
             await DiagnosticsAsync("Handed back before the minimum number of resumes.", ct));
+
+        // The hand-back is a message in the card's chat that a client's message stream carries: it names the card and why, and does not mention the agent (owner ruling 2026-12-12).
+        // The reason line of the board's own transition is a `system` event with the reason in its payload; it stays in the log as well.
+        var line = await ReadUntilAsync(client, m => m.Text.Contains("is back in Ready", StringComparison.Ordinal) && m.Text.Contains(cardId.ToString("D"), StringComparison.Ordinal), cts.Token);
+        Assert.Contains("stalled: no progress", line.Text, StringComparison.Ordinal);
+        Assert.Contains(cardId.ToString("D"), line.Text, StringComparison.Ordinal);
+        Assert.Empty(line.Mentions);
+        await StopAsync(cts, run);
+        Assert.Equal("1", await ScalarAsync(
+            "SELECT count(*)::text FROM gc_event WHERE gc_id = $1 AND kind = 'system' AND author_kind = 'system' AND payload->>'to' = 'ready' AND payload->>'reason' LIKE 'stalled: no progress%' AND payload->>'task_id' = $2::text",
+            a.GcId, cardId, ct));
 
         // Dispatch offers it to the other agent, and the stalled agent is never offered it again.
         string? owner = null;
@@ -77,6 +124,37 @@ public sealed class ReviveTests(EndToEndFixture env) : IClassFixture<EndToEndFix
         Assert.True(owner == b.AgentId.ToString("D"), await DiagnosticsAsync("Dispatch did not offer the handed-back card to the other agent (owner " + owner + ").", ct));
         Assert.Equal("0", await ScalarAsync("SELECT count(*)::text FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1 AND source_ref LIKE 'kanban:assign:' || $2::text || ':%'", a.AgentId, cardId, ct));
         Assert.Equal("1", await ScalarAsync("SELECT count(*)::text FROM card_offer_exclusion WHERE task_id = $1", cardId, null, ct));
+    }
+
+    private WireClient NewClient() => new(
+        new WebSocketWireTransportFactory(env.Host.WireUri),
+        new JsonWireCodec(),
+        new InMemoryCursorStore(),
+        new WireClientOptions { DeviceId = "e2e-revive", DeviceClass = "headless", ClientBuild = "0.0.0-e2e", Credential = EndToEndFixture.DevToken },
+        TimeProvider.System);
+
+    private static async Task<WireGcMessage> ReadUntilAsync(WireClient client, Func<WireGcMessage, bool> match, CancellationToken ct)
+    {
+        while (true)
+        {
+            var message = await client.Messages.ReadAsync(ct);
+            if (match(message))
+            {
+                return message;
+            }
+        }
+    }
+
+    private static async Task StopAsync(CancellationTokenSource cts, Task run)
+    {
+        await cts.CancelAsync();
+        try
+        {
+            await run;
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private async Task GrantAsync(Guid agentId, CancellationToken ct)

@@ -1,4 +1,4 @@
-api-version: 1.3.0
+api-version: 1.4.0
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Break
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Draining
 F:Bazaar.Server.WorkLife.AvailabilityMachineState.Off
@@ -132,6 +132,7 @@ M:Bazaar.Server.WorkLife.EvaluationOptions.ToString()
 M:Bazaar.Server.WorkLife.IAgentAvailabilityReader.GetAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentCapacityStore.BlockAsync(System.Guid,System.DateTimeOffset,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentCapacityStore.ClearAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.WorkLife.IAgentHomeGcPinger.PostMentioningAsync(System.Guid,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentHomeGcPoster.PostAsync(System.Guid,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentOwnAvailability.GetOwnAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.WorkLife.IAgentScheduleProvisioner.EnsureScheduleAsync(System.Guid,System.Threading.CancellationToken)
@@ -228,6 +229,7 @@ T:Bazaar.Server.WorkLife.EvaluationOptions
 T:Bazaar.Server.WorkLife.HomeGcPostOutcome
 T:Bazaar.Server.WorkLife.IAgentAvailabilityReader
 T:Bazaar.Server.WorkLife.IAgentCapacityStore
+T:Bazaar.Server.WorkLife.IAgentHomeGcPinger
 T:Bazaar.Server.WorkLife.IAgentHomeGcPoster
 T:Bazaar.Server.WorkLife.IAgentOwnAvailability
 T:Bazaar.Server.WorkLife.IAgentScheduleProvisioner

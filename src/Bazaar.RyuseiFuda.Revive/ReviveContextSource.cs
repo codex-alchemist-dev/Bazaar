@@ -33,7 +33,7 @@ public sealed class ReviveContextSource(TaskService tasks, TimeProvider time) : 
             var idle = time.GetUtcNow() - card.UpdatedAt;
             var line = string.Create(
                 CultureInfo.InvariantCulture,
-                $"Card {card.Id:D} \"{card.Title}\" (project {card.ProjectId:D}, column {KanbanText.ToSql(card.State)}, discussed in GC {card.OriginGcId:D}).");
+                $"Card {card.Id:D} \"{card.Title}\" (project {card.ProjectId:D}, column {KanbanText.ToSql(card.State)}, version {card.Version}, discussed in GC {card.OriginGcId:D}).");
             var version = card.Version.ToString(CultureInfo.InvariantCulture);
             items.Add(new ContextSourceItem(card.Id.ToString("D"), version, line, ContextSection.TaskState));
             items.Add(new ContextSourceItem(

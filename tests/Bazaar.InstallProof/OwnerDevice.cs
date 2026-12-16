@@ -2,6 +2,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Bazaar.Approvals;
+using Bazaar.Contracts.Approvals;
+using Bazaar.Contracts.Git;
+using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.TalentPool.Component;
 using Npgsql;
 
@@ -59,6 +62,26 @@ public sealed class OwnerDevice
         var payload = new OwnerPayload(action, Guid.NewGuid(), argsHash, headSha, HumanId, DeviceId.ToString("D"), now, now.AddMinutes(5), RandomNumberGenerator.GetBytes(OwnerSignedPayload.NonceLength));
         var message = OwnerSignedPayload.Build(payload);
         return (payload, _key.SignData(message, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+    }
+
+    /// <summary>Approves one pending approval card (a push, for example) with the device key and posts the decision. Returns the HTTP status.</summary>
+    public async Task<int> ApproveAsync(HttpClient http, ApprovalCardDto card, CancellationToken ct)
+    {
+        var message = ApprovalSignature.Message(card.ApprovalId, Bazaar.Server.Security.Approvals.ApprovalDecision.Approve, Convert.FromHexString(card.PayloadHash), card.ExpiresAt, DeviceId.ToString("D"));
+        var signature = _key.SignData(message, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        var dto = new ApprovalDecisionDto(card.ApprovalId, ApprovalDecisionKind.ApproveOnce, DeviceId.ToString("D"), Convert.ToBase64String(signature), DateTimeOffset.UtcNow);
+        using var response = await http.PostAsJsonAsync(ApprovalRoutes.Decision(card.ApprovalId), dto, ct);
+        return (int)response.StatusCode;
+    }
+
+    /// <summary>Signs the owner's squash merge of one pull request (doc 21, owner-signed merge) and posts it to the neutral merge route. Returns the HTTP status and body.</summary>
+    public async Task<(int Status, string Body)> MergeAsync(HttpClient http, string provider, string owner, string repo, long number, string headSha, string title, string signOff, CancellationToken ct)
+    {
+        var args = GitMergeArgsHash.Compute(provider, owner + "/" + repo, number, headSha, title, signOff);
+        var (p, sig) = Sign(GitMergeArgsHash.Action, args, headSha);
+        var approval = new GitOwnerApprovalDto(p.Action, p.ApprovalId, Convert.ToBase64String(p.ArgsHash), p.HeadSha, p.HumanId, p.DeviceId, p.IssuedAt, p.ExpiresAt, Convert.ToBase64String(p.Nonce), Convert.ToBase64String(sig));
+        using var response = await http.PostAsJsonAsync($"/git/{provider}/repos/{owner}/{repo}/prs/{number}/merge", new GitMergeRequestDto(headSha, title, signOff, approval), ct);
+        return ((int)response.StatusCode, await response.Content.ReadAsStringAsync(ct));
     }
 
     /// <summary>Signs the one-signature grant of a named tool bundle and posts it (doc 45 section 1.15a, doc 32 section 5a). Returns the HTTP status.</summary>

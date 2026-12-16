@@ -341,4 +341,23 @@ public sealed class DensityPlannerTests
         Assert.Throws<ArgumentNullException>(() => DensityPlanner.Plan(null!, new HostMemory(1, 1), 0, 0, [], Opts(), _now));
         Assert.Throws<ArgumentNullException>(() => DensityPlanner.Plan(Req(), null!, 0, 0, [], Opts(), _now));
     }
+
+    [Theory]
+    [InlineData(DensityGuestOs.Android)]
+    [InlineData(DensityGuestOs.Ios)]
+    [InlineData(DensityGuestOs.MacOs)]
+    public void Idle_device_guests_go_after_idle_windows_and_linux_vms(DensityGuestOs device)
+    {
+        var running = new[] { Run(1, 1000, device, idleMin: 100), Run(2, 1000, DensityGuestOs.Linux, idleMin: 5), Run(3, 1000, DensityGuestOs.Windows, idleMin: 5) };
+        var plan = Plan(Req(3000), 10_000, 1000, running);
+        Assert.Equal([3, 2, 1], VictimNumbers(plan));
+    }
+
+    [Fact]
+    public void A_device_guest_whose_backend_cannot_save_is_never_chosen()
+    {
+        var running = new[] { Run(1, 4000, DensityGuestOs.Android, canSave: false) };
+        var plan = Plan(Req(4000), 10_000, 1000, running);
+        Assert.IsNotType<AdmissionPlan.Admit>(plan);
+    }
 }

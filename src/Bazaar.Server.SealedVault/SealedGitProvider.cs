@@ -21,7 +21,7 @@ namespace Bazaar.Server.SealedVault;
 /// objects it points to. This drops the engine's parallelism between a worktree commit and a merge into the main checkout.
 /// </para>
 /// <para>
-/// <b>Fail closed.</b> A failed mount, import or reseal throws, is audited, and (for a reseal) leaves the provider faulted: every later Vault
+/// <b>Fail closed.</b> A failed mount or reseal throws, is audited, and (for a reseal) leaves the provider faulted: every later Vault
 /// call throws until the server restarts and remounts from the sealed state. A commit whose reseal failed is lost on that remount.
 /// </para>
 /// </remarks>
@@ -84,11 +84,6 @@ public sealed class SealedGitProvider : IGitProvider, ISealedVault, IAsyncDispos
             {
                 await _audit.RecordAsync(new SealAuditEvent(DateTimeOffset.UtcNow, "sealvault.mount_unverified", Scope, null, $"Mount root {_options.MountRoot} refused: {verdict.Reason}"), CancellationToken.None).ConfigureAwait(false);
                 throw new InvalidOperationException($"The sealed Vault mount root is not confirmed as tmpfs or the encrypted volume ({verdict.Reason}).");
-            }
-
-            if (_options.ImportFrom is { } source && Directory.Exists(source))
-            {
-                await _repo.ImportCheckoutAsync(source, _options.MountRoot, _verifier, cancellationToken).ConfigureAwait(false);
             }
 
             var request = new SealedGitMountRequest(_options.MountRoot, _options.RepoPath, _verifier, _options.WorktreeRoot, _options.AdoptStaleMount);
@@ -155,6 +150,13 @@ public sealed class SealedGitProvider : IGitProvider, ISealedVault, IAsyncDispos
     public Task<string> CommitAsync(string checkoutPath, string message, GitIdentity author, CancellationToken ct) =>
         MutateAsync(checkoutPath, () => _inner.CommitAsync(checkoutPath, message, author, ct), ct);
 
+    public Task EnsureRepositoryAsync(string repoPath, CancellationToken ct) =>
+        MutateAsync(repoPath, async () =>
+        {
+            await _inner.EnsureRepositoryAsync(repoPath, ct).ConfigureAwait(false);
+            return true;
+        }, ct);
+
     public Task<MergeResult> MergeAsync(string checkoutPath, string branch, GitIdentity author, CancellationToken ct, string? message = null) =>
         MutateAsync(checkoutPath, () => _inner.MergeAsync(checkoutPath, branch, author, ct, message), ct);
 
@@ -177,6 +179,13 @@ public sealed class SealedGitProvider : IGitProvider, ISealedVault, IAsyncDispos
 
     public Task<IReadOnlyList<DiffEntry>> DiffAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
         ReadAsync(repoPath, () => _inner.DiffAsync(repoPath, oldSha, newSha, ct), ct);
+
+    // The interface defaults throw NotSupportedException, so a wrapper that does not forward these breaks the review tool's diff of a PR's two commits.
+    public Task<IReadOnlyList<WorkingTreeChange>> DiffCommitsAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
+        ReadAsync(repoPath, () => _inner.DiffCommitsAsync(repoPath, oldSha, newSha, ct), ct);
+
+    public Task<IReadOnlyList<WorkingTreeChange>> DiffWorkingTreeAsync(string checkoutPath, string baseRef, CancellationToken ct) =>
+        ReadAsync(checkoutPath, () => _inner.DiffWorkingTreeAsync(checkoutPath, baseRef, ct), ct);
 
     public Task<string> ResolveCommitAsync(string repoPath, string commitish, CancellationToken ct) =>
         ReadAsync(repoPath, () => _inner.ResolveCommitAsync(repoPath, commitish, ct), ct);

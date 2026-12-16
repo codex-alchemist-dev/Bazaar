@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.CodingGit;
@@ -31,6 +33,14 @@ public sealed class RunningTurnPushSessionRecords : IPushSessionRecords
         _grants = grants;
     }
 
+    /// <summary>
+    /// A turn may push when its tools hold the gate's tool name or the model-facing tool that wraps it (doc 17 [PROPOSED, 2026-12-12]: grants name
+    /// <c>git_push_draft_pr</c>, never the internal <c>git.push</c>, so without this no granted agent could ever be an Actor here).
+    /// </summary>
+    private static bool HoldsPush(RunningTurnInfo turn) =>
+        turn.ToolAllowlist.Contains(PermissionGatePushGate.ToolName, StringComparer.Ordinal)
+        || turn.ToolAllowlist.Contains("git_push_draft_pr", StringComparer.Ordinal);
+
     /// <inheritdoc />
     public async ValueTask<PushSessionRecord?> FindAsync(PushGateRequest request, CancellationToken cancellationToken)
     {
@@ -42,16 +52,27 @@ public sealed class RunningTurnPushSessionRecords : IPushSessionRecords
 
         var turn = _turns.ForAgent(agentId)
             .Where(t => string.Equals(t.TriggerGcId, request.GcId, StringComparison.Ordinal))
-            .OrderByDescending(t => t.ToolAllowlist.Contains(PermissionGatePushGate.ToolName, StringComparer.Ordinal))
+            .OrderByDescending(t => HoldsPush(t))
             .ThenBy(t => t.Depth)
             .ThenBy(t => t.TurnId)
             .FirstOrDefault();
+        // Doc 17 [PROPOSED, 2026-12-12]: a card woken by a dispatch or resume assignment has no trigger GC, so its worktree is keyed by the task id
+        // (CodingTaskWorkspace). Only then does the session fall back to the agent's single running top-level turn, the one working that task.
+        // Several candidate turns, a worktree keyed by a real GC, or no live turn still mean no record.
+        var byTask = false;
+        if (turn is null && string.Equals(request.GcId, request.TaskId, StringComparison.Ordinal))
+        {
+            byTask = true;
+            var candidates = _turns.ForAgent(agentId).Where(t => t.Depth == 0).Take(2).ToList();
+            turn = candidates.Count == 1 ? candidates[0] : null;
+        }
+
         if (turn is null)
         {
             return null;
         }
 
-        var role = turn.ToolAllowlist.Contains(PermissionGatePushGate.ToolName, StringComparer.Ordinal)
+        var role = HoldsPush(turn)
             ? ToolSessionRole.Actor
             : ToolSessionRole.Reader;
 
@@ -66,7 +87,11 @@ public sealed class RunningTurnPushSessionRecords : IPushSessionRecords
             trust = "external";
         }
 
-        var sessionId = turn.SessionId.ToString("D");
+        // Every wake is a new session, so an approval filed in one turn could never be spent in the next. For a task-keyed push the approval is bound to
+        // one id derived from the agent and the task, which stays the same across that card's turns; taint is still read from the live turn's session.
+        var sessionId = byTask
+            ? new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"push-task\n{agentId:D}\n{request.TaskId}"))[..16]).ToString("D")
+            : turn.SessionId.ToString("D");
         ToolApprovalGrant? grant = null;
         if (_grants is not null)
         {

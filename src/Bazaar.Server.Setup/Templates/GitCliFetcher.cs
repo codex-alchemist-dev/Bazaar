@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using Bazaar.Server.Processes;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Setup;
@@ -17,6 +18,9 @@ namespace Bazaar.Server.Setup;
 public sealed class GitCliFetcher : IGitFetcher
 {
     private readonly GitTemplateOptions _options;
+
+    /// <summary>The limit of one git command: the fetch's own timeout, and 4 Mi characters per stream (weekly audit 2026-12-14, W7).</summary>
+    private BoundedProcessOptions CommandLimits => new BoundedProcessOptions(_options.Timeout, 4 * 1024 * 1024).Validated();
 
     /// <param name="options">The operator's git choices.</param>
     public GitCliFetcher(GitTemplateOptions options)
@@ -113,19 +117,9 @@ public sealed class GitCliFetcher : IGitFetcher
             return null;
         }
 
-        try
-        {
-            var drainOut = process.StandardOutput.ReadToEndAsync(token);
-            var drainErr = process.StandardError.ReadToEndAsync(token);
-            await process.WaitForExitAsync(token);
-            await Task.WhenAll(drainOut, drainErr);
-            return process.ExitCode;
-        }
-        catch (OperationCanceledException)
-        {
-            KillTree(process);
-            throw;
-        }
+        // Bounded (weekly audit 2026-12-14, W7): past the configured limit or the output cap the tree is killed and the command fails (-1).
+        var result = await BoundedProcess.RunAsync(process, CommandLimits, token);
+        return result.TimedOut || result.OutputExceeded ? -1 : result.ExitCode;
     }
 
     private async Task<string?> CaptureHeadAsync(string workingDirectory, CancellationToken token)
@@ -136,19 +130,8 @@ public sealed class GitCliFetcher : IGitFetcher
             return null;
         }
 
-        try
-        {
-            var output = process.StandardOutput.ReadToEndAsync(token);
-            var drainErr = process.StandardError.ReadToEndAsync(token);
-            await process.WaitForExitAsync(token);
-            await drainErr;
-            return process.ExitCode == 0 ? (await output).Trim() : null;
-        }
-        catch (OperationCanceledException)
-        {
-            KillTree(process);
-            throw;
-        }
+        var result = await BoundedProcess.RunAsync(process, CommandLimits, token);
+        return result.Succeeded ? result.StandardOutput.Trim() : null;
     }
 
     private Process? StartGit(IReadOnlyList<string> arguments, string workingDirectory)
@@ -199,21 +182,6 @@ public sealed class GitCliFetcher : IGitFetcher
         catch (Win32Exception)
         {
             return null;
-        }
-    }
-
-    private static void KillTree(Process process)
-    {
-        try
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
-        }
-        catch (InvalidOperationException)
-        {
-            // The process ended between the check and the kill.
         }
     }
 

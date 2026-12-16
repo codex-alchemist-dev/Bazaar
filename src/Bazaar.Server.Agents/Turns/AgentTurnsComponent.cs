@@ -77,7 +77,20 @@ public sealed class AgentTurnsComponent : ICdaxModule
         var raw = configuration["Bazaar:Turns:LeaseSeconds"];
         if (string.IsNullOrWhiteSpace(raw))
         {
-            return new TurnRunnerOptions().LeaseDuration;
+            var shipped = new TurnRunnerOptions().LeaseDuration;
+            // A local model on a CPU can take minutes for one call, and the lease only has to outlast the longest single call (doc 05, "Local runtime source").
+            // With the source on and no operator value, the lease is the call limit (at most the 10 minute resilience floor) plus a minute. Read from configuration only,
+            // so this module does not depend on the provider module. A value the operator sets is never changed.
+            if (bool.TryParse(configuration["Bazaar:Gateway:LocalRuntime:Enabled"], out var localOn) && localOn)
+            {
+                var call = int.TryParse(configuration["Bazaar:Gateway:LocalRuntime:TimeoutSeconds"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var configured) && configured is >= 1 and <= 3600
+                    ? configured
+                    : 900;
+                var derived = TimeSpan.FromSeconds(Math.Min(call, 600) + 60);
+                return derived > shipped ? derived : shipped;
+            }
+
+            return shipped;
         }
 
         if (!int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds < MinLeaseSeconds)
@@ -110,6 +123,18 @@ public sealed class AgentTurnsComponent : ICdaxModule
         };
         options.Validate();
         return options;
+    }
+
+    /// <summary>Reads the dispatcher options: <c>Bazaar:AgentTurns:Tools:ToolCallTimeout</c> (a time span, or <c>-00:00:00.001</c> for none). An unset key keeps the default; a zero or negative value other than "none" throws at startup.</summary>
+    internal static ToolDispatcherOptions ToolDispatcherFrom(IConfiguration configuration)
+    {
+        var timeout = configuration.GetSection(ToolDispatcherOptions.SectionName).GetValue<TimeSpan?>("ToolCallTimeout") ?? ToolDispatcherOptions.Default.ToolCallTimeout;
+        if (timeout != Timeout.InfiniteTimeSpan && timeout <= TimeSpan.Zero)
+        {
+            throw new InvalidOperationException($"{ToolDispatcherOptions.SectionName}:ToolCallTimeout must be positive (or -00:00:00.001 for no limit).");
+        }
+
+        return new ToolDispatcherOptions { ToolCallTimeout = timeout };
     }
 
     private static int Int(IConfiguration configuration, string key, int fallback)
@@ -176,14 +201,16 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<IInFlightCallStore>(),
             sp.GetRequiredService<IAuditLog>(),
             sp.GetRequiredService<TimeProvider>(),
-            options: null,
+            options: ToolDispatcherFrom(configuration),
             taintListeners: sp.GetServices<ITaintRaisedListener>(),
             logger: sp.GetService<ILogger<ToolDispatcher>>(),
             // Optional (doc 80 section 6.4a): with the tool-hooks module loaded, its chain runs around every call.
             hooks: sp.GetService<Bazaar.Server.ToolHooks.IToolHookChain>(),
             // Feeds the repeat-call guard and clears ping-pong on a tool result (doc 06 "Loop guards"); a trip is recorded when the loop-guard module is loaded.
             loopGuard: sp.GetService<ILoopGuard>(),
-            loopTrips: sp.GetService<Bazaar.LoopGuard.Abstractions.ILoopTripHandler>()),
+            loopTrips: sp.GetService<Bazaar.LoopGuard.Abstractions.ILoopTripHandler>(),
+            // Optional (doc 15 "Approval flow"): with an approval store bound, an owner-approved Tier 2 call runs and an unapproved one files a request.
+            grants: sp.GetService<Bazaar.Server.Security.Approvals.IApprovalStore>() is null ? null : sp.GetService<Bazaar.Server.Security.Approvals.IToolGrantBroker>()),
             part => new UnavailableAgentTurns(part));
         // Modules read session taint through Security.Abstractions (doc 15, "Reads for modules"): the store is the per-session
         // reader, and the directory the runner below registers each run in feeds the per-agent reader.
@@ -197,7 +224,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<IWakeChainDepthSource>(),
             sp.GetRequiredService<ITurnRunner>(),
             sp.GetRequiredService<TurnStarterOptions>(),
-            sp.GetServices<ITaskSessionHook>()));
+            sp.GetServices<ITaskSessionHook>(),
+            sp.GetService<IActiveTaskSource>()));
         // Ends task sessions for the Ryusei card transition (ITaskSessionHook). No hook is registered by default, so this is a no-op.
         services.TryAddSingleton(sp => new TaskSessionEnder(sp.GetServices<ITaskSessionHook>()));
         // The agent, lease, inbox, turn and turn step stores (IAgentStore, ILeaseStore, IInboxStore, ITurnStore, ITurnStepStore)

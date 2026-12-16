@@ -10,42 +10,21 @@ namespace Bazaar.RyuseiFuda.Dispatch;
 /// <summary>The production <see cref="IDispatchWorld"/>: boards and assigns through <see cref="TaskService"/>, agents, GC members and inbox through their ports.</summary>
 public sealed class DispatchWorld(
     TaskService tasks,
-    IBoardDirectoryReader boards,
     IAgentStore agents,
     IGcMembershipSource members,
     IInboxStore inbox,
-    IAgentWakeGate? wakeGate) : IDispatchWorld
+    IAgentWakeGate? wakeGate,
+    int maxCards = 500) : IDispatchWorld
 {
-    private const string _ready = "ready";
-
     /// <inheritdoc />
     public async Task<(IReadOnlyList<DispatchCard> Cards, IReadOnlySet<Guid> BusyAgents)> ReadBoardsAsync(
         IReadOnlyCollection<Guid> projectIds, CancellationToken ct)
     {
-        var served = projectIds.Count > 0
-            ? projectIds
-            : [.. (await boards.ListBoardsAsync(ct).ConfigureAwait(false)).Select(b => b.BoardId)];
-        var cards = new List<DispatchCard>();
-        var busy = new HashSet<Guid>();
-        foreach (var projectId in served)
-        {
-            var snapshot = await tasks.GetBoardSnapshotAsync(projectId, ct).ConfigureAwait(false);
-            foreach (var card in snapshot.Cards)
-            {
-                if (card.State == KanbanText.ToSql(TaskState.InProgress) && card.OwnerAgentId is { } owner)
-                {
-                    busy.Add(owner);
-                }
-                else if (card.State == _ready && card.OwnerAgentId is null && card.UnfinishedBlockerIds.Count == 0)
-                {
-                    if (await tasks.GetTaskAsync(card.Id, ct).ConfigureAwait(false) is { } record)
-                    {
-                        cards.Add(new DispatchCard(record.Id, projectId, record.OriginGcId, record.Version, record.CreatedAt));
-                    }
-                }
-            }
-        }
-
+        // Two statements for the whole pass, whatever the number of boards and cards: the Ready, unowned, unblocked cards (capped), and
+        // the owners of In progress cards (at most one row per agent).
+        var ready = await tasks.ListByStateAsync(new TaskStateQuery([.. projectIds], TaskState.Ready, maxCards, UnownedOnly: true, UnblockedOnly: true), ct).ConfigureAwait(false);
+        var cards = ready.Select(r => new DispatchCard(r.Id, r.ProjectId, r.OriginGcId, r.Version, r.CreatedAt)).ToList();
+        var busy = (await tasks.ListOwnersInStateAsync([.. projectIds], TaskState.InProgress, ct).ConfigureAwait(false)).ToHashSet();
         return (cards, busy);
     }
 
@@ -87,7 +66,7 @@ public sealed class DispatchWorld(
     /// <inheritdoc />
     public async Task<(DispatchAssignResult Result, long? Version)> AssignAsync(Guid taskId, Guid? agentId, long expectedVersion, CancellationToken ct)
     {
-        var r = await tasks.AssignAsync(taskId, agentId, TaskActor.SystemActor, expectedVersion, ct).ConfigureAwait(false);
+        var r = await tasks.AssignAsync(taskId, agentId, TaskActor.SystemActor, expectedVersion, new AssignOptions(Reason: "offered: Ready with no owner"), ct).ConfigureAwait(false);
         return r.Status switch
         {
             TransitionStatus.Applied => (DispatchAssignResult.Applied, r.Version),

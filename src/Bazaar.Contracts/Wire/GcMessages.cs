@@ -60,7 +60,7 @@ public sealed record WireEntryRef(string Kind, string Id, string Snapshot);
 /// <param name="Id">The target's id: a card id, an https PR URL, a Vault path, or the hash <c>POST /blobs</c> returned.</param>
 /// <param name="MediaType">A hint for a blob's media type. The server never trusts it.</param>
 [WirePayload]
-public sealed record WirePostRef(string Kind, string Id, string? MediaType = null);
+public sealed record WirePostRef(string Kind, string Id, string? MediaType = null, string? Name = null);
 
 /// <summary>Request <c>gc.send</c>. The envelope <c>id</c> is the idempotency key.</summary>
 /// <param name="GcId">The group chat.</param>

@@ -11,7 +11,7 @@ public sealed record RevivePassResult(int Revived, int Tracked, int Reassigned =
 /// hands a card that made no progress back to Ready. Everything but the idle timer is read from <see cref="IReviveLedger"/>, so caps, gap
 /// doubling and the timeout survive a restart. Passes are serialised in this process; the ledger's key makes two servers safe.
 /// </summary>
-public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimeProvider time, IReviveLedger ledger, ICardOfferExclusions? exclusions = null) : IDisposable
+public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimeProvider time, IReviveLedger ledger, ICardOfferExclusions? exclusions = null, IReviveNotices? notices = null) : IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<Guid, DateTimeOffset> _idleSince = [];
@@ -101,6 +101,7 @@ public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimePr
                 }
 
                 _idleSince.Remove(card.TaskId);
+                await SayAsync(() => notices!.HandBackAsync(card, atVersion.Count, reason, ct)).ConfigureAwait(false);
                 return Outcome.Reassigned;
             }
 
@@ -137,6 +138,25 @@ public sealed class RevivePass(IReviveWorld world, ReviveOptions options, TimePr
         perAgentHour[card.OwnerAgentId] = perAgentHour.GetValueOrDefault(card.OwnerAgentId) + 1;
         _idleSince.Remove(card.TaskId);
         await world.EnqueueReviveAsync(card.OwnerAgentId, card.TaskId, n, ct).ConfigureAwait(false);
+        await SayAsync(() => notices!.ResumeAsync(card, n, now - since, ct)).ConfigureAwait(false);
         return Outcome.Resumed;
+    }
+
+    // The chat line is the visible half of the wake (owner ruling 2026-12-12: GCs are visual). The board change and the wake stand when the line cannot be posted.
+    private async Task SayAsync(Func<Task> post)
+    {
+        if (notices is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await post().ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Deliberately swallowed: a failed line must not undo or repeat the move; the pass logs nothing here because the next pass has nothing to retry (the key makes a repeat a no-op).
+        }
     }
 }

@@ -4,12 +4,13 @@ Source: `docs/design/34-testing-strategy.md`, "Fresh-install proof"; `docs/desig
 
 ## What it does
 
-`scripts/proof/card-to-merge.sh` wipes `/opt/bazaar`, installs a clean managed instance (`scripts/install/install-linux.sh --development`) with `Setup.Coding` and `Setup.Team` on and the Claude lane pointed at a scripted model, and takes a card from Ready to Review:
+`scripts/proof/card-to-merge.sh` wipes `/opt/bazaar`, installs a clean managed instance (`scripts/install/install-linux.sh --development`) with `Setup.Coding` and `Setup.Team` on and the Claude lane pointed at a scripted model, and takes a card from Ready to Review, then (unless `--no-forge`) through push, draft pull request, owner-signed merge and Done against a local GitHub-compatible forge:
 
 1. The owner's software device key signs the `work-loop` tool bundle once (`tests/Bazaar.InstallProof grant`); the team step hires the Architect, Backend Engineer, Reviewer and Test Engineer.
 2. A sample repo with one wrong function, the guest agent and the work-share mount point are created.
 3. `seed` writes the named stand-ins (`tests/Bazaar.InstallProof/Seed.cs`, listed in `tests/Bazaar.EndToEnd.Tests/GAPS.md` row 13).
 4. The host restarts with the coding harness and the process guest. `run` sends a GC message, pins it as a card, moves it to Ready; dispatch assigns it; the scripted engineer turn moves it, reads, searches (`search`, `repo_map`), patches, runs checks, commits, runs the checks on the commit, moves it to Review, calls `review` (the script checks the host log for the diff, card, chat and check counts the review sources read, then that the call succeeded, the hired Reviewer's approval flag is on the card and its post is in the card's chat) and schedules a follow-up.
+5. Forge leg: before the first host start the script starts the stub forge (`tests/Bazaar.InstallProof forge`, `StubGitHubServer`: REST, an App installation-token route, a git remote over https, an events feed) on port 7392 and imports two generated App keys (`github-app import`: one for the engineer, one named `owner-merge`). The engineer's scripted turn calls `git_push_draft_pr`; the draft PR opens and a `pr` link appears on the card; the owner device signs the merge (`POST /git/github/repos/{owner}/{repo}/prs/{n}/merge`); the events poll (every minute) reports the merged PR and the card moves to Done. Each forge step is also a line in the card's chat (PR opened, review requested, PR merged; module `ryusei-forge-lines`): the driver reads them over the wire (`GcHistory`) and the run fails when one is missing.
 
 ## Run
 
@@ -17,7 +18,7 @@ Source: `docs/design/34-testing-strategy.md`, "Fresh-install proof"; `docs/desig
 sudo scripts/proof/card-to-merge.sh --timeout-seconds 300
 ```
 
-Options: `--out DIR` (default `/tmp/bazaar-card-to-merge`: driver build, install log, `run.out`, the device key), `--skip-install` (reuse the install, only for repeating the last steps), `--timeout-seconds N`. It needs the .NET SDK on `PATH` (or `DOTNET_ROOT`), root, and ports 7390 (host), 7391 (scripted model) and 54320 (managed Postgres) free. Do not run it on a machine that holds a real install.
+Options: `--out DIR` (default `/tmp/bazaar-card-to-merge`: driver build, install log, `run.out`, the device key), `--skip-install` (reuse the install, only for repeating the last steps; dispatch caps offers per agent per hour and the stub's event ids repeat, so a full run is the real proof), `--skip-grant`, `--no-forge` (stop at Review),  `--timeout-seconds N`. It needs the .NET SDK on `PATH` (or `DOTNET_ROOT`), root, and ports 7390 (host), 7391 (scripted model), 7392 (stub forge) and 54320 (managed Postgres) free. Do not run it on a machine that holds a real install.
 
 ## Team loop
 
@@ -27,6 +28,10 @@ Options: `--out DIR` (default `/tmp/bazaar-card-to-merge`: driver build, install
 
 The driver prints one line per change of the card (state, version, assignee, the tool calls with their status) and ends with the agent branches, the `check_runs` rows and the follow-up trigger. Exit 0 means the card reached Review. The host log is `/opt/bazaar/host.log` (earlier starts in `host.history.log`). Typical failures and their causes are in the PR that added the script.
 
+## What a real install needs from the operator
+
+The proof uses stand-ins where only the owner can supply a real thing (doc 21): one GitHub App per agent (App id and private key, installed on the repository, imported with `Bazaar.Server.Host github-app import --agent <id> --app-id N --key-file F`), one more App for the owner merge credential imported under the name `owner-merge` with `Bazaar:GitHub:MergeCredential:InstallationId` set, the coding repository registered with its installation id and an https `origin`, `Bazaar:GitHub:Ingress` (installation id, repository, and `AgentId`, the agent whose credential reads the events feed), a standing `github:repo:<name>` credential lease for each agent (no code creates the Passport credential an App key's lease hangs on, so the proof seeds the rows), and `github.api_base_address` and `github.web_base_address` for a GitHub Enterprise Server. GitLab is not covered: the coding repository directory and push port are GitHub-only, the merge-request card link form is OPEN (doc 12) and the merged fact is GitHub-only.
+
 ## Not covered
 
-Push, draft pull request, owner-signed merge and the move to Done (no GitHub App; doc 21 has no setting for a push host other than github.com), a real model and a real VM.
+A real GitHub or GitLab account (the forge is a stub that accepts any signed App token), a real model and a real VM.

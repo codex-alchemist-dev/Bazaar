@@ -113,6 +113,11 @@ public sealed class TeamChatTests(EndToEndFixture env) : IClassFixture<EndToEndF
                 Assert.Equal(planner.AgentId.ToString("D"), await ScalarAsync("SELECT author_id::text FROM gc_message WHERE gc_id = $1 AND first_seq = " + seq, chat, ct));
                 Assert.Equal([engineer.ToString("D")], await ColumnAsync("SELECT target_principal_id::text FROM gc_mention WHERE gc_id = $1 AND seq = " + seq, chat, ct));
 
+                // One line only: the hand-off message is the visible line, so the assignment adds no second system ping of the engineer (doc 12, "Visible assignment line").
+                Assert.Equal("0", await ScalarAsync(
+                    "SELECT count(*)::text FROM gc_message m JOIN gc_mention x ON x.gc_id = m.gc_id AND x.seq = m.first_seq WHERE m.gc_id = $1 AND m.author_id = '00000000-0000-0000-0000-000000000000' AND x.target_principal_id = '" + engineer.ToString("D") + "'",
+                    chat, ct));
+
                 // The engineer answers after it, in the same chat.
                 Assert.True(
                     await WaitForAsync(async () => await MessageSeqAsync(chat, engineer, long.Parse(seq!, CultureInfo.InvariantCulture) + 1, ct) > 0, TimeSpan.FromSeconds(90), ct),

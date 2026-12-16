@@ -116,7 +116,7 @@ public sealed class ModuleRebuildComponent : ICdaxModule
                             configuration["ModuleRebuild:Clients:IdentitySourceDirectory"] is { Length: > 0 } identityDir ? identityDir : Path.Combine(sourceRoot, "src", "Bazaar.Client.Core"),
                             ClientTargets(sourceRoot, configuration["ModuleRebuild:Clients:Targets"]),
                             int.TryParse(configuration["ModuleRebuild:Clients:MaxAttempts"], out var attempts) && attempts >= 1 ? attempts : Bazaar.Server.CompanyBuild.CompanyBuildRunner.DefaultMaxAttempts),
-                        Bazaar.Server.CompanyBuild.CompanyBuildTargets.PublishStep()))
+                        Bazaar.Server.CompanyBuild.CompanyBuildTargets.PublishStep("Release", Bazaar.Server.CompanyBuild.CompanyBuildProcessLimits.FromConfiguration(configuration).Build)))
                     : new UnconfiguredClientRebuild());
         }
 

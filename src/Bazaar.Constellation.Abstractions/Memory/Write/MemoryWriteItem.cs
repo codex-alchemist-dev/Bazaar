@@ -13,4 +13,8 @@ public sealed record MemoryWriteItem(
     string Content,
     string? GcId,
     string? TaskId,
-    string ValidationSummary);
+    string ValidationSummary)
+{
+    /// <summary>The agent whose queue accepted the write. Set by the queue so a replay after a restart can attribute writes whose path names no agent (company candidates).</summary>
+    public string? AgentId { get; init; }
+}

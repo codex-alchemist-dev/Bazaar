@@ -6,7 +6,7 @@ namespace Bazaar.Architecture.Tests;
 /// Shrink-only guard (weekly audit 2026-12-07, W5; docs/design/16 "Bounded host commands"): a production source file that starts a child process
 /// and waits for it (<c>WaitForExit</c>, <c>WaitForExitAsync</c>) must bound the wait: go through <c>BoundedProcess.RunAsync</c>
 /// (<c>Bazaar.Server.Modules.Abstractions</c>), or show its own limit in the same file (<c>CancelAfter</c>, a timed <c>WaitAsync</c> or a
-/// timed <c>WaitForExit</c>). A child that never exits would otherwise hold its caller forever. Files that still wait without a limit are
+/// timed <c>WaitForExit</c>, or a source built from a timeout: <c>new CancellationTokenSource(timeout)</c>). A child that never exits would otherwise hold its caller forever. Files that still wait without a limit are
 /// listed in <c>unbounded-process-wait-baseline.txt</c>; the list only shrinks (target zero): a new file fails, and a file that now bounds
 /// its wait must leave the list. Test projects are not scanned. The check is per file, not per call: it is a tripwire, not a proof.
 /// </summary>
@@ -19,7 +19,7 @@ public sealed class NoUnboundedProcessWaitTests
     private static readonly Regex _waits = new(@"\.\s*WaitForExit(Async)?\s*\(", RegexOptions.CultureInvariant);
 
     private static readonly Regex _bounded = new(
-        @"CancelAfter\s*\(|BoundedProcess\s*\.\s*RunAsync|\.WaitAsync\s*\(\s*(?!(ct|token|cancellationToken|stoppingToken)\s*\))\w*[A-Za-z_.]*(Timeout|Grace|TimeSpan|Seconds|Delay)|\.WaitForExit\s*\(\s*[^)\s]",
+        @"CancelAfter\s*\(|new\s+CancellationTokenSource\s*\(\s*[\w.]*(Timeout|Limit|Grace|Delay)|BoundedProcess\s*\.\s*RunAsync|\.WaitAsync\s*\(\s*(?!(ct|token|cancellationToken|stoppingToken)\s*\))\w*[A-Za-z_.]*(Timeout|Grace|TimeSpan|Seconds|Delay)|\.WaitForExit\s*\(\s*[^)\s]",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     /// <summary>Repo-relative paths (forward slashes) of files that start a process and wait on it with no limit in sight.</summary>
@@ -80,6 +80,7 @@ public sealed class NoUnboundedProcessWaitTests
         const string shared = "var p = Process.Start(info); await BoundedProcess.RunAsync(p, limits, ct);";
         const string noWait = "var p = Process.Start(info); return p;";
         const string ctOnly = "var p = Process.Start(info); await p.WaitForExitAsync().WaitAsync(ct);";
+        const string timedSource = "var p = Process.Start(info); using var t = new CancellationTokenSource(timeout); await p.WaitForExitAsync(t.Token);";
 
         Assert.Equal(["src/A.cs", "src/F.cs"], Offenders([
             ("src/A.cs", unbounded),
@@ -88,6 +89,7 @@ public sealed class NoUnboundedProcessWaitTests
             ("src/D.cs", shared),
             ("src/E.cs", noWait),
             ("src/F.cs", ctOnly),
+            ("src/G.cs", timedSource),
         ]).ToArray());
     }
 }

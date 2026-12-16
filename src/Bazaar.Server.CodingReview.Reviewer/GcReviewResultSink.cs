@@ -2,6 +2,7 @@ using Bazaar.Degradation;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.CodingReview.Sources;
+using Bazaar.Server.ReviewLedger.Abstractions;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.CodingReview.Reviewer;
@@ -11,7 +12,7 @@ namespace Bazaar.Server.CodingReview.Reviewer;
 /// and an approval sets the reviewer-approval flag on the card (doc 12, a flag only, never merge authority; there is no merge method here). A review that
 /// is not an approval leaves the flag as it is: the board has no operation that clears it. Each port is resolved on use, so a missing one answers "unavailable".
 /// </summary>
-internal sealed partial class GcReviewResultSink(IServiceProvider services, ReviewerAgentSource reviewer, ILogger<GcReviewResultSink>? logger = null) : IReviewResultSink
+internal sealed partial class GcReviewResultSink(IServiceProvider services, ReviewerAgentSource reviewer, ILogger<GcReviewResultSink>? logger = null, ReviewerOptions? options = null) : IReviewResultSink
 {
     private const string _module = "coding-review-reviewer";
     private readonly ILogger _log = (ILogger?)logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
@@ -37,6 +38,43 @@ internal sealed partial class GcReviewResultSink(IServiceProvider services, Revi
         var text = $"{head} for {report.PullRequest.Repository}#{report.PullRequest.Number} at {Short(report.PullRequest.HeadCommit)}{family}.\n\n{report.Body}";
         await poster.PostAsync(agent, Guid.NewGuid(), card.OriginGcId.ToString("D"), text, cancellationToken).ConfigureAwait(false);
         LogPosted(report.PullRequest.Repository, report.PullRequest.Number, card.OriginGcId);
+        await RecordAsync(report, agent, card.TaskId, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Doc 11, work package 4: a completed review reaches the append-only ledger, which feeds reputation. The recorder is optional and resolved on use; a refusal
+    // (self-review, too many reviewers) is logged, never an error, and a failed record never undoes the post. Approve is 4 of 5 and not approved is 2 (PROPOSED).
+    private async Task RecordAsync(ReviewReport report, Guid reviewerAgent, Guid cardId, CancellationToken cancellationToken)
+    {
+        if (report.Verdict == ReviewVerdict.NotCompleted || services.GetService(typeof(IReviewRecorder)) is not IReviewRecorder recorder)
+        {
+            return;
+        }
+
+        var author = await new ReviewAuthorSource(services).FindAsync(report.PullRequest, cancellationToken).ConfigureAwait(false);
+        if (author is null)
+        {
+            return;
+        }
+
+        var pr = report.PullRequest;
+        var record = new ReviewRecord(
+            pr.Repository + "#" + pr.Number.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            reviewerAgent.ToString("D"),
+            author.AgentId.ToString("D"),
+            options?.Tag ?? "general",
+            report.Verdict == ReviewVerdict.Approved ? 4 : 2,
+            Blinded: true,
+            CardId: cardId,
+            ReviewerFamily: report.ReviewerModelId is { } model ? options?.FamilyOf(model) : null);
+        try
+        {
+            var result = await recorder.RecordAsync(record, cancellationToken).ConfigureAwait(false);
+            LogRecorded(pr.Repository, pr.Number, result.Refusal);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogRecordFailed(pr.Repository, pr.Number, ex);
+        }
     }
 
     public async Task SetApprovalFlagAsync(ReviewPullRequestRef pullRequest, bool approved, CancellationToken cancellationToken)
@@ -77,4 +115,10 @@ internal sealed partial class GcReviewResultSink(IServiceProvider services, Revi
 
     [LoggerMessage(EventId = 3, Level = LogLevel.Information, Message = "Review for {Repository}#{Number} set the approval flag: {Status}.")]
     private partial void LogFlag(string repository, int number, string status);
+
+    [LoggerMessage(EventId = 4, Level = LogLevel.Information, Message = "Review for {Repository}#{Number} recorded for reputation: refusal {Refusal}.")]
+    private partial void LogRecorded(string repository, int number, ReviewRefusal refusal);
+
+    [LoggerMessage(EventId = 5, Level = LogLevel.Warning, Message = "Review for {Repository}#{Number} could not be recorded for reputation.")]
+    private partial void LogRecordFailed(string repository, int number, Exception exception);
 }

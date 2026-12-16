@@ -13,38 +13,21 @@ public sealed class CompanyGrowthFixture : EndToEndFixture
 
     private static readonly Guid _vaultId = new("0e2e0000-0000-4000-8000-0000000003d1");
 
-    private string VaultRepo => Path.Combine(DataRoot, "vault");
-
-    /// <summary>A hire writes the new agent's Soul into the Vault, so the host needs one. A real install gets it from the setup step <c>vault.default</c>; the harness makes the same repository by hand.</summary>
-    protected override Task PrepareAsync(CancellationToken ct)
-    {
-        Directory.CreateDirectory(VaultRepo);
-        File.WriteAllText(Path.Combine(VaultRepo, "Index.md"), "# Vault\n");
-        Git("init", "-q", "-b", "main");
-        Git("add", "Index.md");
-        Git("-c", "user.name=Bazaar", "-c", "user.email=bazaar@bazaar.invalid", "commit", "-q", "-m", "First commit");
-        return Task.CompletedTask;
-    }
+    private string VaultRepo => Path.Combine(DataRoot, "vault-mount", "vault");
 
     protected override IEnumerable<string> ExtraKeys() =>
     [
         "--Bazaar:Onboarding:PassInterval=00:00:01",
+        // A hire writes the new agent's Soul into the Vault. The Vault is always sealed (doc 61): the server makes it inside the mount root on start.
         $"--Memory:Vault:RepoPath={VaultRepo}",
+        "--Bazaar:SealedVault:MountRootAttested=true",
+        $"--Bazaar:SealedGit:TempRoot={Path.Combine(DataRoot, "vault-mount", "tmp")}",
         $"--Memory:Vault:VaultId={_vaultId}",
         "--Memory:Vault:WriterName=Bazaar",
         "--Memory:Vault:WriterEmail=bazaar@bazaar.invalid",
         "--Memory:Vault:AuthorEmailFormat={agent}@bazaar.invalid",
         $"--Constellation:VaultId={_vaultId}",
     ];
-
-    private void Git(params string[] args)
-    {
-        var info = new System.Diagnostics.ProcessStartInfo("git") { WorkingDirectory = VaultRepo, RedirectStandardError = true };
-        foreach (var arg in args) info.ArgumentList.Add(arg);
-        using var process = System.Diagnostics.Process.Start(info) ?? throw new InvalidOperationException("git did not start");
-        process.WaitForExit();
-        if (process.ExitCode != 0) throw new InvalidOperationException("git " + string.Join(' ', args) + ": " + process.StandardError.ReadToEnd());
-    }
 
     protected override async Task SeedExtraAsync(NpgsqlDataSource db, CancellationToken ct)
     {

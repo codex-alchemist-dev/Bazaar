@@ -48,6 +48,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
+using Bazaar.Client.MemoryInbox.Avalonia;
 using Bazaar.Client.Skills.Avalonia;
 using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
@@ -223,6 +224,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithCompanyGrowth(ClientServer.Current)
             .WithOwnerApproval(ClientServer.Current, LinuxClientSessions.Store, () => Window, log)
             .WithSkills(ClientServer.Current)
+            .WithMemoryInbox(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         // Chat views open an edited message's versions and group by the person's client.gc.group_window_min (docs/design/27, items 1 and 2),
         // read once at start; the visual store below also declares the key, so its saves keep it in the shared file.

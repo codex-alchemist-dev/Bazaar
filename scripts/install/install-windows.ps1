@@ -52,9 +52,10 @@ $env:Bazaar__Http__BlobRoot = (Join-Path $DataRoot 'blobs')
 # The status file and the Kodo snapshot default to the machine-wide application data folder (doc 58), on C:; the documented DataDirectory settings put them in the data root.
 $env:Bazaar__Ops__DataDirectory = (Join-Path $DataRoot 'ops'); $env:Bazaar__Kodo__DataDirectory = (Join-Path $DataRoot 'kodo')
 $env:DOTNET_ENVIRONMENT = 'Development'
-# Setup writes the default Vault path (config/vault.json, doc 45 step 13a), and a start with a Vault and no sealed Vault is refused (doc 61).
-# The dev-plain volume has no sealed mount, so this Development-only opt-out lets the host restart after setup.
+# The Vault is always sealed (doc 61) and setup puts it inside <data root>\vault-mount. A development volume is not encrypted, so the install
+# attests that mount root itself, and the data volume takes its Development-only opt-out (doc 63 section 8).
 $env:Bazaar__Host__DataVolume__DevOptOut = 'true'
+$env:Bazaar__SealedVault__MountRootAttested = 'true'; $env:Bazaar__SealedGit__TempRoot = (Join-Path $DataRoot 'vault-mount\tmp')
 $script:HostProc = $null; $script:Step = 0; $script:StepName = ''; $script:StepT0 = Get-Date; $script:T0 = Get-Date
 function Mask([string]$s) { foreach ($v in $script:Secrets) { if ($v) { $s = $s.Replace($v, '***') } }; $s }
 function Log([string]$m) { $ts = (Get-Date).ToUniversalTime().ToString('s') + 'Z'; $line = "$ts $(Mask $m)"; Add-Content -Path $Log -Value $line -Encoding utf8; Write-Host $line }

@@ -59,8 +59,8 @@ public sealed partial class AgentSchedulerService(
         try
         {
             var pass = await scheduler.RunOnceAsync(stoppingToken).ConfigureAwait(false);
-            if (pass.AgentsDue > 0)
-                LogPass(pass.AgentsDue, pass.TurnsStarted, pass.SkippedByGuard, pass.SkippedLeaseNotAcquired, pass.SkippedNothingDue, pass.Errors);
+            if (pass.AgentsDue > 0 || pass.DueBacklog > 0)
+                LogPass(pass.AgentsDue, pass.TurnsStarted, pass.SkippedByGuard, pass.SkippedLeaseNotAcquired, pass.SkippedNothingDue, pass.Errors, pass.DueBacklog, pass.AgentsInFlight);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -72,8 +72,8 @@ public sealed partial class AgentSchedulerService(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Agent wake loop: {AgentsDue} agents due, {TurnsStarted} turns started, {SkippedByGuard} skipped by the loop guard, {SkippedLeaseNotAcquired} skipped for a held lease, {SkippedNothingDue} with nothing due, {Errors} errors.")]
-    private partial void LogPass(int agentsDue, int turnsStarted, int skippedByGuard, int skippedLeaseNotAcquired, int skippedNothingDue, int errors);
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Agent wake loop: {AgentsDue} agents due, {TurnsStarted} turns started, {SkippedByGuard} skipped by the loop guard, {SkippedLeaseNotAcquired} skipped for a held lease, {SkippedNothingDue} with nothing due, {Errors} errors, {DueBacklog} due agents left for a later pass, {AgentsInFlight} turns running.")]
+    private partial void LogPass(int agentsDue, int turnsStarted, int skippedByGuard, int skippedLeaseNotAcquired, int skippedNothingDue, int errors, int dueBacklog, int agentsInFlight);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Agent wake loop: a pass failed. The next tick tries again.")]
     private partial void LogPassFailed(Exception ex);

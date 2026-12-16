@@ -1,4 +1,4 @@
-api-version: 1.8.0
+api-version: 1.9.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -67,6 +67,7 @@ F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.Denied
 F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.Executed
 F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.PendingApproval
 F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.Unknown
+F:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.SectionName
 F:Bazaar.Server.Agents.Turns.TurnBoundaryPoint.AfterBegin
 F:Bazaar.Server.Agents.Turns.TurnBoundaryPoint.AfterComplete
 F:Bazaar.Server.Agents.Turns.TurnBoundaryPoint.BeforeBegin
@@ -378,6 +379,13 @@ M:Bazaar.Server.Agents.Turns.RunningTurnInfo.Equals(Bazaar.Server.Agents.Turns.R
 M:Bazaar.Server.Agents.Turns.RunningTurnInfo.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.RunningTurnInfo.GetHashCode()
 M:Bazaar.Server.Agents.Turns.RunningTurnInfo.ToString()
+M:Bazaar.Server.Agents.Turns.Start.ActiveTask.#ctor(System.Guid,System.Nullable`1[System.Guid])
+M:Bazaar.Server.Agents.Turns.Start.ActiveTask.Deconstruct(System.Guid&,System.Nullable`1[System.Guid]&)
+M:Bazaar.Server.Agents.Turns.Start.ActiveTask.Equals(Bazaar.Server.Agents.Turns.Start.ActiveTask)
+M:Bazaar.Server.Agents.Turns.Start.ActiveTask.Equals(System.Object)
+M:Bazaar.Server.Agents.Turns.Start.ActiveTask.GetHashCode()
+M:Bazaar.Server.Agents.Turns.Start.ActiveTask.ToString()
+M:Bazaar.Server.Agents.Turns.Start.IActiveTaskSource.ActiveTaskAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.Start.ITaskSessionHook.EndAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.Start.ITaskSessionHook.StartAsync(Bazaar.Server.Agents.Turns.Start.TaskSessionStart,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.Start.IWakeChainDepthSource.ChainDepthAsync(System.String,System.String,System.Threading.CancellationToken)
@@ -685,6 +693,8 @@ P:Bazaar.Server.Agents.Turns.RunningTurnInfo.ToolAllowlist
 P:Bazaar.Server.Agents.Turns.RunningTurnInfo.TriggerGcId
 P:Bazaar.Server.Agents.Turns.RunningTurnInfo.TriggerGcSeq
 P:Bazaar.Server.Agents.Turns.RunningTurnInfo.TurnId
+P:Bazaar.Server.Agents.Turns.Start.ActiveTask.GcId
+P:Bazaar.Server.Agents.Turns.Start.ActiveTask.TaskId
 P:Bazaar.Server.Agents.Turns.Start.TaskSessionStart.AgentId
 P:Bazaar.Server.Agents.Turns.Start.TaskSessionStart.GcId
 P:Bazaar.Server.Agents.Turns.Start.TaskSessionStart.RepoRef
@@ -760,6 +770,7 @@ P:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.SessionId
 P:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.TurnId
 P:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.Default
 P:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.ReaderReadOnlyTools
+P:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.ToolCallTimeout
 P:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.ConcurrencySafe
 P:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Name
 P:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Tool
@@ -907,6 +918,8 @@ T:Bazaar.Server.Agents.Turns.Posting.GcMentionMember
 T:Bazaar.Server.Agents.Turns.Posting.GcMentionRoster
 T:Bazaar.Server.Agents.Turns.Posting.IGcMentionDirectory
 T:Bazaar.Server.Agents.Turns.RunningTurnInfo
+T:Bazaar.Server.Agents.Turns.Start.ActiveTask
+T:Bazaar.Server.Agents.Turns.Start.IActiveTaskSource
 T:Bazaar.Server.Agents.Turns.Start.ITaskSessionHook
 T:Bazaar.Server.Agents.Turns.Start.IWakeChainDepthSource
 T:Bazaar.Server.Agents.Turns.Start.TaskSessionStart

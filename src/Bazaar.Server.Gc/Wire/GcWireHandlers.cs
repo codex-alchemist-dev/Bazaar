@@ -202,7 +202,8 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
         var planned = new List<AppendRef>(refs.Count);
         foreach (var r in refs)
         {
-            if (r is null || r.Kind is null || !Bazaar.Server.Gc.Refs.EntryRefKinds.IsKnown(r.Kind))
+            // `approval` is written only by the approval notices module (doc 01, PROPOSED), never by a person's post.
+            if (r is null || r.Kind is null || !Bazaar.Server.Gc.Refs.EntryRefKinds.IsKnown(r.Kind) || r.Kind == Bazaar.Server.Gc.Refs.EntryRefKinds.Approval)
                 return ([], "An attachment has an unknown kind.");
             if (string.IsNullOrEmpty(r.Id) || r.Id.Length > AppendRef.MaxIdLength)
                 return ([], $"An attachment id must be 1 to {AppendRef.MaxIdLength} characters.");
@@ -216,7 +217,7 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
             if (byKind.TryGetValue(r.Kind, out var resolverForKind))
             {
                 // Null means the target is missing or the poster may not see it: refuse, and say no more than that.
-                snapshot = await resolverForKind.ResolveAsync(r.Id, posterId, r.MediaType, ct).ConfigureAwait(false) ?? string.Empty;
+                snapshot = await resolverForKind.ResolveAsync(r.Id, posterId, r.MediaType, r.Name, ct).ConfigureAwait(false) ?? string.Empty;
                 if (snapshot.Length == 0)
                     return ([], "An attachment could not be found.");
             }

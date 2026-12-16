@@ -28,7 +28,8 @@ public sealed class CallInContextSource(IAlertStore alerts) : IContextSource
         {
             if (item.SourceRef is not { } sourceRef
                 || !sourceRef.StartsWith("alert:", StringComparison.Ordinal)
-                || !Guid.TryParseExact(sourceRef.AsSpan("alert:".Length), "N", out var alertId))
+                || sourceRef.Length < "alert:".Length + 32
+                || !Guid.TryParseExact(sourceRef.AsSpan("alert:".Length, 32), "N", out var alertId))
             {
                 continue;
             }

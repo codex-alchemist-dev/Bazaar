@@ -14,8 +14,8 @@ namespace Bazaar.Server.Agents.Scheduling;
 /// runner claims the items it is given.
 /// </summary>
 /// <remarks>
-/// A session per turn is the interim rule. Every turn gets a fresh version 7 session id, so taint from one turn never carries
-/// into the next turn of the same agent. This stays until a session model exists (doc 06, "Session key"; doc 15).
+/// Every turn gets a fresh version 7 session id. <see cref="Turns.Start.TurnStarter"/> replaces it with the card's session when the
+/// wake names a card, so taint carries across the turns of one task and nowhere else (doc 06, "Session key"; doc 15).
 /// An agent the kill switch denies (<see cref="IAgentWakeGate"/>) is skipped before the guard is asked, and its items stay pending.
 /// So is an agent the work-life simulation holds back (<see cref="IAgentAvailabilityReader"/>: off shift, on a break, on vacation, or
 /// blocked by a provider limit, doc 09; doc 06, "Lifecycle"); it keeps its inbox items and is woken when it is available again.
@@ -67,15 +67,21 @@ public sealed partial class InboxAgentScheduler(
     {
         _options.Validate();
 
-        var due = await _dueAgents.PeekDueAgentsAsync(_options.MaxAgentsPerPass, ct).ConfigureAwait(false);
+        // An agent whose turn is still running stays due until the turn takes its items, so the oldest due agents are the slow ones. Looking
+        // past them keeps one slow turn (or several) from hiding every agent behind it from the pass (head-of-line, weekly audit Y6).
+        var running = _inFlight.Count;
+        var peeked = await _dueAgents.PeekDueAgentsAsync(_options.MaxAgentsPerPass + running + 1, ct).ConfigureAwait(false);
+        var ready = peeked.Where(a => !_inFlight.ContainsKey(a.AgentId)).ToList();
+        var due = ready.Take(_options.MaxAgentsPerPass).ToList();
+        var backlog = ready.Count - due.Count;
         if (due.Count == 0)
-            return AgentSchedulerPass.Empty;
+            return AgentSchedulerPass.Empty with { DueBacklog = backlog, AgentsInFlight = running };
 
         var tally = new Tally();
         var parallel = new ParallelOptions { MaxDegreeOfParallelism = _options.MaxConcurrentTurns, CancellationToken = ct };
         await Parallel.ForEachAsync(due, parallel, (agent, token) => WakeAsync(agent.AgentId, tally, token)).ConfigureAwait(false);
 
-        return tally.ToPass(due.Count);
+        return tally.ToPass(due.Count) with { DueBacklog = backlog, AgentsInFlight = _inFlight.Count };
     }
 
     /// <summary>The running-turn limit shared by every pass, sized from the options the first pass saw.</summary>
