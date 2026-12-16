@@ -28,7 +28,6 @@ using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Dashboard;
 using Bazaar.Client.DeviceApproval;
 using Bazaar.Client.Engines;
-using Bazaar.Client.Focus;
 using Bazaar.Client.Fonts;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitGui;
@@ -147,7 +146,7 @@ internal static class Program
         var sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(SharedWireCursorPath()), "panes-" + Environment.MachineName.ToLowerInvariant(), "windows", "bazaar-windows");
         // Agent presence rides the panes' socket (docs/design/23): the Presence pane reads it.
         var presence = Bazaar.Client.Presence.PresenceWiring.Attach(sharedWire.Client);
-        sharedWire.Start();
+        // The socket starts in CreateMainWindow, after first run when a first-run screen shows (WindowsFirstRunHandover.StartSocket).
         // Client modules with no pane (offline sync) start in the background once this device is signed in (docs/design/56 section 9, PROPOSED).
         var clientServices = Bazaar.Client.Services.ClientServiceComposition.Create(
             Bazaar.Distribution.DistributionManifest.ReadEmbedded(typeof(WindowsModules).Assembly, WindowsModules.ManifestResource),
@@ -241,9 +240,17 @@ internal static class Program
                 chat = gcChats.Start(chatSettings);
             }
 
+            // Doc 101 section 6, Windows first-run: the first-run screen is kept aside, not put in the window, so the window builds its
+            // shell as usual; the gate below shows the screen over the hidden shell until first run completes.
+            var firstRun = FirstRunScreens.TryBuild(args);
+            // --- First-run handover (doc 101 section 6, as LinuxHead) ---
+            // The panes' socket waits for first run: a hello sent before sign-in is refused for good, and the shell would stay offline.
+            WindowsFirstRunHandover.StartSocket(firstRun, sharedWire.Start);
+            // --- End first-run handover ---
+
             // The GC list fills the GC pane while no chat is open; it is fetched off the UI thread once the window exists.
             gcList.SetCurrentChat(chat?.Model, chatSettings?.GcId);
-            // Loaded again when first run completes, since the owner has signed in by then (doc 101 section 6).
+            // During first run the rail loads once, when first run completes (AfterFirstRun), so no signed-out load can land after it.
             void LoadRail()
             {
                 var token = ClientCredential.Current;
@@ -260,7 +267,7 @@ internal static class Program
                 }
             }
 
-            LoadRail();
+            WindowsFirstRunHandover.LoadRailAtStart(firstRun, LoadRail, gcList.ShowSignedOut);
 
             // The registry is built here, on the UI thread, because the editor hosts are Avalonia controls (doc 57 section 2.2).
             // The editor is composed only for --athanor, so a normal start pays nothing for the WebView2 probe (doc 40 budgets).
@@ -283,9 +290,6 @@ internal static class Program
             // The chat is the first slot of the posture layout and the panes the second, so a window of 600 dp or more shows both (doc 93).
             var chatView = window.Content as Control;
             Control? paneView = null;
-            // Doc 101 section 6, Windows first-run: the first-run screen is kept aside, not put in the window, so the window builds its
-            // shell as usual; the gate below shows the screen over the hidden shell until first run completes.
-            var firstRun = FirstRunScreens.TryBuild(args);
 
             if (showAthanor)
             {
@@ -329,18 +333,20 @@ internal static class Program
             var connectionChip = new ConnectionChipFeed(statusBar, () => new ConnectionReading(wire.IsConnected, wire.Stopped == WireClientStopReason.UpgradeRequired, wire.Stopped is not null));
             connectionChip.Start();
             window.Closed += (_, _) => connectionChip.Dispose();
-            var regions = new RegionMap();
-            // The rail answers j, k and Enter in its region (doc 100 section 3.3).
-            regions.Register(FocusRegion.Rail, gcList.Selection);
             // The pane area: the layout's tabs, the panes a flag chose, or the pane a command opens (OpenKindAsync).
             var paneArea = new ContentControl { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
             // The views the window shows now leave it first: a control has one parent.
             window.Content = null;
             paneArea.Content = paneView;
-            var conversation = GcPaneView.Conversation(gcList, ChatViews(sharedWire.Requester, projectId));
-            var columns = new ShellColumns(GcPaneView.Rail(gcList), conversation, paneArea, statusBar, regions);
+            // --- Rail (doc 100 sections 3.3 and 3.5) ---
+            // The rail's selection is the Rail region, so j, k, gg, G and Enter move through and open chats; its ChatRail goes to the key
+            // layer below, so ngc1, 3ngc, topgc and unread open real rows, as on Linux (WindowsRail).
+            var rail = WindowsRail.Compose(gcList, ChatViews(sharedWire.Requester, projectId), paneArea, statusBar);
+            var regions = rail.Regions;
+            var columns = rail.Columns;
+            // --- End rail ---
             columns.Follow(settings, action => Dispatcher.UIThread.Post(action));
-            var visuals = ShellVisuals.InstallColumns(window, columns, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion, firstRun: firstRun, shown: LoadRail);
+            var visuals = ShellVisuals.InstallColumns(window, columns, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion, firstRun: firstRun, shown: () => WindowsFirstRunHandover.AfterFirstRun(LoadRail, paneRefresh, registry.Kinds));
 
             // A live switch of client.theme recolours every view and the window chrome (doc 93 Themes); an explicit choice wins over the
             // start flag. The control styles drop their brush transitions while Windows asks for reduced motion (doc 101 section 3).
@@ -416,6 +422,8 @@ internal static class Program
                 var targets = new MnemonicKeyTargets(regions, statusBar)
                 {
                     TabRoot = () => paneArea.Content as Control ?? paneView,
+                    // Rail: topgc and unread read the GC list through the shared adapter (doc 100 section 3.5).
+                    ChatRail = rail.ChatRail,
                     Keys = MnemonicKeySettings.Read(keySettings.GetValue, MnemonicKeySettings.WindowsLeaderKey),
                     // The palette lists every command this head ships, loaded or not, and marks what cannot run here (doc 41 principle 2);
                     // the theme commands (Space t, doc 100 section 3.2) write client.theme into the visual settings.

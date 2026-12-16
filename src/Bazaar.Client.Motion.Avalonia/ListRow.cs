@@ -112,6 +112,16 @@ public sealed class ListRow : Border
     /// <summary>True while the accent bar shows.</summary>
     public bool ShowsSelectionBar => _bar.IsVisible;
 
+    /// <summary>
+    /// How far the accent bar sits in from the row's left edge; 0 by default. A list that runs flush under a region's focus ring sets the
+    /// ring's width here, so the ring drawn over its edge never hides the bar.
+    /// </summary>
+    public double BarInset
+    {
+        get => _bar.Margin.Left;
+        set => _bar.Margin = new Thickness(Math.Max(0, value), 0, 0, 0);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
