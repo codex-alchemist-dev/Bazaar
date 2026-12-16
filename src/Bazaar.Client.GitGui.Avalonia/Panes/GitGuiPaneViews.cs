@@ -98,7 +98,7 @@ internal static class GitGuiPaneViews
             body.Children.Add(Heading("Files"));
             foreach (var file in detail.Files)
             {
-                var button = new Button { Content = $"{file.Path} ({file.Status} +{file.Additions} -{file.Deletions})", HorizontalAlignment = HorizontalAlignment.Stretch };
+                var button = new Button { Content = $"{file.Path} ({Spaced(file.Status).ToLowerInvariant()}, {file.Additions.ToString(CultureInfo.InvariantCulture)} added, {file.Deletions.ToString(CultureInfo.InvariantCulture)} removed)", HorizontalAlignment = HorizontalAlignment.Stretch };
                 var path = file.Path;
                 button.Click += (_, _) => detail.SelectFile(path);
                 body.Children.Add(button);
@@ -112,7 +112,7 @@ internal static class GitGuiPaneViews
 
             foreach (var check in detail.Checks)
             {
-                body.Children.Add(new TextBlock { Text = $"{check.Name}: {ui?.CheckLabel(check.State) ?? check.State}" });
+                body.Children.Add(StateRow(check.Name, Label(ui?.CheckLabel(check.State), check.State, CheckWord), CheckPill(check.State)));
             }
 
             body.Children.Add(Heading("Reviews"));
@@ -123,7 +123,7 @@ internal static class GitGuiPaneViews
 
             foreach (var review in detail.Reviews)
             {
-                body.Children.Add(new TextBlock { Text = $"{review.AuthorLogin}: {ui?.ReviewLabel(review.Verdict) ?? review.Verdict}" });
+                body.Children.Add(StateRow(review.AuthorLogin, Label(ui?.ReviewLabel(review.Verdict), review.Verdict, ReviewWord), ReviewPill(review.Verdict)));
             }
 
             if (detail.Merge is { } card)
@@ -330,6 +330,58 @@ internal static class GitGuiPaneViews
         line.Children.Add(sha);
         return line;
     }
+
+    // A check or review row: the name, then its state as a word in the theme's state pill, never a raw wire word (doc 101 section 1.1).
+    private static WrapPanel StateRow(string name, string word, PillState state)
+    {
+        var label = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center };
+        ThemeBinding.BindLength(label, "space.sm", space => label.Margin = new Thickness(0, 0, space, 0));
+        var row = new WrapPanel { Orientation = Orientation.Horizontal, Children = { label, ThemeVisuals.StatePill(word, state) } };
+        AutomationProperties.SetName(row, $"{name}: {word}");
+        return row;
+    }
+
+    // The provider's label when it has one for this value; a provider passes a value it does not know through unchanged, and then (or with
+    // no provider UI) the neutral words stand in, so a raw wire value ("timed_out") is never shown.
+    private static string Label(string? provider, string value, Func<string, string> neutral) =>
+        provider is { Length: > 0 } && !string.Equals(provider, value, StringComparison.Ordinal) ? Sentence(provider) : neutral(value);
+
+    // The neutral words for the values the providers publish today.
+    private static string CheckWord(string state) => state switch
+    {
+        "pending" => "Pending",
+        "success" => "Passed",
+        "failure" => "Failed",
+        "skipped" => "Skipped",
+        _ => Spaced(state),
+    };
+
+    private static string ReviewWord(string verdict) => verdict switch
+    {
+        "comment" => "Commented",
+        "requestchanges" => "Changes requested",
+        "approve" => "Approved",
+        _ => Spaced(verdict),
+    };
+
+    private static PillState CheckPill(string state) => state switch
+    {
+        "success" => PillState.Healthy,
+        "failure" => PillState.Failing,
+        "pending" => PillState.Recovering,
+        "skipped" => PillState.Frozen,
+        _ => PillState.Unobserved,
+    };
+
+    private static PillState ReviewPill(string verdict) => verdict switch
+    {
+        "approve" => PillState.Healthy,
+        "requestchanges" => PillState.Degraded,
+        _ => PillState.Unobserved,
+    };
+
+    // An unknown wire word ("timed_out") as plain words ("Timed out").
+    private static string Spaced(string word) => Sentence(word.Replace('_', ' ').Replace('-', ' ').ToLowerInvariant());
 
     private static string Sentence(string word) => word.Length > 0 ? char.ToUpperInvariant(word[0]) + word[1..] : word;
 

@@ -98,7 +98,7 @@ public sealed class AlertsPaneViewHeadlessTests
         var texts = Texts(window);
         Assert.Contains("Red", texts);
         Assert.Contains("Yellow", texts);
-        Assert.Contains("Council vote escalated to you · vote v-17", texts);
+        Assert.Contains("Council vote escalated to you: vote v-17", texts);
         Assert.Contains("Open", texts);
         Assert.Equal("2 open: 1 Red, 1 Yellow", Find<TextBlock>(window, "AlertsStatus").Text);
         Assert.True(Has(window, "AlertSummaryTile"));

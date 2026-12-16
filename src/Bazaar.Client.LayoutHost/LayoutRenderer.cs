@@ -140,7 +140,8 @@ public sealed class LayoutRenderer
 
         foreach (PlacedNode child in node.Children)
         {
-            (Control content, string title) = Build(child);
+            // The strip names each tab's pane (icon and title), so the body below leaves the title out (doc 100 section 2).
+            (Control content, string title) = Build(child, inTab: true);
             var slot = Tab(title, PaneIcons.For(child.PaneKind), out Button button, out StackPanel face, out Border underline);
             // The pane kind, so a head can bring this tab forward when a command asks for the pane (TrySelect).
             button.Tag = child.PaneKind;
@@ -382,12 +383,13 @@ public sealed class LayoutRenderer
 
     private Control Pane(PlacedNode node)
     {
-        var (control, title) = Build(node);
+        // A pane outside a tab group has no strip to name it, so its body keeps its title.
+        var (control, title) = Build(node, inTab: false);
         _ = title;
         return control;
     }
 
-    private (Control Content, string Title) Build(PlacedNode node)
+    private (Control Content, string Title) Build(PlacedNode node, bool inTab)
     {
         if (node.Kind != PlacedKind.Pane)
         {
@@ -400,7 +402,7 @@ public sealed class LayoutRenderer
         {
             JsonElement model = node.PaneConfig ?? _emptyModel?.Invoke(kind) ?? JsonElement.Parse("{}");
             var descriptor = new PaneDescriptor(kind, title, string.Empty, model);
-            Control view = _registry.CreateView(_registry.Create(descriptor));
+            Control view = View(_registry.Create(descriptor), inTab);
             Task<JsonElement>? live = node.PaneConfig is null ? _liveModel?.Invoke(kind) : null;
             if (live is null)
             {
@@ -408,8 +410,8 @@ public sealed class LayoutRenderer
             }
 
             var host = new ContentControl { Content = view, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
-            _ = ShowLiveAsync(host, live, kind, title);
-            _refresh?.Register(kind, () => _liveModel!(kind) is { } reload ? ShowLiveAsync(host, reload, kind, title) : Task.CompletedTask);
+            _ = ShowLiveAsync(host, live, kind, title, inTab);
+            _refresh?.Register(kind, () => _liveModel!(kind) is { } reload ? ShowLiveAsync(host, reload, kind, title, inTab) : Task.CompletedTask);
             return (Flush(host), title);
         }
         catch (Exception ex)
@@ -420,19 +422,23 @@ public sealed class LayoutRenderer
     }
 
     // Swaps the pane for one built from the server's model once the read finishes. A failed read keeps the empty pane and is reported.
-    private async Task ShowLiveAsync(ContentControl host, Task<JsonElement> live, string kind, string title)
+    private async Task ShowLiveAsync(ContentControl host, Task<JsonElement> live, string kind, string title, bool inTab)
     {
         try
         {
             JsonElement model = await live.ConfigureAwait(false);
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
-                host.Content = _registry.CreateView(_registry.Create(new PaneDescriptor(kind, title, string.Empty, model))));
+                host.Content = View(_registry.Create(new PaneDescriptor(kind, title, string.Empty, model)), inTab));
         }
         catch (Exception ex)
         {
             _report?.Invoke($"layout: pane '{kind}' could not load its data: {ex.Message}");
         }
     }
+
+    // A tab's body is the pane alone, since the strip already shows its title; a pane placed on its own keeps the title above it.
+    private Control View(Bazaar.Client.Abstractions.Panes.IPaneViewModel pane, bool inTab) =>
+        inTab ? _registry.CreateBody(pane) : _registry.CreateView(pane);
 
     /// <summary>
     /// Wraps a pane body the way the layout places every pane (doc 101 section 1.1, hierarchy decides shape): flush in the pane area,

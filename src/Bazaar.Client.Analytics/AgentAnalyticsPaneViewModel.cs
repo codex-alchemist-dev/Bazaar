@@ -25,7 +25,7 @@ public sealed class AgentAnalyticsPaneViewModel : IPaneViewModel
         var company = descriptor.Model.TryGetProperty("company", out var c) && c.ValueKind == JsonValueKind.Object
             ? c
             : throw new PaneModelException("analytics model needs a company object");
-        CompanySummary = $"Tasks per week: {Number(company, "tasksPerWeek")} · Review pass rate: {Percent(company, "reviewPassRate")} · Revert rate: {Percent(company, "revertRate")}";
+        CompanySummary = $"Tasks per week: {Number(company, "tasksPerWeek")}, review pass rate: {Percent(company, "reviewPassRate")}, revert rate: {Percent(company, "revertRate")}";
         Agents = PaneValues.Array(descriptor.Model, "agents").EnumerateArray().Select(ReadAgent).ToArray();
     }
 

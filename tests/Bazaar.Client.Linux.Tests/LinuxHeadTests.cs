@@ -68,7 +68,10 @@ public sealed class LinuxHeadTests : IDisposable
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         var texts = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(head.Window).OfType<TextBlock>().Select(t => t.Text).ToList();
-        Assert.Contains("Hive Mind", texts);
+        // The Hive pane opens in its tab, and the tab strip names it ("Hive", doc 100 section 2); the body below no longer repeats
+        // the view model's title ("Hive Mind"), so the name shows once.
+        Assert.Single(texts, t => t == "Hive");
+        Assert.DoesNotContain("Hive Mind", texts);
         Assert.DoesNotContain(PaneKinds.Hive, texts);
     }
 

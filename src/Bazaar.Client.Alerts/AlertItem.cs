@@ -102,8 +102,9 @@ public static class AlertDisplayLine
         var parts = ids.OrderBy(p => p.Key, StringComparer.Ordinal)
             .Take(_maxIds)
             .Select(p => $"{Clean(p.Key.Replace('_', ' '), _maxKey)} {Clean(p.Value, _maxValue)}".Trim());
-        var line = words + " · " + string.Join(" · ", parts);
-        return ids.Count > _maxIds ? line + " · +" + (ids.Count - _maxIds).ToString(CultureInfo.InvariantCulture) : line;
+        // Plain copy (doc 101 section 1.1): the words, then the ids as a comma list, never joined with middle dots.
+        var line = words + ": " + string.Join(", ", parts);
+        return ids.Count > _maxIds ? line + ", and " + (ids.Count - _maxIds).ToString(CultureInfo.InvariantCulture) + " more" : line;
     }
 
     /// <summary>The plain words for a kind token: a known phrase, or the token spelled out (<c>kodo.burn_rate</c> becomes "Kodo burn rate").</summary>

@@ -41,10 +41,11 @@ public sealed class PrListViewModel : GitViewModelBase
 
     public IGitProviderUi? ProviderUi { get; }
 
-    /// <summary>What this provider calls a PR, or the neutral <c>pull request</c>.</summary>
-    public string PrNoun => ProviderUi?.PrNoun ?? "pull request";
+    /// <summary>What this provider calls a PR, or the neutral <c>pull request</c> when there is no provider UI or it names none.</summary>
+    public string PrNoun => ProviderUi?.PrNoun is { Length: > 0 } noun ? noun : "pull request";
 
-    public string Title => $"{Repo} · {PrNoun}s";
+    /// <summary>The pane's name as a sentence: "Pull requests in acme/widgets" (doc 101 section 1.1).</summary>
+    public string Title => $"{char.ToUpperInvariant(PrNoun[0])}{PrNoun[1..]}s in {Repo}";
 
     public IReadOnlyList<GitPrSummaryDto> Items { get => _items; private set => Set(ref _items, value); }
 

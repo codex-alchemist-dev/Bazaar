@@ -9,8 +9,8 @@
       <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource Bazaar.font.family.heading}" FontSize="{DynamicResource Bazaar.font.size.heading}" FontWeight="Medium" TextWrapping="Wrap" />
       <TextBlock Text="{Binding Number, StringFormat='PR #{0}'}" Name="NumberText" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" />
       <TextBlock Text="{Binding HeadSha, StringFormat='Head: {0}'}" Name="HeadText" FontFamily="{DynamicResource Bazaar.font.family.mono}" FontSize="{DynamicResource Bazaar.font.size.mono}" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" TextWrapping="Wrap" />
-      <TextBlock Text="{Binding Checks, StringFormat='Checks: {0}'}" Name="ChecksText" />
-      <TextBlock Text="{Binding ReviewerApproved, StringFormat='Reviewer approved: {0} (data only, not merge authority)'}" Name="ReviewerText" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding ChecksText}" Name="ChecksText" />
+      <TextBlock Text="{Binding ReviewerText}" Name="ReviewerText" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" TextWrapping="Wrap" />
       <TextBlock Text="{Binding Summary}" Name="SummaryText" TextWrapping="Wrap" />
       <ItemsControl ItemsSource="{Binding Files}" Name="FilesList">
         <ItemsControl.ItemTemplate>

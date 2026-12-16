@@ -41,6 +41,31 @@ public class LayoutRendererTests
     }
 
     [AvaloniaFact]
+    public void A_tab_body_leaves_out_the_title_its_tab_already_shows_and_a_lone_pane_keeps_it()
+    {
+        // Doc 100 section 2: the strip names each tab's pane, so the body below does not repeat it (doc 101 section 1.1, plain copy).
+        var registry = Registry([]);
+        registry.Register("bazaar.vault-search", d => new Vm(d.Kind, d.Title));
+        var tabs = new LayoutRenderer(registry).Render(new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("bazaar.vault-search", "one")]));
+        var body = (Control)tabs.GetLogicalChildren().OfType<ContentControl>().Single().Content!;
+        Assert.DoesNotContain("Vault", Texts(body));
+        Assert.Single(Texts(tabs), t => t == "Vault");
+
+        // A pane placed on its own has no strip to name it, so its title stays above the body.
+        var lone = new LayoutRenderer(registry).Render(new PlacedNode(PlacedKind.Row, null, null, null, [Pane("bazaar.vault-search")]));
+        Assert.Contains("Vault", Texts(lone));
+    }
+
+    [Theory]
+    [InlineData("git.prs", "Pull requests")]
+    [InlineData("git.pr", "Pull request")]
+    [InlineData("git.diff", "Diff")]
+    [InlineData("git.view", "Repository")]
+    [InlineData("acme.release-notes", "Release notes")]
+    public void Git_panes_have_plain_tab_titles_and_an_unknown_kind_is_spelled_out(string kind, string title) =>
+        Assert.Equal(title, PaneTitles.For(kind));
+
+    [AvaloniaFact]
     public void A_column_and_a_stack_place_vertically()
     {
         var renderer = new LayoutRenderer(Registry([]));

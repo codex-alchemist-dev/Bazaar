@@ -52,8 +52,9 @@ public class RyuseiTaskChipTests
     {
         var chip = new RyuseiTaskChip("t", "interval", "active", DateTimeOffset.Parse("2026-11-13T09:00:00+00:00", CultureInfo.InvariantCulture), "p");
 
-        Assert.Equal("Interval · Active · Next 2026-11-13 09:00 +00:00", RyuseiChipRules.Status(chip));
-        Assert.Equal("Timer · Paused", RyuseiChipRules.Status(new RyuseiTaskChip("t", "timer", "paused", null, "p")));
+        Assert.Equal("Active interval, next run 2026-11-13 09:00 +00:00", RyuseiChipRules.Status(chip));
+        Assert.Equal("Paused timer", RyuseiChipRules.Status(new RyuseiTaskChip("t", "timer", "paused", null, "p")));
+        Assert.Equal("Trigger in an unknown state", RyuseiChipRules.Status(new RyuseiTaskChip("t", "other", "fired", null, "p")));
     }
 
     [Fact]
@@ -86,9 +87,9 @@ public class RyuseiTaskChipTests
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
 
         Assert.Contains("Schema", texts);
-        Assert.Contains("Timer · Active · Next 2026-11-13 09:00 +00:00", texts);
+        Assert.Contains("Active timer, next run 2026-11-13 09:00 +00:00", texts);
         Assert.Contains("Check schema review", texts);
-        Assert.Contains("Interval · Paused", texts);
+        Assert.Contains("Paused interval", texts);
         Assert.DoesNotContain(texts, t => t?.StartsWith("Event", StringComparison.Ordinal) == true);
     }
 
@@ -97,6 +98,6 @@ public class RyuseiTaskChipTests
     {
         var board = RyuseiFudaPanes.WindowPane;
 
-        Assert.Equal("RyuseiFuda · Board", board.Title);
+        Assert.Equal("Board", board.Title);
     }
 }

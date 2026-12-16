@@ -26,7 +26,7 @@ public sealed class GeneticMemoryReviewPaneViewModel : IPaneViewModel
 
     public string Kind => PaneKind;
 
-    public string Title => "Genetic memory · Review";
+    public string Title => "Genetic memory";
 
     /// <summary>The review queue, or null when no client is connected.</summary>
     public ReviewQueueViewModel? Queue { get; }

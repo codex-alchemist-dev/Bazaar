@@ -39,7 +39,7 @@ public sealed class PortabilityImportPaneViewModel : IPaneViewModel
 
     public string Kind => PaneKind;
 
-    public string Title => "Import · Portability";
+    public string Title => "Portability";
 
     /// <summary>The wizard, or null when the import services are not connected.</summary>
     public WizardViewModel? Wizard { get; }

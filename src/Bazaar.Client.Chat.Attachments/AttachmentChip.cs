@@ -88,7 +88,7 @@ public static class ChatAttachmentDisplay
                     bool image = media is not null && _imageTypes.Contains(media, StringComparer.OrdinalIgnoreCase) && (size is null || size <= MaxThumbnailBytes);
                     string title = attachment.Label ?? (image ? "Image" : TypeWord(media));
                     string? detail = size is { } bytes ? FormatSize(bytes) : null;
-                    if (attachment.Label is not null && media is not null) detail = detail is null ? TypeWord(media) : TypeWord(media) + " · " + detail;
+                    if (attachment.Label is not null && media is not null) detail = detail is null ? TypeWord(media) : TypeWord(media) + ", " + detail;
                     return new AttachmentChip(attachment, image ? "▨" : "▤", image ? "Image" : "File", title, detail) { IsImage = image };
                 }
             case "gc":

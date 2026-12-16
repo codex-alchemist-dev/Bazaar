@@ -29,7 +29,9 @@ public sealed record HiveCopyRow(
         _ => $"in review until {ReviewUntil}",
     };
 
+    /// <summary>The row as a sentence: "Deprecated: hive/x.md, from alpha (procedural), trust T2" for a deprecated copy.</summary>
     public string Line =>
-        (IsDeprecated ? "[deprecated] " : string.Empty)
-        + $"{Path} · origin {OriginProject} · {OriginKind} · trust {Trust} · {StateText}";
+        (IsDeprecated ? "Deprecated: " : string.Empty)
+        + $"{Path}, from {OriginProject} ({OriginKind}), trust {Trust}"
+        + (IsDeprecated ? string.Empty : $", {StateText}");
 }

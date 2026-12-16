@@ -15,7 +15,7 @@ internal static class BoardFixture
     public const string Juno = "0196a6f0-0000-7000-8000-0000000000c3";
 
     public static KanbanPaneViewModel Pane(string modelJson) =>
-        new(new PaneDescriptor(PaneKinds.Kanban, "RyuseiFuda · Board", string.Empty, JsonElement.Parse(modelJson)), clock: new FixedClock(Now));
+        new(new PaneDescriptor(PaneKinds.Kanban, "Board", string.Empty, JsonElement.Parse(modelJson)), clock: new FixedClock(Now));
 
     /// <summary>One card as JSON. <paramref name="owner"/> is (id, name, hue) or null for an unowned card.</summary>
     public static string Card(

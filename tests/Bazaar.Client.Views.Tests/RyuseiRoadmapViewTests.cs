@@ -45,10 +45,10 @@ public class RyuseiRoadmapViewTests
 
         string[] texts = VisibleTexts(root);
 
-        Assert.Contains("Foundations · gate passed", texts);
-        Assert.Contains("Ship core [done] · 2/2 done (100%)", texts);
+        Assert.Contains("Foundations, gate passed", texts);
+        Assert.Contains("Ship core: done, 2 of 2 tasks done (100%)", texts);
         Assert.Contains("Unphased", texts);
-        Assert.Contains("Explore [planned] · no linked tasks · after a", texts);
+        Assert.Contains("Explore: planned, no linked tasks, after a", texts);
         Assert.Contains("Dependency cycle: a → b → a", texts);
         Assert.DoesNotContain("No objectives yet.", texts);
     }

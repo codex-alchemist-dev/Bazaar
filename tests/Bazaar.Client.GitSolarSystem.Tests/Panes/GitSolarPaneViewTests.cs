@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bazaar.Client.GitSolarSystem.Abstractions;
@@ -108,7 +109,10 @@ public class GitSolarPaneViewTests
 
         Assert.Equal(0, list.SelectedIndex);
         var firstRow = Assert.IsType<ListBoxItem>(list.Items[0]);
-        Assert.Contains("Merge the solar branch", AutomationProperties.GetName(firstRow), StringComparison.Ordinal);
+        Assert.Equal("Merge the solar branch on main, commit a1b2c3d, merged from its branch", AutomationProperties.GetName(firstRow));
+        // The row shows each part in its own place (subject, branch, short hash, comet note), never one string joined with dots.
+        var rowTexts = ((Control)firstRow.Content!).GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        Assert.Equal(["Merge the solar branch", "main", "a1b2c3d", "Merged from its branch"], rowTexts);
         Assert.Single(view.GetVisualDescendants().OfType<ContentControl>(), control => control.Name == "PART_Canvas");
 
         list.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Down, Source = list });

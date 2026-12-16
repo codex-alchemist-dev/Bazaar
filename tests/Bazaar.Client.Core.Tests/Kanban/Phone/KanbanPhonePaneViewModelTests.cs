@@ -16,7 +16,7 @@ public class KanbanPhonePaneViewModelTests
         var pane = new KanbanPhonePaneViewModel(new FakeKanbanBoardClient(), ProjectId);
 
         Assert.Equal(PaneKinds.Kanban, pane.Kind);
-        Assert.Equal("RyuseiFuda · Board", pane.Title);
+        Assert.Equal("Board", pane.Title);
     }
 
     [Fact]

@@ -3,7 +3,6 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Bazaar.Client.Motion.Avalonia;
-using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Client.RyuseiFuda.Phone;
 using static Bazaar.Client.RyuseiFuda.Avalonia.Tests.BoardFixture;
@@ -26,7 +25,8 @@ public class KanbanBoardFramesTests
         using var theme = new BundledTheme(themeName);
         var pane = Pane(Realistic());
         var board = new KanbanBoardView(pane);
-        var window = new Window { Width = 1400, Height = 900, Content = AvaloniaPaneViews.WithTitle(pane.Title, board) };
+        // The board as a desktop tab body: the strip names the pane, so the body has no title of its own (doc 100 section 2).
+        var window = new Window { Width = 1400, Height = 900, Content = board };
         ThemeBinding.BindBrush(window, TemplatedControl.BackgroundProperty, "color.background.surface");
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -42,7 +42,7 @@ public class KanbanBoardFramesTests
     {
         using var theme = new BundledTheme("void");
         var pane = Pane(Cards());
-        var window = new Window { Width = 1400, Height = 900, Content = AvaloniaPaneViews.WithTitle(pane.Title, new KanbanBoardView(pane)) };
+        var window = new Window { Width = 1400, Height = 900, Content = new KanbanBoardView(pane) };
         ThemeBinding.BindBrush(window, TemplatedControl.BackgroundProperty, "color.background.surface");
         window.Show();
         Dispatcher.UIThread.RunJobs();

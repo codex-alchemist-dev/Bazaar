@@ -50,7 +50,7 @@ public sealed class StackIndicator : Border
     {
         var parts = new StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal };
         ThemeBinding.BindLength(parts, "space.xs", space => parts.Spacing = space);
-        parts.Children.Add(Caption($"Interrupt {model.Depth}/{AgentInterruptStack.MaxDepth}", "color.text.secondary"));
+        parts.Children.Add(Caption(StackIndicatorViewModel.DepthText(model.Depth), "color.text.secondary"));
         parts.Children.Add(Caption(StackIndicatorViewModel.SourceLabel(model.TopSource), "color.text.muted"));
         if (model.IsOverLimit)
         {

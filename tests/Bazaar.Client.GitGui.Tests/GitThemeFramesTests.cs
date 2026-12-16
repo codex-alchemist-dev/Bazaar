@@ -65,7 +65,8 @@ public sealed class GitThemeFramesTests
             new GitPrDetailDto(summary, "Voided entries were still counted in the total. This filters them out and adds a count.", 1, 4, 2, [new GitReviewDto("ben", "approve", Fixtures.Head1, 1)]),
             [_ledger],
             [Fixtures.Check("success", "build"), Fixtures.Check("success", "test")]);
-        var registry = Fixtures.Registry(client, null, new FakeProviderUi());
+        // No provider UI, so the frame shows the neutral state words the pane falls back to.
+        var registry = Fixtures.Registry(client);
         var pane = (GitPrPaneViewModel)registry.Create(Fixtures.Descriptor("git.pr", """{"provider":"github","repo":"acme/widgets","number":42}"""));
         await pane.Detail.LoadAsync(TestContext.Current.CancellationToken);
         pane.Detail.SelectFile("src/Ledger.cs");
@@ -76,6 +77,9 @@ public sealed class GitThemeFramesTests
         var author = window.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "ada");
         Assert.Equal(ThemeScope.Colour("color.text.secondary"), Colour(author.Foreground));
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains(" · ", StringComparison.Ordinal) == true);
+        // Check states are words in state pills, never the wire value after a colon.
+        Assert.Equal(2, window.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "Passed"));
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.EndsWith(": success", StringComparison.Ordinal) == true);
     }
 
     private static Border Pane(Control body) => new() { Padding = new Thickness(16), Child = body };

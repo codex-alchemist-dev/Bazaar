@@ -11,7 +11,7 @@ public sealed record ReplayPointView(long Seq, DateTimeOffset At, string Kind, s
     public bool IsAudit => Kind == "audit";
 
     /// <summary>The line the list shows: time, label, then the seq to jump to.</summary>
-    public string Line => $"{At.UtcDateTime:yyyy-MM-dd HH:mm:ss} UTC · {Label} · seq {Seq:N0}";
+    public string Line => $"{Label}, {At.UtcDateTime:yyyy-MM-dd HH:mm:ss} UTC, sequence {Seq:N0}";
 }
 
 /// <summary>One page of points.</summary>

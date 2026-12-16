@@ -4,7 +4,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
-using Bazaar.Client.Panes.Avalonia;
 
 namespace Bazaar.Client.Dashboard.Tests;
 
@@ -43,8 +42,9 @@ public class DashboardFramesTests
         using var theme = new BundledTheme(themeName);
         var motion = new MotionSettings(MotionPlatform.Desktop) { Setting = MotionLevel.Reduced };
         var view = new DashboardView(Samples.Pane(json), new Samples.FixedTime(Samples.Now), motion);
-        // The layout's pane: flush, the large spacing step around the body, the pane title above it, scrolling down.
-        var flush = new Border { Child = AvaloniaPaneViews.WithTitle("Dashboard", view) };
+        // The layout's tab body: flush, the large spacing step around it, scrolling down. The tab strip already names the pane, so the
+        // body carries no title of its own (doc 100 section 2).
+        var flush = new Border { Child = view };
         ThemeBinding.BindLength(flush, "space.xl", pad => flush.Padding = new Avalonia.Thickness(pad));
         var window = new Window { Width = 1000, Height = 950, Content = new ScrollViewer { Content = flush } };
         ThemeBinding.BindBrush(window, TemplatedControl.BackgroundProperty, "color.background.surface");

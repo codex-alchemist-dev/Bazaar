@@ -154,12 +154,73 @@ public sealed class HeadlessRenderTests
         var texts = Texts(view);
 
         Assert.Contains(texts, t => t.StartsWith("src/a.cs", StringComparison.Ordinal));
-        Assert.Contains("ci: check:success", texts);
-        Assert.Contains("rev: review:approve", texts);
+        // Each check and review is its name beside the provider's word in a state pill (doc 101 section 1.1), never "name: wire-word".
+        Assert.Contains("ci", texts);
+        Assert.Contains("Provider check success", texts);
+        Assert.Contains("rev", texts);
+        Assert.Contains("Provider review approve", texts);
+        Assert.DoesNotContain(texts, t => t.Contains("check:", StringComparison.Ordinal) || t.Contains("ci: ", StringComparison.Ordinal));
+        var names = view.GetVisualDescendants().OfType<Control>().Select(Avalonia.Automation.AutomationProperties.GetName).ToList();
+        Assert.Contains("ci: Provider check success", names);
         Assert.Contains("Body text", texts);
         Assert.Contains("TWO", texts);
         var merge = view.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Request owner merge"));
         Assert.True(merge.IsEnabled);
+    }
+
+    [AvaloniaFact]
+    public async Task Pr_pane_without_a_provider_ui_shows_plain_state_words_and_a_sentence_title()
+    {
+        var registry = Fixtures.Registry(Fixtures.ClientWith(1));
+        var pane = (GitPrPaneViewModel)registry.Create(Fixtures.Descriptor("git.pr", """{"provider":"github","repo":"acme/widgets","number":1}"""));
+        await pane.Detail.LoadAsync(TestContext.Current.CancellationToken);
+
+        var texts = Texts(registry.CreateView(pane));
+
+        // The neutral words stand in for the wire values ("success", "approve"), which are never shown.
+        Assert.Contains("Passed", texts);
+        Assert.Contains("Approved", texts);
+        Assert.DoesNotContain("success", texts);
+        Assert.DoesNotContain("approve", texts);
+        // The pane title is sentence case and carries no joined metadata: the PR's own title is the body's heading.
+        Assert.Equal("Pull request #1", pane.Title);
+        Assert.Equal("Pull request #1", pane.Detail.Title);
+        Assert.Contains(texts, t => t.StartsWith("src/a.cs (modified, 2 added, 1 removed)", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public async Task A_state_the_provider_does_not_know_is_spelled_out_not_shown_raw()
+    {
+        var client = new InMemoryGitGuiClient();
+        client.Set(Fixtures.Detail(Fixtures.Summary(1)), Fixtures.Files, [Fixtures.Check("timed_out")]);
+        var registry = Fixtures.Registry(client, null, new PassThroughProviderUi());
+        var pane = (GitPrPaneViewModel)registry.Create(Fixtures.Descriptor("git.pr", """{"provider":"github","repo":"acme/widgets","number":1}"""));
+        await pane.Detail.LoadAsync(TestContext.Current.CancellationToken);
+
+        var texts = Texts(registry.CreateView(pane));
+
+        // The provider passes "timed_out" through unchanged, as the GitHub and GitLab labels do for a value they do not know.
+        Assert.Contains("Timed out", texts);
+        Assert.DoesNotContain(texts, t => t.Contains("timed_out", StringComparison.OrdinalIgnoreCase));
+        // An empty noun from a provider falls back to the neutral one, so the title never fails to build.
+        Assert.Equal("Pull request #1", pane.Title);
+    }
+
+    private sealed class PassThroughProviderUi : IGitProviderUi
+    {
+        public string ProviderId => "github";
+
+        public string DisplayName => "GitHub";
+
+        public string PrNoun => string.Empty;
+
+        public string CheckLabel(string state) => state;
+
+        public string ReviewLabel(string verdict) => verdict;
+
+        public Uri? PrWebUrl(string repoFullName, long number) => null;
+
+        public Uri? CommitWebUrl(string repoFullName, string sha) => null;
     }
 
     [AvaloniaFact]
