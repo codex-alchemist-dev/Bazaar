@@ -12,6 +12,7 @@ using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Shell;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Theme.Avalonia;
+using Bazaar.Contracts.Modules;
 using Bazaar.Ex.Head;
 using Microsoft.Extensions.Time.Testing;
 
@@ -53,7 +54,7 @@ public class KeyLayerFramesTests
 
     private sealed record Shot(Window Window, MnemonicHeadHost Host, FakeTimeProvider Time);
 
-    private static async Task<Shot> OpenAsync()
+    private static async Task<Shot> OpenAsync(params ClientCommandContribution[] later)
     {
         // The palette shows each command's module and whether it can run here (doc 41 principle 2): the Vault search has no handler in
         // this head and the release notes module is not loaded.
@@ -62,7 +63,7 @@ public class KeyLayerFramesTests
             Time = new FakeTimeProvider(),
             Catalog = new MnemonicCatalog
             {
-                Modules = new Dictionary<string, string> { ["gcs.mute"] = "bazaar.gc", ["vault.search"] = "bazaar.vault", ["builds.open"] = "bazaar.builds" },
+                Modules = new Dictionary<string, string> { ["gcs.mute"] = "bazaar.gc", ["vault.search"] = "bazaar.vault", ["builds.open"] = "bazaar.builds", ["builds.dash"] = "bazaar.builds" },
                 NotLoaded = [new MnemonicCatalogEntry("notes.send", "Send the release notes", "sendnotes", "bazaar.release-notes", [], [])],
                 IsAvailable = id => id != "vault.search",
             },
@@ -78,6 +79,7 @@ public class KeyLayerFramesTests
                 new("gcs.mute", "Mute this chat", "mute"),
                 new("vault.search", "Search the Vault", "vsearch"),
                 new("builds.open", "Open build health", "builds"),
+                .. later,
             ],
             ct: TestContext.Current.CancellationToken);
         targets.Regions.Focus(FocusRegion.Chat);
@@ -149,6 +151,43 @@ public class KeyLayerFramesTests
         Assert.IsType<WhichKeyView>(shot.Host.Layer!.WhichKey);
 
         Save(shot.Window, $"whichkey-all-{themeName}");
+        shot.Host.Dispose();
+        shot.Window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData("void")]
+    [InlineData("paper")]
+    public async Task The_palette_shows_a_later_module_s_conflict_on_both_rows(string themeName)
+    {
+        using var theme = new AppliedTheme(themeName);
+        var shot = await OpenAsync(new ClientCommandContribution("builds.dash", "Build dashboard", "dashboard"));
+
+        Type(shot.Window, "  ");
+        Type(shot.Window, "dash");
+        var palette = Assert.IsType<MnemonicPaletteView>(shot.Host.Shell.Palette);
+        Assert.Equal(2, palette.Shown.Count(r => r.Conflict is not null));
+
+        Save(shot.Window, $"palette-conflict-{themeName}");
+        shot.Host.Dispose();
+        shot.Window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData("void")]
+    [InlineData("paper")]
+    public async Task The_choose_step_asks_which_command_keeps_the_shared_key(string themeName)
+    {
+        using var theme = new AppliedTheme(themeName);
+        var shot = await OpenAsync(new ClientCommandContribution("builds.dash", "Build dashboard", "dashboard"));
+
+        Type(shot.Window, "  ");
+        Type(shot.Window, "dash");
+        Press(shot.Window, Key.Enter, null);
+        Press(shot.Window, Key.Down, null);
+        Assert.Equal("builds.dash", Assert.IsType<MnemonicConflictChooser>(shot.Host.Chooser).SelectedCommandId);
+
+        Save(shot.Window, $"conflict-choose-{themeName}");
         shot.Host.Dispose();
         shot.Window.Close();
     }
