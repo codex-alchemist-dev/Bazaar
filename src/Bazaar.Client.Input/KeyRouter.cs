@@ -143,7 +143,7 @@ public sealed class KeyRouter
     /// <summary>The largest count a motion takes (<c>999j</c>).</summary>
     public const int MaxCount = 999;
 
-    private const char Leader = ' ';
+    private const char _leader = ' ';
 
     private readonly MnemonicTable _table;
     private string _typed = string.Empty;
@@ -420,8 +420,8 @@ public sealed class KeyRouter
                 Mode = InputMode.Insert;
                 return Result(RouteOutcome.Consumed, new RouterAction(RouterActionKind.FocusTextInput));
 
-            case Leader:
-                _typed = Leader.ToString();
+            case _leader:
+                _typed = _leader.ToString();
                 return PendingResult();
 
             default:
@@ -446,7 +446,7 @@ public sealed class KeyRouter
     /// <summary>Typing a mnemonic (Normal mode buffer, which includes a leader sequence that starts with Space).</summary>
     private RouteResult ExtendMnemonic(char c)
     {
-        var inLeader = _typed.Length > 0 && _typed[0] == Leader;
+        var inLeader = _typed.Length > 0 && _typed[0] == _leader;
 
         if (inLeader && _typed.Length == 1 && c == '?')
         {
@@ -466,7 +466,7 @@ public sealed class KeyRouter
         _typed = next;
 
         // A leader sequence that is exactly one binding with nothing longer needs no Enter.
-        if (next[0] == Leader && candidates.Count == 1 && _table.Exact(next) is not null)
+        if (next[0] == _leader && candidates.Count == 1 && _table.Exact(next) is not null)
         {
             var count = _count;
             ClearPending();
@@ -498,7 +498,7 @@ public sealed class KeyRouter
     // LeaderPending is the bare leader (which-key timer starts); a longer leader sequence is an ordinary Pending
     // whose Chord hints already list the group.
     private RouteResult PendingResult() =>
-        Result(_typed == Leader.ToString() ? RouteOutcome.LeaderPending : RouteOutcome.Pending);
+        Result(_typed == _leader.ToString() ? RouteOutcome.LeaderPending : RouteOutcome.Pending);
 
     private void LeaveCommand()
     {
