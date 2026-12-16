@@ -28,7 +28,6 @@ using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Dashboard;
 using Bazaar.Client.DeviceApproval;
 using Bazaar.Client.Engines;
-using Bazaar.Client.Focus;
 using Bazaar.Client.Fonts;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitGui;
@@ -329,16 +328,18 @@ internal static class Program
             var connectionChip = new ConnectionChipFeed(statusBar, () => new ConnectionReading(wire.IsConnected, wire.Stopped == WireClientStopReason.UpgradeRequired, wire.Stopped is not null));
             connectionChip.Start();
             window.Closed += (_, _) => connectionChip.Dispose();
-            var regions = new RegionMap();
-            // The rail answers j, k and Enter in its region (doc 100 section 3.3).
-            regions.Register(FocusRegion.Rail, gcList.Selection);
             // The pane area: the layout's tabs, the panes a flag chose, or the pane a command opens (OpenKindAsync).
             var paneArea = new ContentControl { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
             // The views the window shows now leave it first: a control has one parent.
             window.Content = null;
             paneArea.Content = paneView;
-            var conversation = GcPaneView.Conversation(gcList, ChatViews(sharedWire.Requester, projectId));
-            var columns = new ShellColumns(GcPaneView.Rail(gcList), conversation, paneArea, statusBar, regions);
+            // --- Rail (doc 100 sections 3.3 and 3.5) ---
+            // The rail's selection is the Rail region, so j, k, gg, G and Enter move through and open chats; its ChatRail goes to the key
+            // layer below, so ngc1, 3ngc, topgc and unread open real rows, as on Linux (WindowsRail).
+            var rail = WindowsRail.Compose(gcList, ChatViews(sharedWire.Requester, projectId), paneArea, statusBar);
+            var regions = rail.Regions;
+            var columns = rail.Columns;
+            // --- End rail ---
             columns.Follow(settings, action => Dispatcher.UIThread.Post(action));
             var visuals = firstRun is null
                 ? ShellVisuals.InstallColumns(window, columns, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion)
@@ -418,6 +419,8 @@ internal static class Program
                 var targets = new MnemonicKeyTargets(regions, statusBar)
                 {
                     TabRoot = () => paneArea.Content as Control ?? paneView,
+                    // Rail: topgc and unread read the GC list through the shared adapter (doc 100 section 3.5).
+                    ChatRail = rail.ChatRail,
                     Keys = MnemonicKeySettings.Read(keySettings.GetValue, MnemonicKeySettings.WindowsLeaderKey),
                     // The palette lists every command this head ships, loaded or not, and marks what cannot run here (doc 41 principle 2);
                     // the theme commands (Space t, doc 100 section 3.2) write client.theme into the visual settings.
