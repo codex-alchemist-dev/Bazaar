@@ -70,7 +70,7 @@ public static class MnemonicHeadSetup
     /// <summary>
     /// The load-time validation of doc 100 section 3.3 and doc 27 ("Local mnemonic conflicts fail at load") for a set of module commands:
     /// every default mnemonic and alias the key table cannot hold (a reserved first key, a bad character), every core mnemonic a
-    /// module tried to take, and every clash the combined defaults have. Empty when the defaults load whole. Tests run it over the full
+    /// module tried to take, and every clash or conflict the combined defaults have. Empty when the defaults load whole. Tests run it over the full
     /// module set each head ships, so a shipped default that the table would drop fails the build.
     /// </summary>
     public static IReadOnlyList<string> Validate(IEnumerable<ClientCommandContribution> moduleCommands)
@@ -93,6 +93,10 @@ public static class MnemonicHeadSetup
         problems.AddRange(defaults.Notices.Select(n => n.Message));
         var resolution = MnemonicResolver.Resolve(defaults.Assignments);
         problems.AddRange(resolution.Errors);
+
+        // A tie between two defaults is not an error at run time (the person chooses, doc 41 principle 6), but a shipped set must not
+        // bring one: the validator refuses the set that introduces it.
+        problems.AddRange(resolution.Conflicts.Select(c => c.Message));
         problems.AddRange(resolution.Notices.Select(n => n.Message));
         if (resolution.IsValid && resolution.BuildTable(MnemonicKeyOptions.Default.PaletteKeys) is null)
         {

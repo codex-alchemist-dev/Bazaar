@@ -88,13 +88,18 @@ public sealed class ExMnemonicBridgeTests
     }
 
     [Fact]
-    public void TheClientWideTableIsRefusedWhenAModuleCollidesInItsOwnTier()
+    public void AModuleThatCollidesInItsOwnTierIsAConflictAndTheTerminalKeepsItsMnemonic()
     {
+        // Doc 41 principle 6: the first command keeps the mnemonic until the person chooses, so the client-wide table still builds.
         var clash = new MnemonicAssignment("test.clash", "Clash", "terminal", MnemonicTier.Module, "test");
+        var resolution = ClientWide(clash);
+        var ran = new List<string>();
 
-        var bridge = ExMnemonicBridge.TryCreate(ClientWide(clash), _paletteKeys, _ => null);
+        var bridge = Bridge(ran, resolution);
 
-        Assert.Null(bridge);
+        Assert.Equal("test.clash", Assert.Single(resolution.Conflicts).Challenger.CommandId);
+        Assert.True(bridge.TryHandle("terminal", out _));
+        Assert.Equal(new[] { CalcinatoCommands.TerminalCommandId }, ran);
     }
 
     [Fact]
@@ -142,9 +147,10 @@ public sealed class ExMnemonicBridgeTests
     [Fact]
     public void TryCreateRefusesAResolutionWithErrors()
     {
-        // Two modules claiming one mnemonic in the same tier is an error the resolution keeps.
+        // One command given two primary mnemonics in the same tier is an error the resolution keeps. (Two modules on one mnemonic is a
+        // conflict the person settles, doc 41 principle 6, not an error.)
         var resolution = MnemonicResolver.Resolve(CalcinatoCommands.Assignments.Append(
-            new MnemonicAssignment("mod.other", "Other", CalcinatoCommands.Assignments[0].Mnemonic, MnemonicTier.Module, "module:other")));
+            new MnemonicAssignment(CalcinatoCommands.Assignments[0].CommandId, "Other", "otherterm", MnemonicTier.Module, "module:other")));
         Assert.False(resolution.IsValid);
 
         Assert.Null(ExMnemonicBridge.TryCreate(resolution, _paletteKeys, _ => null));

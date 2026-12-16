@@ -121,15 +121,21 @@ public class MnemonicResolverTests
     }
 
     [Fact]
-    public void Two_module_defaults_on_one_mnemonic_are_an_error()
+    public void Two_module_defaults_on_one_mnemonic_are_a_conflict_the_first_keeps_until_the_person_chooses()
     {
+        // Doc 41 principle 6: the user chooses which one keeps the mnemonic, so a tie between defaults no longer fails the load.
         var assignments = new[]
         {
             Assign("mod.a", "nx", MnemonicTier.Module, "module:a"),
             Assign("mod.b", "nx", MnemonicTier.Module, "module:b"),
         };
 
-        Assert.False(MnemonicResolver.Resolve(assignments).IsValid);
+        var resolution = MnemonicResolver.Resolve(assignments);
+
+        Assert.True(resolution.IsValid);
+        Assert.Equal("mod.a", Assert.Single(resolution.Effective).CommandId);
+        var conflict = Assert.Single(resolution.Conflicts);
+        Assert.Equal(("nx", "mod.a", "mod.b"), (conflict.Mnemonic, conflict.Holder.CommandId, conflict.Challenger.CommandId));
     }
 
     [Theory]

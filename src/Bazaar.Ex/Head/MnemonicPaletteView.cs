@@ -13,7 +13,10 @@ namespace Bazaar.Ex.Head;
 /// The palette's view (doc 100 section 3.1): a query box over the filtered mnemonic list, on the overlay surface with the large radius
 /// and a hairline. Each result is a 44 px row with the title on the left and, on the right, the module it comes from (mono, muted) and its
 /// key sequence as a mono chip (doc 41 principle 2). A command that cannot run here keeps its row with the title muted and the words
-/// "Not available" (or "Not loaded" when its module is not loaded); choosing it runs nothing, the shell says why. The pick is drawn with
+/// "Not available" (or "Not loaded" when its module is not loaded); choosing it runs nothing, the shell says why. A command that shares
+/// its mnemonic with another (doc 41 principle 6) says so in a caption under its row ("Shares the key vsearch with Search the Vault.
+/// Choose which keeps it.") beside the words "Key shared"; Enter on it asks which command keeps the key. A command with no mnemonic in
+/// force shows no key chip and the words "No key yet". The pick is drawn with
 /// the selected state and a 2 px accent bar. Typing narrows the rows with <see cref="MnemonicPalette"/>; Up and Down move the
 /// pick; Enter raises <see cref="CommandSelected"/>; Escape raises <see cref="Dismissed"/>. It holds no command logic, so the head decides
 /// what a selection does. Every colour, size and family comes from theme tokens.
@@ -105,6 +108,53 @@ public sealed class MnemonicPaletteView : Border
 
     /// <summary>What a screen reader says for <paramref name="row"/>: command, mnemonic, module and availability in one line.</summary>
     public static string AccessibleNameOf(MnemonicListRow row) => Row.AccessibleName(row);
+
+    /// <summary>The words beside a row that cannot run, shares its key or has none, or null when the row needs none.</summary>
+    public static string? StateTextOf(MnemonicListRow row) => Row.StateText(row);
+
+    /// <summary>
+    /// The caption under a row whose mnemonic another command shares (doc 41 principle 6), in the doc 101 voice: "Shares the key vsearch
+    /// with Search the Vault. Choose which keeps it." Null for a row with no conflict.
+    /// </summary>
+    public static string? ConflictCaptionOf(MnemonicListRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Conflict is { } conflict
+            ? $"Shares the key {WhichKey.Typable(conflict.Mnemonic)} with {Names(conflict.With)}. Choose which keeps it."
+            : null;
+    }
+
+    // A state as a word plus colour (the look of ThemeVisuals.StatePill, which this project does not reference): a fully rounded outline
+    // holding a dot in the state's colour and the word in primary text.
+    private static Border StatePill(string word, string dotToken)
+    {
+        var dot = new Avalonia.Controls.Shapes.Ellipse { VerticalAlignment = VerticalAlignment.Center }
+            .Brush(Avalonia.Controls.Shapes.Shape.FillProperty, dotToken)
+            .Number(WidthProperty, "space.sm")
+            .Number(HeightProperty, "space.sm");
+        var label = new TextBlock { Text = word, VerticalAlignment = VerticalAlignment.Center }
+            .Number(TextBlock.FontSizeProperty, "font.size.caption")
+            .Brush(TextBlock.ForegroundProperty, "color.text.primary");
+        var pill = new Border
+        {
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { dot, label } }.Number(StackPanel.SpacingProperty, "space.xs"),
+            BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center,
+        }
+            .Brush(BorderBrushProperty, "color.border.default")
+            .With((b, v) => b.Padding = new Thickness(v("space.sm"), v("space.xs") / 2), "space.sm", "space.xs");
+        pill.SizeChanged += (_, e) => pill.CornerRadius = new CornerRadius(e.NewSize.Height / 2);
+        Avalonia.Automation.AutomationProperties.SetName(pill, word);
+        return pill;
+    }
+
+    // "A", "A and B", "A, B and C".
+    private static string Names(IReadOnlyList<string> titles) => titles.Count switch
+    {
+        0 => "another command",
+        1 => titles[0],
+        _ => string.Join(", ", titles.Take(titles.Count - 1)) + " and " + titles[^1],
+    };
 
     /// <summary>Moves keyboard focus to the query box, as the head does when the palette opens.</summary>
     public void FocusQuery() => _query.Focus();
@@ -287,28 +337,52 @@ public sealed class MnemonicPaletteView : Border
                 .Family(TextBlock.FontFamilyProperty, "font.family.mono")
                 .Number(TextBlock.FontSizeProperty, "font.size.caption")
                 .Brush(TextBlock.ForegroundProperty, "color.text.muted");
-            var keys = KeyChip.Row(WhichKey.Typable(row.Mnemonic));
-            keys.HorizontalAlignment = HorizontalAlignment.Right;
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto") };
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto") };
             Grid.SetColumn(module, 1);
-            Grid.SetColumn(keys, 3);
             grid.Children.Add(title);
             grid.Children.Add(module);
-            if (!row.Available)
+            if (StateText(row) is { } stateText)
             {
-                var state = new TextBlock { Text = StateText(row), VerticalAlignment = VerticalAlignment.Center }
-                    .Number(TextBlock.FontSizeProperty, "font.size.caption")
-                    .Brush(TextBlock.ForegroundProperty, "color.text.secondary");
+                // A shared key waits on the person, so it is a state pill: the word plus a dot in the degraded colour (doc 101 section 1.1).
+                Control state = row.Conflict is null
+                    ? new TextBlock { Text = stateText, VerticalAlignment = VerticalAlignment.Center }
+                        .Number(TextBlock.FontSizeProperty, "font.size.caption")
+                        .Brush(TextBlock.ForegroundProperty, "color.text.secondary")
+                    : StatePill(stateText, "color.health.degraded.background");
                 Grid.SetColumn(state, 2);
                 grid.Children.Add(state);
             }
 
-            grid.Children.Add(keys);
+            if (row.Mnemonic.Length > 0)
+            {
+                var keys = KeyChip.Row(WhichKey.Typable(row.Mnemonic));
+                keys.HorizontalAlignment = HorizontalAlignment.Right;
+                Grid.SetColumn(keys, 3);
+                grid.Children.Add(keys);
+            }
+
+            if (ConflictCaptionOf(row) is { } captionText)
+            {
+                var caption = new TextBlock { Text = captionText, TextWrapping = TextWrapping.Wrap }
+                    .Number(TextBlock.FontSizeProperty, "font.size.caption")
+                    .Brush(TextBlock.ForegroundProperty, "color.text.secondary");
+                Grid.SetRow(caption, 1);
+                Grid.SetColumnSpan(caption, 4);
+                grid.Children.Add(caption);
+                grid.VerticalAlignment = VerticalAlignment.Center;
+                grid.With((g, v) => g.RowSpacing = v("space.xs") / 2, "space.xs");
+            }
+
             grid.With((g, v) => { g.Margin = new Thickness(v("space.lg"), 0); g.ColumnSpacing = v("space.md"); }, "space.lg", "space.md");
 
-            // Transparent, not null, so the whole row takes the pointer.
+            // Transparent, not null, so the whole row takes the pointer. A row with a caption grows past the list row height.
             View = new Border { Background = Brushes.Transparent, Child = new Panel { Children = { _hover, _fill, grid, _bar } } }
-                .Number(HeightProperty, "layout.listrow.height");
+                .Number(row.Conflict is null ? HeightProperty : MinHeightProperty, "layout.listrow.height");
+            if (row.Conflict is not null)
+            {
+                View.With((b, v) => b.Padding = new Thickness(0, v("space.sm")), "space.sm");
+            }
+
             Avalonia.Automation.AutomationProperties.SetName(View, AccessibleName(row));
             View.PointerEntered += (_, _) => _hover.IsVisible = true;
             View.PointerExited += (_, _) => _hover.IsVisible = false;
@@ -325,15 +399,30 @@ public sealed class MnemonicPaletteView : Border
 
         public Border View { get; }
 
-        /// <summary>The words beside an unavailable row.</summary>
-        public static string StateText(MnemonicListRow row) => row.Loaded ? "Not available" : "Not loaded";
+        /// <summary>The words beside a row that cannot run, shares its key or has none; null for a row that needs none.</summary>
+        public static string? StateText(MnemonicListRow row) => row switch
+        {
+            { Loaded: false } => "Not loaded",
+            { Conflict: not null } => "Key shared",
+            { Available: false } => "Not available",
+            { Mnemonic.Length: 0 } => "No key yet",
+            _ => null,
+        };
 
         /// <summary>
-        /// What a screen reader says for a row (doc 41 principle 7): the command and its mnemonic in one line, then its module and, when
-        /// it cannot run here, that it is not available.
+        /// What a screen reader says for a row (doc 41 principle 7): the command and its mnemonic in one line, then its module, when it
+        /// cannot run here that it is not available, and when another command shares its key the caption that says so.
         /// </summary>
-        public static string AccessibleName(MnemonicListRow row) =>
-            $"{row.Title}, {WhichKey.Typable(row.Mnemonic)}, {row.Module}" + (row.Available ? string.Empty : ", " + StateText(row).ToLowerInvariant());
+        public static string AccessibleName(MnemonicListRow row)
+        {
+            var name = row.Mnemonic.Length > 0 ? $"{row.Title}, {WhichKey.Typable(row.Mnemonic)}, {row.Module}" : $"{row.Title}, {row.Module}";
+            if (row.Conflict is { } conflict)
+            {
+                return name + $", shares the key {WhichKey.Typable(conflict.Mnemonic)} with {Names(conflict.With)}, choose which keeps it";
+            }
+
+            return StateText(row) is { } state ? name + ", " + state.ToLowerInvariant() : name;
+        }
 
         public void SetSelected(bool selected)
         {
