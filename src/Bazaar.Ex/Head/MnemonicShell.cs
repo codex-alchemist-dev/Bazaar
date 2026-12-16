@@ -4,6 +4,12 @@ using Bazaar.Client.Input;
 namespace Bazaar.Ex.Head;
 
 /// <summary>
+/// The person asked to settle a conflict (doc 41 principle 6): <see cref="Parties"/> are the palette rows of the commands that share
+/// <see cref="Mnemonic"/>, and <see cref="HolderId"/> is the one that keeps it until the person chooses.
+/// </summary>
+public sealed record MnemonicConflictRequest(string Mnemonic, IReadOnlyList<MnemonicListRow> Parties, string HolderId);
+
+/// <summary>
 /// The one object a head creates to get keyboard mnemonics: it joins the <see cref="MnemonicRuntime"/> to the window through a
 /// <see cref="MnemonicHost"/> and drives the palette from the router's palette actions. When the runtime changes (a remap or reset),
 /// the shell rebuilds the host on the new session, so a remap takes effect on the next key. A command chosen by mnemonic or from the
@@ -63,6 +69,12 @@ public sealed class MnemonicShell : IDisposable
     /// <summary>The remap command was chosen by mnemonic or from the palette. The head opens <see cref="MnemonicRemapScreen"/>.</summary>
     public event EventHandler? RemapRequested;
 
+    /// <summary>
+    /// A palette row of a command that shares its mnemonic with another was chosen (doc 41 principle 6): the person decides which keeps
+    /// it. The head opens <see cref="MnemonicConflictChooser"/> for the rows of the tie. With no listener, the row runs its command.
+    /// </summary>
+    public event EventHandler<MnemonicConflictRequest>? ConflictChoiceRequested;
+
     /// <summary>Shift+Enter asked for AI suggestions for the typed text. Proposals only; the user confirms each one.</summary>
     public event EventHandler<string>? AiSuggestRequested;
 
@@ -77,7 +89,7 @@ public sealed class MnemonicShell : IDisposable
     /// each with its module and whether it can run here now.
     /// </summary>
     public IReadOnlyList<MnemonicListRow> PaletteRows =>
-        MnemonicListing.Commands(_runtime.Session?.Effective ?? [], Catalog, IsAvailable);
+        MnemonicListing.Commands(_runtime.Session?.Effective ?? [], Catalog, IsAvailable, _runtime.Conflicts, _runtime.Defaults);
 
     /// <summary>The commands run most recently, most recent first, which the palette boosts.</summary>
     public IReadOnlyList<string> Recent => _recent;
@@ -217,6 +229,18 @@ public sealed class MnemonicShell : IDisposable
     // A palette pick. One that cannot run here runs nothing and the status bar says why (doc 41 principle 2, doc 100 section 3.5).
     private void Choose(string commandId)
     {
+        // A row in a conflict asks for the person's choice before anything runs (doc 41 principle 6).
+        if (ConflictChoiceRequested is { } choose)
+        {
+            var rows = PaletteRows;
+            if (rows.FirstOrDefault(r => r.CommandId == commandId)?.Conflict is { } conflict)
+            {
+                var parties = conflict.Parties.Select(id => rows.FirstOrDefault(r => r.CommandId == id)).OfType<MnemonicListRow>().ToList();
+                choose(this, new MnemonicConflictRequest(conflict.Mnemonic, parties, conflict.Parties[0]));
+                return;
+            }
+        }
+
         if (_targets is { } targets && !IsAvailable(commandId))
         {
             var title = PaletteRows.FirstOrDefault(r => r.CommandId == commandId)?.Title ?? commandId;
