@@ -100,6 +100,19 @@ public static class MnemonicRemapper
     }
 
     /// <summary>
+    /// Drops only the person's primary remap of a command, so its default mnemonic applies again. An alias the person chose it to keep
+    /// in a conflict stays (<see cref="Reset"/> drops that too). A command with no primary remap is a no-op.
+    /// </summary>
+    public static MnemonicRemapResult ResetPrimary(MnemonicOverrideDocument current, string commandId)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        ArgumentException.ThrowIfNullOrWhiteSpace(commandId);
+
+        var kept = current.Overrides.Where(o => o.CommandId != commandId || o.Alias).ToList();
+        return MnemonicRemapResult.Accept(current with { Overrides = kept });
+    }
+
+    /// <summary>
     /// Stores the person's choice in a mnemonic conflict (doc 41 principle 6, DECIDED: "the user chooses which one keeps the mnemonic, and
     /// the choice is stored as a remap"): <paramref name="keeperCommandId"/> keeps <paramref name="mnemonic"/> as a remap of its own, so
     /// the choice outranks every default and survives a restart, and each other command of the tie loses it and needs a new mnemonic.
