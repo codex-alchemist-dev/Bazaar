@@ -110,7 +110,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
     private readonly SharedWireClient _sharedWire;
-    private readonly LinuxConnectionFeed _connectionFeed;
+    private readonly ConnectionChipFeed _connectionFeed;
     private readonly Bazaar.Client.Services.ClientServiceComposition _clientServices;
     private readonly PresenceReceiver _presence;
     private PaneModelFeeds _feeds = new();
@@ -147,8 +147,21 @@ internal sealed class LinuxHead : IAsyncDisposable
         _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);
         // Agent presence rides the panes' socket (docs/design/23): the Presence pane and the head's other presence views read it.
         _presence = PresenceWiring.Attach(_sharedWire.Client);
-        _sharedWire.Start();
-        _connectionFeed = LinuxConnectionFeed.Follow(_sharedWire.Client, StatusBar);
+        // Doc 101 section 6: the first-run screen is kept aside, not put in the window, so the window builds its shell as usual; the gate
+        // shows the screen over the hidden shell until first run completes, and a pane opened meanwhile lands behind it. The panes' socket
+        // waits for it: a hello sent before sign-in is refused for good, and the shell would stay offline.
+        FirstRun = FirstRunScreens.TryBuild(options.Args);
+        if (FirstRun is null)
+        {
+            _sharedWire.Start();
+        }
+        else
+        {
+            FirstRun.Then(_sharedWire.Start);
+        }
+        // The connection chip (doc 100 section 2, doc 27) follows the panes' socket with the rules the Windows head uses: update required,
+        // live, a short grace read as connecting, then offline with the age of what it last received.
+        _connectionFeed = FollowConnection(_sharedWire.Client, StatusBar);
         // Client modules with no pane (offline sync) start in the background once this device is signed in (docs/design/56 section 9, PROPOSED).
         _clientServices = Bazaar.Client.Services.ClientServiceComposition.Create(
             Bazaar.Distribution.DistributionManifest.ReadEmbedded(typeof(LinuxModules).Assembly, LinuxModules.ManifestResource),
@@ -250,7 +263,15 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         RegisterCommands();
         _surface.Bind(Registry.Contains, ShowAsync);
-        LoadGcList(options.ClientBuild);
+        // During first run the rail waits for the session (AfterFirstRun loads it), so a load started now cannot land after that one.
+        if (FirstRun is null)
+        {
+            LoadGcList(options.ClientBuild);
+        }
+        else
+        {
+            _gcList.ShowSignedOut();
+        }
 
         // The update notice strip sits above the pane slot, inside the shell chrome (doc 30 section 7).
         var restart = options.Updates.CreateRestart(options.Args, () => _ = QuitAfterDisposeAsync());
@@ -283,11 +304,6 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
 
         RegisterAthanorCommands();
-        var firstRun = FirstRunScreens.TryBuild(options.Args);
-        if (firstRun is not null)
-        {
-            Window.Content = firstRun;
-        }
 
         // Tinted chrome where the session composites, and a flat desktop posture; the content stays opaque (doc 93).
         // The person's settings, the desktop's animation switch and the frame-budget monitor feed the same state.
@@ -299,22 +315,14 @@ internal sealed class LinuxHead : IAsyncDisposable
         VisualSettings.AppliedThemeName = () => LinuxTheme.Current;
         var windowTheme = LinuxTheme.Current is { } applied ? BundledThemes.Load(applied) : VisualSettings.LoadTheme(visualSettings);
         // Doc 100 section 2: the GC rail, the chat and the pane tabs side by side when wide, one at a time when compact, over the status
-        // bar. A flagged pane (terminal, editor) fills the pane column alone; a first-run screen fills the window with no shell around it.
-        ShellVisuals visuals;
-        if (firstRun is null)
-        {
-            // The pane area (update banner over the pane slot) leaves the window first: a control has one parent.
-            var paneArea = Window.Content as Control;
-            Window.Content = null;
-            var columns = new ShellColumns(railView, chatView, paneArea, StatusBar, Regions);
-            columns.Follow(visualSettings, action => Dispatcher.UIThread.Post(action));
-            visuals = ShellVisuals.InstallColumns(Window, columns, materials, new FlatPostureSource(), windowTheme, motion);
-        }
-        else
-        {
-            visuals = ShellVisuals.Install(Window, firstRun, null, materials, new FlatPostureSource(), windowTheme, motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None);
-        }
-
+        // bar. A flagged pane (terminal, editor) fills the pane column alone. A first-run screen fills the window with the shell hidden
+        // behind it until first run completes; then the shell shows, the rail reloads and the dashboard opens.
+        // The pane area (update banner over the pane slot) leaves the window first: a control has one parent.
+        var paneArea = Window.Content as Control;
+        Window.Content = null;
+        var columns = new ShellColumns(railView, chatView, paneArea, StatusBar, Regions);
+        columns.Follow(visualSettings, action => Dispatcher.UIThread.Post(action));
+        var visuals = ShellVisuals.InstallColumns(Window, columns, materials, new FlatPostureSource(), windowTheme, motion, firstRun: FirstRun, shown: AfterFirstRun);
         _visuals = visuals;
         var reducedMotion = new LinuxReducedMotion();
         // The control styles drop their brush transitions while the desktop asks for reduced motion (doc 101 section 3).
@@ -329,6 +337,34 @@ internal sealed class LinuxHead : IAsyncDisposable
         ShellHost.Install(Window, new SystemLocaleSource(), new AnnouncementGate(TimeProvider.System));
         Window.Opened += async (_, _) => await AttachPaletteAsync();
         Window.Closed += async (_, _) => await DisposeAsync();
+    }
+
+    /// <summary>The first-run screens this start asked for (<c>--sign-in</c>, <c>--create-company</c>, <c>--first-run</c>), or null.</summary>
+    internal FirstRunScreen? FirstRun { get; }
+
+    // The shell has just shown after first run: the rail loads with the new session, the layout's live panes read their models again
+    // with it (they were read signed out), and the start screen is the dashboard (doc 28 section 1), unless the dev chat or a pane
+    // flag own the window.
+    private void AfterFirstRun()
+    {
+        LoadGcList(_options.ClientBuild);
+        foreach (var kind in Registry.Kinds)
+        {
+            _ = _paneRefresh.RefreshAsync(kind);
+        }
+
+        if (_options.Settings is null && !HasPaneFlag(_options) && Registry.Contains(PaneKinds.Dashboard))
+        {
+            Show(PaneKinds.Dashboard);
+        }
+    }
+
+    // Reads the panes' socket for the shared chip feed; Stopped is set once the client gave up for good.
+    private static ConnectionChipFeed FollowConnection(WireClient wire, StatusBarModel bar)
+    {
+        var feed = new ConnectionChipFeed(bar, () => new ConnectionReading(wire.IsConnected, wire.Stopped == WireClientStopReason.UpgradeRequired, wire.Stopped is not null));
+        feed.Start();
+        return feed;
     }
 
     /// <summary>The chat column: the conversation the GC rail has open (doc 100 section 2), or null when no module provides the GC pane.</summary>
@@ -672,6 +708,14 @@ internal sealed class LinuxHead : IAsyncDisposable
         };
         Keys = await MnemonicHeadHost.AttachAsync(Window, _options.Paths.MnemonicOverridesFile, targets, Loaded.Commands, log: _options.Log);
         Keys.Shell.CommandRequested += (_, command) => _ = RunKeyCommandAsync(command);
+        // While first run lasts the key layer stands aside, focus or not, so no key reaches the shell hidden behind the gate.
+        if (FirstRun is { IsCompleted: false } firstRun)
+        {
+            var keys = Keys;
+            keys.Shell.Suspended = true;
+            firstRun.Then(() => keys.Shell.Suspended = false);
+        }
+
         // Space t (doc 100 section 3.3) writes client.theme; the live switch recolours the window, and the choice wins over the start flag.
         _visualSettings.Changed += (_, e) =>
         {

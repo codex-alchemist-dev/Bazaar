@@ -94,6 +94,31 @@ public class ConnectionChipFeedTests
     }
 
     [Fact]
+    public void A_long_outage_changes_the_chip_only_when_its_text_changes()
+    {
+        var (model, connection, time, feed) = Start();
+        using var _ = feed;
+        connection.Reading = new ConnectionReading(Connected: true);
+        time.Advance(ConnectionChipFeed.PollInterval);
+        connection.Reading = new ConnectionReading(Connected: false);
+        time.Advance(TimeSpan.FromHours(1));
+        Assert.Equal("Offline, cache 1 h old", model.ConnectionLabel);
+        var labels = new List<string>();
+        model.PropertyChanged += (_, change) =>
+        {
+            // Every write the feed makes changes what the chip says.
+            if (change.PropertyName == nameof(StatusBarModel.ConnectionLabel)) labels.Add(model.ConnectionLabel);
+        };
+
+        // Read every second for 59 minutes, then every minute for 23 hours more: the text moves at 2 h, then each hour, then at one day.
+        for (var second = 0; second < 59 * 60; second++) time.Advance(ConnectionChipFeed.PollInterval);
+        Assert.Empty(labels);
+        for (var minute = 0; minute < 23 * 60; minute++) time.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.Equal([.. Enumerable.Range(2, 22).Select(h => $"Offline, cache {h} h old"), "Offline, cache 1 day old"], labels);
+    }
+
+    [Fact]
     public void A_disposed_feed_stops_reading()
     {
         var (model, connection, time, feed) = Start();
@@ -124,6 +149,8 @@ public class ConnectionChipFeedTests
     [InlineData(10, false, ConnectionState.Offline, 0)]
     [InlineData(5, true, ConnectionState.Offline, 0)]
     [InlineData(185, false, ConnectionState.Offline, 3)]
+    [InlineData(300, false, ConnectionState.Offline, 5)]
+    [InlineData(2 * 3600 + 185, false, ConnectionState.Offline, 120)]
     [InlineData(-3600, false, ConnectionState.Offline, 0)]
     public void Map_gives_the_state_of_a_lost_connection(int secondsDown, bool stopped, ConnectionState expected, int? ageMinutes)
     {

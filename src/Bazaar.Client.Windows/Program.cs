@@ -341,9 +341,7 @@ internal static class Program
             var columns = rail.Columns;
             // --- End rail ---
             columns.Follow(settings, action => Dispatcher.UIThread.Post(action));
-            var visuals = firstRun is null
-                ? ShellVisuals.InstallColumns(window, columns, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion)
-                : ShellVisuals.Install(window, FirstRunGate.Compose(firstRun, columns, LoadRail), null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None);
+            var visuals = ShellVisuals.InstallColumns(window, columns, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion, firstRun: firstRun, shown: LoadRail);
 
             // A live switch of client.theme recolours every view and the window chrome (doc 93 Themes); an explicit choice wins over the
             // start flag. The control styles drop their brush transitions while Windows asks for reduced motion (doc 101 section 3).

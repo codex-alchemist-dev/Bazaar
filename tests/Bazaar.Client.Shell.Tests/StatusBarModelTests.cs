@@ -103,4 +103,22 @@ public sealed class StatusBarModelTests
     [InlineData(3 * 86_400, "3 days")]
     public void Age_is_in_words(int seconds, string expected) =>
         Assert.Equal(expected, StatusBarModel.Age(TimeSpan.FromSeconds(seconds)));
+
+    // The age a feed keeps is the shown one: the same words give the same value, so the feed can skip a write that changes nothing.
+    [Theory]
+    [InlineData(-30, 0)]
+    [InlineData(59, 0)]
+    [InlineData(61, 60)]
+    [InlineData(3599, 3540)]
+    [InlineData(3600 + 1799, 3600)]
+    [InlineData(86_399, 23 * 3600)]
+    [InlineData(86_400 + 7200, 86_400)]
+    [InlineData(3 * 86_400 + 5, 3 * 86_400)]
+    public void Shown_age_is_cut_to_the_unit_the_words_use(int seconds, int shownSeconds)
+    {
+        var shown = StatusBarModel.ShownAge(TimeSpan.FromSeconds(seconds));
+
+        Assert.Equal(TimeSpan.FromSeconds(shownSeconds), shown);
+        Assert.Equal(StatusBarModel.Age(TimeSpan.FromSeconds(Math.Max(0, seconds))), StatusBarModel.Age(shown));
+    }
 }

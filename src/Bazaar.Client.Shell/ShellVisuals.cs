@@ -70,6 +70,8 @@ public sealed class ShellVisuals : IDisposable
     /// with no pane variant, so they always fill the window; the posture still tracks a fold for a head that has one. The rail follows
     /// the chrome decision (<see cref="ShellColumns.RailShowsBackdrop"/>): the window's material shows through it where the policy
     /// allows translucency (doc 93: "Mica or acrylic on window and rail"), and it is opaque otherwise; the chat and panes stay opaque.
+    /// With a <paramref name="firstRun"/> screen the slot holds <see cref="FirstRunGate"/>: the screen over the hidden columns until
+    /// first run completes, then the columns, and <paramref name="shown"/> runs (doc 101 section 6).
     /// </summary>
     public static ShellVisuals InstallColumns(
         Window window,
@@ -78,11 +80,14 @@ public sealed class ShellVisuals : IDisposable
         IPostureSource posture,
         ThemeDefinition theme,
         MotionSettings motion,
-        IFrameDriver? frames = null)
+        IFrameDriver? frames = null,
+        FirstRunScreen? firstRun = null,
+        Action? shown = null)
     {
         ArgumentNullException.ThrowIfNull(columns);
 
-        ShellVisuals visuals = Install(window, columns, null, environment, posture, theme, motion, frames, () => Bazaar.Client.Posture.LayoutVariants.None);
+        Control body = firstRun is null ? columns : FirstRunGate.Compose(firstRun, columns, shown);
+        ShellVisuals visuals = Install(window, body, null, environment, posture, theme, motion, frames, () => Bazaar.Client.Posture.LayoutVariants.None);
         visuals.Columns = columns;
         visuals.Materials.Follow(MaterialSurface.Chrome, decision => columns.RailShowsBackdrop = !decision.IsOpaque);
         return visuals;
