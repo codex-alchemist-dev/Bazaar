@@ -98,6 +98,9 @@ public sealed class ChatMessageText : TextBlock
     /// <summary>The "edited" caption, or null when the message was not edited.</summary>
     public TextBlock? EditedMarker { get; private set; }
 
+    /// <summary>The caption's tap target: the caption's own size on the desktop, at least 48 dp square on the phone; null when not edited.</summary>
+    public ChatTouchTarget? EditedTarget { get; private set; }
+
     /// <summary>True when <paramref name="mention"/> (an <c>@name</c> run) names <paramref name="reader"/>, ignoring case.</summary>
     public static bool NamesReader(string mention, string? reader) =>
         !string.IsNullOrWhiteSpace(reader)
@@ -107,6 +110,14 @@ public sealed class ChatMessageText : TextBlock
     {
         base.OnPropertyChanged(change);
         if (change.Property == FontSizeProperty) MaxWidth = ThemeVisuals.ReadingMeasure(FontSize);
+
+        // The "edited" caption's 48 dp phone target spills past the line it sits on; a text block clips, which would cut the spill off
+        // from touches. The text wraps and has no height cap, so nothing it draws lies outside it either way.
+        else if (change.Property == ThemeVisuals.IsPhoneProperty)
+        {
+            if (ThemeVisuals.GetIsPhone(this)) ClipToBounds = false;
+            else ClearValue(ClipToBoundsProperty);
+        }
     }
 
     private void Rebuild()
@@ -120,6 +131,7 @@ public sealed class ChatMessageText : TextBlock
             bool plain = !Edited && pieces.All(p => !p.IsMention && p.Inlines.All(i => i.Kind == ChatInlineKind.Text));
             MentionChips = [];
             EditedMarker = null;
+            EditedTarget = null;
             foreach (var size in _runSizes) size.Dispose();
             _runSizes.Clear();
             if (plain)
@@ -149,9 +161,9 @@ public sealed class ChatMessageText : TextBlock
             MentionChips = chips;
             if (Edited)
             {
-                EditedMarker = Marker();
+                (EditedMarker, EditedTarget) = Marker();
                 Inlines.Add(new Run(" "));
-                Inlines.Add(new InlineUIContainer(EditedMarker) { BaselineAlignment = BaselineAlignment.TextBottom });
+                Inlines.Add(new InlineUIContainer(EditedTarget) { BaselineAlignment = BaselineAlignment.TextBottom });
             }
         }
         finally
@@ -187,18 +199,21 @@ public sealed class ChatMessageText : TextBlock
         return chip;
     }
 
-    private TextBlock Marker()
+    // The caption in its tap target. The target takes the caption's place in the line, so the line keeps its height; on the phone it
+    // answers touches over 48 dp around the caption (doc 101 section 6.1 Targets). A tap on the caption bubbles to the target.
+    private (TextBlock Marker, ChatTouchTarget Target) Marker()
     {
         var marker = ChatVisuals.Caption(EditedWord);
         marker.TextWrapping = TextWrapping.NoWrap;
         marker.Cursor = new Cursor(StandardCursorType.Hand);
         ToolTip.SetTip(marker, "Show the earlier versions");
+        var target = new ChatTouchTarget(marker);
         AutomationProperties.SetName(marker, "Edited. Show the earlier versions");
-        marker.Tapped += (_, e) =>
+        target.Tapped += (_, e) =>
         {
             e.Handled = true;
             EditedTapped?.Invoke(this, marker);
         };
-        return marker;
+        return (marker, target);
     }
 }

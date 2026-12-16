@@ -37,6 +37,7 @@ public sealed class ChatMessageRow : Border
     private readonly Border _stroke;
     private readonly Border _gutter;
     private readonly ChatAvatar _avatar;
+    private readonly ChatTouchTarget _avatarTarget;
     private readonly TextBlock _hoverTime;
     private readonly WrapPanel _header;
     private readonly ChatMessageText _body;
@@ -80,6 +81,8 @@ public sealed class ChatMessageRow : Border
 
         _stroke = new Border { Width = ThemeVisuals.StrokeWidth, HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false };
         _avatar = new ChatAvatar();
+        // The avatar is drawn at 32 px; its tap target grows to 48 dp on the phone without moving anything (doc 101 section 6.1 Targets).
+        _avatarTarget = new ChatTouchTarget(_avatar);
         _hoverTime = ChatVisuals.Caption(string.Empty);
         _hoverTime.TextWrapping = TextWrapping.NoWrap;
         _hoverTime.HorizontalAlignment = HorizontalAlignment.Center;
@@ -163,6 +166,9 @@ public sealed class ChatMessageRow : Border
     /// <summary>The avatar of a row that opens a group.</summary>
     public ChatAvatar Avatar => _avatar;
 
+    /// <summary>The avatar's tap target: the avatar's own size on the desktop, at least 48 dp square on the phone.</summary>
+    public ChatTouchTarget AvatarTarget => _avatarTarget;
+
     /// <summary>Applies a new shape (the view calls this when the lines around the row change).</summary>
     public void SetShape(ChatRowShape shape)
     {
@@ -192,7 +198,13 @@ public sealed class ChatMessageRow : Border
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        if (_container is not null) _container.PropertyChanged -= OnContainerChanged;
+        if (_container is not null)
+        {
+            _container.PropertyChanged -= OnContainerChanged;
+            _container.ClearValue(ZIndexProperty);
+            _container.ClearValue(ClipToBoundsProperty);
+        }
+
         _container = null;
     }
 
@@ -295,7 +307,7 @@ public sealed class ChatMessageRow : Border
     {
         bool starts = _shape.StartsGroup;
         _header.IsVisible = starts;
-        _gutter.Child = starts ? _avatar : _hoverTime;
+        _gutter.Child = starts ? _avatarTarget : _hoverTime;
         _separator.IsVisible = _shape.DayLabel is not null;
         _dayLabel.Text = _shape.DayLabel;
         _message.Margin = new Thickness(0, starts && _shape.DayLabel is null ? _groupGap : 0, 0, 0);
@@ -309,10 +321,30 @@ public sealed class ChatMessageRow : Border
         Refresh();
     }
 
+    // On the phone the "edited" caption's 48 dp target can spill past the row onto the next message (doc 101 section 6.1 Targets). The
+    // list item clips, and the next message is drawn later and would take the touch there, so an edited row's item stops clipping and is
+    // lifted over its neighbours. The spill is clear, so neither changes anything drawn; on the desktop nothing spills and both are left
+    // alone.
+    private void Stack()
+    {
+        if (_container is null) return;
+        if (ThemeVisuals.GetIsPhone(this) && _line?.Edited == true)
+        {
+            _container.ZIndex = 1;
+            _container.ClipToBounds = false;
+        }
+        else
+        {
+            _container.ClearValue(ZIndexProperty);
+            _container.ClearValue(ClipToBoundsProperty);
+        }
+    }
+
     // Selection beats hover; at rest the row is clear (the reader's own message carries its bubble instead). A phone has no hover: a
     // touch leaves the pointer "over" the row, so a hover fill would stay lit after a tap (doc 93 "Desktop and phone split").
     private void Refresh()
     {
+        Stack();
         bool selected = _container?.IsSelected == true;
         bool hover = !ThemeVisuals.GetIsPhone(this) && _container?.IsPointerOver == true;
         _bar.IsVisible = selected;

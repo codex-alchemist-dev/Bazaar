@@ -32,9 +32,11 @@ namespace Bazaar.Client.Chat;
 /// </summary>
 /// <remarks>
 /// In the phone shell (<see cref="ThemeVisuals.IsPhoneProperty"/>, set by the shell) the same view takes its phone profile (doc 101
-/// section 6.1; doc 93 "Desktop and phone split"): every text reads the phone type tokens, the draft, send and attach controls are at
-/// least <see cref="ThemeVisuals.PhoneMinTarget"/> square, rows show no hover fill, and the composer carries no key hints: its placeholder
-/// is <see cref="PhonePlaceholder"/> and the send button has no key tooltip.
+/// section 6.1; doc 93 "Desktop and phone split"): every text reads the phone type tokens, rows show no hover fill, and the composer
+/// carries no key hints: its placeholder is <see cref="PhonePlaceholder"/> and the send button has no key tooltip. Every control is a
+/// 48 dp target (<see cref="ThemeVisuals.PhoneMinTarget"/>): the draft, send and attach controls and the close button of the versions
+/// sheet are at least that square, the mention rows at least that tall, and the avatar and the "edited" caption keep their desktop size
+/// but answer touches over that square around them (<see cref="ChatTouchTarget"/>).
 /// </remarks>
 public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
 {
@@ -482,7 +484,8 @@ public sealed partial class ChatView : UserControl, ISelectableHost, IDraftHost
     private void OnLinesTapped(object? sender, TappedEventArgs e)
     {
         if (e.Source is not Visual source) return;
-        var avatar = source as ChatAvatar ?? source.FindAncestorOfType<ChatAvatar>();
+        // A touch on the clear area around the avatar (its 48 dp phone target) lands on the target, not on the avatar.
+        var avatar = source as ChatAvatar ?? source.FindAncestorOfType<ChatAvatar>() ?? (source as ChatTouchTarget)?.Child as ChatAvatar;
         if (avatar?.DataContext is not ChatLine line) return;
         e.Handled = true;
         SelectAuthor(line, avatar);

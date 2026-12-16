@@ -20,7 +20,8 @@ namespace Bazaar.Client.Chat;
 /// chat column, in the window: a scrim in the theme's scrim opacity, and on it a card on <c>color.surface.overlay</c> with a hairline and
 /// the sheet radius. It lists every version the server returns, oldest first, each with its time in the viewer's zone and its full text;
 /// nothing is hidden or merged, since the log is append-only. Esc or the close button closes it; while it shows it takes the keys (its root
-/// carries <see cref="NoticeSheet.ModalClass"/>, so window-level key layers stand aside).
+/// carries <see cref="NoticeSheet.ModalClass"/>, so window-level key layers stand aside). In phone UI (<see cref="ThemeVisuals.IsPhoneProperty"/>)
+/// the close button is at least 48 dp square (doc 101 section 6.1 Targets).
 /// </summary>
 public sealed class MessageVersionsSheet : Grid
 {
@@ -140,6 +141,27 @@ public sealed class MessageVersionsSheet : Grid
 
     /// <summary>The close button, which takes focus when the sheet opens.</summary>
     internal Button CloseButton => _close;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ThemeVisuals.IsPhoneProperty) ApplyProfile();
+    }
+
+    // In phone UI the close button is at least 48 dp square (doc 101 section 6.1 Targets); on the desktop it keeps the theme's size.
+    private void ApplyProfile()
+    {
+        if (ThemeVisuals.GetIsPhone(this))
+        {
+            _close.MinHeight = ThemeVisuals.PhoneMinTarget;
+            _close.MinWidth = ThemeVisuals.PhoneMinTarget;
+        }
+        else
+        {
+            _close.ClearValue(MinHeightProperty);
+            _close.ClearValue(MinWidthProperty);
+        }
+    }
 
     /// <summary>Shows a short note instead of the versions.</summary>
     public void ShowNote(string note)

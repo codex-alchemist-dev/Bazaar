@@ -18,6 +18,7 @@ using Bazaar.Client.PhoneCoach;
 using Bazaar.Client.PhoneCoach.Avalonia;
 using Bazaar.Client.RyuseiFuda.Phone;
 using Bazaar.Client.Settings;
+using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 
 namespace Bazaar.Client.Mobile.Tests;
@@ -34,6 +35,12 @@ public class PhoneSpecTests
     private const string _boardKind = "bazaar.kanban";
     private const string _ideasKind = "bazaar.ideas";
     private static readonly GestureOptions _fastHold = new() { HoldTime = TimeSpan.FromMilliseconds(5) };
+    private static readonly Guid _ada = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private static readonly Guid _charles = Guid.Parse("00000000-0000-0000-0000-000000000002");
+    private static readonly Guid _you = Guid.Parse("00000000-0000-0000-0000-000000000003");
+    private static readonly Guid _gc = Guid.Parse("00000000-0000-0000-0000-0000000000cc");
+    private static readonly Guid _editedId = Guid.Parse("00000000-0000-0000-0000-0000000000e4");
+    private static readonly DateTimeOffset _now = new(2026, 12, 12, 10, 30, 0, TimeSpan.Zero);
 
     private static IBrush Token(string key) => (IBrush)Application.Current!.FindResource(key)!;
 
@@ -86,12 +93,14 @@ public class PhoneSpecTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    // Every control a finger can press on screen: buttons (and their subclasses), toggles and inputs. A scroll bar's own line and page
-    // buttons are left out: on touch the bar is a thin auto-hiding position indicator and the content itself is what the finger drags.
+    // Every control a finger can press on screen: buttons (and their subclasses), toggles and inputs, the chat's tap targets (the message
+    // avatar and the "edited" caption) and its mention rows. A scroll bar's own line and page buttons are left out: on touch the bar is a
+    // thin auto-hiding position indicator and the content itself is what the finger drags.
     private static List<Control> Targets(Visual root) =>
     [
         .. root.GetVisualDescendants().OfType<Control>()
-            .Where(c => c is Button or ToggleButton or TextBox && c.IsEffectivelyVisible && c.FindAncestorOfType<ScrollBar>() is null),
+            .Where(c => (c is Button or ToggleButton or TextBox or ChatTouchTarget || c.Classes.Contains("mention-row"))
+                && c.IsEffectivelyVisible && c.FindAncestorOfType<ScrollBar>() is null),
     ];
 
     private static void AssertTargets(Visual root, string where)
@@ -124,10 +133,32 @@ public class PhoneSpecTests
         Flush();
 
         AssertTargets(shell.Strip, "strip");
-        // The chat page is the first page: the draft, the send button (and an attach button when a presenter adds one).
+        // The chat page is the first page: the draft, the send button (and an attach button when a presenter adds one), each message
+        // avatar and the "edited" caption.
         var chat = shell.CurrentScreenView.GetVisualDescendants().OfType<ChatView>().Single();
-        Assert.Contains(Targets(chat), c => c is TextBox);
+        var chatTargets = Targets(chat);
+        Assert.Contains(chatTargets, c => c is TextBox);
+        Assert.Contains(chatTargets, c => c is ChatTouchTarget { Child: ChatAvatar });
+        Assert.Contains(chatTargets, c => c is ChatTouchTarget { Child: TextBlock { Text: ChatMessageText.EditedWord } });
         AssertTargets(chat, "chat");
+
+        // The mention rows an @ offers.
+        var vm = (ChatViewModel)chat.DataContext!;
+        vm.Draft = "@";
+        Flush();
+        Assert.Contains(Targets(chat), c => c.Classes.Contains("mention-row"));
+        AssertTargets(chat, "chat with mentions");
+        vm.Draft = string.Empty;
+        Flush();
+
+        // The edit history of the edited message, over the chat: its close button.
+        var sheet = chat.ShowVersions(vm.Lines.Single(l => l.Edited));
+        sheet.ShowHistory(SampleHistory(), _now, TimeZoneInfo.Utc);
+        Flush();
+        Assert.Contains(Targets(sheet), c => c is Button);
+        AssertTargets(sheet, "versions sheet");
+        sheet.Close();
+        Flush();
         shell.ShowPane(_boardKind);
         Flush();
         AssertTargets(shell.CurrentScreenView, "board");
@@ -406,6 +437,21 @@ public class PhoneSpecTests
         window.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData("void")]
+    [InlineData("paper")]
+    public void The_folded_shell_frame_with_the_edit_history_open(string theme)
+    {
+        var (window, shell) = Show(theme);
+        var chat = shell.CurrentScreenView.GetVisualDescendants().OfType<ChatView>().Single();
+
+        var sheet = chat.ShowVersions(((ChatViewModel)chat.DataContext!).Lines.Single(l => l.Edited));
+        sheet.ShowHistory(SampleHistory(), _now, TimeZoneInfo.Utc);
+        Flush();
+        ThemedFrames.Capture(window, $"phone-shell-chat-versions-{theme}");
+        window.Close();
+    }
+
     [AvaloniaFact]
     public void The_folded_shell_frame_with_the_coach()
     {
@@ -415,23 +461,29 @@ public class PhoneSpecTests
         window.Close();
     }
 
+    // The edit history of the edited message: the first wording, then the one shown now.
+    private static MessageHistory SampleHistory() => new(_gc, _editedId,
+    [
+        new MessageVersion(1, "Sounds good. The board card is in Ready.", _now.AddMinutes(-70), _charles),
+        new MessageVersion(2, "Sounds good. The board card is in Review.", _now.AddMinutes(-66), _charles),
+    ]);
+
     // ChatView binds the concrete ChatViewModel (compiled bindings), so the frame uses a real one on a wire client that is never started.
     private static ChatViewModel SampleChat()
     {
-        var ada = Guid.Parse("00000000-0000-0000-0000-000000000001");
-        var charles = Guid.Parse("00000000-0000-0000-0000-000000000002");
-        var you = Guid.Parse("00000000-0000-0000-0000-000000000003");
         var client = new WireClient(new OfflineTransport(), new JsonWireCodec(), new InMemoryCursorStore(),
             new WireClientOptions { DeviceId = "phone-test", DeviceClass = "android", ClientBuild = "test" }, TimeProvider.System);
-        var gc = Guid.Parse("00000000-0000-0000-0000-0000000000cc");
-        var vm = new ChatViewModel(new GcChatSession(client, new ChatConnectionSettings(new Uri("ws://h/ws"), "t", gc, "You"),
-            new ChatTimeline(new Dictionary<Guid, ChatMember>(), "You", TimeZoneInfo.Utc)));
+        // Two members an @ can offer.
+        var roster = new ChatRosterDictionary();
+        roster.Replace([new GcMemberItem(_charles, "Charles", "agent", "member"), new GcMemberItem(_ada, "Ada", "agent", "member")]);
+        var vm = new ChatViewModel(new GcChatSession(client, new ChatConnectionSettings(new Uri("ws://h/ws"), "t", _gc, "You"),
+            new ChatTimeline(new Dictionary<Guid, ChatMember>(), "You", TimeZoneInfo.Utc), roster));
         ChatLine[] lines =
         [
-            new(1, charles, "Charles", "09:12", "Morning. The staging deploy is ready; it needs your approval before it goes out.", false, false) { Role = "agent" },
-            new(2, ada, "Ada", "09:14", "I checked the migration. It runs in under a minute on the copy.", false, false) { Role = "agent" },
-            new(3, you, "You", "09:20", "Thanks. I will look at it after the stand-up.", false, true) { Role = "owner" },
-            new(4, charles, "Charles", "09:21", "Sounds good. The board card is in Review.", false, false) { Role = "agent" },
+            new(1, _charles, "Charles", "09:12", "Morning. The staging deploy is ready; it needs your approval before it goes out.", false, false) { Role = "agent" },
+            new(2, _ada, "Ada", "09:14", "I checked the migration. It runs in under a minute on the copy.", false, false) { Role = "agent" },
+            new(3, _you, "You", "09:20", "Thanks. I will look at it after the stand-up.", false, true) { Role = "owner" },
+            new(4, _charles, "Charles", "09:21", "Sounds good. The board card is in Review.", true, false) { Role = "agent", MessageId = _editedId },
         ];
         foreach (var line in lines)
         {
