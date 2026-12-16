@@ -5,6 +5,7 @@ using Bazaar.Client.CompanySetup;
 using Bazaar.Client.CompanySetup.Avalonia;
 using Bazaar.Client.FirstTask;
 using Bazaar.Client.FirstTask.Avalonia;
+using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
 using Bazaar.Client.SignIn.Avalonia;
 using Bazaar.Client.Souls;
