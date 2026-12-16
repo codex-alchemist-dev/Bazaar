@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Bazaar.Client.Commands;
+using Bazaar.Client.Settings;
+using Bazaar.Client.Shell;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Theme.Avalonia;
 
@@ -35,6 +37,21 @@ public static class LinuxTheme
     /// <summary>Resolves the name from flag and environment and applies it to <see cref="Application.Current"/>. Call once at start.</summary>
     public static string ApplyAtStart(IReadOnlyList<string> args, Func<string, string?> getEnvironmentVariable, Action<string> log, string? preference = null) =>
         Apply(Application.Current, ResolveName(args, getEnvironmentVariable, preference), log);
+
+    /// <summary>
+    /// The start-up theme step (doc 93 Themes, doc 30): the person's saved <c>client.theme</c> from <paramref name="settingsFile"/> (the
+    /// value Settings and Space t write), unless <c>BAZAAR_THEME</c> or <c>--theme</c> asks for another, applied to
+    /// <see cref="Application.Current"/>. A missing or unreadable file gives Void. Returns the name actually applied.
+    /// </summary>
+    public static string ApplySavedAtStart(IReadOnlyList<string> args, Func<string, string?> getEnvironmentVariable, string settingsFile, Action<string> log) =>
+        ApplyAtStart(args, getEnvironmentVariable, log, SavedName(settingsFile, log));
+
+    /// <summary>The <c>client.theme</c> kept in <paramref name="settingsFile"/>, or the shipped default when the file has none.</summary>
+    public static string? SavedName(string settingsFile, Action<string> log)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(settingsFile);
+        return new ClientSettingsStore(VisualSettings.Definitions, settingsFile, log).GetValue(ClientThemeSettings.Key);
+    }
 
     /// <summary>
     /// Applies the bundled theme called <paramref name="name"/> (case-insensitive) to <paramref name="app"/>. An unknown name logs

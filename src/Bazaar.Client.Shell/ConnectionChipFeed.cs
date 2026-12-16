@@ -12,10 +12,11 @@ public readonly record struct ConnectionReading(bool Connected, bool UpdateRequi
 /// Feeds the status bar's connection chip (doc 100 section 2; doc 27 "Connection and sync": "connecting, live, offline (with cache
 /// age), or update required (close 4426)") from the head's connection. It reads the connection now and every
 /// <see cref="PollInterval"/>, which also moves the cache age on while offline, and writes <see cref="StatusBarModel.Connection"/> and
-/// <see cref="StatusBarModel.CacheAge"/> only when what the chip says changes. The head supplies the reading, so this module needs no
-/// wire types. The rules are the Linux head's (<c>LinuxConnectionFeed</c>), so both desktop heads say the same thing: a quick retry
-/// within <see cref="RetryGrace"/> reads as Connecting, a longer outage as Offline. Construct and <see cref="Start"/> it on the UI
-/// thread; later writes are posted there.
+/// <see cref="StatusBarModel.CacheAge"/> only when what the chip says changes: the age is kept in the unit the chip shows (minutes,
+/// then hours, then days), so a long outage writes once a minute, an hour or a day, never every second. The head supplies the reading,
+/// so this module needs no wire types. Both desktop heads use it, so they say the same thing: a quick retry within
+/// <see cref="RetryGrace"/> reads as Connecting, a longer outage as Offline. Construct and <see cref="Start"/> it on the UI thread;
+/// later writes are posted there.
 /// </summary>
 public sealed class ConnectionChipFeed : IDisposable
 {
@@ -52,8 +53,8 @@ public sealed class ConnectionChipFeed : IDisposable
     /// <summary>
     /// What the chip says for a reading. Update required wins; an open connection is live; a connection down for less than
     /// <see cref="RetryGrace"/> (since its last live moment, or since the start when it was never live) that has not stopped for good is
-    /// connecting; otherwise it is offline, with the data as old as the last live moment (whole minutes, never below zero) when there was
-    /// one.
+    /// connecting; otherwise it is offline, with the data as old as the last live moment when there was one, cut down to the unit the
+    /// chip shows (<see cref="StatusBarModel.ShownAge"/>, never below zero).
     /// </summary>
     /// <param name="reading">The connection now.</param>
     /// <param name="lastLive">The last moment it was open, or null when it never was.</param>
@@ -80,7 +81,7 @@ public sealed class ConnectionChipFeed : IDisposable
 
         return lastLive is null
             ? (ConnectionState.Offline, null)
-            : (ConnectionState.Offline, TimeSpan.FromMinutes(Math.Floor(Math.Max(0, down.TotalMinutes))));
+            : (ConnectionState.Offline, StatusBarModel.ShownAge(down));
     }
 
     /// <summary>Writes the chip from the connection now, on the calling (UI) thread, and starts reading it every <see cref="PollInterval"/>.</summary>

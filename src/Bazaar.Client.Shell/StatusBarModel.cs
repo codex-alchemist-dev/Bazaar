@@ -117,6 +117,18 @@ public sealed class StatusBarModel : INotifyPropertyChanged
         _ => ((int)age.TotalDays).ToString(CultureInfo.InvariantCulture) + " days",
     };
 
+    /// <summary>
+    /// <paramref name="age"/> cut down to the unit <see cref="Age"/> shows it in (zero under a minute or below zero, whole minutes under an hour, whole
+    /// hours under a day, whole days after), so two ages with the same text compare equal and a feed can skip a write that changes nothing.
+    /// </summary>
+    public static TimeSpan ShownAge(TimeSpan age) => age switch
+    {
+        { TotalMinutes: < 1 } => TimeSpan.Zero,
+        { TotalHours: < 1 } => TimeSpan.FromMinutes((int)age.TotalMinutes),
+        { TotalDays: < 1 } => TimeSpan.FromHours((int)age.TotalHours),
+        _ => TimeSpan.FromDays((int)age.TotalDays),
+    };
+
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value))

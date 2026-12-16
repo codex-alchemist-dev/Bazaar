@@ -1,18 +1,19 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Bazaar.Client.Motion.Avalonia;
 
-namespace Bazaar.Client.Windows;
+namespace Bazaar.Client.Shell;
 
 /// <summary>
 /// The first-run screens of a <c>--sign-in</c>, <c>--create-company</c> or <c>--first-run</c> start, with the moment they are
-/// finished. <see cref="FirstRunScreens.TryBuild"/> makes one; <see cref="FirstRunGate"/> keeps the shell behind it until then.
+/// finished. Each desktop head's <c>FirstRunScreens.TryBuild</c> makes one; <see cref="FirstRunGate"/> keeps the shell behind it until then.
 /// </summary>
-internal sealed class FirstRunScreen(Control view)
+public sealed class FirstRunScreen(Control view)
 {
     private readonly List<Action> _then = [];
 
     /// <summary>The screens, as one control.</summary>
-    public Control View { get; } = view;
+    public Control View { get; } = view ?? throw new ArgumentNullException(nameof(view));
 
     /// <summary>True once first run is finished.</summary>
     public bool IsCompleted { get; private set; }
@@ -46,7 +47,7 @@ internal sealed class FirstRunScreen(Control view)
 /// <c>--first-run</c> start, the walkthrough closed (finished or skipped), since it guides through creating the company; and when the
 /// create-company screen shows without the walkthrough, the company created. When all of them are true the screen completes.
 /// </summary>
-internal sealed class FirstRunProgress(FirstRunScreen screen, bool waitForWalkthrough, bool waitForCompany = false)
+public sealed class FirstRunProgress(FirstRunScreen screen, bool waitForWalkthrough, bool waitForCompany = false)
 {
     private bool _signedIn;
     private bool _walkthroughClosed = !waitForWalkthrough;
@@ -76,15 +77,16 @@ internal sealed class FirstRunProgress(FirstRunScreen screen, bool waitForWalkth
 }
 
 /// <summary>
-/// Doc 101 section 6, "Windows first-run": the first-run screen must survive the shell's install. The gate is the window body while
-/// first run lasts: the first-run screen over the shell, which is built and placed but hidden, so neither the posture layout nor a
-/// pane opened behind it can take the window. The screen carries the modal class, so keys typed into it never run mnemonics behind
-/// it (the head also suspends its key layer until first run completes). When the screen completes it leaves and the shell shows.
+/// Doc 101 section 6, "Windows first-run", shared by the Windows and Linux heads: the first-run screen must survive the shell's
+/// install. The gate is the window body while first run lasts: the first-run screen over the shell, which is built and placed but
+/// hidden, so neither the posture layout nor a pane opened behind it can take the window. The screen carries the modal class, so keys
+/// typed into it never run mnemonics behind it (the head also suspends its key layer until first run completes). When the screen
+/// completes it leaves and the shell shows.
 /// </summary>
-internal static class FirstRunGate
+public static class FirstRunGate
 {
-    /// <summary>The style class the key layer stands aside for while focus is inside it.</summary>
-    public const string ModalClass = Bazaar.Ex.Head.MnemonicHost.ModalClass;
+    /// <summary>The style class the key layer stands aside for while focus is inside it (the mnemonic host's modal class).</summary>
+    public const string ModalClass = NoticeSheet.ModalClass;
 
     /// <summary>The window body for <paramref name="screen"/> over <paramref name="shell"/>; <paramref name="shown"/> runs once the shell shows.</summary>
     public static Panel Compose(FirstRunScreen screen, Control shell, Action? shown = null)
