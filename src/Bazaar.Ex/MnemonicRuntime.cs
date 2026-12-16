@@ -125,6 +125,10 @@ public sealed class MnemonicRuntime
     public async Task<MnemonicRemapResult> ResetAsync(string commandId, CancellationToken ct = default) =>
         await CommitAsync(MnemonicRemapper.Reset(Document, commandId), ct).ConfigureAwait(false);
 
+    /// <summary>Drops this person's primary remap of one command and keeps any alias they chose it to keep, then saves and rebuilds the session.</summary>
+    public async Task<MnemonicRemapResult> ResetPrimaryAsync(string commandId, CancellationToken ct = default) =>
+        await CommitAsync(MnemonicRemapper.ResetPrimary(Document, commandId), ct).ConfigureAwait(false);
+
     /// <summary>
     /// The person's choice in a conflict: <paramref name="keeperCommandId"/> keeps <paramref name="mnemonic"/>. The choice is saved as a
     /// remap (<see cref="MnemonicRemapper.Keep"/>), so it holds after a restart, and the session is rebuilt.
@@ -167,9 +171,26 @@ public sealed class MnemonicRuntime
             .Where(parts => parts.Length == 3)
             .Select(parts => (Mnemonic: parts[0], CommandId: parts[1]))
             .ToHashSet();
-        return holders.Count == 0
-            ? defaults
-            : [.. defaults.Where(a => holders.Contains((a.Mnemonic, a.CommandId))), .. defaults.Where(a => !holders.Contains((a.Mnemonic, a.CommandId)))];
+        if (holders.Count == 0)
+        {
+            return defaults;
+        }
+
+        // Each holder moves ahead of the other defaults on its own mnemonic only. Everything else keeps its place, so no command's
+        // primary and no other tie changes with it.
+        var result = defaults.ToList();
+        foreach (var holder in defaults.Where(a => holders.Contains((a.Mnemonic, a.CommandId))))
+        {
+            var from = result.IndexOf(holder);
+            var to = result.FindIndex(a => a.Mnemonic == holder.Mnemonic);
+            if (to >= 0 && to < from)
+            {
+                result.RemoveAt(from);
+                result.Insert(to, holder);
+            }
+        }
+
+        return result;
     }
 
     private async Task<MnemonicRemapResult> CommitAsync(MnemonicRemapResult result, CancellationToken ct)

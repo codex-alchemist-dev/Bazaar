@@ -500,7 +500,8 @@ public sealed class MnemonicHeadHost : IDisposable
     /// <summary>Brings the runtime to <paramref name="next"/> by remapping or resetting each command that differs.</summary>
     internal async Task ApplyAsync(MnemonicOverrideDocument previous, MnemonicOverrideDocument next, CancellationToken ct)
     {
-        // The screen remaps primary mnemonics; a reset drops every remap of a command, an alias kept in a conflict included.
+        // The screen remaps primary mnemonics; a reset drops every remap of a command, an alias kept in a conflict included, while moving
+        // a primary back to its default drops only that remap.
         var before = previous.Overrides.Where(o => !o.Alias).ToDictionary(o => o.CommandId, o => o.Mnemonic, StringComparer.Ordinal);
         var after = next.Overrides.Where(o => !o.Alias).ToDictionary(o => o.CommandId, o => o.Mnemonic, StringComparer.Ordinal);
         var kept = next.Overrides.Select(o => o.CommandId).ToHashSet(StringComparer.Ordinal);
@@ -508,6 +509,14 @@ public sealed class MnemonicHeadHost : IDisposable
         foreach (var commandId in previous.Overrides.Select(o => o.CommandId).Distinct(StringComparer.Ordinal).Where(id => !kept.Contains(id)).ToList())
         {
             var reset = await _runtime.ResetAsync(commandId, ct).ConfigureAwait(true);
+            LastError = reset.Accepted ? null : reset.Reason;
+        }
+
+        // A primary remap the person moved back to its default is gone from the screen's document, but the command may keep an alias it was
+        // chosen to hold in a conflict: drop only the primary remap, so the alias stays.
+        foreach (var commandId in before.Keys.Where(id => !after.ContainsKey(id) && kept.Contains(id)).ToList())
+        {
+            var reset = await _runtime.ResetPrimaryAsync(commandId, ct).ConfigureAwait(true);
             LastError = reset.Accepted ? null : reset.Reason;
         }
 
