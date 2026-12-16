@@ -58,7 +58,7 @@ public sealed class RyuseiPaneFeedsTests
         var sent = Assert.Single(session.Sent);
         Assert.Equal(WireTypes.BoardSnapshot, sent.Type);
         Assert.Equal(_project, ((KanbanBoardRequest)sent.Payload).ProjectId);
-        var pane = new KanbanPaneViewModel(new PaneDescriptor(PaneKinds.Kanban, "RyuseiFuda · Board", string.Empty, model));
+        var pane = new KanbanPaneViewModel(new PaneDescriptor(PaneKinds.Kanban, "Board", string.Empty, model));
         Assert.Equal(0, pane.SkippedTaskCount);
         Assert.Equal(5, pane.Columns.Count);
         var card = Assert.Single(pane.Columns[2].Cards);
@@ -90,7 +90,7 @@ public sealed class RyuseiPaneFeedsTests
         Assert.Equal(0, row.GetProperty("targetNames").GetArrayLength());
 
         // The schedule pane reads the same model without a PaneModelException.
-        _ = new RyuseiSchedulePaneViewModel(new PaneDescriptor(PaneKinds.RyuseiSchedule, "RyuseiFuda · Schedule", string.Empty, model));
+        _ = new RyuseiSchedulePaneViewModel(new PaneDescriptor(PaneKinds.RyuseiSchedule, "Schedule", string.Empty, model));
     }
 
     [Fact]

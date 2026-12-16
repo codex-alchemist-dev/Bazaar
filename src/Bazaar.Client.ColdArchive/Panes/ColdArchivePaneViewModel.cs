@@ -25,7 +25,7 @@ public sealed class ColdArchivePaneViewModel : IPaneViewModel, INotifyPropertyCh
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         Kind = descriptor.Kind;
-        Title = "Archive · Cold storage";
+        Title = "Cold archive";
         _client = client;
         _status = client is null ? "No archive connection." : "Ready.";
     }

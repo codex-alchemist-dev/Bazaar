@@ -45,7 +45,7 @@ public class RyuseiWorkdayViewTests
 
         string[] texts = VisibleTexts(root);
         Assert.Equal(
-            ["Charles (2)", "Fix build [in progress] · due 2026-11-20", "Write docs [ready] · blocked by Fix build", "Ada (0)"],
+            ["Charles (2)", "Fix build, in progress, due 2026-11-20", "Write docs, ready, blocked by Fix build", "Ada (0)"],
             texts);
     }
 

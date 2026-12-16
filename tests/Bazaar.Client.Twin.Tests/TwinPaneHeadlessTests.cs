@@ -27,7 +27,7 @@ public class TwinPaneHeadlessTests
 
         Assert.Contains("Stale", texts);
         Assert.Contains("owner: Pane = charles", texts);
-        Assert.Contains("confidence 0.5 · trust agent · origin agent", texts);
+        Assert.Contains("Confidence 0.5, trust agent, origin agent", texts);
         Assert.Equal(2, texts.Count(t => t == "Missing source"));
         Assert.Contains("Unsourced line.", texts);
     }

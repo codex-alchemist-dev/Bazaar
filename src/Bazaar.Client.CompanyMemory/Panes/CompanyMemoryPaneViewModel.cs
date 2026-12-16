@@ -23,7 +23,7 @@ public sealed class CompanyMemoryPaneViewModel : IPaneViewModel
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         Kind = descriptor.Kind;
-        Title = "Company memory · Decision chain";
+        Title = "Company memory";
 
         var model = descriptor.Model;
         Decisions = PaneValues.Array(model, "decisions").EnumerateArray()
@@ -117,7 +117,10 @@ public sealed record CompanyMemoryDecisionRow(string Path, string Title, string 
 {
     public bool IsSuperseded => string.Equals(Status, "superseded", StringComparison.Ordinal);
 
-    public string Line => $"{Title} [{Status}]" + (IsSuperseded ? " · replaced by a newer decision" : string.Empty);
+    /// <summary>The row as a sentence: the title, then its status in words ("Use Postgres, accepted"), never in brackets.</summary>
+    public string Line => IsSuperseded
+        ? $"{Title}, replaced by a newer decision"
+        : $"{Title}, {Status.Replace('_', ' ').Replace('-', ' ')}";
 
     /// <summary>The GC message that decided the record, or a note that none is recorded.</summary>
     public string DecidedText => DecidedIn is null ? "no decision message recorded" : $"decided in {DecidedIn}";

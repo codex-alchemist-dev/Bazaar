@@ -82,6 +82,14 @@ public sealed class PullRequestSummaryViewModel : PullRequestViewModelBase
     /// <summary>Reviewer approval. Data only, never merge authority.</summary>
     public bool ReviewerApproved => _summary?.ReviewerApproved ?? false;
 
+    /// <summary>The checks rollup as a sentence ("Checks pass"), never the enum name (doc 101 section 1.1).</summary>
+    public string ChecksText => PrChecksWords.Sentence(Checks);
+
+    /// <summary>Reviewer approval as a sentence, with the reminder that it is data only, never merge authority.</summary>
+    public string ReviewerText => ReviewerApproved
+        ? "A reviewer approved this. Approval is shown as data only, not merge authority."
+        : "No reviewer has approved this yet. Approval is shown as data only, not merge authority.";
+
     /// <summary>True when the PR is a draft.</summary>
     public bool IsDraft => _row.Draft;
 

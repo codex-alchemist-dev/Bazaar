@@ -75,9 +75,9 @@ internal static class RyuseiFudaPaneViews
         {
             Children =
             {
-                new TextBlock { Text = $"{row.KindLabel} · {row.StateLabel}", FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = RyuseiScheduleViewData.Summary(row), FontWeight = FontWeight.SemiBold },
                 new TextBlock { Text = row.Purpose, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = $"{row.NextFireText} · {row.TargetsText}", Opacity = 0.7, TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = RyuseiScheduleViewData.Detail(row), Opacity = 0.7, TextWrapping = TextWrapping.Wrap },
             },
         };
 
@@ -218,7 +218,7 @@ internal static class RyuseiFudaPaneViews
                 var section = new StackPanel { Spacing = 4 };
                 var header = new TextBlock
                 {
-                    Text = $"{card.Title} · {card.Summary}",
+                    Text = $"{card.Title}: {card.Summary}",
                     FontWeight = FontWeight.SemiBold,
                     TextWrapping = TextWrapping.Wrap,
                 };
@@ -317,7 +317,7 @@ internal static class RyuseiFudaPaneViews
 
         foreach (var phase in roadmap.Phases)
         {
-            body.Children.Add(new TextBlock { Text = $"{phase.Title} · {phase.Gate}", FontWeight = FontWeight.SemiBold });
+            body.Children.Add(new TextBlock { Text = $"{phase.Title}, {phase.Gate}", FontWeight = FontWeight.SemiBold });
             foreach (var objective in phase.Objectives)
             {
                 body.Children.Add(new TextBlock { Text = objective.Line, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 0, 0, 0) });

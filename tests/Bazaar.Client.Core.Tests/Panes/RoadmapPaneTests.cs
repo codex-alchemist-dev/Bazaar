@@ -27,11 +27,11 @@ public class RoadmapPaneTests
     {
         var pane = new RoadmapPaneViewModel(PaneRegistryTests.Descriptor(PaneKinds.Roadmap, _model));
 
-        Assert.Equal("RyuseiFuda · Roadmap", pane.Title);
+        Assert.Equal("Roadmap", pane.Title);
         var phase = Assert.Single(pane.Phases);
         Assert.Equal("gate open", phase.Gate);
-        Assert.Equal("Ship the board [active] · 1/4 done (25%) · after b", phase.Objectives[0].Line);
-        Assert.Equal("Schema [done] · no linked tasks", phase.Objectives[1].Line);
+        Assert.Equal("Ship the board: active, 1 of 4 tasks done (25%), after b", phase.Objectives[0].Line);
+        Assert.Equal("Schema: done, no linked tasks", phase.Objectives[1].Line);
         Assert.Empty(pane.DependencyCycle);
     }
 
@@ -56,6 +56,6 @@ public class RoadmapPaneTests
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
 
         Assert.Contains("Dependency cycle: a → b → a", texts);
-        Assert.Contains("Loose [planned] · no linked tasks · after x", texts);
+        Assert.Contains("Loose: planned, no linked tasks, after x", texts);
     }
 }

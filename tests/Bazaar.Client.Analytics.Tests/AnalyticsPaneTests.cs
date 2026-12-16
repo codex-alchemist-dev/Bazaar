@@ -28,7 +28,7 @@ public class AnalyticsPaneTests
 
         Assert.Equal([PaneKinds.AgentAnalytics], registry.Kinds);
         var pane = Assert.IsType<AgentAnalyticsPaneViewModel>(registry.Create(Descriptor(_model)));
-        Assert.Equal("Tasks per week: 2.25 · Review pass rate: 75% · Revert rate: no data", pane.CompanySummary);
+        Assert.Equal("Tasks per week: 2.25, review pass rate: 75%, revert rate: no data", pane.CompanySummary);
     }
 
     [Fact]

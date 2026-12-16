@@ -15,7 +15,7 @@
               <StackPanel Spacing="{DynamicResource Bazaar.space.xs}">
                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Repo, StringFormat='{}{0}'}" FontFamily="{DynamicResource Bazaar.font.family.mono}" FontSize="{DynamicResource Bazaar.font.size.mono}" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" />
-                <TextBlock Text="{Binding Checks, StringFormat='Checks: {0}'}" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" />
+                <TextBlock Text="{Binding Checks, Converter={x:Static pr:PrChecksConverter.Instance}}" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" />
               </StackPanel>
             </Border>
           </DataTemplate>

@@ -41,6 +41,10 @@ public static class PaneTitles
         ["bazaar.skills"] = "Skills",
         ["bazaar.souls"] = "Souls",
         ["bazaar.pull-requests"] = "Pull requests",
+        ["git.view"] = "Repository",
+        ["git.prs"] = "Pull requests",
+        ["git.pr"] = "Pull request",
+        ["git.diff"] = "Diff",
         ["bazaar.mail.quarantine"] = "Mail quarantine",
         ["bazaar.mail.mailbox"] = "Mailbox",
         ["bazaar.mail.approval"] = "Mail approvals",
@@ -59,7 +63,7 @@ public static class PaneTitles
         ["bazaar.sleep-wake"] = "Sleep and wake",
     };
 
-    /// <summary>The title for <paramref name="kind"/>: a known name, else its last dotted segment in sentence case ("git.prs" gives "Prs").</summary>
+    /// <summary>The title for <paramref name="kind"/>: a known name, else its last dotted segment in sentence case ("acme.release-notes" gives "Release notes").</summary>
     public static string For(string kind)
     {
         ArgumentException.ThrowIfNullOrEmpty(kind);

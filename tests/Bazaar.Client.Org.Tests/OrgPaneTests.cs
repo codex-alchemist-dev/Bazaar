@@ -71,7 +71,7 @@ public class OrgPaneTests
         Assert.Empty(pane.Tree);
         Assert.Equal(2, pane.Loans.Count);
         Assert.True(pane.Loans[0].IsEnded);
-        Assert.Equal("Ben lent to Ada · 2026-02-01 to 2026-03-01 · ended", pane.Loans[0].Line);
+        Assert.Equal("Ben lent to Ada, 2026-02-01 to 2026-03-01, ended", pane.Loans[0].Line);
         Assert.False(pane.Loans[1].IsEnded);
     }
 

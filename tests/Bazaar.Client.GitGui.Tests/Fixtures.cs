@@ -71,9 +71,9 @@ internal sealed class FakeProviderUi(string id = "github", string noun = "pull r
 
     public string PrNoun { get; } = noun;
 
-    public string CheckLabel(string state) => $"check:{state}";
+    public string CheckLabel(string state) => $"Provider check {state}";
 
-    public string ReviewLabel(string verdict) => $"review:{verdict}";
+    public string ReviewLabel(string verdict) => $"Provider review {verdict}";
 
     public Uri? PrWebUrl(string repoFullName, long number) => null;
 
