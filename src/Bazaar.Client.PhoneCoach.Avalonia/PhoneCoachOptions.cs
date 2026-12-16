@@ -42,7 +42,10 @@ public sealed record PhoneCoachOptions
     /// <summary>Width of a neighbouring page's visible edge at the left and right of the pager (doc 93: "a few pixels"), in dp.</summary>
     public double PeekWidthDp { get; init; } = 6;
 
-    /// <summary>Opacity of the neighbours' names and the peek edge next to the current page, 0 to 1.</summary>
+    /// <summary>
+    /// Opacity of the peek edge next to the current page and of the coach's progress line, 0 to 1. Not used for the strip's neighbour
+    /// names: they take the <c>Bazaar.Strip.TextMuted</c> colour at full opacity, so they keep 4.5:1 on the strip.
+    /// </summary>
     public double MutedOpacity { get; init; } = 0.55;
 
     /// <summary>Space between names in the strip, in dp.</summary>

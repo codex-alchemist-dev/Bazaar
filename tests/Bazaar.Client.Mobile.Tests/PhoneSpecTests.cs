@@ -124,6 +124,10 @@ public class PhoneSpecTests
         Flush();
 
         AssertTargets(shell.Strip, "strip");
+        // The chat page is the first page: the draft, the send button (and an attach button when a presenter adds one).
+        var chat = shell.CurrentScreenView.GetVisualDescendants().OfType<ChatView>().Single();
+        Assert.Contains(Targets(chat), c => c is TextBox);
+        AssertTargets(chat, "chat");
         shell.ShowPane(_boardKind);
         Flush();
         AssertTargets(shell.CurrentScreenView, "board");
@@ -191,6 +195,64 @@ public class PhoneSpecTests
         Assert.Equal(TokenNumber("font.size.phone.body"), move.FontSize);
         window.Close();
     }
+
+    [AvaloniaTheory]
+    [InlineData("void")]
+    [InlineData("paper")]
+    public void The_chat_page_reads_the_phone_type_tokens(string theme)
+    {
+        var (window, shell) = Show(theme);
+        var chat = shell.CurrentScreenView.GetVisualDescendants().OfType<ChatView>().Single();
+        var body = TokenNumber("font.size.phone.body");
+        var small = TokenNumber("font.size.phone.small");
+
+        Assert.True(chat.IsPhone);
+        var rows = chat.GetVisualDescendants().OfType<ChatMessageRow>().ToList();
+        Assert.NotEmpty(rows);
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(body, row.Body.FontSize);
+            Assert.Equal(TokenNumber("font.lineheight.phone.body"), row.Body.LineHeight);
+        });
+        var header = rows.First(r => r.ShowsHeader);
+        var texts = header.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t is not ChatMessageText).ToList();
+        Assert.Equal(body, texts.Single(t => t.Text == "Charles").FontSize);
+        Assert.Equal(small, texts.Single(t => t.Text == "09:12").FontSize);
+        Assert.Equal(small, texts.Single(t => t.Text == "agent").FontSize);
+        var draft = chat.GetVisualDescendants().OfType<TextBox>().Single();
+        Assert.Equal(body, draft.FontSize);
+
+        // Nothing on the page is set in a desktop ramp size.
+        double[] desktop = [TokenNumber("font.size.body"), TokenNumber("font.size.caption"), TokenNumber("font.size.label"), TokenNumber("font.size.mono")];
+        var chatTexts = chat.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text)).ToList();
+        Assert.All(chatTexts, t => Assert.True(
+            t.FontSize == body || t.FontSize == small || !desktop.Contains(t.FontSize),
+            $"'{t.Text}' is {t.FontSize}, a desktop size."));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_phone_composer_has_no_key_hints()
+    {
+        var (window, shell) = Show("void");
+        var chat = shell.CurrentScreenView.GetVisualDescendants().OfType<ChatView>().Single();
+        var draft = chat.GetVisualDescendants().OfType<TextBox>().Single();
+        var send = chat.GetVisualDescendants().OfType<Button>().Single(b => AutomationName(b) == "Send message");
+
+        Assert.Equal(ChatView.PhonePlaceholder, draft.PlaceholderText);
+        Assert.Equal("Message", chat.Placeholder);
+        Assert.Null(ToolTip.GetTip(send));
+
+        // Writing does not switch to the desktop key hints either.
+        draft.Focus();
+        Flush();
+        Assert.Equal(ChatView.PhonePlaceholder, draft.PlaceholderText);
+        var words = chat.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").Append(draft.PlaceholderText ?? "");
+        Assert.DoesNotContain(words, w => w.Contains("Press i", StringComparison.Ordinal) || w.Contains("Enter", StringComparison.Ordinal));
+        window.Close();
+    }
+
+    private static string? AutomationName(Control control) => Avalonia.Automation.AutomationProperties.GetName(control);
 
     [AvaloniaTheory]
     [InlineData("void")]
@@ -330,6 +392,17 @@ public class PhoneSpecTests
         Flush();
 
         ThemedFrames.Capture(window, $"phone-shell-board-{theme}");
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData("void")]
+    [InlineData("paper")]
+    public void The_folded_shell_frame_on_the_chat(string theme)
+    {
+        var (window, _) = Show(theme);
+
+        ThemedFrames.Capture(window, $"phone-shell-chat-{theme}");
         window.Close();
     }
 

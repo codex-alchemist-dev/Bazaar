@@ -16,7 +16,9 @@ namespace Bazaar.Client.PhoneCoach.Avalonia;
 /// </summary>
 /// <remarks>
 /// The strip is translucent chrome (doc 93 Materials): the <c>Bazaar.Strip.Surface</c> tint at <c>material.opacity</c>, opaque when the
-/// theme or <see cref="PhoneMaterial.OpaqueProperty"/> asks. Names are phone body text and each is a tap target at least 48 dp square,
+/// theme or <see cref="PhoneMaterial.OpaqueProperty"/> asks. The current name is in <c>Bazaar.Strip.Text</c> (primary text, semibold), the
+/// neighbours and the chevrons in <c>Bazaar.Strip.TextMuted</c> (secondary text), both at full opacity so they keep the WCAG AA 4.5:1 the
+/// theme validator checks on the material. Names are phone body text and each is a tap target at least 48 dp square,
 /// with the pressed fill and no hover fill (doc 93 "Desktop and phone split").
 /// </remarks>
 public sealed class ChatNameStrip : Border
@@ -119,8 +121,9 @@ public sealed class ChatNameStrip : Border
                 ThemeTokens.Bind(label, TextBlock.ForegroundProperty, current ? PhoneCoachOptions.StripTextToken : PhoneCoachOptions.StripMutedToken);
             }
 
-            // The neighbours sit at a lower opacity so the current chat reads first and they read as peeking in.
-            buttons[i].Opacity = current ? 1 : _options.MutedOpacity;
+            // The current chat reads first by weight and the primary text colour; the neighbours take the secondary text colour at full
+            // opacity, which the theme validator holds at 4.5:1 on the strip material (doc 93 Materials). An opacity on top would drop
+            // them below that.
             AutomationProperties.SetItemStatus(buttons[i], current ? "Current chat" : "");
         }
 

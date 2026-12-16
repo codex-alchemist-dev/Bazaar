@@ -17,9 +17,11 @@ public class StripAndPeekHeadlessTests
         strip.Update(ChatStrip.From(_names, 1));
 
         Assert.Equal(3, strip.NameButtons.Count);
-        Assert.Equal(1, strip.NameButtons[1].Opacity);
-        Assert.True(strip.NameButtons[0].Opacity < 1);
+        // The current name stands out by weight (and the primary colour); the neighbours are not faded with opacity, which would take
+        // their secondary colour below 4.5:1 on the strip (PhoneCoachThemeTests checks the colours).
+        Assert.All(strip.NameButtons, b => Assert.Equal(1, b.Opacity));
         Assert.Equal(global::Avalonia.Media.FontWeight.SemiBold, ((TextBlock)strip.NameButtons[1].Content!).FontWeight);
+        Assert.Equal(global::Avalonia.Media.FontWeight.Normal, ((TextBlock)strip.NameButtons[0].Content!).FontWeight);
     }
 
     [AvaloniaFact]
@@ -36,8 +38,9 @@ public class StripAndPeekHeadlessTests
         Assert.Equal("Review", strip.State.Current);
         Assert.True(strip.PreviousHintVisible);
         Assert.False(strip.NextHintVisible);
-        Assert.Equal(1, strip.NameButtons[2].Opacity);
-        Assert.True(strip.NameButtons[0].Opacity < 1);
+        Assert.Equal(global::Avalonia.Media.FontWeight.SemiBold, ((TextBlock)strip.NameButtons[2].Content!).FontWeight);
+        Assert.Equal(global::Avalonia.Media.FontWeight.Normal, ((TextBlock)strip.NameButtons[0].Content!).FontWeight);
+        Assert.All(strip.NameButtons, b => Assert.Equal(1, b.Opacity));
     }
 
     [AvaloniaFact]

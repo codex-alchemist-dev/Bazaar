@@ -13,6 +13,7 @@ using Bazaar.Client.Android.Session;
 using Bazaar.Client.Android.Voice;
 using Bazaar.Client.Chat;
 using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Avalonia;
 using Bazaar.Client.Mobile.Voice;
 using Bazaar.Client.Push;
 using Bazaar.Client.Push.UnifiedPush;
@@ -67,6 +68,7 @@ public sealed class App : Avalonia.Application, IDisposable
     public void Dispose()
     {
         _dictation?.Dispose();
+        Materials?.Dispose();
         _stillControls?.Dispose();
     }
 
@@ -155,6 +157,9 @@ public sealed class App : Avalonia.Application, IDisposable
         _ = _clientServices.RunAsync();
         _chatModel = StartChat(endpoint);
         var shell = CreatePhoneShell(HttpConstellationTileSource.Create(endpoint));
+        // Reduce-transparency, battery saver and client.materials reach the strip, the radial and sheets, now and on change (doc 93 Materials).
+        Materials?.Dispose();
+        Materials = _materials is { } source ? new PhoneMaterialsBinder(shell, new Bazaar.Client.Materials.MaterialPolicy(source), _clientSettings, source.Settings.Invalidate) : null;
         if (_chatGcId is { } gc)
         {
             _ = ShowChatTitleAsync(shell, gc);
@@ -239,6 +244,11 @@ public sealed class App : Avalonia.Application, IDisposable
     /// <summary>The OS reduced-motion flag; the activity refreshes it on resume, where Android offers no simple change event.</summary>
     public static PolledOsReducedMotionSource? ReducedMotion { get; private set; }
 
+    /// <summary>Keeps the phone chrome's materials current; the activity refreshes it on resume. Null before the main view is built.</summary>
+    public static PhoneMaterialsBinder? Materials { get; private set; }
+
+    private AndroidMaterialEnvironmentSource? _materials;
+
     private VisualSettingsBinder? _visual;
     private ClientSettingsStore? _clientSettings;
     private IDisposable? _stillControls;
@@ -264,6 +274,7 @@ public sealed class App : Avalonia.Application, IDisposable
             }
         };
         var materials = new AndroidMaterialEnvironmentSource(context);
+        _materials = materials;
         ReducedMotion = AndroidReducedMotion.Create(context);
         // With animations removed the control styles drop their brush transitions too (doc 101 section 3).
         _stillControls?.Dispose();
@@ -356,7 +367,10 @@ public sealed class App : Avalonia.Application, IDisposable
             .WithOptionalPanes(ClientServer.Current, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bazaar"), "bazaar-android")
             // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}")));
-        // The GC pane takes the chat from the head. With no GC chosen yet there is none, and the pane says so.
+        // The GC pane takes the chat from the head, and the chat view from the shared factory, which opens an edited message's versions
+        // (docs/design/27 item 1); inside the phone shell the view takes its phone profile (doc 101 section 6.1). The phone registers no
+        // group window setting, so the view keeps the default. With no GC chosen yet there is no chat, and the pane says so.
+        features = features.With<IChatViewFactory>(ConfiguredChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current, null));
         if (_chatModel is not null) features = features.With(_chatModel);
         if (gate is not null) features = features.With(gate);
         if (grantGate is not null) features = features.With(grantGate);

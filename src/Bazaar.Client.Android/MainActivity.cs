@@ -96,8 +96,9 @@ public class MainActivity : AvaloniaMainActivity
     protected override void OnResume()
     {
         base.OnResume();
-        // The person may have switched "Remove animations" in system settings while the app was in the background.
+        // The person may have switched "Remove animations" or battery saver in system settings while the app was in the background.
         App.ReducedMotion?.Refresh();
+        App.Materials?.Refresh();
     }
 
     protected override void OnDestroy()

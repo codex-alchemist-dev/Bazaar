@@ -24,7 +24,8 @@ namespace Bazaar.Client.Chat;
 /// action. The text, its mention chips and the attachment cards are inside the bubble; reactions sit under it.</item>
 /// </list>
 /// Hover fills the message with <c>color.state.hover</c>; selection (j/k, or a click) fills it with <c>color.state.selected</c> and shows
-/// the 2 px accent bar on its left edge. The row reads hover and selection from its list item, whose own chrome the view removes.
+/// the 2 px accent bar on its left edge. The row reads hover and selection from its list item, whose own chrome the view removes. In the
+/// phone shell (<see cref="ThemeVisuals.IsPhoneProperty"/>) there is no hover, and the text reads the phone type tokens (<see cref="ChatType"/>).
 /// </summary>
 public sealed class ChatMessageRow : Border
 {
@@ -63,7 +64,7 @@ public sealed class ChatMessageRow : Border
     {
         _owner = owner;
 
-        _dayLabel = ThemeVisuals.Caption(string.Empty);
+        _dayLabel = ChatVisuals.Caption(string.Empty);
         _dayLabel.TextWrapping = TextWrapping.NoWrap;
         _dayLabel.VerticalAlignment = VerticalAlignment.Center;
         _separator = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), IsVisible = false };
@@ -79,7 +80,7 @@ public sealed class ChatMessageRow : Border
 
         _stroke = new Border { Width = ThemeVisuals.StrokeWidth, HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false };
         _avatar = new ChatAvatar();
-        _hoverTime = ThemeVisuals.Caption(string.Empty);
+        _hoverTime = ChatVisuals.Caption(string.Empty);
         _hoverTime.TextWrapping = TextWrapping.NoWrap;
         _hoverTime.HorizontalAlignment = HorizontalAlignment.Center;
         _hoverTime.VerticalAlignment = VerticalAlignment.Top;
@@ -195,6 +196,12 @@ public sealed class ChatMessageRow : Border
         _container = null;
     }
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ThemeVisuals.IsPhoneProperty) Refresh();
+    }
+
     private void OnContainerChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == ListBoxItem.IsSelectedProperty || e.Property == IsPointerOverProperty) Refresh();
@@ -221,16 +228,16 @@ public sealed class ChatMessageRow : Border
         StrokeToken = ThemeVisuals.HueToken(hue);
         ThemeBinding.BindBrush(_stroke, BackgroundProperty, StrokeToken);
 
-        var author = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, FontSize = ThemeVisuals.BodySize };
+        var author = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         ChatVisuals.BindFamily(author, "font.family.ui");
-        ThemeBinding.BindLength(author, "font.size.body", size => author.FontSize = size);
+        ChatType.Size(author, ChatTypeRole.Body);
         ThemeBinding.BindBrush(author, TextBlock.ForegroundProperty, "color.text.primary");
         _header.Children.Add(author);
         if (line.HasPresence) _header.Children.Add(new ChatPresenceDot { Label = line.Presence, Hue = line.PresenceHue });
         // No role, no badge: the rounded-square avatar already marks an agent (doc 101 section 1.1).
         if (line.HasRole) _header.Children.Add(new ChatRoleBadge { Text = line.Role });
         if (line.HasModel) _header.Children.Add(new ChatRoleBadge { Text = line.Model });
-        var time = ThemeVisuals.Caption(line.Time);
+        var time = ChatVisuals.Caption(line.Time);
         time.VerticalAlignment = VerticalAlignment.Center;
         _header.Children.Add(time);
         if (line.HasCost) _header.Children.Add(ChatVisuals.MutedMono(line.Cost!));
@@ -302,11 +309,12 @@ public sealed class ChatMessageRow : Border
         Refresh();
     }
 
-    // Selection beats hover; at rest the row is clear (the reader's own message carries its bubble instead).
+    // Selection beats hover; at rest the row is clear (the reader's own message carries its bubble instead). A phone has no hover: a
+    // touch leaves the pointer "over" the row, so a hover fill would stay lit after a tap (doc 93 "Desktop and phone split").
     private void Refresh()
     {
         bool selected = _container?.IsSelected == true;
-        bool hover = _container?.IsPointerOver == true;
+        bool hover = !ThemeVisuals.GetIsPhone(this) && _container?.IsPointerOver == true;
         _bar.IsVisible = selected;
         _hoverTime.Opacity = !_shape.StartsGroup && (selected || hover) ? 1 : 0;
         string? token = selected ? "color.state.selected" : hover ? "color.state.hover" : null;
