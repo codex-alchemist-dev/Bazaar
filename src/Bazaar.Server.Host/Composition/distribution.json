@@ -118,6 +118,7 @@
     { "type": "Bazaar.RyuseiFuda.PeerReview.PeerReviewComponent", "assembly": "Bazaar.RyuseiFuda.PeerReview" },
     { "type": "Bazaar.Server.WorkLife.Cover.CoverComponent", "assembly": "Bazaar.Server.WorkLife.Cover" },
     { "type": "Bazaar.Server.Agents.Onboarding.OnboardingComponent", "assembly": "Bazaar.Server.Agents.Onboarding" },
+    { "type": "Bazaar.Server.Agents.SelfContext.SelfContextComponent", "assembly": "Bazaar.Server.Agents.SelfContext" },
     { "type": "Bazaar.RyuseiFuda.Intake.IntakeComponent", "assembly": "Bazaar.RyuseiFuda.Intake" },
     { "type": "Bazaar.Skills.SkillsComponent", "assembly": "Bazaar.Skills" },
     { "type": "Bazaar.RyuseiFuda.Anchor.AnchorComponent", "assembly": "Bazaar.RyuseiFuda.Anchor" },
