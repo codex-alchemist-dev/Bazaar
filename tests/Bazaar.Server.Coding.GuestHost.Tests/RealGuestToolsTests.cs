@@ -42,7 +42,7 @@ public sealed class RealGuestToolsTests
         await using var rig = await GuestHostRig.StartAsync();
         var shell = new ShellToolHandler(rig.Source(rig.WorkspaceMount()));
 
-        var result = await shell.ExecuteAsync(Call(rig, "shell", """{"argv":["pwd"]}"""), TestContext.Current.CancellationToken);
+        var result = await shell.ExecuteAsync(Call(rig, "shell", """{"command":"pwd"}"""), TestContext.Current.CancellationToken);
 
         var json = JsonElement.Parse(result.Output);
         Assert.True(json.TryGetProperty("exit_code", out _), result.Output);
@@ -58,7 +58,7 @@ public sealed class RealGuestToolsTests
         var shell = new ShellToolHandler(rig.Source());
         var marker = Path.Combine(rig.Worktree.Path, "ran");
 
-        var result = await shell.ExecuteAsync(Call(rig, "shell", $$"""{"argv":["touch","{{marker}}"]}"""), TestContext.Current.CancellationToken);
+        var result = await shell.ExecuteAsync(Call(rig, "shell", $$"""{"command":"touch {{marker}}"}"""), TestContext.Current.CancellationToken);
 
         Assert.Equal("no_worktree", JsonElement.Parse(result.Output).GetProperty("error").GetProperty("code").GetString());
         Assert.False(File.Exists(marker));

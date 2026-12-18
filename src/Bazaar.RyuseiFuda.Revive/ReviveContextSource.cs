@@ -35,15 +35,16 @@ public sealed class ReviveContextSource(TaskService tasks, TimeProvider time) : 
                 CultureInfo.InvariantCulture,
                 $"Card {card.Id:D} \"{card.Title}\" (project {card.ProjectId:D}, column {KanbanText.ToSql(card.State)}, version {card.Version}, discussed in GC {card.OriginGcId:D}).");
             var version = card.Version.ToString(CultureInfo.InvariantCulture);
+            var advice = request.Profile == HarnessProfile.Freehand
+                ? string.Empty
+                : "Continue the work, report in the card's GC, and move it with kanban.transition when it is ready for review. If you are blocked, say so in the card's GC. ";
             items.Add(new ContextSourceItem(card.Id.ToString("D"), version, line, ContextSection.TaskState));
             items.Add(new ContextSourceItem(
                 card.Id.ToString("D"),
                 version,
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    request.Profile == HarnessProfile.Freehand
-                        ? $"Revive {n}: you own this card and it has not changed for {(int)idle.TotalMinutes} minutes, and nothing else is waiting for you. {line}"
-                        : $"Revive {n}: you own this card and it has not changed for {(int)idle.TotalMinutes} minutes, and nothing else is waiting for you. Continue the work, report in the card's GC, and move it with kanban.transition when it is ready for review. If you are blocked, say so in the card's GC. {line}"),
+                    $"Revive {n}: you own this card and it has not changed for {(int)idle.TotalMinutes} minutes, and nothing else is waiting for you. {advice}{line}"),
                 ContextSection.Inbox));
         }
 

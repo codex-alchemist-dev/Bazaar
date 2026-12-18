@@ -16,6 +16,12 @@ public sealed record ShellToolOptions
     /// <summary>Most characters of each of stdout and stderr returned to the model.</summary>
     public int OutputCap { get; init; } = 65_536;
 
+    /// <summary>
+    /// The only environment a Windows command gets: a non-secret PATH so the terminal finds its tools. Linux gets none (bash supplies its own default PATH).
+    /// The golden image decides where dotnet and git live, so the operator sets this to match it.
+    /// </summary>
+    public string WindowsPath { get; init; } = @"C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0";
+
     /// <summary>Throws when a value is out of range, so a bad setting stops the host instead of loosening a limit.</summary>
     public void Validate()
     {
@@ -32,9 +38,9 @@ public sealed record ShellToolOptions
 }
 
 /// <summary>
-/// The <c>shell</c> tool (doc 17: argv command, cwd jailed, timeout; capability class Exec). It runs in the agent's guest VM (<c>vm</c>: <c>linux</c>, the default, or <c>windows</c>)
-/// through <see cref="Bazaar.Server.Coding.Workspace.IGuestChannel"/>, never on the server host, with no shell between the
-/// argv and the process and an empty environment. Command policy is the permission gate's; this handler adds none.
+/// The <c>shell</c> tool (doc 17: a full command line, cwd jailed, timeout; capability class Exec). It runs in the agent's guest VM (<c>vm</c>: <c>linux</c>, the default, or <c>windows</c>)
+/// through <see cref="Bazaar.Server.Coding.Workspace.IGuestChannel"/>, never on the server host. The command goes to the VM's own terminal, headless: <c>bash -c</c> on Linux,
+/// <c>cmd.exe /d /s /c</c> on Windows. The environment is empty on Linux and only a PATH on Windows. Command policy is the permission gate's; this handler adds none.
 /// </summary>
 public sealed class ShellToolHandler : ICodingToolHandler
 {
@@ -76,14 +82,14 @@ public sealed class ShellToolHandler : ICodingToolHandler
         GuestOs os;
         try
         {
-            var args = new CodingToolArgs(toolCall.Args, "argv", "cwd", "timeout_seconds", "vm");
+            var args = new CodingToolArgs(toolCall.Args, "command", "cwd", "timeout_seconds", "vm");
             os = args.OptionalString("vm", 16) switch
             {
                 null or "linux" => GuestOs.Linux,
                 "windows" => GuestOs.Windows,
                 _ => throw new CodingToolArgumentException("vm", "must be linux or windows"),
             };
-            argv = ReadArgv(args);
+            argv = TerminalArgv(os, ReadCommand(args));
             cwd = args.OptionalString("cwd", 1_024) ?? ".";
             var seconds = args.OptionalInt("timeout_seconds", 1, (int)_options.MaxTimeout.TotalSeconds, (int)_options.DefaultTimeout.TotalSeconds);
             timeout = TimeSpan.FromSeconds(seconds);
@@ -120,7 +126,8 @@ public sealed class ShellToolHandler : ICodingToolHandler
         GuestCommandResult result;
         try
         {
-            result = await GuestCommand.RunAsync(target, argv, cwd, timeout, _options.OutputCap, null, cancellationToken).ConfigureAwait(false);
+            result = await GuestCommand.RunAsync(target, argv, cwd, timeout, _options.OutputCap, null, cancellationToken,
+                os == GuestOs.Windows ? new Dictionary<string, string> { ["PATH"] = _options.WindowsPath } : null).ConfigureAwait(false);
         }
         catch (ArgumentException)
         {
@@ -155,22 +162,18 @@ public sealed class ShellToolHandler : ICodingToolHandler
         }));
     }
 
-    private static List<string> ReadArgv(CodingToolArgs args)
+    private static string ReadCommand(CodingToolArgs args)
     {
-        var items = args.OptionalStringArray("argv", 64, 4_096) ?? throw new CodingToolArgumentException("argv", "is required");
-        if (items.Count == 0)
+        var command = args.RequiredString("command", 16_384);
+        if (command.Contains('\0'))
         {
-            throw new CodingToolArgumentException("argv", "must have at least one item");
+            throw new CodingToolArgumentException("command", "must not contain NUL characters");
         }
 
-        foreach (var item in items)
-        {
-            if (item.Contains('\0'))
-            {
-                throw new CodingToolArgumentException("argv", "must not contain NUL characters");
-            }
-        }
-
-        return [.. items];
+        return command;
     }
+
+    /// <summary>The VM's terminal and its flags. The command is one argument, so the host never parses or splits it.</summary>
+    private static List<string> TerminalArgv(GuestOs os, string command) =>
+        os == GuestOs.Windows ? ["cmd.exe", "/d", "/s", "/c", command] : ["/bin/bash", "-c", command];
 }

@@ -42,7 +42,7 @@ public sealed class CodingProofTests(CodingEndToEndFixture env) : IClassFixture<
         }
 
         var marker = _cardId.ToString("D");
-        env.Model.QueueToolCall("shell", """{"argv":["sh","tests/test.sh"]}""", marker);
+        env.Model.QueueToolCall("shell", """{"command":"sh tests/test.sh"}""", marker);
         env.Model.QueueToolCall("read", """{"path":"src/add.sh"}""", marker);
         env.Model.QueueToolCall("search", """{"pattern":"add","literal":true}""", marker);
         env.Model.QueueToolCall("repo_map", "{}", marker);

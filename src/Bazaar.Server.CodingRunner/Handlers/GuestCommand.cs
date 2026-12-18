@@ -21,7 +21,7 @@ internal static class GuestCommand
     private const int _redactionSlack = 512;
 
     /// <summary>
-    /// Runs <paramref name="argv"/> in <paramref name="cwd"/> (relative to the worktree). The environment is empty.
+    /// Runs <paramref name="argv"/> in <paramref name="cwd"/> (relative to the worktree). The environment is empty unless <paramref name="environment"/> names a fixed, non-secret baseline.
     /// Cancellation by <paramref name="cancellationToken"/> stops the guest process and is rethrown; the timeout is a result.
     /// </summary>
     /// <exception cref="ArgumentException">The cwd leaves the worktree (see <see cref="GuestPath"/>).</exception>
@@ -32,10 +32,11 @@ internal static class GuestCommand
         TimeSpan timeout,
         int outputCap,
         Action<OutputChunk>? observe,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? environment = null)
     {
         var guestCwd = GuestPath.Resolve(target.GuestRoot, cwd);
-        var request = new ExecRequest([.. argv], guestCwd, new Dictionary<string, string>(), timeout);
+        var request = new ExecRequest([.. argv], guestCwd, environment is null ? new Dictionary<string, string>() : new Dictionary<string, string>(environment), timeout);
 
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();

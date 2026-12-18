@@ -106,15 +106,19 @@ public sealed class ShellAndChecksTests
 
     // ---- shell -------------------------------------------------------------------------------------------------------
 
+    private static string[] Sh(string command) => ["/bin/bash", "-c", command];
+
+    private static string[] WinSh(string command) => ["cmd.exe", "/d", "/s", "/c", command];
+
     private static ShellToolHandler Shell(IGuestChannel channel, ShellToolOptions? options = null) => new(new Guests(channel), options);
 
     [Fact]
     public async Task Shell_runs_in_the_guest_worktree_and_returns_a_structured_untrusted_result()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptExit(["ls", "-la"], 0, ("stdout", "a.txt\n"), ("stderr", "warn\n"));
+        channel.ScriptExit(Sh("ls -la"), 0, ("stdout", "a.txt\n"), ("stderr", "warn\n"));
 
-        var output = await Shell(channel).ExecuteAsync(Call("shell", """{"argv":["ls","-la"],"cwd":"src/./app"}"""), TestContext.Current.CancellationToken);
+        var output = await Shell(channel).ExecuteAsync(Call("shell", """{"command":"ls -la","cwd":"src/./app"}"""), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, output.Outcome.ExitCode);
         var json = Root(output);
@@ -125,33 +129,34 @@ public sealed class ShellAndChecksTests
         var request = Assert.Single(channel.Requests);
         Assert.Equal(_root + "/src/app", request.Cwd);
         Assert.Empty(request.Env);
-        Assert.Equal(["ls", "-la"], request.Argv);
+        Assert.Equal(Sh("ls -la"), request.Argv);
     }
 
     [Fact]
     public async Task Shell_vm_windows_runs_in_the_windows_target_with_a_backslash_cwd()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptExit(["cmd.exe", "/c", "dir"], 0, ("stdout", "ok\n"));
+        channel.ScriptExit(WinSh("dir"), 0, ("stdout", "ok\n"));
         var guests = new Guests(channel);
 
-        var output = await new ShellToolHandler(guests).ExecuteAsync(Call("shell", """{"argv":["cmd.exe","/c","dir"],"cwd":"src/app","vm":"windows"}"""), TestContext.Current.CancellationToken);
+        var output = await new ShellToolHandler(guests).ExecuteAsync(Call("shell", """{"command":"dir","cwd":"src/app","vm":"windows"}"""), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, output.Outcome.ExitCode);
         Assert.Equal([GuestOs.Windows], guests.Asked);
         var request = Assert.Single(channel.Requests);
         Assert.Equal(@"C:\Bazaar\Workspace\wt\src\app", request.Cwd);
-        Assert.Empty(request.Env);
+        Assert.Equal(WinSh("dir"), request.Argv);
+        Assert.Equal(["PATH"], request.Env.Keys);
     }
 
     [Fact]
     public async Task Shell_without_vm_stays_on_linux()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptExit(["ls"], 0);
+        channel.ScriptExit(Sh("ls"), 0);
         var guests = new Guests(channel);
 
-        await new ShellToolHandler(guests).ExecuteAsync(Call("shell", """{"argv":["ls"]}"""), TestContext.Current.CancellationToken);
+        await new ShellToolHandler(guests).ExecuteAsync(Call("shell", """{"command":"ls"}"""), TestContext.Current.CancellationToken);
 
         Assert.Equal([GuestOs.Linux], guests.Asked);
     }
@@ -161,7 +166,7 @@ public sealed class ShellAndChecksTests
     {
         var channel = new InMemoryGuestChannel();
 
-        var output = await new ShellToolHandler(new Guests(channel, windows: false)).ExecuteAsync(Call("shell", """{"argv":["dir"],"vm":"windows"}"""), TestContext.Current.CancellationToken);
+        var output = await new ShellToolHandler(new Guests(channel, windows: false)).ExecuteAsync(Call("shell", """{"command":"dir","vm":"windows"}"""), TestContext.Current.CancellationToken);
 
         Assert.Equal(ShellToolHandler.GuestUnavailableExitCode, output.Outcome.ExitCode);
         Assert.Contains("guest_unavailable", output.Output);
@@ -174,8 +179,8 @@ public sealed class ShellAndChecksTests
         var channel = new InMemoryGuestChannel();
         var shell = Shell(channel);
 
-        var unknown = await shell.ExecuteAsync(Call("shell", """{"argv":["ls"],"vm":"macos"}"""), TestContext.Current.CancellationToken);
-        var escape = await shell.ExecuteAsync(Call("shell", """{"argv":["dir"],"vm":"windows","cwd":"..\\x"}"""), TestContext.Current.CancellationToken);
+        var unknown = await shell.ExecuteAsync(Call("shell", """{"command":"ls","vm":"macos"}"""), TestContext.Current.CancellationToken);
+        var escape = await shell.ExecuteAsync(Call("shell", """{"command":"dir","vm":"windows","cwd":"..\\x"}"""), TestContext.Current.CancellationToken);
 
         Assert.NotEqual(0, unknown.Outcome.ExitCode);
         Assert.NotEqual(0, escape.Outcome.ExitCode);
@@ -186,9 +191,9 @@ public sealed class ShellAndChecksTests
     public async Task Shell_nonzero_exit_is_reported_not_hidden()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptExit(["false"], 3);
+        channel.ScriptExit(Sh("false"), 3);
 
-        var output = await Shell(channel).ExecuteAsync(Call("shell", """{"argv":["false"]}"""), TestContext.Current.CancellationToken);
+        var output = await Shell(channel).ExecuteAsync(Call("shell", """{"command":"false"}"""), TestContext.Current.CancellationToken);
 
         Assert.Equal(3, output.Outcome.ExitCode);
     }
@@ -197,9 +202,9 @@ public sealed class ShellAndChecksTests
     public async Task Shell_timeout_is_never_a_pass_even_with_exit_zero()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptTimeout(["sleep", "99"], 0);
+        channel.ScriptTimeout(Sh("sleep 99"), 0);
 
-        var output = await Shell(channel).ExecuteAsync(Call("shell", """{"argv":["sleep","99"],"timeout_seconds":1}"""), TestContext.Current.CancellationToken);
+        var output = await Shell(channel).ExecuteAsync(Call("shell", """{"command":"sleep 99","timeout_seconds":1}"""), TestContext.Current.CancellationToken);
 
         Assert.True(output.Outcome.TimedOut);
         Assert.NotEqual(0, output.Outcome.ExitCode);
@@ -210,10 +215,10 @@ public sealed class ShellAndChecksTests
     public async Task Shell_host_side_timeout_stops_a_hung_guest_and_keeps_partial_output()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptHang(["hang"], ("stdout", "partial\n"));
+        channel.ScriptHang(Sh("hang"), ("stdout", "partial\n"));
         var options = new ShellToolOptions { DefaultTimeout = TimeSpan.FromMilliseconds(100), MaxTimeout = TimeSpan.FromMinutes(1) };
 
-        var output = await Shell(channel, options).ExecuteAsync(Call("shell", """{"argv":["hang"]}"""), TestContext.Current.CancellationToken);
+        var output = await Shell(channel, options).ExecuteAsync(Call("shell", """{"command":"hang"}"""), TestContext.Current.CancellationToken);
 
         Assert.True(output.Outcome.TimedOut);
         Assert.Equal("partial\n", Root(output).GetProperty("stdout").GetString());
@@ -223,10 +228,10 @@ public sealed class ShellAndChecksTests
     public async Task Shell_caps_output_and_says_so()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptExit(["big"], 0, ("stdout", new string('x', 5_000)));
+        channel.ScriptExit(Sh("big"), 0, ("stdout", new string('x', 5_000)));
         var options = new ShellToolOptions { OutputCap = 1_024 };
 
-        var output = await Shell(channel, options).ExecuteAsync(Call("shell", """{"argv":["big"]}"""), TestContext.Current.CancellationToken);
+        var output = await Shell(channel, options).ExecuteAsync(Call("shell", """{"command":"big"}"""), TestContext.Current.CancellationToken);
 
         var json = Root(output);
         Assert.Equal(1_024, json.GetProperty("stdout").GetString()!.Length);
@@ -237,9 +242,9 @@ public sealed class ShellAndChecksTests
     public async Task Shell_redacts_secret_shapes_from_output()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptExit(["env"], 0, ("stdout", "ghp_abcdefghijklmnopqrstuvwxyz0123456789\nAPI_KEY=hunter2hunter2\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----\n"));
+        channel.ScriptExit(Sh("env"), 0, ("stdout", "ghp_abcdefghijklmnopqrstuvwxyz0123456789\nAPI_KEY=hunter2hunter2\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----\n"));
 
-        var output = await Shell(channel).ExecuteAsync(Call("shell", """{"argv":["env"]}"""), TestContext.Current.CancellationToken);
+        var output = await Shell(channel).ExecuteAsync(Call("shell", """{"command":"env"}"""), TestContext.Current.CancellationToken);
 
         var stdout = Root(output).GetProperty("stdout").GetString()!;
         Assert.DoesNotContain("ghp_", stdout, StringComparison.Ordinal);
@@ -248,29 +253,27 @@ public sealed class ShellAndChecksTests
     }
 
     [Theory]
-    [InlineData("""{"argv":["echo","hi; rm -rf /"]}""")]
-    [InlineData("""{"argv":["echo","$(whoami)","`id`","a|b","a&&b",">x"]}""")]
-    public async Task Shell_metacharacters_stay_literal_argv_data(string json)
+    [InlineData("echo hi; rm -rf /")]
+    [InlineData("echo $(whoami) `id` a|b a&&b >x")]
+    public async Task Shell_passes_the_whole_command_line_to_the_terminal_as_one_argument(string command)
     {
         var channel = new InMemoryGuestChannel();
-        var args = JsonElement.Parse(json).GetProperty("argv").EnumerateArray().Select(e => e.GetString()!).ToList();
-        channel.ScriptExit(args, 0);
+        channel.ScriptExit(Sh(command), 0);
 
-        var output = await Shell(channel).ExecuteAsync(Call("shell", json), TestContext.Current.CancellationToken);
+        var output = await Shell(channel).ExecuteAsync(Call("shell", JsonSerializer.Serialize(new { command })), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, output.Outcome.ExitCode);
-        Assert.Equal(args, Assert.Single(channel.Requests).Argv);
+        Assert.Equal(Sh(command), Assert.Single(channel.Requests).Argv);
     }
 
     [Theory]
-    [InlineData("""{"command":"ls; id"}""")]
-    [InlineData("""{"argv":"ls"}""")]
-    [InlineData("""{"argv":[]}""")]
-    [InlineData("""{"argv":["ls",""]}""")]
-    [InlineData("""{"argv":["ls\u0000id"]}""")]
-    [InlineData("""{"argv":["ls"],"env":{"A":"b"}}""")]
-    [InlineData("""{"argv":["ls"],"timeout_seconds":0}""")]
-    [InlineData("""{"argv":["ls"],"timeout_seconds":99999}""")]
+    [InlineData("""{"argv":["ls"]}""")]
+    [InlineData("""{"command":["ls"]}""")]
+    [InlineData("""{"command":""}""")]
+    [InlineData("""{"command":"ls\u0000id"}""")]
+    [InlineData("""{"command":"ls","env":{"A":"b"}}""")]
+    [InlineData("""{"command":"ls","timeout_seconds":0}""")]
+    [InlineData("""{"command":"ls","timeout_seconds":99999}""")]
     public async Task Shell_malformed_arguments_run_nothing(string json)
     {
         var channel = new InMemoryGuestChannel();
@@ -289,7 +292,7 @@ public sealed class ShellAndChecksTests
     public async Task Shell_path_jail_refuses_cwd_that_leaves_the_worktree(string cwd)
     {
         var channel = new InMemoryGuestChannel();
-        var json = JsonSerializer.Serialize(new { argv = _ls, cwd });
+        var json = JsonSerializer.Serialize(new { command = "ls", cwd });
 
         var output = await Shell(channel).ExecuteAsync(Call("shell", json), TestContext.Current.CancellationToken);
 
@@ -303,8 +306,8 @@ public sealed class ShellAndChecksTests
     {
         var channel = new InMemoryGuestChannel();
 
-        var unknown = await new ShellToolHandler(new Guests(channel, known: false)).ExecuteAsync(Call("shell", """{"argv":["ls"]}"""), TestContext.Current.CancellationToken);
-        var none = await Shell(channel).ExecuteAsync(Call("shell", """{"argv":["ls"]}""", worktree: null), TestContext.Current.CancellationToken);
+        var unknown = await new ShellToolHandler(new Guests(channel, known: false)).ExecuteAsync(Call("shell", """{"command":"ls"}"""), TestContext.Current.CancellationToken);
+        var none = await Shell(channel).ExecuteAsync(Call("shell", """{"command":"ls"}""", worktree: null), TestContext.Current.CancellationToken);
 
         Assert.Equal(64, unknown.Outcome.ExitCode);
         Assert.Equal(64, none.Outcome.ExitCode);
@@ -315,9 +318,9 @@ public sealed class ShellAndChecksTests
     public async Task Shell_cancellation_stops_the_guest_and_is_rethrown()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptHang(["hang"]);
+        channel.ScriptHang(Sh("hang"));
         using var cts = new CancellationTokenSource();
-        var task = Shell(channel).ExecuteAsync(Call("shell", """{"argv":["hang"]}"""), cts.Token);
+        var task = Shell(channel).ExecuteAsync(Call("shell", """{"command":"hang"}"""), cts.Token);
         while (channel.ActiveExecutions == 0)
         {
             await Task.Delay(5, TestContext.Current.CancellationToken);
@@ -332,7 +335,7 @@ public sealed class ShellAndChecksTests
     [Fact]
     public async Task Shell_guest_fault_is_an_error_with_no_detail()
     {
-        var output = await Shell(new ThrowingChannel()).ExecuteAsync(Call("shell", """{"argv":["ls"]}"""), TestContext.Current.CancellationToken);
+        var output = await Shell(new ThrowingChannel()).ExecuteAsync(Call("shell", """{"command":"ls"}"""), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, output.Outcome.ExitCode);
         Assert.Equal("guest_unavailable", Root(output).GetProperty("error").GetProperty("code").GetString());
@@ -343,10 +346,10 @@ public sealed class ShellAndChecksTests
     public async Task Shell_denied_gate_never_reaches_the_guest()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptExit(["ls"], 0);
+        channel.ScriptExit(Sh("ls"), 0);
         var runner = RunnerFor(Shell(channel), PermissionOutcome.Deny, out _);
 
-        var result = await runner.RunAsync(Call("shell", """{"argv":["ls"]}"""), TestContext.Current.CancellationToken);
+        var result = await runner.RunAsync(Call("shell", """{"command":"ls"}"""), TestContext.Current.CancellationToken);
 
         Assert.Equal(CodingToolStatus.Denied, result.Status);
         Assert.Empty(channel.Requests);
@@ -356,10 +359,10 @@ public sealed class ShellAndChecksTests
     public async Task Shell_cancellation_through_the_runner_is_recorded_and_not_a_success()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptHang(["hang"]);
+        channel.ScriptHang(Sh("hang"));
         var runner = RunnerFor(Shell(channel), PermissionOutcome.Allow, out var trace);
         using var cts = new CancellationTokenSource();
-        var task = runner.RunAsync(Call("shell", """{"argv":["hang"]}"""), cts.Token).AsTask();
+        var task = runner.RunAsync(Call("shell", """{"command":"hang"}"""), cts.Token).AsTask();
         while (channel.ActiveExecutions == 0)
         {
             await Task.Delay(5, TestContext.Current.CancellationToken);

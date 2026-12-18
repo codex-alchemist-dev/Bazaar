@@ -238,18 +238,18 @@ public static class CodingToolDispatchExtensions
         new(
             ShellToolHandler.ToolName,
             new ToolCapability(ShellToolHandler.ToolName, ToolTier.AutonomousWithNotice, CapabilityClass.Exec, SessionRoles.Actor, new RateRule(600, TimeSpan.FromHours(1))),
-            "Runs one command in your worktree inside your VM (Linux by default; vm \"windows\" runs it in your Windows VM). Pass the command as an argument list (argv), for example [\"dotnet\", \"test\"]: there is no shell, " +
-            "so pipes, redirects and && do not work; run each command separately. Returns the exit code and output.",
+            "Runs one command line in your worktree in your VM's own terminal: bash on Linux (the default), cmd.exe on Windows (vm \"windows\"). " +
+            "Pipes, redirects and && work. Returns the exit code and output.",
             """
             {
               "type": "object",
               "properties": {
-                "argv": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "The program and its arguments." },
+                "command": { "type": "string", "minLength": 1, "maxLength": 16384, "description": "The command line." },
                 "cwd": { "type": "string", "description": "Directory relative to the worktree (default '.')." },
                 "timeout_seconds": { "type": "integer", "minimum": 1, "description": "Kill the command after this many seconds." },
                 "vm": { "type": "string", "enum": ["linux", "windows"], "description": "Which of your VMs runs it (default linux)." }
               },
-              "required": ["argv"],
+              "required": ["command"],
               "additionalProperties": false
             }
             """),

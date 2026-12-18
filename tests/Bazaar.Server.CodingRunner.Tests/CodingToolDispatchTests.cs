@@ -131,9 +131,9 @@ public sealed class CodingToolDispatchTests
     }
 
     [Theory]
-    [InlineData("shell", """{"argv":["make"],"timeout_seconds":1800}""", 1800)]
-    [InlineData("shell", """{"argv":["make"]}""", 900)]
-    [InlineData("shell", """{"argv":["make"],"timeout_seconds":999999}""", 7200)]
+    [InlineData("shell", """{"command":"make","timeout_seconds":1800}""", 1800)]
+    [InlineData("shell", """{"command":"make"}""", 900)]
+    [InlineData("shell", """{"command":"make","timeout_seconds":999999}""", 7200)]
     [InlineData("run_checks", "{}", 7200)]
     public void A_guest_tool_reports_the_time_limit_its_call_asked_for(string tool, string json, int seconds)
     {
