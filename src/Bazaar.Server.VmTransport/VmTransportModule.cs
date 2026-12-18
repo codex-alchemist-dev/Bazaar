@@ -27,14 +27,16 @@ public sealed class GuestChannelFactory
 {
     private readonly GuestChannelOptions _options;
     private readonly TimeProvider _time;
+    private readonly IGuestToolCallHandler? _toolCalls;
 
-    /// <summary>Creates the factory.</summary>
-    public GuestChannelFactory(GuestChannelOptions options, TimeProvider time)
+    /// <summary>Creates the factory. Channels it opens hand guest tool calls to <paramref name="toolCalls"/>, or refuse them when it is null.</summary>
+    public GuestChannelFactory(GuestChannelOptions options, TimeProvider time, IGuestToolCallHandler? toolCalls = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(time);
         _options = options;
         _time = time;
+        _toolCalls = toolCalls;
     }
 
     /// <summary>
@@ -45,7 +47,7 @@ public sealed class GuestChannelFactory
     {
         ArgumentNullException.ThrowIfNull(listener);
         var connection = await listener.AcceptAsync(peerVmId, ct);
-        return await GuestChannel.OpenAsync(connection, expected, _options, _time, ct);
+        return await GuestChannel.OpenAsync(connection, expected, _toolCalls, _options, _time, ct);
     }
 }
 

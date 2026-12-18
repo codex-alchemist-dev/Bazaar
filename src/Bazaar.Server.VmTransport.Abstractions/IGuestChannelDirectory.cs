@@ -46,6 +46,12 @@ public interface IGuestChannelDirectory
 
     /// <summary>The open channel of one VM, under the same checks as <see cref="TryGetAsync"/>, or null.</summary>
     ValueTask<IGuestChannel?> TryGetByVmAsync(Guid vmId, CancellationToken ct);
+
+    /// <summary>
+    /// The agent guest of one VM (the owning agent included), under the same checks as <see cref="TryGetAsync"/>, or null. The default finds
+    /// nothing, so a directory written before this member fails closed.
+    /// </summary>
+    ValueTask<AgentGuest?> TryGetGuestByVmAsync(Guid vmId, CancellationToken ct) => ValueTask.FromResult<AgentGuest?>(null);
 }
 
 /// <summary>One VM of an agent as the VM store records it.</summary>

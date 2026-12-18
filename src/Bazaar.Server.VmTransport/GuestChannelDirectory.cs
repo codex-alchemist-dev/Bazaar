@@ -181,7 +181,11 @@ public sealed class GuestChannelDirectory : IGuestChannelDirectory
         await ServedAsync(agentId, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async ValueTask<IGuestChannel?> TryGetByVmAsync(Guid vmId, CancellationToken ct)
+    public async ValueTask<IGuestChannel?> TryGetByVmAsync(Guid vmId, CancellationToken ct) =>
+        (await TryGetGuestByVmAsync(vmId, ct).ConfigureAwait(false))?.Channel;
+
+    /// <inheritdoc />
+    public async ValueTask<AgentGuest?> TryGetGuestByVmAsync(Guid vmId, CancellationToken ct)
     {
         var entry = _registry.Find(vmId);
         if (entry is null)
@@ -190,7 +194,7 @@ public sealed class GuestChannelDirectory : IGuestChannelDirectory
         }
 
         var served = await ServedAsync(entry.AgentId, ct).ConfigureAwait(false);
-        return served.FirstOrDefault(g => g.VmId == vmId && ReferenceEquals(g.Channel, entry.Channel))?.Channel;
+        return served.FirstOrDefault(g => g.VmId == vmId && ReferenceEquals(g.Channel, entry.Channel));
     }
 
     private async ValueTask<IReadOnlyList<AgentGuest>> ServedAsync(string agentId, CancellationToken ct)

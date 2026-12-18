@@ -93,7 +93,8 @@ public sealed partial class ProcessGuestComponent : ICdaxModule
                 sp.GetRequiredService<GuestChannelOptions>(),
                 sp.GetRequiredService<GuestChannelRegistrar>(),
                 sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<ILogger<ProcessGuestHost>>()));
+                sp.GetRequiredService<ILogger<ProcessGuestHost>>(),
+                sp.GetService<IGuestToolCallHandler>()));
     }
 
     // Replaces the registration the VM module made with one that wraps it (the same pattern as the environment convergence module).

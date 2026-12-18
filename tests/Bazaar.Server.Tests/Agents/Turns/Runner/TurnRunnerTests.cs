@@ -410,6 +410,31 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
     }
 
     [Fact]
+    public async Task Steps_the_in_vm_command_records_during_a_tool_call_count_toward_the_step_cap()
+    {
+        // Doc 17 "In-VM bazaar command": a call made from the VM while shell runs is its own tool step of the running turn.
+        SkipWithoutDatabase();
+        var h = new Harness();
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall([.. CallTool("c1", "shell", "{}"), Finish(StopReason.ToolUse)]);
+        h.Provider.EnqueueCall(Text("Done."), Finish(StopReason.EndTurn));
+        h.Tools.Handler = async (request, ct) =>
+        {
+            var n = await Steps.BeginAsync(request.TurnId, TurnStepKind.Tool, "vm-command-step", false, ct);
+            await Steps.CompleteAsync(request.TurnId, n, "{}", ct);
+            return new ToolDispatchResult(ToolDispatchOutcome.Executed, """{"ok":true}""");
+        };
+
+        var shell = new ModelToolDefinition("shell", "Runs a command.", """{"type":"object"}""");
+        var outcome = await h.Create(db, Options() with { StepCap = 3, ToolCatalogue = [shell] }).RunAsync(Request(agent, [item]) with { ToolAllowlist = ["shell"] }, Ct);
+
+        Assert.Equal(TurnEndReason.StepCap, outcome.Reason);
+        Assert.Equal(3, outcome.StepCount);
+        Assert.Single(h.Provider.Calls);
+    }
+
+    [Fact]
     public async Task The_token_ceiling_stops_the_turn_before_tools_run()
     {
         SkipWithoutDatabase();

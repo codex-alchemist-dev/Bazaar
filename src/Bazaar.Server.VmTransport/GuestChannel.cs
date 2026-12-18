@@ -36,6 +36,9 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
     private int _seen = 1;
     private Task _reader = Task.CompletedTask;
     private Task _watchdog = Task.CompletedTask;
+    private Guid _vmId;
+    private IGuestToolCallHandler? _toolCalls;
+    private int _toolCallsRunning;
 
     private GuestChannel(GuestConnection connection, string agentVersion, int protocolVersion, GuestChannelOptions options, TimeProvider time)
     {
@@ -77,11 +80,24 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
     /// <summary>
     /// Reads the guest's Hello from <paramref name="connection"/> and, if it matches <paramref name="expected"/>, returns an open channel.
     /// On any mismatch, a missing Hello, an unknown frame or a timeout the connection is closed and <see cref="GuestHandshakeException"/> is thrown.
-    /// The channel owns the connection from here on.
+    /// The channel owns the connection from here on. Tool calls the guest sends are refused.
+    /// </summary>
+    public static Task<GuestChannel> OpenAsync(
+        GuestConnection connection,
+        GuestHandshake expected,
+        GuestChannelOptions? options = null,
+        TimeProvider? timeProvider = null,
+        CancellationToken ct = default) =>
+        OpenAsync(connection, expected, toolCalls: null, options, timeProvider, ct);
+
+    /// <summary>
+    /// Opens the channel like the other overload; tool calls the guest sends (the in-VM <c>bazaar</c> command, doc 17) go to
+    /// <paramref name="toolCalls"/>, and with none each is refused.
     /// </summary>
     public static async Task<GuestChannel> OpenAsync(
         GuestConnection connection,
         GuestHandshake expected,
+        IGuestToolCallHandler? toolCalls,
         GuestChannelOptions? options = null,
         TimeProvider? timeProvider = null,
         CancellationToken ct = default)
@@ -129,6 +145,9 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
             }
 
             var channel = new GuestChannel(connection, hello.AgentVersion, hello.ProtocolVersion, settings, time);
+            // A VM id that is not a GUID stays empty, and the handler then finds no guest for it (fail closed).
+            _ = Guid.TryParse(expected.VmId, out channel._vmId);
+            channel._toolCalls = toolCalls;
             channel._reader = Task.Run(channel.ReadLoopAsync, CancellationToken.None);
             // The timer is created here, not in the task, so the first interval starts at open and not whenever the pool runs the task.
             var timer = new PeriodicTimer(settings.HeartbeatInterval, time);
@@ -805,9 +824,84 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
 
                 pty?.Complete(exited.Code);
                 return true;
+            case ToolCall call:
+                if (string.IsNullOrEmpty(call.Id) || call.Id.Length > 128 || call.Tool is null || call.ArgumentsJson is null)
+                {
+                    End(GuestChannelState.Faulted, "a ToolCall frame is missing a field.");
+                    return false;
+                }
+
+                StartToolCall(call);
+                return true;
             default:
                 End(GuestChannelState.Faulted, $"{message.GetType().Name} is not a frame a guest may send.");
                 return false;
+        }
+    }
+
+    /// <summary>
+    /// Runs a guest tool call off the read loop, so a slow tool never stalls exec output or heartbeats. Calls past
+    /// <see cref="GuestChannelOptions.MaxConcurrentToolCalls"/> are refused at once.
+    /// </summary>
+    private void StartToolCall(ToolCall call)
+    {
+        if (Interlocked.Increment(ref _toolCallsRunning) > _options.MaxConcurrentToolCalls)
+        {
+            Interlocked.Decrement(ref _toolCallsRunning);
+            _ = Task.Run(() => ReplyAsync(call.Id, new GuestToolCallReply(ToolCallStatus.Refused, """{"error":"too_many_tool_calls"}""")), CancellationToken.None);
+            return;
+        }
+
+        _ = Task.Run(() => RunToolCallAsync(call), CancellationToken.None);
+    }
+
+    private async Task RunToolCallAsync(ToolCall call)
+    {
+        try
+        {
+            GuestToolCallReply reply;
+            try
+            {
+                reply = _toolCalls is null
+                    ? new GuestToolCallReply(ToolCallStatus.Refused, """{"error":"tool_calls_unavailable"}""")
+                    : await _toolCalls.HandleAsync(_vmId, this, call.Tool, call.ArgumentsJson, _stop.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+            {
+                return;
+            }
+#pragma warning disable CA1031 // A failing handler must answer the guest, never leave its command waiting.
+            catch (Exception)
+#pragma warning restore CA1031
+            {
+                reply = new GuestToolCallReply(ToolCallStatus.Fault, """{"error":"host_fault"}""");
+            }
+
+            await ReplyAsync(call.Id, reply).ConfigureAwait(false);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _toolCallsRunning);
+        }
+    }
+
+    private async Task ReplyAsync(string id, GuestToolCallReply reply)
+    {
+        try
+        {
+            try
+            {
+                await SendAsync(new ToolResult(id, reply.Status, reply.ResultJson), CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (GuestFrameException)
+            {
+                // The result does not fit in one frame. The command gets a fault it can report instead of waiting for ever.
+                await SendAsync(new ToolResult(id, ToolCallStatus.Fault, """{"error":"result_too_large"}"""), CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        catch (GuestChannelException)
+        {
+            // The channel ended; the guest's command sees its connection close.
         }
     }
 
