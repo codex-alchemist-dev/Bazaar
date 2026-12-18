@@ -79,7 +79,10 @@ public sealed class SubagentRunner
                 Depth: childDepth,
                 TriggerGcId: canPost ? request.ParentTriggerGcId : null,
                 TriggerGcSeq: canPost ? request.ParentTriggerGcSeq : null,
-                StepCapOverride: stepCap);
+                StepCapOverride: stepCap)
+            {
+                Profile = request.Profile,
+            };
 
             var outcome = await _turns.RunAsync(runRequest, cancellationToken);
             var result = new SubagentResult(outcome.TurnId, outcome.Reason, outcome.Summary, outcome.StepCount);

@@ -1,4 +1,4 @@
-api-version: 1.11.0
+api-version: 1.12.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -425,8 +425,8 @@ M:Bazaar.Server.Agents.Turns.Subagents.SubagentOptions.GetHashCode()
 M:Bazaar.Server.Agents.Turns.Subagents.SubagentOptions.ToString()
 M:Bazaar.Server.Agents.Turns.Subagents.SubagentOptions.Validate()
 M:Bazaar.Server.Agents.Turns.Subagents.SubagentRejectedException.#ctor(System.String,System.String)
-M:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.#ctor(System.Guid,System.Guid,System.Guid,System.Int32,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.Nullable`1[System.Int32],System.String,System.Nullable`1[System.Int64])
-M:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.Deconstruct(System.Guid&,System.Guid&,System.Guid&,System.Int32&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.Nullable`1[System.Int32]&,System.String&,System.Nullable`1[System.Int64]&)
+M:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.#ctor(System.Guid,System.Guid,System.Guid,System.Int32,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.String,System.Collections.Generic.IReadOnlyList`1[System.String],System.String,System.Nullable`1[System.Int32],System.String,System.Nullable`1[System.Int64],Bazaar.Server.Agents.Turns.HarnessProfile)
+M:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.Deconstruct(System.Guid&,System.Guid&,System.Guid&,System.Int32&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.String&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&,System.Nullable`1[System.Int32]&,System.String&,System.Nullable`1[System.Int64]&,Bazaar.Server.Agents.Turns.HarnessProfile&)
 M:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.Equals(Bazaar.Server.Agents.Turns.Subagents.SubagentRequest)
 M:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.GetHashCode()
@@ -734,6 +734,7 @@ P:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.ParentToolAllowlist
 P:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.ParentTriggerGcId
 P:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.ParentTriggerGcSeq
 P:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.ParentTurnId
+P:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.Profile
 P:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.Prompt
 P:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.Route
 P:Bazaar.Server.Agents.Turns.Subagents.SubagentRequest.SessionId
