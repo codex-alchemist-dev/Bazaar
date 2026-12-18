@@ -6,6 +6,7 @@ using System.Text.Json.Serialization.Metadata;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Scheduling;
+using Bazaar.Server.Agents.SelfContext;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Agents.Turns.ToolResults;
@@ -57,6 +58,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private readonly ITurnTokenBudget? _budget;
     private readonly ILogger? _logger;
 
+    private readonly ISelfContextHost? _selfContext;
+
     private static readonly Action<ILogger, Guid, Guid, string, string, Exception?> _logModelCallFailed = LoggerMessage.Define<Guid, Guid, string, string>(
         LogLevel.Warning, new EventId(1, "ModelCallFailed"), "Model call failed for turn {TurnId} (agent {AgentId}, route '{Route}'): {Reason}");
 
@@ -90,7 +93,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         ITurnInterruptGate? interrupts = null,
         ITurnFaultInjector? faults = null,
         ITurnNoticeSink? notices = null,
-        ITurnTokenBudget? budget = null)
+        ITurnTokenBudget? budget = null,
+        ISelfContextHost? selfContext = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -117,6 +121,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         _faults = faults;
         _notices = notices;
         _budget = budget;
+        _selfContext = selfContext;
     }
 
     public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
@@ -202,9 +207,26 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 await _turns.SetContextManifestAsync(run.TurnId, plan.ManifestJson, ct).ConfigureAwait(false);
 
             // A context with no messages cannot be answered: fail the turn without calling the model.
-            run.Reason = plan.Messages.Count == 0
-                ? TurnEndReason.GatewayFailed
-                : await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);
+            if (plan.Messages.Count == 0)
+            {
+                run.Reason = TurnEndReason.GatewayFailed;
+            }
+            else
+            {
+                // The agent's editable working context (doc 06 "Harness profiles" item 4), when the turn is offered its tools.
+                run.SelfContext = _selfContext?.Begin(new SelfContextStart(
+                    request.AgentId, request.SessionId, run.TurnId, request.ToolAllowlist, ProtectedContext.From(plan)));
+                try
+                {
+                    run.Reason = await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);
+                }
+                finally
+                {
+                    if (run.SelfContext is { } selfContext)
+                        await selfContext.EndAsync(CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+
             // A turn whose lease was taken by someone else must not post: another holder owns the agent's wake now.
             if (run.LeaseTaken)
                 run.Reason = TurnEndReason.LeaseLost;
@@ -431,6 +453,13 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 }
             }
 
+            // The history the model just saw is the one the agent may edit with context.replace; an accepted edit is applied after this step's results.
+            if (run.SelfContext is { } selfContext)
+            {
+                await selfContext.RecordAsync(messages, ct).ConfigureAwait(false);
+                run.RecordedCount = messages.Count;
+            }
+
             messages.Add(new ModelMessage(ModelRole.Assistant, response.Text, ToolCalls: response.ToolCalls));
             if (run.Tokens >= _options.TokenCeiling)
                 return TurnEndReason.TokenCeiling;
@@ -469,6 +498,15 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 }
 
                 i = end;
+            }
+
+            // An accepted context.replace takes the place of the history the model saw; this step's assistant message and results stay after it.
+            if (run.SelfContext?.TakeReplacement() is { } replacement)
+            {
+                var tail = messages.Skip(run.RecordedCount).ToList();
+                messages.Clear();
+                messages.AddRange(replacement);
+                messages.AddRange(tail);
             }
         }
     }
@@ -1146,6 +1184,12 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
 
         /// <summary>Completed model responses of an earlier run of this turn, in order. Each is used before the gateway is called.</summary>
         public Queue<ModelStepPayload> ReplayModel { get; } = new();
+
+        /// <summary>The turn's editable working context, or null when it has none.</summary>
+        public ISelfContextTurn? SelfContext { get; set; }
+
+        /// <summary>How many messages were recorded for <see cref="SelfContext"/> at the last model call.</summary>
+        public int RecordedCount { get; set; }
 
         /// <summary>Tool steps of this turn by request hash, latest step per hash.</summary>
         public Dictionary<string, TurnStepRecord> ReplayTools { get; } = new(StringComparer.Ordinal);
