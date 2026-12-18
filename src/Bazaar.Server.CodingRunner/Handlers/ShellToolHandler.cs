@@ -1,5 +1,6 @@
 using Bazaar.Server.Coding.Workspace;
 using Bazaar.Server.CodingPermissions;
+using Bazaar.Server.VmMounts.Abstractions;
 
 namespace Bazaar.Server.CodingRunner.Handlers;
 
@@ -31,7 +32,7 @@ public sealed record ShellToolOptions
 }
 
 /// <summary>
-/// The <c>shell</c> tool (doc 17: argv command, cwd jailed, timeout; capability class Exec). It runs in the agent's guest VM
+/// The <c>shell</c> tool (doc 17: argv command, cwd jailed, timeout; capability class Exec). It runs in the agent's guest VM (<c>vm</c>: <c>linux</c>, the default, or <c>windows</c>)
 /// through <see cref="Bazaar.Server.Coding.Workspace.IGuestChannel"/>, never on the server host, with no shell between the
 /// argv and the process and an empty environment. Command policy is the permission gate's; this handler adds none.
 /// </summary>
@@ -72,9 +73,16 @@ public sealed class ShellToolHandler : ICodingToolHandler
         IReadOnlyList<string> argv;
         string cwd;
         TimeSpan timeout;
+        GuestOs os;
         try
         {
-            var args = new CodingToolArgs(toolCall.Args, "argv", "cwd", "timeout_seconds");
+            var args = new CodingToolArgs(toolCall.Args, "argv", "cwd", "timeout_seconds", "vm");
+            os = args.OptionalString("vm", 16) switch
+            {
+                null or "linux" => GuestOs.Linux,
+                "windows" => GuestOs.Windows,
+                _ => throw new CodingToolArgumentException("vm", "must be linux or windows"),
+            };
             argv = ReadArgv(args);
             cwd = args.OptionalString("cwd", 1_024) ?? ".";
             var seconds = args.OptionalInt("timeout_seconds", 1, (int)_options.MaxTimeout.TotalSeconds, (int)_options.DefaultTimeout.TotalSeconds);
@@ -97,7 +105,13 @@ public sealed class ShellToolHandler : ICodingToolHandler
 
         var target = string.IsNullOrWhiteSpace(toolCall.WorktreeKey)
             ? null
-            : await _guests.ResolveAsync(toolCall.AgentId, toolCall.WorktreeKey, cancellationToken).ConfigureAwait(false);
+            : await _guests.ResolveAsync(toolCall.AgentId, toolCall.WorktreeKey, os, cancellationToken).ConfigureAwait(false);
+        if (target is null && os == GuestOs.Windows)
+        {
+            // The Windows VM has no open channel, or no workspace mount, or the agent holds no such worktree: one answer, so the model learns nothing more.
+            return CodingToolResults.Failure("guest_unavailable", "The Windows VM is not reachable for this worktree.", GuestUnavailableExitCode);
+        }
+
         if (target is null)
         {
             return CodingToolResults.Failure("no_worktree", "The call names no worktree this agent holds.", CodingToolResults.MalformedExitCode);

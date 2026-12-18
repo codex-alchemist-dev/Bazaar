@@ -5,7 +5,7 @@ namespace Bazaar.Server.Coding.Workspace;
 /// </summary>
 /// <remarks>
 /// This is a lexical check only. Symlink checks are out of scope for the in-memory fake; the real guest agent must
-/// resolve links inside the worktree (doc 16 guest protocol). Output uses forward slashes after the root.
+/// resolve links inside the worktree (doc 16 guest protocol). Output uses the root's own separator (backslash for a Windows root, else forward slash) after the root.
 /// </remarks>
 public static class GuestPath
 {
@@ -43,12 +43,14 @@ public static class GuestPath
             segments.Add(segment);
         }
 
+        // A Windows guest root (C:\Bazaar\Workspace) keeps its backslashes; any other root keeps forward slashes.
+        var separator = root.Contains('\\') && !root.Contains('/') ? '\\' : '/';
         var prefix = root.TrimEnd('/', '\\');
         if (segments.Count == 0)
         {
             return prefix.Length == 0 ? "/" : prefix;
         }
 
-        return prefix + "/" + string.Join('/', segments);
+        return prefix + separator + string.Join(separator, segments);
     }
 }

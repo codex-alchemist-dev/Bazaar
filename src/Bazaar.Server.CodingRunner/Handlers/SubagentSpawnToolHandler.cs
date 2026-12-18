@@ -7,7 +7,7 @@ namespace Bazaar.Server.CodingRunner.Handlers;
 /// The <c>subagent_spawn</c> tool: starts a child session with fresh context and waits for its result (doc 17, subagents; doc 06
 /// limits). Arguments: <c>task</c> (required), <c>tool_allowlist</c> (required, a closed set that must be a subset of the parent's),
 /// <c>model_id</c> (required, must be in the parent's whitelist), <c>worktree</c> (<c>none</c>, <c>read_only</c> or <c>own</c>,
-/// default <c>none</c>), <c>declared_paths</c> and <c>references</c>. The parent limits come from the host for this call's session,
+/// default <c>none</c>), <c>declared_paths</c>, <c>references</c> and <c>profile</c> (<c>inherit</c>, the default, or <c>guided</c>; a child never gets a higher profile than its parent, doc 17 "Freehand profile" item 3). The parent limits come from the host for this call's session,
 /// never from the arguments. The child's summary is model output and is returned as data, flagged untrusted.
 /// </summary>
 public sealed class SubagentSpawnToolHandler(ISubagentSpawner spawner, ICodingToolHostContext host) : ICodingToolHandler
@@ -40,7 +40,14 @@ public sealed class SubagentSpawnToolHandler(ISubagentSpawner spawner, ICodingTo
         SubagentSpec spec;
         try
         {
-            var args = new CodingToolArgs(toolCall.Args, "task", "tool_allowlist", "model_id", "worktree", "declared_paths", "references");
+            var args = new CodingToolArgs(toolCall.Args, "task", "tool_allowlist", "model_id", "worktree", "declared_paths", "references", "profile");
+            // shortcut: every parent runs the guided profile until the harness-profile module (Freehand wave 2) exists, so the child can only be guided too; read the parent's profile there.
+            var profile = args.OptionalString("profile", 16);
+            if (profile is not (null or "inherit" or "guided"))
+            {
+                return CodingToolResults.Failure("profile_cannot_be_raised", "A child runs its parent's profile or a lower one (guided), never a higher one.", CodingToolResults.MalformedExitCode);
+            }
+
             var allowlist = args.OptionalStringArray("tool_allowlist", _maxTools, _maxToolName)
                 ?? throw new CodingToolArgumentException("tool_allowlist", "is required");
             spec = new SubagentSpec(

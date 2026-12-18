@@ -15,8 +15,7 @@ namespace Bazaar.Server.Coding.GuestHost;
 /// <remarks>
 /// A target needs: a live worktree of this agent (its key held by the worktree directory); a path strictly under the agent's work share
 /// with only plain segments; an open channel of the agent's one Linux VM; and an attached, read-write workspace mount on that VM whose host
-/// side is that work share and whose guest side is the layout's workspace path. A Windows guest is not served (doc 16 leaves the Windows
-/// guest on a Linux host OPEN, and the coding tools run in the Linux VM).
+/// side is that work share and whose guest side is the layout's workspace path. The Windows VM is served only for <c>shell</c> (doc 17 "Freehand profile" item 4): the same checks run against the Windows VM's open channel and its workspace mount, the root is the Windows layout's path (backslashes) plus the worktree, and the file wire is not given, so edits fail closed. A Windows guest on a Linux host has no transport (doc 16 Question 1) and so has no channel.
 /// </remarks>
 public sealed class DirectoryGuestWorktreeSource(
     IGuestChannelDirectory channels,
@@ -32,7 +31,11 @@ public sealed class DirectoryGuestWorktreeSource(
     private readonly IScopedMountStore _mounts = mounts ?? throw new ArgumentNullException(nameof(mounts));
 
     /// <inheritdoc />
-    public async ValueTask<GuestWorktreeTarget?> ResolveAsync(string agentId, string worktreeKey, CancellationToken cancellationToken)
+    public ValueTask<GuestWorktreeTarget?> ResolveAsync(string agentId, string worktreeKey, CancellationToken cancellationToken) =>
+        ResolveAsync(agentId, worktreeKey, GuestOs.Linux, cancellationToken);
+
+    /// <inheritdoc />
+    public async ValueTask<GuestWorktreeTarget?> ResolveAsync(string agentId, string worktreeKey, GuestOs os, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(agentId) || string.IsNullOrWhiteSpace(worktreeKey) || !Guid.TryParse(agentId, out var agent))
         {
@@ -63,27 +66,34 @@ public sealed class DirectoryGuestWorktreeSource(
             return null;
         }
 
-        var guest = await _channels.TryGetAsync(agentId, GuestOs.Linux, cancellationToken).ConfigureAwait(false);
+        var guest = await _channels.TryGetAsync(agentId, os, cancellationToken).ConfigureAwait(false);
         if (guest is null)
         {
             return null;
         }
 
-        var workspacePath = _guestLayouts.GetLayout(GuestOs.Linux).WorkspacePath.TrimEnd('/');
+        var windows = os == GuestOs.Windows;
+        var workspacePath = _guestLayouts.GetLayout(os).WorkspacePath.TrimEnd('/', '\\');
         var attached = await _mounts.ListAttachedForAgentAsync(agent, cancellationToken).ConfigureAwait(false);
-        if (!attached.Any(m => IsWorkShareMount(m, guest.VmId, workspacePath, share)))
+        if (!attached.Any(m => IsWorkShareMount(m, guest.VmId, workspacePath, share, windows)))
         {
             return null;
         }
 
         // The guest agent's first allowed root is the workspace mount, so the wire's worktree-relative calls get the worktree's path under it.
+        if (windows)
+        {
+            // shortcut: the Windows target serves shell only; file tools and edits fail closed (Files null) until the Windows image's guest agent is proven on a real host.
+            return new GuestWorktreeTarget(new GuestChannelBridge(guest.Channel), workspacePath + '\\' + relative.Replace('/', '\\'));
+        }
+
         return new GuestWorktreeTarget(new GuestChannelBridge(guest.Channel), workspacePath + "/" + relative, new MountRelativeGuestChannel(guest.Channel, relative));
     }
 
-    private static bool IsWorkShareMount(ScopedMountRow mount, Guid vmId, string workspacePath, string share)
+    private static bool IsWorkShareMount(ScopedMountRow mount, Guid vmId, string workspacePath, string share, bool windows)
     {
         if (mount.VmId != vmId || mount.Kind != MountKind.Workspace || mount.Mode != MountMode.Rw || mount.DetachedAt is not null
-            || !string.Equals(mount.GuestPath.TrimEnd('/'), workspacePath, StringComparison.Ordinal))
+            || !string.Equals(mount.GuestPath.TrimEnd('/', '\\'), workspacePath, windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
         {
             return false;
         }

@@ -856,6 +856,20 @@ public sealed class CodingToolHandlersTests
     }
 
     [Fact]
+    public async Task Subagent_spawn_may_lower_the_profile_but_never_raise_it()
+    {
+        using var h = new Harness();
+        var runner = h.Runner();
+
+        var guided = await runner.RunAsync(Call(SubagentSpawnToolHandler.ToolName, """{"task":"t","tool_allowlist":["search"],"model_id":"claude-child","profile":"guided"}"""), CancellationToken.None);
+        var raised = await runner.RunAsync(Call(SubagentSpawnToolHandler.ToolName, """{"task":"t","tool_allowlist":["search"],"model_id":"claude-child","profile":"freehand"}"""), CancellationToken.None);
+
+        Assert.True(guided.IsOk);
+        Assert.False(raised.IsOk);
+        Assert.Equal("profile_cannot_be_raised", ErrorCode(raised));
+    }
+
+    [Fact]
     public async Task Subagent_spawn_defaults_to_no_worktree()
     {
         using var h = new Harness();
