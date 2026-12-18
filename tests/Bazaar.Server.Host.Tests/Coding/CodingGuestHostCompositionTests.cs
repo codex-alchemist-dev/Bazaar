@@ -81,7 +81,7 @@ public sealed class CodingGuestHostCompositionTests
             new(rig.AgentId.ToString("D"), Guid.NewGuid().ToString("D"), tool, JsonElement.Parse(json), "agent", SessionTaint.None, ToolSessionRole.Actor, rig.Key);
         var ct = TestContext.Current.CancellationToken;
 
-        var shell = await runner.RunAsync(Call("shell", """{"argv":["pwd"]}"""), ct);
+        var shell = await runner.RunAsync(Call("shell", """{"command":"pwd"}"""), ct);
         Assert.True(shell.Status == CodingToolStatus.Ok, shell.Message + shell.Output);
         Assert.Contains(rig.Worktree.Path, shell.Output);
 

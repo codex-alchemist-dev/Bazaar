@@ -685,3 +685,12 @@ Source: the Freehand report (`docs/research/reports/freehand-adoption-2026-12-18
 | Turn length per profile | **DECIDED (owner card, 2026-12-18): "2 hours, token cap".** `freehand` turns run up to 2 hours with a 200-step runaway floor and the token quota as the budget; `guided` keeps 10 minutes and 40 steps. | Doc 06 "Harness profiles" item 5. |
 | Where the editable working context lives | **DECIDED (owner card, 2026-12-18): "Constellation memory".** One agent-private working-context entry per turn in Constellation, edited through tools (and the in-VM command), not a file. | Doc 06 "Harness profiles" item 4. |
 | Coordination tools as a command inside the VM | **DECIDED (owner card, 2026-12-18): "Build it now".** A `bazaar` command in both VM images forwards calls through the guest agent and guest channel, with no secret in the VM; calls go through the same dispatcher and GC posts stay visible. | Doc 17 "Freehand profile and model-set timeouts" item 5. |
+
+## Round 52 (2026-12-18): the shell tool takes a full command line
+
+Source: the owner's typed words on 2026-12-18 (messages `cmsg_01MC1BkUhiVHzqr38uyxWzeHBCgvAifrujDgjdiC4AzQfB` and `cmsg_01MC1BkUhiVHzqr38uyxWzeHWszb94nnbo2ETvni22PE6t`).
+
+| Item | Decision | Effect |
+|---|---|---|
+| How `shell` runs a command | **DECIDED (owner, typed, 2026-12-18): "agents ALWAYS directly use the terminal in ALL of their VMs".** `shell` takes a full command line and runs it in the VM's own terminal: bash on Linux, the Windows terminal on Windows. The same path jail, timeouts, empty environment and redactor apply. Supersedes the argv-only rule (doc 17 "Shell and run_checks handlers", PROPOSED). | Doc 17 "Shell and run_checks handlers" item 1. |
+| VM display | **DECIDED (owner, typed, 2026-12-18): "the VMs (at least for now) are HEADLESS".** The terminal must not depend on a desktop session or console window. | Doc 17 item 1; doc 16 headless default stands. |
