@@ -34,6 +34,24 @@ public sealed class TurnStarterTests
         new(reader, depths, runner, new TurnStarterOptions(), hooks);
 
     [Fact]
+    public async Task The_turn_runs_the_profile_the_owner_set_for_the_agent_and_guided_without_a_source()
+    {
+        var runner = new RecordingRunner([]);
+        var reader = new FakeDueReader([Row("mention")]);
+        var source = new FixedProfiles(id => id == _agent ? HarnessProfile.Freehand : HarnessProfile.Guided);
+
+        await new TurnStarter(reader, new FakeDepths(_ => null), runner, new TurnStarterOptions(), profiles: source).StartAsync(Request(), Ct);
+        await Starter(reader, new FakeDepths(_ => null), runner).StartAsync(Request(), Ct);
+
+        Assert.Equal([HarnessProfile.Freehand, HarnessProfile.Guided], runner.Requests.Select(r => r.Profile));
+    }
+
+    private sealed class FixedProfiles(Func<Guid, HarnessProfile> pick) : IHarnessProfileSource
+    {
+        public ValueTask<HarnessProfile> GetAsync(Guid agentId, CancellationToken ct) => ValueTask.FromResult(pick(agentId));
+    }
+
+    [Fact]
     public async Task A_task_wake_starts_each_hook_once_with_the_ids_before_the_runner()
     {
         var taskId = Guid.CreateVersion7();
