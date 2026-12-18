@@ -45,14 +45,16 @@ public sealed class RuntimeSubagentAdapter : IRuntimeSubagentPort
 {
     private readonly SubagentRunner _runner;
     private readonly IRuntimeSubagentParentDirectory _parents;
+    private readonly IHarnessProfileSource? _profiles;
 
-    /// <summary>Creates the adapter.</summary>
-    public RuntimeSubagentAdapter(SubagentRunner runner, IRuntimeSubagentParentDirectory parents)
+    /// <summary>Creates the adapter. Without a profile source every parent, and so every child, is guided.</summary>
+    public RuntimeSubagentAdapter(SubagentRunner runner, IRuntimeSubagentParentDirectory parents, IHarnessProfileSource? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(parents);
         _runner = runner;
         _parents = parents;
+        _profiles = profiles;
     }
 
     /// <inheritdoc />
@@ -68,6 +70,16 @@ public sealed class RuntimeSubagentAdapter : IRuntimeSubagentPort
         var parent = await _parents.FindAsync(parentTurnId, cancellationToken).ConfigureAwait(false)
             ?? throw new ModuleRejected(SubagentRejection.InvalidSpec, "The parent turn is not running.");
 
+        // A child runs its parent's profile, or guided when lowered; a freehand child under a guided parent is refused (doc 17 "Freehand profile" item 3).
+        var parentProfile = _profiles is null ? HarnessProfile.Guided : await _profiles.GetAsync(parent.AgentId, cancellationToken).ConfigureAwait(false);
+        var childProfile = invocation.Profile switch
+        {
+            null or "inherit" => parentProfile,
+            "guided" => HarnessProfile.Guided,
+            "freehand" when parentProfile == HarnessProfile.Freehand => HarnessProfile.Freehand,
+            _ => throw new ModuleRejected(SubagentRejection.InvalidSpec, "A child never runs a higher profile than its parent."),
+        };
+
         var request = new SubagentRequest(
             parent.AgentId,
             parent.SessionId,
@@ -80,7 +92,8 @@ public sealed class RuntimeSubagentAdapter : IRuntimeSubagentPort
             invocation.ModelId,
             parent.ParentStepCap,
             parent.ParentTriggerGcId,
-            parent.ParentTriggerGcSeq);
+            parent.ParentTriggerGcSeq,
+            childProfile);
 
         Bazaar.Server.Agents.Turns.Subagents.SubagentResult result;
         try
@@ -150,7 +163,8 @@ public static class RuntimeSubagentAdapterRegistration
             [typeof(SubagentRunner)],
             sp => new RuntimeSubagentAdapter(
                 sp.GetRequiredService<SubagentRunner>(),
-                sp.GetRequiredService<IRuntimeSubagentParentDirectory>()),
+                sp.GetRequiredService<IRuntimeSubagentParentDirectory>(),
+                sp.GetService<IHarnessProfileSource>()),
             part => new UnavailableRuntimeSubagentPort(part));
         return services;
     }

@@ -3,6 +3,7 @@ using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
+using Bazaar.Server.Agents.SelfContext;
 using Bazaar.Server.Agents.Settings;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Agents.Turns.Posting;
@@ -59,7 +60,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["audit", "gateway", "presence-sources", "security", "souls", "thinking-gc", "tool-hooks"],
+        SoftDependsOn: ["agent-self-context", "audit", "gateway", "presence-sources", "security", "souls", "thinking-gc", "tool-hooks"],
         Provides: ["feature:agent-turns"],
         Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
         SingleOwnerSeams: ["ITurnRunner", "TurnRunner"],
@@ -292,7 +293,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // A turn that cannot be resumed is noticed in its GC when there is a GC log; a host may compose its own sink.
             sp.GetService<ITurnNoticeSink>() ?? (sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>() is { } gcWriter ? new Posting.GcTurnNoticeSink(gcWriter) : null),
             // The agent's token quota (doc 48 section 11): the agent safety module answers it. Absent without that module, and then no quota applies.
-            sp.GetService<ITurnTokenBudget>()));
+            sp.GetService<ITurnTokenBudget>(),
+            // The editable working context (module agent-self-context). Absent without it, and then a turn behaves as before.
+            sp.GetService<ISelfContextHost>()));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         // The turn runner needs the gateway and the session registrar. It is built only when the wake loop resolves it, so a host without

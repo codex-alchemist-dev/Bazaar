@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Subagents.SubagentRejection.AuthorityToolRequested
 F:Bazaar.Server.Subagents.SubagentRejection.DepthExceeded
 F:Bazaar.Server.Subagents.SubagentRejection.InvalidSpec
@@ -30,8 +30,8 @@ M:Bazaar.Server.Subagents.ParentContext.Equals(Bazaar.Server.Subagents.ParentCon
 M:Bazaar.Server.Subagents.ParentContext.Equals(System.Object)
 M:Bazaar.Server.Subagents.ParentContext.GetHashCode()
 M:Bazaar.Server.Subagents.ParentContext.ToString()
-M:Bazaar.Server.Subagents.RuntimeSubagentCall.#ctor(System.String,System.String,System.String,System.Int32,System.String,System.Collections.Generic.IReadOnlySet`1[System.String],System.String,Bazaar.Server.Subagents.WorktreeLease,System.Collections.Generic.IReadOnlyList`1[System.String])
-M:Bazaar.Server.Subagents.RuntimeSubagentCall.Deconstruct(System.String&,System.String&,System.String&,System.Int32&,System.String&,System.Collections.Generic.IReadOnlySet`1[System.String]&,System.String&,Bazaar.Server.Subagents.WorktreeLease&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
+M:Bazaar.Server.Subagents.RuntimeSubagentCall.#ctor(System.String,System.String,System.String,System.Int32,System.String,System.Collections.Generic.IReadOnlySet`1[System.String],System.String,Bazaar.Server.Subagents.WorktreeLease,System.Collections.Generic.IReadOnlyList`1[System.String],System.String)
+M:Bazaar.Server.Subagents.RuntimeSubagentCall.Deconstruct(System.String&,System.String&,System.String&,System.Int32&,System.String&,System.Collections.Generic.IReadOnlySet`1[System.String]&,System.String&,Bazaar.Server.Subagents.WorktreeLease&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&)
 M:Bazaar.Server.Subagents.RuntimeSubagentCall.Equals(Bazaar.Server.Subagents.RuntimeSubagentCall)
 M:Bazaar.Server.Subagents.RuntimeSubagentCall.Equals(System.Object)
 M:Bazaar.Server.Subagents.RuntimeSubagentCall.GetHashCode()
@@ -45,8 +45,8 @@ M:Bazaar.Server.Subagents.SubagentResult.Equals(Bazaar.Server.Subagents.Subagent
 M:Bazaar.Server.Subagents.SubagentResult.Equals(System.Object)
 M:Bazaar.Server.Subagents.SubagentResult.GetHashCode()
 M:Bazaar.Server.Subagents.SubagentResult.ToString()
-M:Bazaar.Server.Subagents.SubagentSpec.#ctor(System.String,System.String,System.Collections.Generic.IReadOnlySet`1[System.String],System.String,Bazaar.Server.Subagents.WorktreeRequest,System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String])
-M:Bazaar.Server.Subagents.SubagentSpec.Deconstruct(System.String&,System.String&,System.Collections.Generic.IReadOnlySet`1[System.String]&,System.String&,Bazaar.Server.Subagents.WorktreeRequest&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&)
+M:Bazaar.Server.Subagents.SubagentSpec.#ctor(System.String,System.String,System.Collections.Generic.IReadOnlySet`1[System.String],System.String,Bazaar.Server.Subagents.WorktreeRequest,System.Collections.Generic.IReadOnlyList`1[System.String],System.Collections.Generic.IReadOnlyList`1[System.String],System.String)
+M:Bazaar.Server.Subagents.SubagentSpec.Deconstruct(System.String&,System.String&,System.Collections.Generic.IReadOnlySet`1[System.String]&,System.String&,Bazaar.Server.Subagents.WorktreeRequest&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.Collections.Generic.IReadOnlyList`1[System.String]&,System.String&)
 M:Bazaar.Server.Subagents.SubagentSpec.Equals(Bazaar.Server.Subagents.SubagentSpec)
 M:Bazaar.Server.Subagents.SubagentSpec.Equals(System.Object)
 M:Bazaar.Server.Subagents.SubagentSpec.GetHashCode()
@@ -90,6 +90,7 @@ P:Bazaar.Server.Subagents.RuntimeSubagentCall.ChainId
 P:Bazaar.Server.Subagents.RuntimeSubagentCall.ModelId
 P:Bazaar.Server.Subagents.RuntimeSubagentCall.ParentDepth
 P:Bazaar.Server.Subagents.RuntimeSubagentCall.ParentId
+P:Bazaar.Server.Subagents.RuntimeSubagentCall.Profile
 P:Bazaar.Server.Subagents.RuntimeSubagentCall.References
 P:Bazaar.Server.Subagents.RuntimeSubagentCall.SubagentId
 P:Bazaar.Server.Subagents.RuntimeSubagentCall.Task
@@ -107,6 +108,7 @@ P:Bazaar.Server.Subagents.SubagentResult.Usage
 P:Bazaar.Server.Subagents.SubagentSpec.DeclaredPaths
 P:Bazaar.Server.Subagents.SubagentSpec.ModelId
 P:Bazaar.Server.Subagents.SubagentSpec.ParentSessionId
+P:Bazaar.Server.Subagents.SubagentSpec.Profile
 P:Bazaar.Server.Subagents.SubagentSpec.References
 P:Bazaar.Server.Subagents.SubagentSpec.Task
 P:Bazaar.Server.Subagents.SubagentSpec.ToolAllowlist

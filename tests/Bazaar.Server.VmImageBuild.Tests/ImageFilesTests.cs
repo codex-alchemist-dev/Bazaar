@@ -53,7 +53,7 @@ public sealed class ImageFilesTests : IDisposable
     public void The_launcher_starts_the_agent_with_the_nonce_file_and_never_a_nonce_argument()
     {
         var launcher = LinuxGuestImageFiles.RenderLauncher(Spec());
-        Assert.Contains("--nonce-file /run/bazaar/nonce --nonce-wait-seconds 600", launcher);
+        Assert.Contains("--nonce-file /run/bazaar/nonce --nonce-wait-seconds 600 --tools-socket /run/bazaar/tools.sock", launcher);
         Assert.Contains("--transport vsock --vsock-cid 2 --vsock-port 5000", launcher);
         Assert.Contains("--root /mnt/bazaar/workspace --root /mnt/bazaar/soul --root /var/lib/bazaar --root /run/bazaar/display", launcher);
         Assert.DoesNotContain("--nonce ", launcher);
@@ -171,6 +171,12 @@ public sealed class ImageFilesTests : IDisposable
         Assert.Equal("/etc/systemd/system/bazaar-guest-agent.service", link.LinkTarget);
         Assert.True(Directory.Exists(Path.Combine(root, "mnt/bazaar/workspace")));
         Assert.True(Directory.Exists(Path.Combine(root, "var/lib/bazaar/profile")));
+        // The in-VM bazaar command (doc 17): a wrapper that only names the agent's local socket, no secret.
+        var command = Path.Combine(root, "usr/local/bin/bazaar");
+        Assert.True(File.GetUnixFileMode(command).HasFlag(UnixFileMode.OtherExecute));
+        Assert.Equal(
+            "#!/bin/sh\nexec /usr/local/lib/bazaar/bazaar-guest-agent command --socket /run/bazaar/tools.sock \"$@\"\n",
+            await File.ReadAllTextAsync(command, TestContext.Current.CancellationToken));
         Assert.False(Directory.Exists(stage));
         var manifest = await File.ReadAllTextAsync(Path.Combine(root, "etc/bazaar/image-manifest.json"), TestContext.Current.CancellationToken);
         Assert.Contains(spec.GuestAgentSha256, manifest);

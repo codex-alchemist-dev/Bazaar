@@ -16,7 +16,7 @@ public sealed class TurnRunnerMeterTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static readonly ModelToolDefinition[] _catalogue = [new("read", "Reads.", """{"type":"object"}""")];
+    private static readonly ModelToolDefinition[] _catalogue = [new("read", "Reads.", """{"type":"object"}"""), new("shell", "Runs.", """{"type":"object"}""")];
 
     private static ScriptStep.Emit Finish(StopReason reason) => new(new ModelEvent.Done(reason, "test-model"));
 
@@ -41,7 +41,7 @@ public sealed class TurnRunnerMeterTests
         {
             var runner = new TurnRunner(
                 new ToolResultPipelineTests.MemLeases(), new ToolResultPipelineTests.MemInbox(), new ToolResultPipelineTests.MemTurns(), new ToolResultPipelineTests.MemSteps(), new RunnerGateway(Provider), new FakeContextAssembler(), Tools, Posts, Time, options);
-            var request = new TurnRunRequest(Guid.CreateVersion7(), Guid.CreateVersion7(), TurnRole.Actor, "mention", [], "turn-a", "route", ["read"], TriggerGcId: "gc-1") { Profile = profile };
+            var request = new TurnRunRequest(Guid.CreateVersion7(), Guid.CreateVersion7(), TurnRole.Actor, "mention", [], "turn-a", "route", ["read", "shell"], TriggerGcId: "gc-1") { Profile = profile };
             return runner.RunAsync(request, Ct);
         }
 

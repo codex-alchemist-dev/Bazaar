@@ -123,6 +123,7 @@
     <ProjectReference Include="..\Bazaar.Server.CodingWorkspace.GitHub\Bazaar.Server.CodingWorkspace.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingGit.GitHub\Bazaar.Server.CodingGit.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Coding.GuestHost\Bazaar.Server.Coding.GuestHost.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Coding.GuestTools\Bazaar.Server.Coding.GuestTools.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingPermissions.Git\Bazaar.Server.CodingPermissions.Git.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingPermissions.Postgres\Bazaar.Server.CodingPermissions.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Git\Bazaar.Server.Git.csproj" />
@@ -306,6 +307,7 @@
     <ProjectReference Include="..\Bazaar.Server.GcPing\Bazaar.Server.GcPing.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Cover\Bazaar.Server.WorkLife.Cover.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Agents.Onboarding\Bazaar.Server.Agents.Onboarding.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Agents.SelfContext\Bazaar.Server.Agents.SelfContext.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.AlertCallIn\Bazaar.Server.WorkLife.AlertCallIn.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Emergency\Bazaar.Server.WorkLife.Emergency.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Intake\Bazaar.RyuseiFuda.Intake.csproj" />

@@ -12,8 +12,14 @@ public static class FreehandToolOffer
         "read", "list", "glob", "search", "edit", "patch", "repo_map", "git_diff", "git_commit",
     };
 
+    private static readonly string[] _contextTools = ["context.read", "context.replace"];
+
     public static IReadOnlyList<string> Filter(IReadOnlyList<string> allowlist) =>
         [.. allowlist.Where(name => !NotOffered.Contains(name))];
+
+    /// <summary>The allowlist plus <c>context.read</c> and <c>context.replace</c> when it lacks them.</summary>
+    public static IReadOnlyList<string> WithContextTools(IReadOnlyList<string> allowlist) =>
+        [.. allowlist, .. _contextTools.Where(n => !allowlist.Contains(n, StringComparer.Ordinal))];
 
     public static bool OffersContextTools(IReadOnlyList<string> offered) =>
         offered.Contains("context.read", StringComparer.Ordinal) && offered.Contains("context.replace", StringComparer.Ordinal);

@@ -13,6 +13,7 @@ namespace Bazaar.Server.Subagents;
 /// <param name="ModelId">The model route, from the parent's whitelist.</param>
 /// <param name="Worktree">The worktree the child may use, if any.</param>
 /// <param name="References">Explicitly attached references.</param>
+/// <param name="Profile">The profile asked for (see <see cref="SubagentSpec.Profile"/>); the adapter resolves null against the parent's profile.</param>
 public sealed record RuntimeSubagentCall(
     string SubagentId,
     string ChainId,
@@ -22,7 +23,8 @@ public sealed record RuntimeSubagentCall(
     IReadOnlySet<string> Tools,
     string ModelId,
     WorktreeLease? Worktree,
-    IReadOnlyList<string> References);
+    IReadOnlyList<string> References,
+    string? Profile = null);
 
 /// <summary>
 /// Port to the agent runtime's subagent runner (doc 06 "Subagents"; <c>Bazaar.Server</c> <c>SubagentRunner</c>). The runtime owns the

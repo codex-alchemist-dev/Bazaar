@@ -25,7 +25,8 @@ public sealed partial class ProcessGuestHost(
     GuestChannelOptions channelOptions,
     GuestChannelRegistrar registrar,
     TimeProvider time,
-    ILogger<ProcessGuestHost> logger) : BackgroundService
+    ILogger<ProcessGuestHost> logger,
+    IGuestToolCallHandler? toolCalls = null) : BackgroundService
 {
     private static readonly TimeSpan _discoveryPeriod = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _wait = TimeSpan.FromSeconds(1);
@@ -151,7 +152,7 @@ public sealed partial class ProcessGuestHost(
         try
         {
             // The channel owns the connection from here on and disposes it when a handshake fails.
-            channel = await GuestChannel.OpenAsync(connection, new GuestHandshake(vmId, nonce), channelOptions, time, timeout.Token).ConfigureAwait(false);
+            channel = await GuestChannel.OpenAsync(connection, new GuestHandshake(vmId, nonce), toolCalls, channelOptions, time, timeout.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested)
         {

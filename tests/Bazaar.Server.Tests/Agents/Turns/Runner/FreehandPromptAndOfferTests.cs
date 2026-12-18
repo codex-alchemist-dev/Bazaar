@@ -63,18 +63,25 @@ public sealed class FreehandPromptAndOfferTests
     }
 
     [Fact]
-    public async Task Freehand_adds_one_short_runtime_system_message_after_the_charter()
+    public async Task Freehand_appends_one_short_runtime_text_to_the_system_message()
     {
         var provider = await RunAsync(HarnessProfile.Freehand, _names);
 
         var messages = provider.Calls[0].Messages;
+        Assert.Equal(2, messages.Count);
         Assert.Equal(ModelRole.System, messages[0].Role);
-        Assert.Equal(ModelRole.System, messages[1].Role);
-        Assert.Equal(ModelRole.User, messages[2].Role);
-        Assert.StartsWith("You work in a loop", messages[1].Text, StringComparison.Ordinal);
-        var words = messages[1].Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+        Assert.StartsWith("system\n\nYou work in a loop", messages[0].Text, StringComparison.Ordinal);
+        var words = messages[0].Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
         Assert.InRange(words, 120, 220);
-        Assert.Contains("context.replace", messages[1].Text, StringComparison.Ordinal);
+        Assert.Contains("context.replace", messages[0].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_freehand_allowlist_gains_the_context_tools_once()
+    {
+        var list = FreehandToolOffer.WithContextTools(["shell", "context.read"]);
+
+        Assert.Equal(["shell", "context.read", "context.replace"], list);
     }
 
     [Fact]
@@ -83,7 +90,7 @@ public sealed class FreehandPromptAndOfferTests
         var provider = await RunAsync(HarnessProfile.Freehand, ["shell", "run_checks"]);
 
         Assert.DoesNotContain(provider.Calls[0].Messages, m => m.Text.Contains("context.read", StringComparison.Ordinal));
-        Assert.Contains(provider.Calls[0].Messages, m => m.Text.StartsWith("You work in a loop", StringComparison.Ordinal));
+        Assert.Contains(provider.Calls[0].Messages, m => m.Text.Contains("You work in a loop", StringComparison.Ordinal));
     }
 
     [Theory]

@@ -66,7 +66,7 @@ public sealed class SubagentSpawner : ISubagentSpawner
         }
 
         var request = new RuntimeSubagentCall(
-            subagentId, parent.ChainId, parent.ParentId, parent.Depth, spec.Task, plan.Tools, plan.ModelId, lease, plan.References);
+            subagentId, parent.ChainId, parent.ParentId, parent.Depth, spec.Task, plan.Tools, plan.ModelId, lease, plan.References, spec.Profile);
         var cts = new CancellationTokenSource();
         var completion = Task.Run(() => RunAsync(parent, plan, subagentId, request, lease, reservation, cts), CancellationToken.None);
         return new SubagentHandle(subagentId, parent.ChainId, plan.ChildDepth, completion, cts.Cancel);

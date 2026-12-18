@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
+using Bazaar.Server.Agents.Turns.Freehand;
 
 namespace Bazaar.Server.Agents.Turns.Start;
 
@@ -75,6 +76,9 @@ public sealed class TurnStarter(
         // An onboarding wake offers no tool: the agent only introduces itself (doc 06, "Onboarding of hired agents", read-only floor).
         if (due.Any(item => item.Kind == InboxKind.Onboarding))
             turn = turn with { ToolAllowlist = [] };
+        // A freehand actor turn that has tools also gets the working-context tools (doc 17 "Freehand profile", item 2).
+        else if (turn.Profile == HarnessProfile.Freehand && turn.Role == TurnRole.Actor && turn.ToolAllowlist.Count > 0)
+            turn = turn with { ToolAllowlist = FreehandToolOffer.WithContextTools(turn.ToolAllowlist) };
 
         // A task wake (a card assignment whose source is the card id) starts the task session hooks before the first turn.
         if (task is not null)

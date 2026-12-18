@@ -43,6 +43,9 @@ public sealed record GuestChannelOptions
     /// <summary>Terminals that may be open on one channel at once.</summary>
     public int MaxOpenPtys { get; init; } = 8;
 
+    /// <summary>Guest tool calls (the in-VM <c>bazaar</c> command) one channel may have running at once; more are refused.</summary>
+    public int MaxConcurrentToolCalls { get; init; } = 4;
+
     /// <summary>
     /// Longest one frame or one slice of file content may take to write. A guest that stops reading fills the transport buffer and the write stalls;
     /// past this the channel is faulted and its stream closed, so one stuck guest cannot wedge the host.

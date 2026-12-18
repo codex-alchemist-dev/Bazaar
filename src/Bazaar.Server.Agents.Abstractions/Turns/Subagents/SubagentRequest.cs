@@ -15,6 +15,7 @@ namespace Bazaar.Server.Agents.Turns.Subagents;
 /// <param name="ParentStepCap">The step cap the parent is configured with, or null for <see cref="SubagentOptions.StepCap"/>.</param>
 /// <param name="ParentTriggerGcId">The GC that woke the parent. Passed to the child only when posting is allowed.</param>
 /// <param name="ParentTriggerGcSeq">The sequence of the trigger message, paired with <paramref name="ParentTriggerGcId"/>.</param>
+/// <param name="Profile">The harness profile the child runs (doc 17 "Freehand profile" item 3): the parent's, or <see cref="HarnessProfile.Guided"/> when lowered. Default guided.</param>
 public sealed record SubagentRequest(
     Guid AgentId,
     Guid SessionId,
@@ -27,7 +28,8 @@ public sealed record SubagentRequest(
     string Route,
     int? ParentStepCap = null,
     string? ParentTriggerGcId = null,
-    long? ParentTriggerGcSeq = null);
+    long? ParentTriggerGcSeq = null,
+    HarnessProfile Profile = HarnessProfile.Guided);
 
 /// <summary>
 /// What the parent receives. The child's full trace stays in the turn tables; only its summary comes back here.

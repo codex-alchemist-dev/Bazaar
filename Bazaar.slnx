@@ -353,6 +353,8 @@
     <Project Path="src/Bazaar.Server.Rollout.Kodo/Bazaar.Server.Rollout.Kodo.csproj" />
     <Project Path="src/Bazaar.Server.Agents.IncidentFreeze/Bazaar.Server.Agents.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Agents.Onboarding/Bazaar.Server.Agents.Onboarding.csproj" />
+    <Project Path="src/Bazaar.Server.Agents.SelfContext/Bazaar.Server.Agents.SelfContext.csproj" />
+    <Project Path="src/Bazaar.Server.Agents.SelfContext.Abstractions/Bazaar.Server.Agents.SelfContext.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Jobs.IncidentFreeze/Bazaar.Server.Jobs.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Mail.IncidentFreeze/Bazaar.Server.Mail.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Settings.IncidentFreeze/Bazaar.Server.Settings.IncidentFreeze.csproj" />
@@ -754,6 +756,8 @@
     <Project Path="src/Bazaar.Server.CodingWorkspace.GitHub/Bazaar.Server.CodingWorkspace.GitHub.csproj" />
     <Project Path="src/Bazaar.Server.CodingGit.GitHub/Bazaar.Server.CodingGit.GitHub.csproj" />
     <Project Path="src/Bazaar.Server.Coding.GuestHost/Bazaar.Server.Coding.GuestHost.csproj" />
+    <Project Path="src/Bazaar.Server.Coding.GuestTools/Bazaar.Server.Coding.GuestTools.csproj" />
+    <Project Path="src/Bazaar.Server.Coding.GuestTools.Abstractions/Bazaar.Server.Coding.GuestTools.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CodingPermissions.Git/Bazaar.Server.CodingPermissions.Git.csproj" />
     <Project Path="src/Bazaar.Server.CodingPermissions.Postgres/Bazaar.Server.CodingPermissions.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.CodingReview.Abstractions/Bazaar.Server.CodingReview.Abstractions.csproj" />
@@ -1303,6 +1307,7 @@
     <Project Path="tests/Bazaar.Server.Rollout.Tests/Bazaar.Server.Rollout.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Agents.IncidentFreeze.Tests/Bazaar.Server.Agents.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Agents.Onboarding.Tests/Bazaar.Server.Agents.Onboarding.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Agents.SelfContext.Tests/Bazaar.Server.Agents.SelfContext.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Jobs.IncidentFreeze.Tests/Bazaar.Server.Jobs.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.IncidentFreeze.Tests/Bazaar.Server.Mail.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Settings.IncidentFreeze.Tests/Bazaar.Server.Settings.IncidentFreeze.Tests.csproj" />
@@ -1847,6 +1852,7 @@
     <Project Path="tests/Bazaar.Server.VmTransport.Vms.Tests/Bazaar.Server.VmTransport.Vms.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.ProcessGuest.Tests/Bazaar.Server.VmTransport.ProcessGuest.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Coding.GuestHost.Tests/Bazaar.Server.Coding.GuestHost.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Coding.GuestTools.Tests/Bazaar.Server.Coding.GuestTools.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.HyperVSocket.Tests/Bazaar.Server.VmTransport.HyperVSocket.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Vsock.Tests/Bazaar.Server.VmTransport.Vsock.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Identity.Kek.Generations.Tests/Bazaar.Server.Identity.Kek.Generations.Tests.csproj" />
