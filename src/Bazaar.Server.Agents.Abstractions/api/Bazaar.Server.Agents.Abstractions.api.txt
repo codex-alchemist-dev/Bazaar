@@ -1,4 +1,4 @@
-api-version: 1.12.0
+api-version: 1.13.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -791,6 +791,7 @@ P:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Remaining
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.AgentId
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.InboxItemIds
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.InboxRefs
+P:Bazaar.Server.Agents.Turns.TurnContextRequest.Profile
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.Role
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.TriggerGcId
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.TriggerGcSeq

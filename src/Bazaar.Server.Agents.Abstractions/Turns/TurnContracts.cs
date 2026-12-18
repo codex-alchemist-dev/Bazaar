@@ -16,7 +16,14 @@ public sealed record TurnContextRequest(
     IReadOnlyList<Guid> InboxItemIds,
     string? TriggerGcId = null,
     long? TriggerGcSeq = null,
-    IReadOnlyList<InboxItemRef>? InboxRefs = null);
+    IReadOnlyList<InboxItemRef>? InboxRefs = null)
+{
+    /// <summary>
+    /// The agent's harness profile. A <see cref="HarnessProfile.Freehand"/> turn gets facts only from a context source, no how-to advice
+    /// (doc 06 "Harness profiles", item 3). Safety notes such as "untrusted data" stay in every profile.
+    /// </summary>
+    public HarnessProfile Profile { get; init; }
+}
 
 /// <summary>
 /// The assembled context. <see cref="Messages"/> is the text the model sees. <see cref="ManifestJson"/> records ids,

@@ -84,6 +84,21 @@ public sealed class CallInContextSourceTests
     }
 
     [Fact]
+    public async Task A_freehand_call_in_states_the_fact_without_the_how_to()
+    {
+        var id = Guid.NewGuid();
+        var source = new CallInContextSource(new AlertsOnly(Alert(id, "/srv")));
+
+        var item = Assert.Single(await source.ReadAsync(
+            Request(new InboxItemRef(InboxKind.AlertCallIn, "alert:" + id.ToString("N"), null, null)) with { Profile = HarnessProfile.Freehand },
+            TestContext.Current.CancellationToken));
+
+        Assert.Contains("outside your shift for this alert only", item.Text);
+        Assert.DoesNotContain("Look into it", item.Text);
+        Assert.DoesNotContain("After this turn you rest again", item.Text);
+    }
+
+    [Fact]
     public async Task An_alert_no_longer_on_record_is_still_named_by_id()
     {
         var id = Guid.NewGuid();

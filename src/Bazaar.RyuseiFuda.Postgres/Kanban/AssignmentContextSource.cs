@@ -49,7 +49,9 @@ public sealed class AssignmentContextSource(NpgsqlDataSource dataSource) : ICont
             items.Add(new ContextSourceItem(
                 taskId.ToString("D"),
                 version,
-                $"You were assigned this card. Claim it first: kanban.transition with to=in_progress and expectedVersion={version} (the version in the card line below; a later move needs the version the previous call returned). Then do the work, report in the card's GC, and move it with kanban.transition when it is ready for review. {card}",
+                request.Profile == HarnessProfile.Freehand
+                    ? $"You were assigned this card. {card}"
+                    : $"You were assigned this card. Claim it first: kanban.transition with to=in_progress and expectedVersion={version} (the version in the card line below; a later move needs the version the previous call returned). Then do the work, report in the card's GC, and move it with kanban.transition when it is ready for review. {card}",
                 ContextSection.Inbox));
         }
 

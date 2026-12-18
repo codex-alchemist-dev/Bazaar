@@ -31,7 +31,9 @@ public sealed class DigestContextSource : IContextSource
         if (ranges.Count == 0)
             return Task.FromResult<IReadOnlyList<ContextSourceItem>>([]);
 
-        var text = new StringBuilder("New activity since your last digest (read the GC if it concerns you; you need not reply):");
+        var text = new StringBuilder(request.Profile == HarnessProfile.Freehand
+            ? "New activity since your last digest:"
+            : "New activity since your last digest (read the GC if it concerns you; you need not reply):");
         foreach (var range in ranges)
         {
             text.Append("\n- GC ").Append(range.GcId.ToString("D"))

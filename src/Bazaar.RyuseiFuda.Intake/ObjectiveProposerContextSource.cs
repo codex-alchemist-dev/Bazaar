@@ -33,7 +33,9 @@ public sealed class ObjectiveProposerContextSource(IIntakeObjectives objectives,
         }
 
         var lines = needy.Select(o => $"- {o.Path}: {o.Title}");
-        var text = $"Active roadmap objectives with no open task (board {project:D}). Break one into cards with kanban.create_task, naming it in `objective`:\n" + string.Join('\n', lines);
+        var text = (request.Profile == HarnessProfile.Freehand
+            ? $"Active roadmap objectives with no open task (board {project:D}):\n"
+            : $"Active roadmap objectives with no open task (board {project:D}). Break one into cards with kanban.create_task, naming it in `objective`:\n") + string.Join('\n', lines);
         return [new ContextSourceItem(ItemId, string.Join('|', needy.Select(o => o.Path)), text, ContextSection.TaskState)];
     }
 }
