@@ -22,6 +22,18 @@ public sealed record TurnRunnerOptions
     /// <summary>Longest time one turn may run, measured on the runner's <see cref="TimeProvider"/>.</summary>
     public TimeSpan WallClock { get; init; } = TimeSpan.FromMinutes(10);
 
+    /// <summary>
+    /// Longest time one <see cref="HarnessProfile.Freehand"/> turn may run (doc 06 "Harness profiles", item 5; owner card 2026-12-18:
+    /// 2 hours). A <see cref="HarnessProfile.Guided"/> turn keeps <see cref="WallClock"/>.
+    /// </summary>
+    public TimeSpan FreehandWallClock { get; init; } = TimeSpan.FromHours(2);
+
+    /// <summary>
+    /// The runaway floor of steps for one <see cref="HarnessProfile.Freehand"/> turn (doc 06 "Harness profiles", item 5: 200). A freehand
+    /// turn has no per-turn token ceiling: the agent's token quota is its budget.
+    /// </summary>
+    public int FreehandStepCap { get; init; } = 200;
+
     /// <summary>How long a claimed lease lasts. The runner renews it before every model and tool call.</summary>
     public TimeSpan LeaseDuration { get; init; } = TimeSpan.FromMinutes(2);
 
@@ -55,6 +67,8 @@ public sealed record TurnRunnerOptions
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxPostBytes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(TokenCeiling, 1L);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(WallClock, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(FreehandStepCap, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(FreehandWallClock, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(LeaseDuration, TimeSpan.Zero);
         ArgumentNullException.ThrowIfNull(IdempotentTools);
         ArgumentNullException.ThrowIfNull(ToolCatalogue);
