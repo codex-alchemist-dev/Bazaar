@@ -154,7 +154,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
 
     private async Task<TurnRunOutcome> RunHeldAsync(TurnRunRequest request, Guid? resumeTurnId, CancellationToken callerToken)
     {
-        var run = new RunState(request, _time.GetUtcNow() + _options.WallClock) { Nudge = new RepeatNudge(_options.ToolResults.RepeatNudgeAt) };
+        var run = new RunState(request, _time.GetUtcNow() + WallClockFor(request)) { Nudge = new RepeatNudge(_options.ToolResults.RepeatNudgeAt) };
         // The lease is kept alive from a heartbeat while a step runs (doc 06, "Slow turns and crashed turns"), so one slow model or tool call cannot lose it.
         // A heartbeat that finds the lease taken cancels this token, which ends the turn as LeaseLost.
         using var leaseToken = CancellationTokenSource.CreateLinkedTokenSource(callerToken);
@@ -421,7 +421,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                         // The answer was cut at the output limit. Ask for the rest; the step cap bounds how often that can happen.
                         messages.Add(new ModelMessage(ModelRole.Assistant, response.Text));
                         messages.Add(new ModelMessage(ModelRole.User, _continueMessage));
-                        if (run.Tokens >= _options.TokenCeiling)
+                        if (TokenCeilingFor(run.Request) is { } cutCeiling && run.Tokens >= cutCeiling)
                             return TurnEndReason.TokenCeiling;
                         continue;
 
@@ -432,7 +432,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             }
 
             messages.Add(new ModelMessage(ModelRole.Assistant, response.Text, ToolCalls: response.ToolCalls));
-            if (run.Tokens >= _options.TokenCeiling)
+            if (TokenCeilingFor(run.Request) is { } ceiling && run.Tokens >= ceiling)
                 return TurnEndReason.TokenCeiling;
 
             var calls = response.ToolCalls;
@@ -1079,8 +1079,19 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         "Whether it took effect is unknown; do not assume it succeeded or failed.";
 
     /// <summary>An override lowers the step ceiling for one run only; it never raises the configured cap.</summary>
-    private int StepCapFor(TurnRunRequest request) =>
-        request.StepCapOverride is { } cap ? Math.Min(cap, _options.StepCap) : _options.StepCap;
+    private int StepCapFor(TurnRunRequest request)
+    {
+        var configured = request.Profile == HarnessProfile.Freehand ? _options.FreehandStepCap : _options.StepCap;
+        return request.StepCapOverride is { } cap ? Math.Min(cap, configured) : configured;
+    }
+
+    /// <summary>A freehand turn runs up to its own longer clock (doc 06 "Harness profiles", item 5).</summary>
+    private TimeSpan WallClockFor(TurnRunRequest request) =>
+        request.Profile == HarnessProfile.Freehand ? _options.FreehandWallClock : _options.WallClock;
+
+    /// <summary>A freehand turn has no per-turn token ceiling: the agent's token quota is its budget (doc 06 "Harness profiles", item 5).</summary>
+    private long? TokenCeilingFor(TurnRunRequest request) =>
+        request.Profile == HarnessProfile.Freehand ? null : _options.TokenCeiling;
 
     /// <summary>
     /// The per-step meter (doc 06 "Harness profiles", item 1): one server-authored line of facts after a step's last tool result, so the model
@@ -1089,12 +1100,15 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private string MeterLine(RunState run, IReadOnlyList<ModelMessage> messages)
     {
         var now = _time.GetUtcNow();
-        var elapsed = now - (run.Deadline - _options.WallClock);
+        var elapsed = now - (run.Deadline - WallClockFor(run.Request));
         var left = run.Deadline - now;
         var line = new StringBuilder(160);
         line.Append(CultureInfo.InvariantCulture, $"[bazaar] step {run.StepCount}/{StepCapFor(run.Request)}");
         line.Append(CultureInfo.InvariantCulture, $" | context ~{HistoryCompactor.EstimateTokens(messages, CharQuarterTokenEstimator.Instance)} tokens");
-        line.Append(CultureInfo.InvariantCulture, $" | turn {run.Tokens} of {_options.TokenCeiling} tokens");
+        if (TokenCeilingFor(run.Request) is { } ceiling)
+            line.Append(CultureInfo.InvariantCulture, $" | turn {run.Tokens} of {ceiling} tokens");
+        else
+            line.Append(CultureInfo.InvariantCulture, $" | turn {run.Tokens} tokens");
         if (run.QuotaLeft is { } quota)
             line.Append(CultureInfo.InvariantCulture, $" | quota left {quota} tokens");
         line.Append(CultureInfo.InvariantCulture, $" | {Math.Max(0, (int)elapsed.TotalMinutes)} min elapsed, {Math.Max(0, (int)left.TotalMinutes)} min left");

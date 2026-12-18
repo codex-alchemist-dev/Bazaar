@@ -1,3 +1,4 @@
+using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
 
@@ -96,6 +97,11 @@ public static class AgentRuntimeSettings
         "runtime.turn_step_cap", 40, SettingScope.Install, SettingRole.Operator,
         "The most steps one agent turn may take.", validate: Positive);
 
+    /// <summary><c>runtime.harness_profile</c>. The agent's harness profile, set by the owner per agent (doc 06 "Harness profiles", item 2).</summary>
+    public static readonly SettingKey<HarnessProfile> HarnessProfileKey = new(
+        "runtime.harness_profile", HarnessProfile.Guided, BazaarSettingScopes.Agent, SettingRole.Owner,
+        "How much the harness decides for this agent: guided (full prompt and nudges, 10 minutes and 40 steps a turn) or freehand (short prompt, 2 hours and 200 steps a turn, the token quota is the budget).");
+
     /// <summary><c>runtime.turn_post_max_bytes</c>. The most UTF-8 bytes one turn's final reply may hold; a longer reply is refused.</summary>
     public static readonly SettingKey<int> TurnPostMaxBytesKey = new(
         "runtime.turn_post_max_bytes", 65_536, SettingScope.Install, SettingRole.Operator,
@@ -140,7 +146,7 @@ public static class AgentRuntimeSettings
         BudgetSystemTokensKey, BudgetMemoryTokensKey, BudgetTaskTokensKey, BudgetVaultTokensKey, BudgetBackreadTokensKey,
         BudgetSonnetMultiplierKey,
         GuardPingpongLimitKey, GuardMentionDepthKey, GuardWakesPerHourKey, GuardThreadAgentMessagesKey, GuardRepeatToolCallKey,
-        TurnStepCapKey, TurnPostMaxBytesKey,
+        TurnStepCapKey, TurnPostMaxBytesKey, HarnessProfileKey,
         SubagentMaxDepthKey, SubagentMaxConcurrentKey, SubagentStepCapKey, SubagentMayPostKey, SubagentModelRuleKey,
         TurnBodyRetentionDaysKey,
     ];
