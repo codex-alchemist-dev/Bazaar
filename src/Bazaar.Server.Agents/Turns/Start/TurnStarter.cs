@@ -18,7 +18,8 @@ public sealed class TurnStarter(
     ITurnRunner runner,
     TurnStarterOptions options,
     IEnumerable<ITaskSessionHook>? taskHooks = null,
-    IActiveTaskSource? activeTasks = null)
+    IActiveTaskSource? activeTasks = null,
+    IHarnessProfileSource? profiles = null)
 {
     private const string _ryuseiPrefix = "ryusei_";
     private readonly ITaskSessionHook[] _taskHooks = taskHooks?.ToArray() ?? [];
@@ -65,7 +66,11 @@ public sealed class TurnStarter(
             TriggerGcId: trigger?.GcId?.ToString("D"),
             TriggerGcSeq: trigger?.GcSeq,
             ChainDepth: depth,
-            InboxRefs: due.Select(item => new InboxItemRef(item.Kind, item.SourceRef, item.GcId, item.GcSeq)).ToList());
+            InboxRefs: due.Select(item => new InboxItemRef(item.Kind, item.SourceRef, item.GcId, item.GcSeq)).ToList())
+        {
+            // The owner's per-agent choice (doc 06 "Harness profiles", item 2). With no source every agent runs guided.
+            Profile = profiles is null ? HarnessProfile.Guided : await profiles.GetAsync(request.AgentId, ct).ConfigureAwait(false),
+        };
 
         // An onboarding wake offers no tool: the agent only introduces itself (doc 06, "Onboarding of hired agents", read-only floor).
         if (due.Any(item => item.Kind == InboxKind.Onboarding))
