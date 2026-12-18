@@ -285,7 +285,7 @@ public class GuestFrameCodecTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(5)]
+    [InlineData(6)]
     [InlineData(255)]
     public async Task Rejects_unknown_version(int version)
     {

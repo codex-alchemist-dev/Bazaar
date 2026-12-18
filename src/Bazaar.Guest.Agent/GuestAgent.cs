@@ -24,6 +24,7 @@ public sealed class GuestAgent
     private readonly Lock _gate = new();
     private readonly Dictionary<string, ExecSession> _execs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IPtySession> _ptys = new(StringComparer.Ordinal);
+    private ToolSocketServer? _tools;
 
     /// <summary>Creates an agent. A null <paramref name="ptyHost"/> uses <see cref="PipePtyHost"/>.</summary>
     public GuestAgent(GuestAgentOptions options, IGuestTransport transport, IPtyHost? ptyHost = null, TextWriter? log = null)
@@ -58,6 +59,11 @@ public sealed class GuestAgent
         try
         {
             await _outbound.SendAsync(new Hello(_options.AgentVersion, _options.VmId, _options.Nonce, GuestFrameCodec.Version), token);
+            if (_options.ToolsSocketPath is { } toolsSocket)
+            {
+                _tools = StartTools(toolsSocket);
+            }
+
             exitCode = await ReadLoopAsync(token);
         }
         catch (ChannelClosedException)
@@ -66,6 +72,11 @@ public sealed class GuestAgent
         }
         finally
         {
+            if (_tools is not null)
+            {
+                await _tools.DisposeAsync();
+            }
+
             await StopAllAsync();
             _outbound.Complete();
         }
@@ -157,10 +168,27 @@ public sealed class GuestAgent
             case PtyClose close:
                 await ClosePtyAsync(close.Id);
                 return true;
+            case ToolResult result:
+                _tools?.Complete(result);
+                return true;
             default:
                 // Hello, Output and Exit only flow from the guest to the host. Any other frame closes the channel too.
                 _log.WriteLine($"Closing the channel: {message.GetType().Name} is not a host request.");
                 return false;
+        }
+    }
+
+    private ToolSocketServer? StartTools(string path)
+    {
+        try
+        {
+            return ToolSocketServer.TryStart(path, _outbound, _log);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Sockets.SocketException)
+        {
+            // The command is an extra: the channel still serves the host without it.
+            _log.WriteLine($"The in-VM bazaar command is off: {ex.Message}");
+            return null;
         }
     }
 

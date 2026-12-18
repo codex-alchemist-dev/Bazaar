@@ -220,7 +220,8 @@ public static class CodingToolDispatchExtensions
                 "model_id": { "type": "string", "minLength": 1, "description": "The model the subagent runs as. It must be on your whitelist." },
                 "worktree": { "type": "string", "enum": ["none", "read_only", "own"], "description": "How the subagent touches files (default 'none')." },
                 "declared_paths": { "type": "array", "items": { "type": "string" }, "description": "Paths a writing subagent will change." },
-                "references": { "type": "array", "items": { "type": "string" }, "description": "Paths the subagent should read first." }
+                "references": { "type": "array", "items": { "type": "string" }, "description": "Paths the subagent should read first." },
+                "profile": { "type": "string", "enum": ["inherit", "guided", "freehand"], "description": "The child's harness profile: your own (default), or guided. Never higher than yours." }
               },
               "required": ["task", "tool_allowlist", "model_id"],
               "additionalProperties": false
@@ -237,7 +238,7 @@ public static class CodingToolDispatchExtensions
         new(
             ShellToolHandler.ToolName,
             new ToolCapability(ShellToolHandler.ToolName, ToolTier.AutonomousWithNotice, CapabilityClass.Exec, SessionRoles.Actor, new RateRule(600, TimeSpan.FromHours(1))),
-            "Runs one command in your worktree inside your VM. Pass the command as an argument list (argv), for example [\"dotnet\", \"test\"]: there is no shell, " +
+            "Runs one command in your worktree inside your VM (Linux by default; vm \"windows\" runs it in your Windows VM). Pass the command as an argument list (argv), for example [\"dotnet\", \"test\"]: there is no shell, " +
             "so pipes, redirects and && do not work; run each command separately. Returns the exit code and output.",
             """
             {
@@ -245,7 +246,8 @@ public static class CodingToolDispatchExtensions
               "properties": {
                 "argv": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "The program and its arguments." },
                 "cwd": { "type": "string", "description": "Directory relative to the worktree (default '.')." },
-                "timeout_seconds": { "type": "integer", "minimum": 1, "description": "Kill the command after this many seconds." }
+                "timeout_seconds": { "type": "integer", "minimum": 1, "description": "Kill the command after this many seconds." },
+                "vm": { "type": "string", "enum": ["linux", "windows"], "description": "Which of your VMs runs it (default linux)." }
               },
               "required": ["argv"],
               "additionalProperties": false

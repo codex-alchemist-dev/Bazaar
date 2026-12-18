@@ -14,6 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Guest.Agent.Tests" />
+    <InternalsVisibleTo Include="Bazaar.Server.Coding.GuestTools.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />

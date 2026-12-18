@@ -59,7 +59,9 @@ public class GuestPathRulesTests
         Assert.Equal(2, Version(new ExecError("e", "c", "m")));
         Assert.Equal(3, Version(new ListFiles("d")));
         Assert.Equal(4, Version(new ListTree("/d")));
-        Assert.Equal(4, GuestFrameCodec.Version);
+        Assert.Equal(5, Version(new ToolCall("t1", "gc.ping", "{}")));
+        Assert.Equal(5, Version(new ToolResult("t1", ToolCallStatus.Ran, "{}")));
+        Assert.Equal(5, GuestFrameCodec.Version);
     }
 
     [Fact]

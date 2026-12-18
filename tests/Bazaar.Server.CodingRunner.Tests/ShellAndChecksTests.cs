@@ -6,6 +6,7 @@ using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.CodingStore;
+using Bazaar.Server.VmMounts.Abstractions;
 
 namespace Bazaar.Server.CodingRunner.Tests;
 
@@ -15,8 +16,18 @@ public sealed class ShellAndChecksTests
     private const string _root = "/work/agent-1/wt";
     private const string _wt = "wt-1";
 
-    private sealed class Guests(IGuestChannel channel, bool known = true) : IGuestWorktreeSource
+    private sealed class Guests(IGuestChannel channel, bool known = true, bool windows = true) : IGuestWorktreeSource
     {
+        public List<GuestOs> Asked { get; } = [];
+
+        public ValueTask<GuestWorktreeTarget?> ResolveAsync(string agentId, string worktreeKey, GuestOs os, CancellationToken cancellationToken)
+        {
+            Asked.Add(os);
+            return os == GuestOs.Windows
+                ? ValueTask.FromResult(known && windows && worktreeKey == _wt ? new GuestWorktreeTarget(channel, @"C:\Bazaar\Workspace\wt") : null)
+                : ResolveAsync(agentId, worktreeKey, cancellationToken);
+        }
+
         public ValueTask<GuestWorktreeTarget?> ResolveAsync(string agentId, string worktreeKey, CancellationToken cancellationToken) =>
             ValueTask.FromResult(known && worktreeKey == _wt ? new GuestWorktreeTarget(channel, _root) : null);
     }
@@ -115,6 +126,60 @@ public sealed class ShellAndChecksTests
         Assert.Equal(_root + "/src/app", request.Cwd);
         Assert.Empty(request.Env);
         Assert.Equal(["ls", "-la"], request.Argv);
+    }
+
+    [Fact]
+    public async Task Shell_vm_windows_runs_in_the_windows_target_with_a_backslash_cwd()
+    {
+        var channel = new InMemoryGuestChannel();
+        channel.ScriptExit(["cmd.exe", "/c", "dir"], 0, ("stdout", "ok\n"));
+        var guests = new Guests(channel);
+
+        var output = await new ShellToolHandler(guests).ExecuteAsync(Call("shell", """{"argv":["cmd.exe","/c","dir"],"cwd":"src/app","vm":"windows"}"""), TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, output.Outcome.ExitCode);
+        Assert.Equal([GuestOs.Windows], guests.Asked);
+        var request = Assert.Single(channel.Requests);
+        Assert.Equal(@"C:\Bazaar\Workspace\wt\src\app", request.Cwd);
+        Assert.Empty(request.Env);
+    }
+
+    [Fact]
+    public async Task Shell_without_vm_stays_on_linux()
+    {
+        var channel = new InMemoryGuestChannel();
+        channel.ScriptExit(["ls"], 0);
+        var guests = new Guests(channel);
+
+        await new ShellToolHandler(guests).ExecuteAsync(Call("shell", """{"argv":["ls"]}"""), TestContext.Current.CancellationToken);
+
+        Assert.Equal([GuestOs.Linux], guests.Asked);
+    }
+
+    [Fact]
+    public async Task Shell_vm_windows_without_a_windows_guest_is_guest_unavailable_and_runs_nothing()
+    {
+        var channel = new InMemoryGuestChannel();
+
+        var output = await new ShellToolHandler(new Guests(channel, windows: false)).ExecuteAsync(Call("shell", """{"argv":["dir"],"vm":"windows"}"""), TestContext.Current.CancellationToken);
+
+        Assert.Equal(ShellToolHandler.GuestUnavailableExitCode, output.Outcome.ExitCode);
+        Assert.Contains("guest_unavailable", output.Output);
+        Assert.Empty(channel.Requests);
+    }
+
+    [Fact]
+    public async Task Shell_refuses_an_unknown_vm_and_a_windows_cwd_escape()
+    {
+        var channel = new InMemoryGuestChannel();
+        var shell = Shell(channel);
+
+        var unknown = await shell.ExecuteAsync(Call("shell", """{"argv":["ls"],"vm":"macos"}"""), TestContext.Current.CancellationToken);
+        var escape = await shell.ExecuteAsync(Call("shell", """{"argv":["dir"],"vm":"windows","cwd":"..\\x"}"""), TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(0, unknown.Outcome.ExitCode);
+        Assert.NotEqual(0, escape.Outcome.ExitCode);
+        Assert.Empty(channel.Requests);
     }
 
     [Fact]
