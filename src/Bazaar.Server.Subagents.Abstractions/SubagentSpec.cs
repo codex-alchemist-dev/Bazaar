@@ -21,6 +21,7 @@ public enum WorktreeRequest
 /// <param name="Worktree">The worktree request.</param>
 /// <param name="DeclaredPaths">Repository-relative paths a writer declares it will touch (used when disjoint writers are on).</param>
 /// <param name="References">Explicitly attached references (ids or paths); nothing else of the parent's context is passed.</param>
+/// <param name="Profile">The harness profile asked for: null or <c>inherit</c> (the parent's), <c>guided</c> (lowered) or <c>freehand</c> (allowed only under a freehand parent; the host checks).</param>
 public sealed record SubagentSpec(
     string ParentSessionId,
     string Task,
@@ -28,4 +29,5 @@ public sealed record SubagentSpec(
     string ModelId,
     WorktreeRequest Worktree,
     IReadOnlyList<string>? DeclaredPaths = null,
-    IReadOnlyList<string>? References = null);
+    IReadOnlyList<string>? References = null,
+    string? Profile = null);
