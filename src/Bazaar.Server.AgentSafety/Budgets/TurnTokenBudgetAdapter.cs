@@ -17,7 +17,7 @@ public sealed class TurnTokenBudgetAdapter(ITokenBudgetService budgets, IWardTri
     {
         var decision = await budgets.Peek(agentId.ToString("D"), cancellationToken).ConfigureAwait(false);
         if (decision.Allowed)
-            return TurnBudgetDecision.Allow;
+            return TurnBudgetDecision.Allow with { Remaining = decision.Remaining };
 
         if (decision.Window is not { } window)
             return TurnBudgetDecision.Deny("the token quota cannot be read, so spending is held (fail closed)");

@@ -36,6 +36,18 @@ public interface IContextualTool : ITool
         throw new InvalidOperationException("A contextual tool must be run through the dispatcher, which supplies the caller.");
 }
 
+/// <summary>
+/// A tool whose arguments set how long one call may run, such as <c>shell</c> with <c>timeout_seconds</c> (doc 17 "Freehand profile and
+/// model-set timeouts", item 1). The dispatcher lets such a call run for the limit the tool reports plus a short grace, even past
+/// <see cref="ToolDispatcherOptions.ToolCallTimeout"/>, so a command the agent chose to wait for is not cut off. The tool still enforces
+/// its own limit and cap; this only keeps the dispatcher's backstop from firing first.
+/// </summary>
+public interface ISelfTimedTool
+{
+    /// <summary>The limit this call asked for (or the tool's default when it asked for none), already clamped to the tool's cap. Null when the tool sets no limit of its own for these arguments.</summary>
+    TimeSpan? CallTimeout(JsonElement args);
+}
+
 /// <summary>Finds a tool by its exact name. A name that is not registered returns false.</summary>
 public interface IToolRegistry
 {

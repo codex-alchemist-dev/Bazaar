@@ -32,7 +32,8 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
     private TurnRunner Runner(ScriptedModelGateway gateway, RecordingToolDispatcher dispatcher, TurnRunnerOptions? options = null) =>
-        PgTurnRunner.Create(db.DataSource, gateway, dispatcher, options);
+        // These tests read tool results verbatim; the meter has its own tests (TurnRunnerMeterTests).
+        PgTurnRunner.Create(db.DataSource, gateway, dispatcher, (options ?? new TurnRunnerOptions()) with { Meter = false });
 
     /// <summary>The events of one model response that asks for the given tool calls, in order.</summary>
     private static ModelEvent[] ToolCalls(params (string Id, string Name, string Arguments)[] calls)
@@ -91,7 +92,7 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
             .Reply(FinalAnswer("Read it."));
         var dispatcher = new RecordingToolDispatcher(_ => new ToolDispatchResult(ToolDispatchOutcome.Executed, """{"notes":"hi"}"""));
 
-        var result = await PgTurnRunner.Create(db.DataSource, gateway, dispatcher).RunAsync(PgTurnRunner.Request(agent), Ct);
+        var result = await Runner(gateway, dispatcher).RunAsync(PgTurnRunner.Request(agent), Ct);
 
         Assert.Equal(TurnEndReason.FinalMessage, result.Reason);
         Assert.Equal("Read it.", result.Summary);

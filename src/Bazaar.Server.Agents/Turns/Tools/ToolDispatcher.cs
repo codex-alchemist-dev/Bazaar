@@ -68,6 +68,21 @@ public sealed partial class ToolDispatcher(
     ILoopTripHandler? loopTrips = null,
     IToolGrantBroker? grants = null) : IToolDispatcher
 {
+    /// <summary>Grace a self-timed call gets past its own limit, so the tool's own timeout (and its partial output) wins over the dispatcher's backstop.</summary>
+    internal static readonly TimeSpan SelfTimedGrace = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// The longest one call may run: the dispatcher's limit, raised to the call's own limit plus <see cref="SelfTimedGrace"/> when the tool sets one
+    /// from its arguments (doc 17 "Freehand profile and model-set timeouts", item 1). Never lowered, and "no limit" stays no limit.
+    /// </summary>
+    internal static TimeSpan CallLimit(TimeSpan configured, ITool implementation, JsonElement args)
+    {
+        if (configured == Timeout.InfiniteTimeSpan || implementation is not ISelfTimedTool timed || timed.CallTimeout(args) is not { } own || own <= TimeSpan.Zero)
+            return configured;
+        var wanted = own + SelfTimedGrace;
+        return wanted > configured ? wanted : configured;
+    }
+
     private const string _readerTurnReason = "reader turn";
     private const string _unknownToolReason = "unknown tool";
     private const string _malformedArgumentsReason = "malformed arguments";
@@ -249,7 +264,7 @@ public sealed partial class ToolDispatcher(
             // A contextual tool gets the caller the dispatcher already verified (doc 15). Other tools keep the plain call.
             // One call may not run past ToolCallTimeout. The tool gets a token that the timeout cancels, and the wait itself is bounded
             // too, so a tool that ignores its token still frees the turn slot.
-            var limit = _options.ToolCallTimeout;
+            var limit = CallLimit(_options.ToolCallTimeout, implementation, args);
             using var timeoutSource = limit == Timeout.InfiniteTimeSpan ? null : new CancellationTokenSource(limit, time);
             using var callTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource?.Token ?? CancellationToken.None);
             var callToken = callTimeout.Token;

@@ -130,6 +130,29 @@ public sealed class CodingToolDispatchTests
         Assert.Equal(trust, runner.Calls[0].SourceTrust);
     }
 
+    [Theory]
+    [InlineData("shell", """{"argv":["make"],"timeout_seconds":1800}""", 1800)]
+    [InlineData("shell", """{"argv":["make"]}""", 900)]
+    [InlineData("shell", """{"argv":["make"],"timeout_seconds":999999}""", 7200)]
+    [InlineData("run_checks", "{}", 7200)]
+    public void A_guest_tool_reports_the_time_limit_its_call_asked_for(string tool, string json, int seconds)
+    {
+        // Doc 17 "Freehand profile and model-set timeouts" item 1: the dispatcher waits as long as the agent asked, clamped as the handler clamps it.
+        var bridge = new CodingToolBridge(tool, new CapturingRunner(), new FixedTaint(new ServerTaint(TaintState.Clean, [])), new CodingSessionWorktreeKeys());
+        using var args = JsonDocument.Parse(json);
+
+        Assert.Equal(TimeSpan.FromSeconds(seconds), bridge.CallTimeout(args.RootElement));
+    }
+
+    [Fact]
+    public void A_tool_without_its_own_time_limit_reports_none()
+    {
+        var bridge = new CodingToolBridge("search", new CapturingRunner(), new FixedTaint(new ServerTaint(TaintState.Clean, [])), new CodingSessionWorktreeKeys());
+        using var args = JsonDocument.Parse("""{"pattern":"x","timeout_seconds":60}""");
+
+        Assert.Null(bridge.CallTimeout(args.RootElement));
+    }
+
     [Fact]
     public void Render_embeds_handler_json_and_reports_a_refusal_without_output_text()
     {

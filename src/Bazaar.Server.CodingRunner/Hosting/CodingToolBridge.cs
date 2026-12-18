@@ -3,6 +3,7 @@ using System.Text.Json;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingRunner;
+using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.Security.Taint;
 using ModuleSessionTaint = Bazaar.Server.CodingPermissions.SessionTaint;
 using ServerToolCallContext = Bazaar.Server.Agents.Turns.Tools.ToolCallContext;
@@ -16,10 +17,40 @@ namespace Bazaar.Server.CodingRunner;
 /// the agent and session from the dispatcher's <see cref="ServerToolCallContext"/>, the taint from the session store, and the
 /// worktree key from the session's task worktree (one worktree per session).
 /// </summary>
-public sealed class CodingToolBridge(string toolName, ICodingToolRunner runner, ISessionTaintStore taint, ICodingSessionWorktreeKeys worktreeKeys) : IContextualTool
+public sealed class CodingToolBridge(string toolName, ICodingToolRunner runner, ISessionTaintStore taint, ICodingSessionWorktreeKeys worktreeKeys) : IContextualTool, ISelfTimedTool
 {
+    private static readonly ShellToolOptions _shellLimits = new();
+    private static readonly RunChecksToolOptions _checkLimits = new();
+
     /// <summary>The tool name this bridge runs.</summary>
     public string ToolName { get; } = !string.IsNullOrWhiteSpace(toolName) ? toolName : throw new ArgumentException("A tool name is required.", nameof(toolName));
+
+    /// <summary>
+    /// The guest tools set their own time limit (doc 17 "Freehand profile and model-set timeouts", item 1): <c>shell</c> the one the call asks
+    /// for, clamped as the handler clamps it; <c>run_checks</c> its longest command timeout. Every other tool returns null and keeps the
+    /// dispatcher's limit. The limits are the handlers' shipped defaults, which the host does not override.
+    /// </summary>
+    public TimeSpan? CallTimeout(JsonElement args) => ToolName switch
+    {
+        ShellToolHandler.ToolName => ShellLimit(args),
+        // shortcut: one check run may hold several commands; the longest single command timeout is the backstop, upgrade to their sum if a real run needs it.
+        RunChecksToolHandler.ToolName => _checkLimits.MaxCommandTimeout,
+        _ => null,
+    };
+
+    private static TimeSpan ShellLimit(JsonElement args)
+    {
+        if (args.ValueKind == JsonValueKind.Object
+            && args.TryGetProperty("timeout_seconds", out var value)
+            && value.ValueKind == JsonValueKind.Number
+            && value.TryGetInt64(out var seconds)
+            && seconds >= 1)
+        {
+            return TimeSpan.FromSeconds(Math.Min(seconds, (long)_shellLimits.MaxTimeout.TotalSeconds));
+        }
+
+        return _shellLimits.DefaultTimeout;
+    }
 
     /// <inheritdoc />
     public async Task<string> ExecuteAsync(JsonElement args, ServerToolCallContext context, CancellationToken cancellationToken)

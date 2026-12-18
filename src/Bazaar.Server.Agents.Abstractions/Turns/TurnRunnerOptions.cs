@@ -34,6 +34,12 @@ public sealed record TurnRunnerOptions
     /// <summary>Tool names that are registered as concurrency-safe (doc 17, tool-result pipeline). Every other tool runs alone, in order.</summary>
     public IReadOnlyCollection<string> ConcurrencySafeTools { get; init; } = [];
 
+    /// <summary>
+    /// Whether a one-line meter (step, context size, turn tokens, quota left, elapsed and remaining time) follows each step's last tool result
+    /// (doc 06 "Harness profiles", item 1). Default true. Host configuration <c>Bazaar:AgentTurns:Meter</c>.
+    /// </summary>
+    public bool Meter { get; init; } = true;
+
     /// <summary>Spill, parallelism, nudge and compaction numbers for the tool-result pipeline.</summary>
     public ToolResultPipelineOptions ToolResults { get; init; } = new();
 

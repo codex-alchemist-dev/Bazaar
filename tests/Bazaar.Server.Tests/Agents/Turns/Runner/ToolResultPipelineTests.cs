@@ -61,6 +61,8 @@ public sealed class ToolResultPipelineTests
         ToolCatalogue = _catalogue,
         ConcurrencySafeTools = ["read"],
         ToolResults = pipeline ?? new ToolResultPipelineOptions(),
+        // These tests read tool results verbatim; the meter has its own tests (TurnRunnerMeterTests).
+        Meter = false,
     };
 
     [Fact]
@@ -331,7 +333,7 @@ public sealed class ToolResultPipelineTests
     }
 
     // In-memory stores: just enough of the runner's store seams to run a turn without a database.
-    private sealed class MemLeases : ILeaseStore
+    internal sealed class MemLeases : ILeaseStore
     {
         public Task<bool> TryAcquireAsync(Guid agentId, string holder, TimeSpan duration, CancellationToken ct = default) => Task.FromResult(true);
         public Task<bool> RenewAsync(Guid agentId, string holder, TimeSpan duration, CancellationToken ct = default) => Task.FromResult(true);
@@ -339,7 +341,7 @@ public sealed class ToolResultPipelineTests
         public Task<LeaseRecord?> GetAsync(Guid agentId, CancellationToken ct = default) => Task.FromResult<LeaseRecord?>(null);
     }
 
-    private sealed class MemInbox : IInboxStore
+    internal sealed class MemInbox : IInboxStore
     {
         public Task<bool> EnqueueAsync(InboxEnqueue item, CancellationToken ct = default) => Task.FromResult(true);
         public Task<IReadOnlyList<InboxRow>> PeekDueAsync(Guid agentId, int limit, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<InboxRow>>([]);
@@ -351,7 +353,7 @@ public sealed class ToolResultPipelineTests
         public Task<int> CountAsync(Guid agentId, InboxState state, CancellationToken ct = default) => Task.FromResult(0);
     }
 
-    private sealed class MemTurns : ITurnStore
+    internal sealed class MemTurns : ITurnStore
     {
         public Task<Guid> StartAsync(TurnStart turn, CancellationToken ct = default) => Task.FromResult(Guid.CreateVersion7());
         public Task<bool> EndAsync(Guid turnId, TurnStatus status, CancellationToken ct = default) => Task.FromResult(true);
@@ -360,7 +362,7 @@ public sealed class ToolResultPipelineTests
         public Task<IReadOnlyList<TurnRecord>> ListRunningAsync(Guid agentId, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TurnRecord>>([]);
     }
 
-    private sealed class MemSteps : ITurnStepStore
+    internal sealed class MemSteps : ITurnStepStore
     {
         private readonly ConcurrentDictionary<(Guid, int), TurnStepRecord> _rows = new();
         private readonly Lock _lock = new();

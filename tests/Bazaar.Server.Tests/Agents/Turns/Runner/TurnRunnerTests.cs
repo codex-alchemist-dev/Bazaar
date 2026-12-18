@@ -33,7 +33,8 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
     private LeaseRepository Leases => new(db.DataSource);
     private InboxRepository Inbox => new(db.DataSource);
 
-    private static TurnRunnerOptions Options() => new() { ToolCatalogue = [_lookup, _send] };
+    // Meter off: these tests read tool results verbatim; the meter has its own tests (TurnRunnerMeterTests).
+    private static TurnRunnerOptions Options() => new() { ToolCatalogue = [_lookup, _send], Meter = false };
 
     private sealed class Harness(Action? onCall = null)
     {
@@ -432,6 +433,8 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         var agent = await NewAgentAsync();
         var item = await EnqueueMentionAsync(agent);
         h.Provider.EnqueueCall([.. CallTool("c1", "lookup", "{}"), Finish(StopReason.ToolUse)]);
+        // The past-deadline read (doc 06 "Harness profiles" item 5) asks for another tool, which is not run.
+        h.Provider.EnqueueCall([.. CallTool("c2", "lookup", "{}"), Finish(StopReason.ToolUse)]);
         h.Tools.Handler = (_, _) =>
         {
             h.Time.Advance(TimeSpan.FromMinutes(11));
@@ -441,7 +444,9 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         var outcome = await h.Create(db, Options()).RunAsync(Request(agent, [item]), Ct);
 
         Assert.Equal(TurnEndReason.WallClock, outcome.Reason);
-        Assert.Single(h.Provider.Calls);
+        Assert.Equal(2, h.Provider.Calls.Count);
+        Assert.Empty(h.Provider.Calls[1].Tools);
+        Assert.Single(h.Tools.Requests);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
@@ -364,7 +365,14 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             // Interrupts are checked at step boundaries (doc 06, "Concurrency and recovery").
             ct.ThrowIfCancellationRequested();
             if (_time.GetUtcNow() >= run.Deadline)
-                return TurnEndReason.WallClock;
+            {
+                // A step that ended past the deadline is not thrown away unread (doc 06 "Harness profiles", item 5): the model gets one
+                // last call, with no tools offered, to read the newest result and reply. Anything else past the deadline ends the turn.
+                if (run.FinalReadGiven || messages.Count == 0 || messages[^1].Role != ModelRole.Tool)
+                    return TurnEndReason.WallClock;
+                run.FinalReadGiven = true;
+                tools = [];
+            }
 
             // A frame pushed while a tool ran, or while the model call finished, takes the agent here, before the next model call.
             if (run.ModelResponses > 0 && await TrySuspendAsync(run, ct).ConfigureAwait(false))
@@ -397,6 +405,9 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             // A response replayed from an earlier run of this turn was booked when it was first made.
             if (_budget is not null && !replayedModel)
                 await RecordSpendAsync(run, used, ct).ConfigureAwait(false);
+            // The past-deadline read offers no tools; a tool call in its answer is not run.
+            if (run.FinalReadGiven && response.ToolCalls.Count > 0)
+                return TurnEndReason.WallClock;
             if (response.ToolCalls.Count == 0)
             {
                 run.Text.Append(response.Text);
@@ -452,6 +463,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                     var content = contents[k];
                     if (run.Nudge.Note(call.Name, call.ArgumentsJson) is { } nudge)
                         content = string.Concat(content, "\n\n", nudge);
+                    if (_options.Meter && i + k == calls.Count - 1)
+                        content = string.Concat(content, "\n\n", MeterLine(run, messages));
                     messages.Add(new ModelMessage(ModelRole.Tool, content, ToolCallId: call.Id));
                 }
 
@@ -486,6 +499,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             decision = TurnBudgetDecision.Deny($"the token quota could not be read ({ex.GetType().Name})");
         }
 
+        run.QuotaLeft = decision.Remaining;
         if (decision.Allowed)
             return false;
         run.BudgetReason = decision.Reason ?? "the token quota is used up";
@@ -1059,6 +1073,25 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private int StepCapFor(TurnRunRequest request) =>
         request.StepCapOverride is { } cap ? Math.Min(cap, _options.StepCap) : _options.StepCap;
 
+    /// <summary>
+    /// The per-step meter (doc 06 "Harness profiles", item 1): one server-authored line of facts after a step's last tool result, so the model
+    /// can see where it stands. Tokens only, never money (Resource Economy is REJECTED). It says nothing about what to do.
+    /// </summary>
+    private string MeterLine(RunState run, IReadOnlyList<ModelMessage> messages)
+    {
+        var now = _time.GetUtcNow();
+        var elapsed = now - (run.Deadline - _options.WallClock);
+        var left = run.Deadline - now;
+        var line = new StringBuilder(160);
+        line.Append(CultureInfo.InvariantCulture, $"[bazaar] step {run.StepCount}/{StepCapFor(run.Request)}");
+        line.Append(CultureInfo.InvariantCulture, $" | context ~{HistoryCompactor.EstimateTokens(messages, CharQuarterTokenEstimator.Instance)} tokens");
+        line.Append(CultureInfo.InvariantCulture, $" | turn {run.Tokens} of {_options.TokenCeiling} tokens");
+        if (run.QuotaLeft is { } quota)
+            line.Append(CultureInfo.InvariantCulture, $" | quota left {quota} tokens");
+        line.Append(CultureInfo.InvariantCulture, $" | {Math.Max(0, (int)elapsed.TotalMinutes)} min elapsed, {Math.Max(0, (int)left.TotalMinutes)} min left");
+        return line.ToString();
+    }
+
     private static TurnRunOutcome NotStarted(TurnEndReason reason) => new(Guid.Empty, reason, null, 0);
 
     /// <summary>The state of one run: the turn, counters, the replay queues and the step in flight.</summary>
@@ -1077,6 +1110,12 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
 
         /// <summary>Why the token quota stopped the turn, when it did.</summary>
         public string? BudgetReason { get; set; }
+
+        /// <summary>Tokens left in the tightest quota window at the last check, when the budget reported it. Shown on the meter.</summary>
+        public long? QuotaLeft { get; set; }
+
+        /// <summary>True once the past-deadline read of the newest tool result was given; a second one is never given.</summary>
+        public bool FinalReadGiven { get; set; }
         public string? Summary { get; set; }
 
         /// <summary>The answer so far, across continuations after an output-limit stop.</summary>
