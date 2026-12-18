@@ -59,9 +59,9 @@ public sealed class GuestAgent
         try
         {
             await _outbound.SendAsync(new Hello(_options.AgentVersion, _options.VmId, _options.Nonce, GuestFrameCodec.Version), token);
-            if (_options.ToolsSocketPath is { } toolsSocket)
+            if (_options.ToolsSocketPath is not null || _options.ToolsPipeName is not null)
             {
-                _tools = StartTools(toolsSocket);
+                _tools = StartTools();
             }
 
             exitCode = await ReadLoopAsync(token);
@@ -178,11 +178,13 @@ public sealed class GuestAgent
         }
     }
 
-    private ToolSocketServer? StartTools(string path)
+    private ToolSocketServer? StartTools()
     {
         try
         {
-            return ToolSocketServer.TryStart(path, _outbound, _log);
+            return _options.ToolsPipeName is { } pipe
+                ? ToolSocketServer.TryStartPipe(pipe, _outbound, _log)
+                : ToolSocketServer.TryStart(_options.ToolsSocketPath!, _outbound, _log);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Sockets.SocketException)
         {

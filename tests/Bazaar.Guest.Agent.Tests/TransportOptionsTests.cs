@@ -87,4 +87,28 @@ public class TransportOptionsTests
     {
         Assert.Throws<ArgumentException>(() => Parse("--transport"));
     }
+
+    [Fact]
+    public void The_tools_pipe_takes_a_plain_name()
+    {
+        Assert.Equal("bazaar-tools", Parse("--tools-pipe", "bazaar-tools").ToolsPipeName);
+        Assert.Null(Parse().ToolsPipeName);
+    }
+
+    [Theory]
+    [InlineData(@"\\.\pipe\bazaar-tools")]
+    [InlineData("a/b")]
+    [InlineData(".hidden")]
+    [InlineData("has space")]
+    [InlineData("")]
+    public void A_tools_pipe_that_is_not_a_plain_name_is_refused(string name)
+    {
+        Assert.Throws<ArgumentException>(() => Parse("--tools-pipe", name));
+    }
+
+    [Fact]
+    public void The_tools_socket_and_the_tools_pipe_cannot_both_be_given()
+    {
+        Assert.Throws<ArgumentException>(() => Parse("--tools-pipe", "bazaar-tools", "--tools-socket", "/run/bazaar/tools.sock"));
+    }
 }

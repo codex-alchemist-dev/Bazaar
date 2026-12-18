@@ -1,14 +1,16 @@
 using System.Collections.Concurrent;
+using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Contracts.Vms;
+using Bazaar.Guest.Agent.Windows;
 
 namespace Bazaar.Guest.Agent;
 
 /// <summary>
-/// The guest half of the in-VM <c>bazaar</c> command (doc 17 "In-VM bazaar command"; mechanics PROPOSED). It listens on a Unix socket that
-/// only the agent's own user can open, reads one request line per connection, forwards it to the host as a <see cref="ToolCall"/> frame,
+/// The guest half of the in-VM <c>bazaar</c> command (doc 17 "In-VM bazaar command"; mechanics PROPOSED). It listens on a Unix socket
+/// (Linux) or a named pipe (Windows) that only the agent's own user can open, reads one request line per connection, forwards it to the host as a <see cref="ToolCall"/> frame,
 /// and writes the host's <see cref="ToolResult"/> back as one line. It holds no token or key: the host knows the caller from the channel.
 /// </summary>
 /// <remarks>
@@ -20,18 +22,17 @@ internal sealed class ToolSocketServer : IAsyncDisposable
     /// <summary>Longest request line accepted, in bytes. A frame holds at most 1 MiB, so a larger request could never be sent.</summary>
     internal const int MaxRequestBytes = 512 * 1024;
 
-    private readonly string _path;
     private readonly OutboundQueue _outbound;
     private readonly TextWriter _log;
     private readonly ConcurrentDictionary<string, TaskCompletionSource<ToolResult>> _pending = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _stop = new();
-    private Socket? _listener;
+    private Func<CancellationToken, Task<Stream>> _acceptNext = null!;
+    private Action _close = () => { };
     private Task _accept = Task.CompletedTask;
     private long _next;
 
-    private ToolSocketServer(string path, OutboundQueue outbound, TextWriter log)
+    private ToolSocketServer(OutboundQueue outbound, TextWriter log)
     {
-        _path = path;
         _outbound = outbound;
         _log = log;
     }
@@ -44,8 +45,7 @@ internal sealed class ToolSocketServer : IAsyncDisposable
     {
         if (OperatingSystem.IsWindows())
         {
-            // shortcut: Unix file modes are the access check; a Windows guest needs an ACL'd named pipe. Add it with the Windows golden image.
-            log.WriteLine("The in-VM bazaar command is not offered on Windows guests yet.");
+            log.WriteLine("The in-VM bazaar command uses a named pipe on Windows guests (--tools-pipe), not a socket.");
             return null;
         }
 
@@ -66,7 +66,7 @@ internal sealed class ToolSocketServer : IAsyncDisposable
         }
 
         File.Delete(path);
-        var server = new ToolSocketServer(path, outbound, log);
+        var server = new ToolSocketServer(outbound, log);
         var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         try
         {
@@ -80,9 +80,72 @@ internal sealed class ToolSocketServer : IAsyncDisposable
             throw;
         }
 
-        server._listener = listener;
+        server._acceptNext = async ct => new NetworkStream(await listener.AcceptAsync(ct), ownsSocket: true);
+        server._close = () =>
+        {
+            listener.Dispose();
+            try
+            {
+                File.Delete(path);
+            }
+            catch (IOException)
+            {
+                // Removed on the next start anyway.
+            }
+        };
         server._accept = Task.Run(server.AcceptLoopAsync);
         return server;
+    }
+
+    /// <summary>
+    /// Starts the server on the named pipe <paramref name="name"/>, or returns null (and logs why) when another process already holds that
+    /// name. On Windows the pipe's ACL allows only this process's user (never the Administrators group an elevated token is owned by), denies
+    /// network logons, and the first instance is created with <see cref="PipeOptions.FirstPipeInstance"/>, so no other process can own the
+    /// name while the agent runs. Elsewhere the runtime checks the peer's user id (<see cref="PipeOptions.CurrentUserOnly"/>).
+    /// </summary>
+    public static ToolSocketServer? TryStartPipe(string name, OutboundQueue outbound, TextWriter log)
+    {
+        NamedPipeServerStream first;
+        try
+        {
+            first = CreatePipe(name, firstInstance: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            log.WriteLine($"The in-VM bazaar command is off: the pipe '{name}' is already taken ({ex.Message}).");
+            return null;
+        }
+
+        var server = new ToolSocketServer(outbound, log);
+        var waiting = first;
+        server._acceptNext = async ct =>
+        {
+            var pipe = Interlocked.Exchange(ref waiting, null) ?? CreatePipe(name, firstInstance: false);
+            try
+            {
+                await pipe.WaitForConnectionAsync(ct);
+                return pipe;
+            }
+            catch
+            {
+                await pipe.DisposeAsync();
+                throw;
+            }
+        };
+        server._close = () => Interlocked.Exchange(ref waiting, null)?.Dispose();
+        server._accept = Task.Run(server.AcceptLoopAsync);
+        return server;
+    }
+
+    private static NamedPipeServerStream CreatePipe(string name, bool firstInstance)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return new NamedPipeServerStream(name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        }
+
+        return WindowsToolPipe.Create(name, firstInstance);
     }
 
     /// <summary>Hands a host answer to the command that waits for it. An answer nobody waits for is dropped.</summary>
@@ -98,7 +161,7 @@ internal sealed class ToolSocketServer : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();
-        _listener?.Dispose();
+        _close();
         await _accept.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         foreach (var waiter in _pending.Values)
         {
@@ -106,15 +169,6 @@ internal sealed class ToolSocketServer : IAsyncDisposable
         }
 
         _pending.Clear();
-        try
-        {
-            File.Delete(_path);
-        }
-        catch (IOException)
-        {
-            // Removed on the next start anyway.
-        }
-
         _stop.Dispose();
     }
 
@@ -122,23 +176,29 @@ internal sealed class ToolSocketServer : IAsyncDisposable
     {
         while (!_stop.IsCancellationRequested)
         {
-            Socket client;
+            Stream client;
             try
             {
-                client = await _listener!.AcceptAsync(_stop.Token);
+                client = await _acceptNext(_stop.Token);
             }
             catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException)
             {
                 return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A pipe client of another user is refused by the runtime; keep listening.
+                _log.WriteLine($"The bazaar command connection was refused: {ex.Message}");
+                continue;
             }
 
             _ = Task.Run(() => ServeAsync(client));
         }
     }
 
-    private async Task ServeAsync(Socket client)
+    private async Task ServeAsync(Stream client)
     {
-        await using var stream = new NetworkStream(client, ownsSocket: true);
+        await using var stream = client;
         string answer;
         try
         {
@@ -156,6 +216,11 @@ internal sealed class ToolSocketServer : IAsyncDisposable
         {
             var bytes = Encoding.UTF8.GetBytes(answer + "\n");
             await stream.WriteAsync(bytes);
+            if (OperatingSystem.IsWindows() && stream is NamedPipeServerStream pipe)
+            {
+                // Closing the server end must not drop an answer the command has not read yet.
+                pipe.WaitForPipeDrain();
+            }
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
         {

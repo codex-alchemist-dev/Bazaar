@@ -48,6 +48,12 @@ public sealed record GuestAgentOptions
     /// </summary>
     public string? ToolsSocketPath { get; init; }
 
+    /// <summary>
+    /// Named pipe the in-VM <c>bazaar</c> command talks to on a Windows guest, or null for none. Its ACL lets only the agent's own user
+    /// connect and refuses network logons. Set by <c>--tools-pipe</c> (a plain name, letters, digits, <c>.</c>, <c>_</c>, <c>-</c>).
+    /// </summary>
+    public string? ToolsPipeName { get; init; }
+
     /// <summary>Agent build string sent in Hello.</summary>
     public string AgentVersion { get; init; } = typeof(GuestAgentOptions).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
@@ -72,7 +78,8 @@ public sealed record GuestAgentOptions
     /// nonce file must exist now; needs <c>--nonce-file</c>, see the remarks), <c>--root</c> (repeatable,
     /// absolute, at least one), <c>--shell</c>, <c>--max-execs</c>, <c>--heartbeat-seconds</c>, <c>--transport</c>
     /// (<c>stdio</c>, <c>hvsock</c> or <c>vsock</c>; default <c>stdio</c>), <c>--hvsock-service-id</c>, <c>--vsock-port</c>, <c>--vsock-cid</c>,
-    /// <c>--connect-timeout-seconds</c>, <c>--tools-socket</c> (absolute path of the in-VM command socket; absent means no in-VM command).
+    /// <c>--connect-timeout-seconds</c>, <c>--tools-socket</c> (absolute path of the in-VM command socket) or <c>--tools-pipe</c> (its named pipe on Windows); with neither there
+    /// is no in-VM command.
     /// </summary>
     /// <remarks>
     /// VM id and nonce come from the command line, not from the image. The golden image is shared by every VM of a
@@ -134,6 +141,7 @@ public sealed record GuestAgentOptions
         uint vsockCid = 2;
         var connectSeconds = 60;
         string? toolsSocket = null;
+        string? toolsPipe = null;
 
         for (var i = 0; i < args.Count; i++)
         {
@@ -196,6 +204,9 @@ public sealed record GuestAgentOptions
                 case "--tools-socket":
                     toolsSocket = Path.IsPathFullyQualified(value) ? value : throw new ArgumentException("--tools-socket must be an absolute path.");
                     break;
+                case "--tools-pipe":
+                    toolsPipe = IsPipeName(value) ? value : throw new ArgumentException("--tools-pipe must be a plain pipe name (letters, digits, '.', '_', '-').");
+                    break;
                 default:
                     throw new ArgumentException($"Unknown option '{name}'.");
             }
@@ -212,6 +223,11 @@ public sealed record GuestAgentOptions
         if (nonceWaitSeconds is not null && nonceFile is null)
         {
             throw new ArgumentException("--nonce-wait-seconds needs --nonce-file: only the nonce file can be waited for.");
+        }
+
+        if (toolsSocket is not null && toolsPipe is not null)
+        {
+            throw new ArgumentException("Give --tools-socket or --tools-pipe, not both.");
         }
 
         if (roots.Count == 0)
@@ -243,6 +259,7 @@ public sealed record GuestAgentOptions
             VsockHostCid = vsockCid,
             ConnectTimeout = TimeSpan.FromSeconds(connectSeconds),
             ToolsSocketPath = toolsSocket,
+            ToolsPipeName = toolsPipe,
         };
     }
 
@@ -400,6 +417,10 @@ public sealed record GuestAgentOptions
             : throw new ArgumentException(max == int.MaxValue
                 ? $"{name} must be a positive whole number."
                 : $"{name} must be a positive whole number of at most {max}.");
+
+    /// <summary>A pipe name of 1 to 64 letters, digits, <c>.</c>, <c>_</c> or <c>-</c>, not starting with a dot (no path, no <c>\\.\pipe\</c> prefix).</summary>
+    internal static bool IsPipeName(string value) =>
+        value.Length is > 0 and <= 64 && value[0] != '.' && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
 }
 
 /// <summary>Where the agent reads and clears the nonce environment variable. A seam so tests leave the process environment alone.</summary>

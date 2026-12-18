@@ -45,15 +45,19 @@ internal sealed class VmCommandRig : IAsyncDisposable
     private Task<int> _agentRun = Task.FromResult(0);
     private LoopbackGuestEnd? _end;
 
-    private VmCommandRig(string root)
+    private VmCommandRig(string root, bool pipe)
     {
         Root = root;
         SocketPath = Path.Combine(root, "run", "tools.sock");
+        PipeName = pipe ? "bz-gt-" + Guid.NewGuid().ToString("N")[..12] : null;
     }
 
     public string Root { get; }
 
     public string SocketPath { get; }
+
+    /// <summary>The named pipe the guest listens on (the Windows guest's endpoint), or null when it uses <see cref="SocketPath"/>.</summary>
+    public string? PipeName { get; }
 
     public GuestChannel Channel { get; private set; } = null!;
 
@@ -74,9 +78,10 @@ internal sealed class VmCommandRig : IAsyncDisposable
     /// <summary>Every byte the host wrote to the guest.</summary>
     public MemoryStream ToGuest { get; } = new();
 
-    public static async Task<VmCommandRig> StartAsync()
+    /// <summary>Starts the rig; <paramref name="pipe"/> puts the guest on a named pipe (as on a Windows guest) instead of the Unix socket.</summary>
+    public static async Task<VmCommandRig> StartAsync(bool pipe = false)
     {
-        var rig = new VmCommandRig(System.IO.Directory.CreateTempSubdirectory("bz-gt-").FullName);
+        var rig = new VmCommandRig(System.IO.Directory.CreateTempSubdirectory("bz-gt-").FullName, pipe);
         await rig.OpenAsync();
         return rig;
     }
@@ -89,14 +94,16 @@ internal sealed class VmCommandRig : IAsyncDisposable
         return turnId;
     }
 
-    /// <summary>Runs the in-VM command as the image's wrapper would, against this rig's socket.</summary>
+    /// <summary>Runs the in-VM command as the image's wrapper would, against this rig's socket or pipe.</summary>
     public async Task<(int Exit, string Stdout, string Stderr)> RunCommandAsync(params string[] args)
     {
         var stdout = new StringWriter();
         var stderr = new StringWriter();
-        var exit = await BazaarCommand.RunAsync(["--socket", SocketPath, .. args], stdout, stderr).WaitAsync(Bound);
+        var exit = await BazaarCommand.RunAsync([.. Endpoint, .. args], stdout, stderr).WaitAsync(Bound);
         return (exit, stdout.ToString().Trim(), stderr.ToString().Trim());
     }
+
+    private string[] Endpoint => PipeName is null ? ["--socket", SocketPath] : ["--pipe", PipeName];
 
     private async Task OpenAsync()
     {
@@ -123,7 +130,8 @@ internal sealed class VmCommandRig : IAsyncDisposable
             Nonce = Nonce,
             AllowedRoots = [Root],
             HeartbeatInterval = TimeSpan.FromHours(1),
-            ToolsSocketPath = SocketPath,
+            ToolsSocketPath = PipeName is null ? SocketPath : null,
+            ToolsPipeName = PipeName,
         };
         var agent = new GuestAgent(options, new StreamGuestTransport(new TeeStream(_end.FromHost, ToGuest), _end.ToHost));
         _agentRun = Task.Run(() => agent.RunAsync(CancellationToken.None));
@@ -131,9 +139,9 @@ internal sealed class VmCommandRig : IAsyncDisposable
         Channel = await GuestChannel.OpenAsync(await accept.AsTask().WaitAsync(Bound), handshake, Handler);
         await new GuestChannelRegistrar(registry, new VmLookup()).RegisterOpenedAsync(VmId, AgentId.ToString("D"), handshake, Channel, CancellationToken.None);
 
-        // The agent opens its socket right after its Hello.
+        // The agent opens its socket right after its Hello. A pipe needs no wait: the command's connect waits for it.
         var until = DateTime.UtcNow + Bound;
-        while (!File.Exists(SocketPath) && DateTime.UtcNow < until)
+        while (PipeName is null && !File.Exists(SocketPath) && DateTime.UtcNow < until)
             await Task.Delay(20);
     }
 
