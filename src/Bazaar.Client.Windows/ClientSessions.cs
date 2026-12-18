@@ -23,7 +23,7 @@ internal static class ClientSessions
     {
         try
         {
-            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(3)); // not motion: the session read budget
             _provider.InitializeAsync(budget.Token).GetAwaiter().GetResult();
         }
         catch (Exception exception) when (exception is OperationCanceledException or IOException or InvalidOperationException)

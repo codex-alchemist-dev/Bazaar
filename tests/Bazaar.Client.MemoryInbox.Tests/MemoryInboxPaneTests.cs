@@ -65,11 +65,11 @@ public sealed class MemoryInboxPaneTests
         Assert.True(Find<TextBox>(window, "ProposedText")!.IsReadOnly);
         Assert.True(Find<TextBox>(window, "CurrentText")!.IsReadOnly);
         Assert.Contains("untrusted", Find<TextBlock>(window, "UntrustedLabel")!.Text, StringComparison.Ordinal);
-        Assert.Contains("capped at T1", Find<TextBlock>(window, "SelectedMeta")!.Text, StringComparison.Ordinal);
+        Assert.Contains("Capped at T1", Find<TextBlock>(window, "SelectedTaint")!.Text, StringComparison.Ordinal);
         Assert.Equal(3, Find<StackPanel>(window, "DiffView")!.Children.Count);
 
         Click(window, "PromoteT2Button");
-        await WaitAsync(() => Find<TextBlock>(window, "SelectedStatus")?.Text == "promoted");
+        await WaitAsync(() => Find<TextBlock>(window, "SelectedStatus")?.Text == "Promoted");
         Assert.Equal("promote T2", port.Calls.Single(c => c.StartsWith("promote", StringComparison.Ordinal)));
         Assert.Null(Find<Button>(window, "PromoteT2Button"));
     }

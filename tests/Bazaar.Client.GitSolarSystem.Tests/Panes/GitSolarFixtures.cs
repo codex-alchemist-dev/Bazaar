@@ -37,5 +37,5 @@ internal static class GitSolarFixtures
     }
 
     public static PaneDescriptor Descriptor(string modelJson = "{ \"repository\": \"owner/repo\" }") =>
-        new(PaneKinds.GitSolarSystem, "Git · Solar System", string.Empty, JsonSerializer.Deserialize<JsonElement>(modelJson));
+        new(PaneKinds.GitSolarSystem, "Solar system", string.Empty, JsonSerializer.Deserialize<JsonElement>(modelJson));
 }

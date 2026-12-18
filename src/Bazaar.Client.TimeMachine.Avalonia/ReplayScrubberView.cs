@@ -33,7 +33,7 @@ public static class ReplayScrubberView
     private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
     private const string _surfaceToken = "Bazaar.brush.color.background.surface";
     private const string _accentTextToken = "Bazaar.brush.color.text.accent";
-    private static readonly TimeSpan _playInterval = TimeSpan.FromMilliseconds(600);
+    private static readonly TimeSpan _playInterval = TimeSpan.FromMilliseconds(600); // not motion: the replay step cadence, one point per tick
 
     internal static Control Build(ReplayScrubberViewModel vm)
     {

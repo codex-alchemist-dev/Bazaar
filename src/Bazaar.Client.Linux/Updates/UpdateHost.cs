@@ -21,7 +21,7 @@ public sealed class UpdateHost : IDisposable
     /// <summary>The protocol this client speaks, as <c>major.minor</c> (matches the wire client's defaults).</summary>
     public const string RunningProtocol = "1.0";
 
-    private static readonly TimeSpan _startDelay = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _startDelay = TimeSpan.FromSeconds(30); // not motion: the delay before the first update check
 
     private readonly HttpClient? _http;
 

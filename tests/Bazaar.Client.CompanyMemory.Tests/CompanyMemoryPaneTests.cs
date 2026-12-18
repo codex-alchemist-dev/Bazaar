@@ -35,7 +35,7 @@ public class CompanyMemoryPaneTests
             Link(_decisionB, _decisionA, "supersedes", "accepted", false, false)));
 
         Assert.Equal(PaneKinds.CompanyMemory, pane.Kind);
-        Assert.Equal("Company memory · Decision chain", pane.Title);
+        Assert.Equal("Company memory", pane.Title);
         Assert.Equal(2, pane.Decisions.Count);
 
         var old = pane.Decisions[0];
@@ -216,10 +216,10 @@ public class CompanyMemoryPaneTests
         var old = pane.Decisions[0];
         var current = pane.Decisions[1];
         Assert.True(old.IsSuperseded);
-        Assert.Contains("superseded", old.Line);
-        Assert.Contains("replaced by a newer decision", old.Line);
+        // A sentence with the status in words, never "[superseded]" joined with a middle dot (doc 101 section 1.1).
+        Assert.Equal("Use polling, replaced by a newer decision", old.Line);
         Assert.False(current.IsSuperseded);
-        Assert.DoesNotContain("replaced", current.Line);
+        Assert.Equal("Use NOTIFY, accepted", current.Line);
     }
 
     [Fact]

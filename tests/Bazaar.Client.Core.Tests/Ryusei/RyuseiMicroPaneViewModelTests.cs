@@ -167,6 +167,6 @@ public class RyuseiMicroPaneViewModelTests
         var pane = new RyuseiMicroPaneViewModel([]);
 
         Assert.Empty(pane.Rows);
-        Assert.Equal("RyuseiFuda · Schedule", RyuseiMicroPaneViewModel.Title);
+        Assert.Equal("Schedule", RyuseiMicroPaneViewModel.Title);
     }
 }

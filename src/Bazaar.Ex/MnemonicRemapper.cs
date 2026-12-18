@@ -46,9 +46,9 @@ public static class MnemonicRemapper
             return MnemonicRemapResult.Reject(current, problem);
         }
 
-        if (mnemonic[0] == MnemonicTable.ReservedInsertKey)
+        if (MnemonicTable.IsReservedFirstKey(mnemonic[0]))
         {
-            return MnemonicRemapResult.Reject(current, $"'{mnemonic}' starts with the reserved Insert key '{MnemonicTable.ReservedInsertKey}'.");
+            return MnemonicRemapResult.Reject(current, MnemonicResolver.ReservedText(mnemonic));
         }
 
         if (primary.Tier == MnemonicTier.CompanyLocked && !actorIsOwner)
@@ -56,9 +56,7 @@ public static class MnemonicRemapper
             return MnemonicRemapResult.Reject(current, $"'{primary.Title}' is locked by your company; only the owner can change it.");
         }
 
-        var titles = defaults
-            .GroupBy(a => a.CommandId, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First().Title, StringComparer.Ordinal);
+        var titles = Titles(defaults);
 
         var holder = Effective(defaults, current, titles, actorIsOwner)
             .FirstOrDefault(a => a.Mnemonic == mnemonic && !(a.CommandId == commandId && !a.Alias));
@@ -67,8 +65,11 @@ public static class MnemonicRemapper
             return MnemonicRemapResult.Reject(current, $"'{mnemonic}' is already used by '{holder.Title}'.");
         }
 
-        var others = current.Overrides.Where(o => o.CommandId != commandId).ToList();
-        var next = mnemonic == primary.Mnemonic
+        // A remap replaces the command's primary remap; the aliases it was chosen to keep in a conflict stay. Moving back to the default
+        // drops the remap, unless another command's default ties on it: then the remap is the person's choice and stays.
+        var others = current.Overrides.Where(o => o.CommandId != commandId || o.Alias).ToList();
+        var contested = defaults.Any(a => a.CommandId != commandId && a.Mnemonic == mnemonic);
+        var next = mnemonic == primary.Mnemonic && !contested
             ? others
             : [.. others, new MnemonicOverride(commandId, mnemonic)];
         var document = current with { Overrides = next };
@@ -85,7 +86,10 @@ public static class MnemonicRemapper
         return MnemonicRemapResult.Accept(document);
     }
 
-    /// <summary>Drops the person's remap of a command, so the default applies again. A command with no remap is a no-op.</summary>
+    /// <summary>
+    /// Drops the person's remaps of a command, so its defaults apply again: its primary mnemonic and any alias the person chose it to keep
+    /// in a conflict (that conflict then shows again). A command with no remap is a no-op.
+    /// </summary>
     public static MnemonicRemapResult Reset(MnemonicOverrideDocument current, string commandId)
     {
         ArgumentNullException.ThrowIfNull(current);
@@ -95,11 +99,84 @@ public static class MnemonicRemapper
         return MnemonicRemapResult.Accept(current with { Overrides = kept });
     }
 
+    /// <summary>
+    /// Drops only the person's primary remap of a command, so its default mnemonic applies again. An alias the person chose it to keep
+    /// in a conflict stays (<see cref="Reset"/> drops that too). A command with no primary remap is a no-op.
+    /// </summary>
+    public static MnemonicRemapResult ResetPrimary(MnemonicOverrideDocument current, string commandId)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        ArgumentException.ThrowIfNullOrWhiteSpace(commandId);
+
+        var kept = current.Overrides.Where(o => o.CommandId != commandId || o.Alias).ToList();
+        return MnemonicRemapResult.Accept(current with { Overrides = kept });
+    }
+
+    /// <summary>
+    /// Stores the person's choice in a mnemonic conflict (doc 41 principle 6, DECIDED: "the user chooses which one keeps the mnemonic, and
+    /// the choice is stored as a remap"): <paramref name="keeperCommandId"/> keeps <paramref name="mnemonic"/> as a remap of its own, so
+    /// the choice outranks every default and survives a restart, and each other command of the tie loses it and needs a new mnemonic.
+    /// A keeper whose tied mnemonic is an alias keeps it as an alias, so its primary mnemonic does not move. Refused, with the document
+    /// unchanged, when no conflict on <paramref name="mnemonic"/> involves the keeper.
+    /// </summary>
+    public static MnemonicRemapResult Keep(
+        IEnumerable<MnemonicAssignment> baseAssignments,
+        MnemonicOverrideDocument current,
+        string mnemonic,
+        string keeperCommandId,
+        IEnumerable<KeyStroke> paletteKeys,
+        bool actorIsOwner = false)
+    {
+        ArgumentNullException.ThrowIfNull(baseAssignments);
+        ArgumentNullException.ThrowIfNull(current);
+        ArgumentException.ThrowIfNullOrWhiteSpace(mnemonic);
+        ArgumentException.ThrowIfNullOrWhiteSpace(keeperCommandId);
+        ArgumentNullException.ThrowIfNull(paletteKeys);
+
+        var defaults = baseAssignments.Where(a => a.Tier != MnemonicTier.Person).ToList();
+        var titles = Titles(defaults);
+        var keeper = MnemonicResolver.Resolve(Combine(defaults, current, titles), actorIsOwner).Conflicts
+            .Where(c => c.Mnemonic == mnemonic)
+            .SelectMany(c => new[] { c.Holder, c.Challenger })
+            .FirstOrDefault(a => a.CommandId == keeperCommandId);
+        if (keeper is null)
+        {
+            return MnemonicRemapResult.Reject(current, $"No two commands share '{mnemonic}' with '{keeperCommandId}' now, so there is nothing to choose.");
+        }
+
+        var others = current.Overrides
+            .Where(o => !(o.CommandId == keeperCommandId && o.Alias == keeper.Alias && (!keeper.Alias || o.Mnemonic == mnemonic)))
+            .ToList();
+        var document = current with { Overrides = [.. others, new MnemonicOverride(keeperCommandId, mnemonic, keeper.Alias)] };
+        var resolution = MnemonicResolver.Resolve(Combine(defaults, document, titles), actorIsOwner);
+        if (!resolution.IsValid || resolution.BuildTable(paletteKeys) is null)
+        {
+            return MnemonicRemapResult.Reject(current, resolution.Errors is [var first, ..] ? first : $"'{mnemonic}' conflicts with the palette keys.");
+        }
+
+        return MnemonicRemapResult.Accept(document);
+    }
+
+    private static Dictionary<string, string> Titles(IEnumerable<MnemonicAssignment> defaults) => defaults
+        .GroupBy(a => a.CommandId, StringComparer.Ordinal)
+        .ToDictionary(g => g.Key, g => g.First().Title, StringComparer.Ordinal);
+
     private static List<MnemonicAssignment> Combine(
         IReadOnlyList<MnemonicAssignment> defaults,
         MnemonicOverrideDocument document,
         IReadOnlyDictionary<string, string> titles) =>
-        [.. defaults, .. FileMnemonicOverrideStore.ToAssignments(document, titles)];
+        [.. defaults, .. PersonAssignments(defaults, document, titles)];
+
+    /// <summary>
+    /// The person-tier assignments of <paramref name="document"/>. An alias the person kept in a conflict counts only while the command
+    /// still has that alias by default: a stale one would hold the key for nothing, with no way to clear it on the remap screen.
+    /// </summary>
+    internal static IEnumerable<MnemonicAssignment> PersonAssignments(
+        IReadOnlyList<MnemonicAssignment> defaults,
+        MnemonicOverrideDocument document,
+        IReadOnlyDictionary<string, string> titles) =>
+        FileMnemonicOverrideStore.ToAssignments(document, titles)
+            .Where(a => !a.Alias || defaults.Any(d => d.Alias && d.CommandId == a.CommandId && d.Mnemonic == a.Mnemonic));
 
     private static IReadOnlyList<MnemonicAssignment> Effective(
         IReadOnlyList<MnemonicAssignment> defaults,

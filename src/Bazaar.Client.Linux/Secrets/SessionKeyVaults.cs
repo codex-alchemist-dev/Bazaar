@@ -6,7 +6,7 @@ namespace Bazaar.Client.Linux.Secrets;
 internal static class SecretToolKeyVault
 {
     private static readonly string[] _attributes = ["service", "bazaar", "kind", "session-key"];
-    private static readonly TimeSpan _budget = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _budget = TimeSpan.FromSeconds(10); // not motion: the keyring call budget
 
     /// <summary>The stored key, creating and storing one when the keyring has none. Null when no Secret Service can be used.</summary>
     public static byte[]? TryGetOrCreate(ISecretToolRunner runner)

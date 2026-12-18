@@ -37,7 +37,8 @@ public sealed class WindowsCrashCaptureTests : IDisposable
         capture.Hooks.OnUnhandledException(null, new UnhandledExceptionEventArgs(Thrown(new InvalidOperationException("boom")), isTerminating: true));
         capture.Hooks.FlushPending();
 
-        var report = Assert.Single(capture.Queue.List()).Report;
+        // The hooks are process-wide, so a stray unobserved task from another test can queue a report too; pick this one.
+        var report = Assert.Single(capture.Queue.List(), e => e.Report.Error.Message.Contains("boom", StringComparison.Ordinal)).Report;
         Assert.Equal("windows", report.Client.Kind);
         Assert.Equal("ask", report.Consent.Mode);
         Assert.Equal("desktop", report.Device.DeviceClass);
@@ -52,10 +53,23 @@ public sealed class WindowsCrashCaptureTests : IDisposable
         capture.Hooks.Report(Thrown(new InvalidOperationException("token " + _fakeToken)), "BZ-GC-0042");
         capture.Hooks.FlushPending();
 
-        Assert.DoesNotContain(_fakeToken, Assert.Single(capture.Queue.List()).Report.Error.Message);
+        // The hooks are process-wide, so a stray unobserved task from another test can queue a report too; pick this one.
+        Assert.DoesNotContain(_fakeToken, Assert.Single(capture.Queue.List(), e => e.Report.Error.Code == "BZ-GC-0042").Report.Error.Message);
         foreach (var file in Directory.GetFiles(_dir, "*", SearchOption.AllDirectories))
         {
-            Assert.DoesNotContain(_fakeToken, File.ReadAllText(file));
+            // This test's report is on disk once FlushPending returns. A stray report from another test's unobserved task
+            // (the hooks are process-wide) can be moved from its temp file mid-scan; a file that vanished is not this report.
+            string text;
+            try
+            {
+                text = File.ReadAllText(file);
+            }
+            catch (FileNotFoundException)
+            {
+                continue;
+            }
+
+            Assert.DoesNotContain(_fakeToken, text);
         }
     }
 

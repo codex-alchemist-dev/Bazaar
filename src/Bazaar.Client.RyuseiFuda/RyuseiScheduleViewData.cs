@@ -27,6 +27,22 @@ public static class RyuseiScheduleViewData
         return reader.ReadToEnd();
     }
 
+    /// <summary>A row's first line as plain words: its kind, then its state ("Repeating interval, active"; doc 101 section 1.1).</summary>
+    public static string Summary(RyuseiMicroRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return $"{row.KindLabel}, {row.StateLabel.ToLowerInvariant()}";
+    }
+
+    /// <summary>A row's detail line: the next fire, then its targets ("Next 2026-11-13 09:00 +00:00, targets Ada, Ben").</summary>
+    public static string Detail(RyuseiMicroRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.TargetsText == RyuseiMicroPaneViewModel.NoTargets
+            ? $"{row.NextFireText}, no targets"
+            : $"{row.NextFireText}, targets {row.TargetsText}";
+    }
+
     /// <summary>The data dictionary for the view, built from the pane's current rows.</summary>
     public static IReadOnlyDictionary<string, object?> From(RyuseiSchedulePaneViewModel pane)
     {
@@ -40,9 +56,9 @@ public static class RyuseiScheduleViewData
             rows.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["id"] = row.Id,
-                ["summary"] = $"{row.KindLabel} · {row.StateLabel}",
+                ["summary"] = Summary(row),
                 ["purpose"] = row.Purpose,
-                ["detail"] = $"{row.NextFireText} · {row.TargetsText}",
+                ["detail"] = Detail(row),
                 ["canPause"] = active && pane.CanChangeTriggers,
                 ["canResume"] = paused && pane.CanChangeTriggers,
             });

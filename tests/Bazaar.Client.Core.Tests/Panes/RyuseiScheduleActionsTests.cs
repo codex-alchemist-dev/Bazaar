@@ -80,7 +80,7 @@ public class RyuseiScheduleActionsTests
 
         Assert.Equal(["pause:b"], actions.Calls);
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-        Assert.Contains("Repeating interval · Paused", texts);
+        Assert.Contains("Repeating interval, paused", texts);
         var labels = view.GetLogicalDescendants().OfType<Button>().Select(b => b.Content as string).ToList();
         Assert.Contains("Resume", labels);
         Assert.DoesNotContain("Pause", labels);
@@ -96,7 +96,7 @@ public class RyuseiScheduleActionsTests
 
         Assert.Equal(["resume:a"], actions.Calls);
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-        Assert.Contains("One-time timer · Active", texts);
+        Assert.Contains("One-time timer, active", texts);
     }
 
     [AvaloniaFact]
@@ -120,7 +120,7 @@ public class RyuseiScheduleActionsTests
 
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.Contains("The change was not saved. Try again.", texts);
-        Assert.Contains("Repeating interval · Active", texts);
+        Assert.Contains("Repeating interval, active", texts);
     }
 
     private static Control ScheduleView(IRyuseiTriggerActions? actions)

@@ -4,35 +4,48 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.StatusIncidents;
 
-/// <summary>Theme lookups for the status views. Colours come from theme tokens only; words always show too.</summary>
-internal static class StatusBrushes
+/// <summary>
+/// Theme bindings for the status views. Colours, the mono family and spacing come from theme tokens only and follow a live theme
+/// switch; words always show too.
+/// </summary>
+internal static class StatusVisuals
 {
-    internal static IBrush Border() => First("Bazaar.brush.color.border.default");
+    internal static TextBlock Secondary(TextBlock block) => Colour(block, "color.text.secondary");
 
-    internal static IBrush Secondary() => First("Bazaar.brush.color.text.secondary");
+    internal static TextBlock Danger(TextBlock block) => Colour(block, "color.text.danger");
 
-    internal static IBrush Danger() => First("Bazaar.brush.color.text.danger", "Bazaar.brush.color.text.secondary");
-
-    private static IBrush First(params string[] keys)
+    /// <summary>Puts <paramref name="block"/> in the theme's mono family: the exact public text, which is a machine value here.</summary>
+    internal static TextBlock Mono(TextBlock block)
     {
-        var app = Application.Current;
-        if (app is null)
-        {
-            return Brushes.Transparent;
-        }
+        block.Bind(TextBlock.FontFamilyProperty, block.GetResourceObservable("Bazaar.font.family.mono"));
+        ThemeBinding.BindLength(block, "font.size.mono", size => block.FontSize = size);
+        return block;
+    }
 
-        foreach (var key in keys)
-        {
-            if (app.TryGetResource(key, app.ActualThemeVariant, out var value) && value is IBrush brush)
-            {
-                return brush;
-            }
-        }
+    /// <summary>A section heading inside the pane: semibold, with the medium spacing above it so sections read as groups.</summary>
+    internal static TextBlock Heading(string text)
+    {
+        var heading = new TextBlock { Text = text, FontWeight = FontWeight.SemiBold };
+        ThemeBinding.BindLength(heading, "space.md", space => heading.Margin = new Thickness(0, space, 0, 0));
+        return heading;
+    }
 
-        return Brushes.Transparent;
+    /// <summary>Binds a panel's spacing to a spacing token.</summary>
+    internal static T Spaced<T>(T panel, string token)
+        where T : StackPanel
+    {
+        ThemeBinding.BindLength(panel, token, space => panel.Spacing = space);
+        return panel;
+    }
+
+    private static TextBlock Colour(TextBlock block, string token)
+    {
+        ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, token);
+        return block;
     }
 }
 
@@ -46,7 +59,8 @@ public static class StatusIncidentsPaneView
     {
         ArgumentNullException.ThrowIfNull(pane);
 
-        var content = new StackPanel { Spacing = 8, Margin = new Thickness(16) };
+        var content = StatusVisuals.Spaced(new StackPanel(), "space.sm");
+        ThemeBinding.BindLength(content, "space.lg", inset => content.Margin = new Thickness(inset));
         var root = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
 
         void Rebuild()
@@ -110,11 +124,11 @@ public static class StatusIncidentsPaneView
         var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Name = name };
         if (danger)
         {
-            block.Foreground = StatusBrushes.Danger();
+            StatusVisuals.Danger(block);
         }
         else if (secondary)
         {
-            block.Foreground = StatusBrushes.Secondary();
+            StatusVisuals.Secondary(block);
         }
 
         AutomationProperties.SetName(block, text);
@@ -123,7 +137,8 @@ public static class StatusIncidentsPaneView
 
     private static Button Action(string text, string name, string accessible, Func<Task> run, bool enabled = true)
     {
-        var button = new Button { Content = text, Name = name, Margin = new Thickness(0, 0, 8, 0), IsEnabled = enabled };
+        var button = new Button { Content = text, Name = name, IsEnabled = enabled };
+        ThemeBinding.BindLength(button, "space.sm", space => button.Margin = new Thickness(0, 0, space, 0));
         AutomationProperties.SetName(button, accessible);
         button.Click += async (_, _) => await run();
         return button;
@@ -131,8 +146,8 @@ public static class StatusIncidentsPaneView
 
     private static StackPanel Components(StatusOverview overview)
     {
-        var box = new StackPanel { Spacing = 4, Name = "ComponentList" };
-        box.Children.Add(new TextBlock { Text = "Components", FontWeight = FontWeight.SemiBold });
+        var box = StatusVisuals.Spaced(new StackPanel { Name = "ComponentList" }, "space.xs");
+        box.Children.Add(StatusVisuals.Heading("Components"));
         foreach (var c in overview.Components)
         {
             var line = $"{c.Name}: {StatusWords.State(c.State)}{(c.Reason is { Length: > 0 } r ? " (" + r + ")" : string.Empty)}{(c.Overridden ? " (set by hand)" : string.Empty)}";
@@ -144,8 +159,8 @@ public static class StatusIncidentsPaneView
 
     private static StackPanel Drafts(StatusIncidentsPaneViewModel pane)
     {
-        var box = new StackPanel { Spacing = 4, Name = "DraftList" };
-        box.Children.Add(new TextBlock { Text = "Open drafts", FontWeight = FontWeight.SemiBold });
+        var box = StatusVisuals.Spaced(new StackPanel { Name = "DraftList" }, "space.xs");
+        box.Children.Add(StatusVisuals.Heading("Open drafts"));
         if (pane.Overview!.Drafts.Count == 0)
         {
             box.Children.Add(Text("No drafts.", "NoDrafts", secondary: true));
@@ -154,7 +169,7 @@ public static class StatusIncidentsPaneView
         foreach (var draft in pane.Overview.Drafts)
         {
             var origin = StatusWords.Origin(draft.Origin);
-            var row = new StackPanel { Spacing = 2, Name = $"Draft_{draft.Id:N}" };
+            var row = StatusVisuals.Spaced(new StackPanel { Name = $"Draft_{draft.Id:N}" }, "space.xs");
             row.Children.Add(new TextBlock { Text = draft.Title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
             row.Children.Add(Text("Affects " + (draft.ComponentNames.Count == 0 ? "no component" : string.Join(", ", draft.ComponentNames)), "DraftScope", secondary: true));
             if (origin.Length > 0)
@@ -175,7 +190,7 @@ public static class StatusIncidentsPaneView
 
     private static StackPanel Editor(StatusIncidentsPaneViewModel pane)
     {
-        var box = new StackPanel { Spacing = 6, Name = "DraftEditor" };
+        var box = StatusVisuals.Spaced(new StackPanel { Name = "DraftEditor" }, "space.sm");
         if (pane.Selected is not { } draft)
         {
             return box;
@@ -225,24 +240,26 @@ public static class StatusIncidentsPaneView
         buttons.Children.Add(Action("Preview", "PreviewButton", "Preview the public page", () => pane.PreviewAsync(), !pane.Dirty));
         if (pane.Rights.CanPublish)
         {
-            buttons.Children.Add(Action("Publish", "PublishButton", "Publish", () => pane.PublishAsync(), pane.CanPublish));
+            var publish = Action("Publish", "PublishButton", "Publish", () => pane.PublishAsync(), pane.CanPublish);
+            publish.Classes.Add("primary");
+            buttons.Children.Add(publish);
         }
 
         box.Children.Add(buttons);
 
         if (pane.Preview is { } preview)
         {
-            box.Children.Add(new TextBlock { Text = "Exact public page", FontWeight = FontWeight.SemiBold });
-            box.Children.Add(new TextBlock { Text = preview.PublicText, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace"), Name = "PreviewText" });
+            box.Children.Add(StatusVisuals.Heading("Exact public page"));
+            box.Children.Add(StatusVisuals.Mono(new TextBlock { Text = preview.PublicText, TextWrapping = TextWrapping.Wrap, Name = "PreviewText" }));
             box.Children.Add(Text($"Generated {preview.GeneratedAt:u}, valid until {preview.ValidUntil:u}.", "PreviewTimes", secondary: true));
             var diff = new StackPanel { Name = "PreviewDiff" };
             foreach (var line in preview.Diff)
             {
                 var word = line.Kind switch { '+' => "Added: ", '-' => "Removed: ", _ => "Same: " };
-                diff.Children.Add(new TextBlock { Text = word + line.Text, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace") });
+                diff.Children.Add(StatusVisuals.Mono(new TextBlock { Text = word + line.Text, TextWrapping = TextWrapping.Wrap }));
             }
 
-            box.Children.Add(new TextBlock { Text = "Change from the last snapshot", FontWeight = FontWeight.SemiBold });
+            box.Children.Add(StatusVisuals.Heading("Change from the last snapshot"));
             box.Children.Add(diff);
         }
 
@@ -251,8 +268,8 @@ public static class StatusIncidentsPaneView
 
     private static StackPanel Sinks(StatusIncidentsPaneViewModel pane)
     {
-        var box = new StackPanel { Spacing = 4, Name = "SinkList" };
-        box.Children.Add(new TextBlock { Text = "Where the page is published", FontWeight = FontWeight.SemiBold });
+        var box = StatusVisuals.Spaced(new StackPanel { Name = "SinkList" }, "space.xs");
+        box.Children.Add(StatusVisuals.Heading("Where the page is published"));
         if (pane.Overview!.Sinks.Count == 0)
         {
             box.Children.Add(Text("No sink is set up, so nothing is published.", "NoSinks", secondary: true));
@@ -268,8 +285,8 @@ public static class StatusIncidentsPaneView
 
     private static StackPanel Maintenance(StatusOverview overview)
     {
-        var box = new StackPanel { Spacing = 4, Name = "MaintenanceList" };
-        box.Children.Add(new TextBlock { Text = "Scheduled maintenance", FontWeight = FontWeight.SemiBold });
+        var box = StatusVisuals.Spaced(new StackPanel { Name = "MaintenanceList" }, "space.xs");
+        box.Children.Add(StatusVisuals.Heading("Scheduled maintenance"));
         if (overview.Maintenance.Count == 0)
         {
             box.Children.Add(Text("None scheduled.", "NoMaintenance", secondary: true));

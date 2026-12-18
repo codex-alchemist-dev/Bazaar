@@ -27,6 +27,7 @@
     <Project Path="src/Bazaar.Client.Commands.Abstractions/Bazaar.Client.Commands.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Commands/Bazaar.Client.Commands.csproj" />
     <Project Path="src/Bazaar.Client.Theme/Bazaar.Client.Theme.csproj" />
+    <Project Path="src/Bazaar.Client.Theme.Avalonia/Bazaar.Client.Theme.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Rubedo.Tokens/Bazaar.Client.Rubedo.Tokens.csproj" />
     <Project Path="src/Bazaar.Client.Constellation/Bazaar.Client.Constellation.csproj" />
     <Project Path="src/Bazaar.Client.Constellation.Avalonia/Bazaar.Client.Constellation.Avalonia.csproj" />
@@ -1093,6 +1094,17 @@
     <Project Path="src/Bazaar.Client.Motion.Avalonia/Bazaar.Client.Motion.Avalonia.csproj" />
     <Project Path="tests/Bazaar.Client.Motion.Tests/Bazaar.Client.Motion.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Motion.Avalonia.Tests/Bazaar.Client.Motion.Avalonia.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.RyuseiFuda.Avalonia.Tests/Bazaar.Client.RyuseiFuda.Avalonia.Tests.csproj" />
+    <Project Path="src/Bazaar.Client.Fonts.Avalonia/Bazaar.Client.Fonts.Avalonia.csproj" />
+    <Project Path="tests/Bazaar.Client.Fonts.Avalonia.Tests/Bazaar.Client.Fonts.Avalonia.Tests.csproj" />
+    <Project Path="src/Bazaar.Client.Focus/Bazaar.Client.Focus.csproj" />
+    <Project Path="src/Bazaar.Client.Focus.Avalonia/Bazaar.Client.Focus.Avalonia.csproj" />
+    <Project Path="tests/Bazaar.Client.Focus.Tests/Bazaar.Client.Focus.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Focus.Avalonia.Tests/Bazaar.Client.Focus.Avalonia.Tests.csproj" />
+    <Project Path="src/Bazaar.Client.Icons/Bazaar.Client.Icons.csproj" />
+    <Project Path="src/Bazaar.Client.Icons.Avalonia/Bazaar.Client.Icons.Avalonia.csproj" />
+    <Project Path="tests/Bazaar.Client.Icons.Tests/Bazaar.Client.Icons.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Icons.Avalonia.Tests/Bazaar.Client.Icons.Avalonia.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Approvals/Bazaar.Client.Approvals.csproj" />
     <Project Path="src/Bazaar.Client.Approvals.Abstractions/Bazaar.Client.Approvals.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Approvals.Avalonia/Bazaar.Client.Approvals.Avalonia.csproj" />
@@ -1404,6 +1416,7 @@
     <Project Path="tests/Bazaar.Client.Input.Tests/Bazaar.Client.Input.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Commands.Tests/Bazaar.Client.Commands.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Theme.Tests/Bazaar.Client.Theme.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Theme.Avalonia.Tests/Bazaar.Client.Theme.Avalonia.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Rubedo.Tokens.Tests/Bazaar.Client.Rubedo.Tokens.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Materials.Tests/Bazaar.Client.Materials.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Dashboard.Tests/Bazaar.Client.Dashboard.Tests.csproj" />

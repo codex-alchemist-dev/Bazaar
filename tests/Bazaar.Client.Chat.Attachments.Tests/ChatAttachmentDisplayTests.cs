@@ -59,7 +59,7 @@ public class ChatAttachmentDisplayTests
     {
         var file = ChatAttachmentDisplay.Describe(new ChatAttachment("blob", "ef", """{"mediaType":"application/pdf","size":1300000,"name":"budget.pdf"}"""));
 
-        Assert.Equal(("File", "budget.pdf", "PDF · 1.2 MB"), (file.Caption, file.Title, file.Detail));
+        Assert.Equal(("File", "budget.pdf", "PDF, 1.2 MB"), (file.Caption, file.Title, file.Detail));
     }
 
     [Fact]

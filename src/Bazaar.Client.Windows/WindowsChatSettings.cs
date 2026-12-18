@@ -41,7 +41,7 @@ internal static class WindowsChatSettings
         try
         {
             using var http = ClientServer.Current.CreateHttpClient();
-            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(8)); // not motion: the settings read budget
             return (await new HttpSignInService(http, store, DeviceClass, ProductVersion.Informational).RefreshAsync(budget.Token).ConfigureAwait(false)).Succeeded;
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)

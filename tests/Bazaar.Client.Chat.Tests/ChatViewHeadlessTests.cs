@@ -92,8 +92,9 @@ public class ChatViewHeadlessTests
         Assert.True(IsShown(window, "Sonnet 5.5"));
         Assert.True(IsShown(window, "$0.02"));
         Assert.True(IsShown(window, "09:14"));
-        Assert.True(IsShown(window, "DT"));
-        Assert.Equal(1, window.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "(edited)" && t.IsEffectivelyVisible));
+        // The avatar block draws the first letter of a one-word name; the agent marker never reaches it.
+        Assert.True(IsShown(window, "D"));
+        Assert.Equal(1, window.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == ChatMessageText.EditedWord && t.IsEffectivelyVisible));
         // Two rows exist, but the second sets none of the optional data, so nothing else shows.
         Assert.Equal(1, window.GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "owner" && t.IsEffectivelyVisible));
         Assert.Equal(1, window.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Ellipse>().Count(e => e.IsEffectivelyVisible && Equals(ToolTip.GetTip(e), "working")));
@@ -124,14 +125,15 @@ public class ChatViewHeadlessTests
     }
 
     [Fact]
-    public void Line_computes_flags_initials_and_a_stable_hue()
+    public void Line_computes_flags_and_carries_its_message_ids()
     {
         var id = Guid.NewGuid();
         var bare = new ChatLine(1, id, "Ada Lovelace", "10:00", "x", false, false);
         Assert.False(bare.HasRole || bare.HasModel || bare.HasCost || bare.HasPresence);
-        Assert.Equal("AL", bare.Initials);
-        Assert.Equal("DT", new ChatLine(2, id, "Dom-tron [agent]", "10:00", "x", false, false).Initials);
-        Assert.Equal(bare.AvatarHue, new ChatLine(3, id, "Other", "10:01", "y", false, false).AvatarHue);
-        Assert.InRange(bare.AvatarHue, 0, ChatLine.HueCount - 1);
+        Assert.Equal(Guid.Empty, bare.MessageId);
+        var gc = Guid.NewGuid();
+        var message = Guid.NewGuid();
+        var named = bare with { GcId = gc, MessageId = message };
+        Assert.Equal((gc, message), (named.GcId, named.MessageId));
     }
 }

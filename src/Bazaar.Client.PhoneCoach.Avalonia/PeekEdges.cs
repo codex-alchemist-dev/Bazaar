@@ -2,7 +2,6 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
 
 namespace Bazaar.Client.PhoneCoach.Avalonia;
 
@@ -41,13 +40,17 @@ public sealed class PeekEdges : Grid
         _right.IsVisible = state.Next is not null;
     }
 
-    private static Border Edge(PhoneCoachOptions o, HorizontalAlignment side) => new()
+    private static Border Edge(PhoneCoachOptions o, HorizontalAlignment side)
     {
-        Width = o.PeekWidthDp,
-        HorizontalAlignment = side,
-        Background = ThemeTokens.Brush(PhoneCoachOptions.AccentToken, Brushes.Gray),
-        Opacity = o.MutedOpacity,
-        CornerRadius = side == HorizontalAlignment.Left ? new(0, o.PeekWidthDp, o.PeekWidthDp, 0) : new(o.PeekWidthDp, 0, 0, o.PeekWidthDp),
-        IsVisible = false,
-    };
+        var edge = new Border
+        {
+            Width = o.PeekWidthDp,
+            HorizontalAlignment = side,
+            Opacity = o.MutedOpacity,
+            CornerRadius = side == HorizontalAlignment.Left ? new(0, o.PeekWidthDp, o.PeekWidthDp, 0) : new(o.PeekWidthDp, 0, 0, o.PeekWidthDp),
+            IsVisible = false,
+        };
+        ThemeTokens.Bind(edge, Border.BackgroundProperty, PhoneCoachOptions.AccentToken);
+        return edge;
+    }
 }

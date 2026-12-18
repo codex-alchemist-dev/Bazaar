@@ -34,7 +34,7 @@ public sealed class KodoFleetView : UserControl
             }
         };
 
-        var root = new StackPanel { Spacing = 8, Margin = new Thickness(16) };
+        var root = KodoViewParts.Inset(KodoViewParts.Stack("space.sm"));
         root.Children.Add(_sortBox);
         root.Children.Add(_empty);
         root.Children.Add(_list);
@@ -64,20 +64,26 @@ public sealed class KodoFleetView : UserControl
 
     private static ListBoxItem Row(KodoFleetRow row)
     {
-        var secondary = KodoViewParts.Brush(KodoViewParts.SecondaryTextToken);
-        var stack = new StackPanel
-        {
-            Spacing = 2,
-            Children =
-            {
-                new TextBlock { Text = row.DeviceName, FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = row.VersionText, Foreground = secondary },
-                new TextBlock { Text = $"{row.LastSeenText} · {row.CrashRateText}", Foreground = secondary },
-                new TextBlock { Text = row.StreamText, Foreground = secondary },
-            },
-        };
+        var stack = KodoViewParts.Stack("space.xs");
+        stack.Children.Add(new TextBlock { Text = row.DeviceName, FontWeight = FontWeight.SemiBold });
+        stack.Children.Add(Secondary(row.VersionText, KodoViewParts.SecondaryTextToken));
+
+        // Last seen and crash rate each get their own place instead of one joined meta string.
+        var health = KodoViewParts.Row("space.md");
+        health.Children.Add(Secondary(row.LastSeenText, KodoViewParts.SecondaryTextToken));
+        health.Children.Add(Secondary(row.CrashRateText, KodoViewParts.MutedTextToken));
+        stack.Children.Add(health);
+        stack.Children.Add(Secondary(row.StreamText, KodoViewParts.SecondaryTextToken));
         var item = new ListBoxItem { Content = stack, Focusable = true };
         KodoViewParts.Name(item, row.AccessibleName);
         return item;
+    }
+
+    private static TextBlock Secondary(string text, string colourToken)
+    {
+        var block = new TextBlock { Text = text };
+        KodoViewParts.Bind(block, TextBlock.ForegroundProperty, colourToken);
+        KodoViewParts.Length(block, "font.size.small", size => block.FontSize = size);
+        return block;
     }
 }

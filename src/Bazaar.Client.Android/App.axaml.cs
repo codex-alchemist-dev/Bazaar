@@ -13,6 +13,7 @@ using Bazaar.Client.Android.Session;
 using Bazaar.Client.Android.Voice;
 using Bazaar.Client.Chat;
 using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Avalonia;
 using Bazaar.Client.Mobile.Voice;
 using Bazaar.Client.Push;
 using Bazaar.Client.Push.UnifiedPush;
@@ -50,6 +51,7 @@ using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.Org;
 using Bazaar.Client.RyuseiFuda.Phone;
 using Bazaar.Client.Shell;
+using Bazaar.Client.Theme.Avalonia;
 using Bazaar.Contracts.Panes;
 using Bazaar.Client.Vault;
 using Bazaar.Client.Views;
@@ -63,7 +65,12 @@ public sealed class App : Avalonia.Application, IDisposable
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
-    public void Dispose() => _dictation?.Dispose();
+    public void Dispose()
+    {
+        _dictation?.Dispose();
+        Materials?.Dispose();
+        _stillControls?.Dispose();
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -123,6 +130,7 @@ public sealed class App : Avalonia.Application, IDisposable
 
     private DictationController? _dictation;
     private GcChatSession? _chat;
+    private Guid? _chatGcId;
     private IChatViewModel? _chatModel;
 
     /// <summary>
@@ -149,6 +157,14 @@ public sealed class App : Avalonia.Application, IDisposable
         _ = _clientServices.RunAsync();
         _chatModel = StartChat(endpoint);
         var shell = CreatePhoneShell(HttpConstellationTileSource.Create(endpoint));
+        // Reduce-transparency, battery saver and client.materials reach the strip, the radial and sheets, now and on change (doc 93 Materials).
+        Materials?.Dispose();
+        Materials = _materials is { } source ? new PhoneMaterialsBinder(shell, new Bazaar.Client.Materials.MaterialPolicy(source), _clientSettings, source.Settings.Invalidate) : null;
+        if (_chatGcId is { } gc)
+        {
+            _ = ShowChatTitleAsync(shell, gc);
+        }
+
         StartDictation(shell);
         StartPush(endpoint);
         return shell;
@@ -158,6 +174,7 @@ public sealed class App : Avalonia.Application, IDisposable
     // setting a build or the activity writes, like KanbanProjectId. With none the chat pane says so and sends nothing.
     private ChatViewModel? StartChat(ServerEndpoint endpoint)
     {
+        _chatGcId = null;
         var prefs = MainActivity.Current?.GetSharedPreferences("bazaar", global::Android.Content.FileCreationMode.Private);
         if (endpoint.Credential is not { } token || !Guid.TryParse(prefs?.GetString("chat_gc_id", null), out var gc))
         {
@@ -165,12 +182,30 @@ public sealed class App : Avalonia.Application, IDisposable
         }
 
         var server = new UriBuilder(endpoint.BaseAddress) { Scheme = endpoint.BaseAddress.Scheme == "https" ? "wss" : "ws", Path = "/ws" }.Uri;
+        _chatGcId = gc;
         var settings = new ChatConnectionSettings(server, token, gc, "you");
         _chat = ChatConnection.Create(settings, _wire!.Cursors, "android", "bazaar-android");
         var model = new ChatViewModel(_chat, action => Dispatcher.UIThread.Post(action));
         _ = _chat.StartAsync();
         _chatModel = model;
         return model;
+    }
+
+    // The strip names the chat page by the chat's title, not its id (doc 100 section 5). gc.list carries the title, so it is asked once
+    // over the phone's socket (the largest page the server allows); until it answers, or when it fails or does not list the chat,
+    // the page reads "Chats".
+    private async Task ShowChatTitleAsync(PhoneShell shell, Guid gc)
+    {
+        try
+        {
+            var reply = await new GcListSource(_wire!.Client).ListAsync(GcListSource.MaxLimit).ConfigureAwait(false);
+            var title = PhonePageTitles.ChatTitleFrom(reply, gc);
+            Dispatcher.UIThread.Post(() => shell.ChatTitle = title);
+        }
+        catch (Exception ex) when (ex is Bazaar.Client.Abstractions.Wire.WireRequestException or OperationCanceledException or IOException or InvalidOperationException or FormatException or System.Text.Json.JsonException)
+        {
+            Console.Error.WriteLine($"Bazaar: the chat title could not be loaded: {ex.Message}");
+        }
     }
 
     // Recording follows the finger on the radial's centre; a release in the centre puts the transcript in the chat composer for
@@ -209,11 +244,17 @@ public sealed class App : Avalonia.Application, IDisposable
     /// <summary>The OS reduced-motion flag; the activity refreshes it on resume, where Android offers no simple change event.</summary>
     public static PolledOsReducedMotionSource? ReducedMotion { get; private set; }
 
+    /// <summary>Keeps the phone chrome's materials current; the activity refreshes it on resume. Null before the main view is built.</summary>
+    public static PhoneMaterialsBinder? Materials { get; private set; }
+
+    private AndroidMaterialEnvironmentSource? _materials;
+
     private VisualSettingsBinder? _visual;
     private ClientSettingsStore? _clientSettings;
+    private IDisposable? _stillControls;
 
     // The person's materials and motion level from the client settings file, the animator scale ("Remove animations") as the OS
-    // flag, and the frame-budget monitor (doc 93). The phone shell has no window chrome and no theme switch yet, so no chrome binds.
+    // flag, and the frame-budget monitor (doc 93). The phone shell has no window chrome, so no chrome binds.
     private void StartVisualSettings()
     {
         var context = global::Android.App.Application.Context;
@@ -221,8 +262,23 @@ public sealed class App : Avalonia.Application, IDisposable
         // The coach's seen flag lives in the same file, so it survives restarts with the visual settings (doc 93).
         var settings = new ClientSettingsStore([.. VisualSettings.Definitions, .. CoachController.Definitions], Path.Combine(directory, "client-settings.json"), Console.Error.WriteLine);
         _clientSettings = settings;
+        // Doc 101 section 1, doc 100 section 5: the Bazaar tokens and the Fluent mapping go in before any view is built (BAZAAR_THEME,
+        // else client.theme, else Void), and again when client.theme changes, so every view recolours live. The phone profile leaves
+        // out the desktop control styles: no hover, no focus ring, no desktop row heights (doc 93 "Desktop and phone split").
+        HeadTheme.Apply(this, HeadTheme.ResolveName([], Environment.GetEnvironmentVariable, settings.GetValue(ClientThemeSettings.Key)), Console.Error.WriteLine, ThemeProfile.Phone);
+        settings.Changed += (_, e) =>
+        {
+            if (e.Key == ClientThemeSettings.Key)
+            {
+                Dispatcher.UIThread.Post(() => HeadTheme.Apply(this, e.Value, Console.Error.WriteLine, ThemeProfile.Phone));
+            }
+        };
         var materials = new AndroidMaterialEnvironmentSource(context);
+        _materials = materials;
         ReducedMotion = AndroidReducedMotion.Create(context);
+        // With animations removed the control styles drop their brush transitions too (doc 101 section 3).
+        _stillControls?.Dispose();
+        _stillControls = HeadTheme.FollowReducedMotion(this, ReducedMotion, action => Dispatcher.UIThread.Post(action));
         _visual?.Dispose();
         _visual = VisualSettingsBinder.Start(settings, materials.Settings, new MotionSettings(MotionPlatform.Phone), ReducedMotion, null, action => Dispatcher.UIThread.Post(action));
     }
@@ -311,7 +367,10 @@ public sealed class App : Avalonia.Application, IDisposable
             .WithOptionalPanes(ClientServer.Current, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bazaar"), "bazaar-android")
             // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}")));
-        // The GC pane takes the chat from the head. With no GC chosen yet there is none, and the pane says so.
+        // The GC pane takes the chat from the head, and the chat view from the shared factory, which opens an edited message's versions
+        // (docs/design/27 item 1); inside the phone shell the view takes its phone profile (doc 101 section 6.1). The phone registers no
+        // group window setting, so the view keeps the default. With no GC chosen yet there is no chat, and the pane says so.
+        features = features.With<IChatViewFactory>(ConfiguredChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current, null));
         if (_chatModel is not null) features = features.With(_chatModel);
         // The enrolment card (doc 32 section 5b): shown on the approvals pane while the phone has no approval key. A successful run writes
         // approval_device_id and owner_human_id, which the next start reads above to build the gates.

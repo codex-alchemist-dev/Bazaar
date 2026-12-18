@@ -322,4 +322,29 @@ public sealed class ReimportPaneTests
         Assert.True(registry.TryBuildView(pane, out var view));
         Assert.IsAssignableFrom<Control>(view);
     }
+
+    [AvaloniaFact]
+    public async Task Conflict_rows_are_raised_cards_and_commit_is_the_primary_action()
+    {
+        const string key = "Bazaar.brush.color.surface.raised";
+        var first = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#102030"));
+        global::Avalonia.Application.Current!.Resources[key] = first;
+        try
+        {
+            var pane = await Open(new Port { Conflicts = [Conflict(1)] });
+            var window = Show(ReimportPaneView.Create(pane));
+            var row = Find<Border>(window, $"DiffRow_{Id(1):N}");
+            Assert.Same(first, row.Background);
+
+            var next = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#304050"));
+            global::Avalonia.Application.Current.Resources[key] = next;
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Same(next, row.Background);
+            Assert.Contains("primary", Find<Button>(window, "CommitButton").Classes);
+        }
+        finally
+        {
+            global::Avalonia.Application.Current!.Resources.Remove(key);
+        }
+    }
 }

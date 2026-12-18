@@ -94,6 +94,28 @@ public class ApprovalsPaneHeadlessTests
     }
 
     [AvaloniaFact]
+    public async Task Every_button_on_the_list_and_the_detail_is_a_48_dp_phone_target()
+    {
+        using var rig = new Rig();
+        var viewModel = new ApprovalsPaneViewModel(Descriptor(), rig.Gate, new FakeSource(Rig.Card(), Rig.Card()));
+        await viewModel.RefreshAsync();
+        var window = Show(viewModel);
+
+        // Doc 93 Targets and doc 101 section 6.1: 48 dp minimum on every phone control.
+        static void AssertTargets(Window window)
+        {
+            var buttons = window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+            Assert.NotEmpty(buttons);
+            Assert.All(buttons, b => Assert.True(b.Bounds.Height >= 48 && b.Bounds.Width >= 48, $"{b.Name} is {b.Bounds.Width}x{b.Bounds.Height}."));
+        }
+
+        AssertTargets(window);
+        Buttons(window, "DetailButton")[0].Command!.Execute(null);
+        Flush(window);
+        AssertTargets(window);
+    }
+
+    [AvaloniaFact]
     public async Task Detail_opens_the_full_card_and_back_returns_to_the_list()
     {
         using var rig = new Rig();

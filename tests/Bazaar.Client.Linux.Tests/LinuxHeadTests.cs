@@ -12,6 +12,7 @@ using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Portability.Avalonia;
 using Bazaar.Client.Presence;
 using Bazaar.Client.TimeMachine;
+using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Linux.Tests;
@@ -46,7 +47,8 @@ public sealed class LinuxHeadTests : IDisposable
 
         var kinds = LinuxLayout.DefaultKinds(head.Registry);
 
-        Assert.Equal([PaneKinds.Dashboard, PaneKinds.Constellation, PaneKinds.VaultSearch], kinds.Take(3));
+        // Doc 100 section 2: dashboard, board, constellation, vault, then the rest.
+        Assert.Equal([PaneKinds.Dashboard, PaneKinds.Kanban, PaneKinds.Constellation, PaneKinds.VaultSearch], kinds.Take(4));
         Assert.DoesNotContain(LinuxLayout.ChatKind, kinds);
         foreach (var kind in new[] { PaneKinds.Hive, PaneKinds.Council, PaneKinds.Settings, PaneKinds.Calendar, PaneKinds.Org, PaneKinds.Terminal, PaneKinds.Alerts })
         {
@@ -66,7 +68,10 @@ public sealed class LinuxHeadTests : IDisposable
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         var texts = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(head.Window).OfType<TextBlock>().Select(t => t.Text).ToList();
-        Assert.Contains("Hive Mind", texts);
+        // The Hive pane opens in its tab, and the tab strip names it ("Hive", doc 100 section 2); the body below no longer repeats
+        // the view model's title ("Hive Mind"), so the name shows once.
+        Assert.Single(texts, t => t == "Hive");
+        Assert.DoesNotContain("Hive Mind", texts);
         Assert.DoesNotContain(PaneKinds.Hive, texts);
     }
 
@@ -263,5 +268,33 @@ public sealed class LinuxHeadTests : IDisposable
 
         Assert.Equal(Path.Combine(_state, "preferences.json"), new LinuxPaths(_state).PreferencesFile);
         Assert.NotNull(head.Preferences);
+    }
+
+    [Fact]
+    public void Every_mnemonic_the_full_head_can_compose_builds_one_table()
+    {
+        // Doc 100 section 3.3: load-time validation fails a mnemonic that begins with a reserved key (g, i, ?, :), and one
+        // bad mnemonic turns every mnemonic in the head off. The unit-test head composes fewer modules than a head with a
+        // server, so this collects the commands of every module the Linux head ships, not only those this test can load.
+        // The Windows head ships the same distribution plus the Athanor editor pane (its CommunityPanes list is the same
+        // modules), and the Linux head adds that pane behind --athanor, so adding it here covers both heads.
+        var modules = LinuxModules.Create().OfType<IClientModule>()
+            .Append(new Bazaar.Client.Athanor.Pane.AthanorPaneModule())
+            .Append(new LinuxHeadModule())
+            .Append(new Bazaar.SupportBundle.SupportBundleClientModule())
+            .Append(new Bazaar.Client.SharedWire.SharedWireModule())
+            .Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule());
+        var commands = new List<ClientCommandContribution>();
+        foreach (var module in modules)
+        {
+            var builder = new ClientModuleBuilder(module.Manifest);
+            module.Register(builder);
+            commands.AddRange(builder.Contributions);
+        }
+
+        // Validate reports every problem the head would hit at start: a malformed or reserved-first-key mnemonic, a module
+        // default that takes a core mnemonic (settings, unread, palette), a tie, and a table that does not build. A default
+        // that is dropped at start shows a status-bar notice, so here any problem fails the build.
+        Assert.Empty(Bazaar.Ex.Head.MnemonicHeadSetup.Validate(commands));
     }
 }

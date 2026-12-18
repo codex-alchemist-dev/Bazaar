@@ -32,7 +32,10 @@ public sealed class WindowsLayoutTests
 
         var kinds = WindowsLayout.DefaultKinds(registry);
 
-        Assert.Equal([PaneKinds.Dashboard, PaneKinds.Constellation], kinds.Take(2));
+        // Doc 100 section 2: the panes' default order is the dashboard, the board, the constellation and the vault, then the rest.
+        Assert.Equal([PaneKinds.Dashboard, PaneKinds.Kanban, PaneKinds.Constellation, PaneKinds.VaultSearch], kinds.Take(4));
+        // The GC pane is the rail and the chat column beside the tabs, never a tab of its own (doc 41 section 4.9).
+        Assert.DoesNotContain(WindowsLayout.ChatKind, kinds);
         Assert.Equal(kinds.Length, kinds.Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain("git.prs", kinds);
         Assert.Contains(PaneKinds.Hive, kinds);

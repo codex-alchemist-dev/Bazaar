@@ -89,7 +89,7 @@ public static class ChatAttachmentDisplay
                     string? fileName = Field("name") ?? attachment.Label;
                     string title = fileName ?? (image ? "Image" : TypeWord(media));
                     string? detail = size is { } bytes ? FormatSize(bytes) : null;
-                    if (fileName is not null && media is not null) detail = detail is null ? TypeWord(media) : TypeWord(media) + " · " + detail;
+                    if (fileName is not null && media is not null) detail = detail is null ? TypeWord(media) : TypeWord(media) + ", " + detail;
                     return new AttachmentChip(attachment, image ? "▨" : "▤", image ? "Image" : "File", title, detail) { IsImage = image };
                 }
             case "gc":

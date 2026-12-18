@@ -45,7 +45,7 @@ public class WindowPanesHeadlessTests
         Assert.Equal(2, stack.Children.Count);
 
         var titles = stack.Children.Select(child => Assert.IsType<Grid>(child).Children.OfType<TextBlock>().First().Text).ToList();
-        Assert.Equal(["RyuseiFuda · Board", "Constellation"], titles);
+        Assert.Equal(["Board", "Constellation"], titles);
     }
 
     [AvaloniaFact]

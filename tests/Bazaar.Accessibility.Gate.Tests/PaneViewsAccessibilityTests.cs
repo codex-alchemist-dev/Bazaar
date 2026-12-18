@@ -40,7 +40,7 @@ public class PaneViewsAccessibilityTests
     {
         var registry = PaneRegistry.Compose([new RyuseiSchedulePaneModule()],
             new PaneModuleContext().With<IRyuseiTriggerActions>(new IdleTriggerActions()));
-        var descriptor = new PaneDescriptor(PaneKinds.RyuseiSchedule, "RyuseiFuda · Schedule", string.Empty, JsonElement.Parse(_scheduleModel));
+        var descriptor = new PaneDescriptor(PaneKinds.RyuseiSchedule, "Schedule", string.Empty, JsonElement.Parse(_scheduleModel));
         var window = new Window { Content = PaneHost.Build([descriptor], registry) };
         window.Show();
 
