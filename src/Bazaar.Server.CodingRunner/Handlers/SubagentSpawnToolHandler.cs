@@ -66,7 +66,8 @@ public sealed class SubagentSpawnToolHandler(ISubagentSpawner spawner, ICodingTo
                 args.RequiredString("model_id", _maxModel),
                 ParseWorktree(args),
                 args.OptionalStringArray("declared_paths", _maxPaths, _maxPath),
-                args.OptionalStringArray("references", _maxReferences, _maxPath));
+                args.OptionalStringArray("references", _maxReferences, _maxPath),
+                profile is "inherit" ? null : profile);
         }
         catch (CodingToolArgumentException ex)
         {

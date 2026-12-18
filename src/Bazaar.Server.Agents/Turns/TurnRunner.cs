@@ -6,7 +6,9 @@ using System.Text.Json.Serialization.Metadata;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Scheduling;
+using Bazaar.Server.Agents.SelfContext;
 using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Agents.Turns.Freehand;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Agents.Turns.ToolResults;
 using Bazaar.Server.Gateway;
@@ -57,6 +59,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     private readonly ITurnTokenBudget? _budget;
     private readonly ILogger? _logger;
 
+    private readonly ISelfContextHost? _selfContext;
+
     private static readonly Action<ILogger, Guid, Guid, string, string, Exception?> _logModelCallFailed = LoggerMessage.Define<Guid, Guid, string, string>(
         LogLevel.Warning, new EventId(1, "ModelCallFailed"), "Model call failed for turn {TurnId} (agent {AgentId}, route '{Route}'): {Reason}");
 
@@ -90,7 +94,8 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         ITurnInterruptGate? interrupts = null,
         ITurnFaultInjector? faults = null,
         ITurnNoticeSink? notices = null,
-        ITurnTokenBudget? budget = null)
+        ITurnTokenBudget? budget = null,
+        ISelfContextHost? selfContext = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -117,6 +122,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
         _faults = faults;
         _notices = notices;
         _budget = budget;
+        _selfContext = selfContext;
     }
 
     public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
@@ -154,7 +160,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
 
     private async Task<TurnRunOutcome> RunHeldAsync(TurnRunRequest request, Guid? resumeTurnId, CancellationToken callerToken)
     {
-        var run = new RunState(request, _time.GetUtcNow() + WallClockFor(request)) { Nudge = new RepeatNudge(_options.ToolResults.RepeatNudgeAt) };
+        var run = new RunState(request, _time.GetUtcNow() + WallClockFor(request)) { Nudge = new RepeatNudge(request.Profile == HarnessProfile.Freehand ? 0 : _options.ToolResults.RepeatNudgeAt) };
         // The lease is kept alive from a heartbeat while a step runs (doc 06, "Slow turns and crashed turns"), so one slow model or tool call cannot lose it.
         // A heartbeat that finds the lease taken cancels this token, which ends the turn as LeaseLost.
         using var leaseToken = CancellationTokenSource.CreateLinkedTokenSource(callerToken);
@@ -202,9 +208,27 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 await _turns.SetContextManifestAsync(run.TurnId, plan.ManifestJson, ct).ConfigureAwait(false);
 
             // A context with no messages cannot be answered: fail the turn without calling the model.
-            run.Reason = plan.Messages.Count == 0
-                ? TurnEndReason.GatewayFailed
-                : await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);
+            if (plan.Messages.Count == 0)
+            {
+                run.Reason = TurnEndReason.GatewayFailed;
+            }
+            else
+            {
+                var messages = WithProfileText(request, plan.Messages);
+                // The agent's editable working context (doc 06 "Harness profiles" item 4), when the turn is offered its tools.
+                run.SelfContext = _selfContext?.Begin(new SelfContextStart(
+                    request.AgentId, request.SessionId, run.TurnId, request.Profile == HarnessProfile.Freehand, request.ToolAllowlist, ProtectedContext.From(new ContextPlan(messages, plan.ManifestJson))));
+                try
+                {
+                    run.Reason = await LoopAsync(run, messages, ct).ConfigureAwait(false);
+                }
+                finally
+                {
+                    if (run.SelfContext is { } selfContext)
+                        await selfContext.EndAsync(CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+
             // A turn whose lease was taken by someone else must not post: another holder owns the agent's wake now.
             if (run.LeaseTaken)
                 run.Reason = TurnEndReason.LeaseLost;
@@ -359,7 +383,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     /// <summary>The loop of doc 06 step 4. Returns the reason the turn ended, with the final text in <see cref="RunState.Summary"/>.</summary>
     private async Task<TurnEndReason> LoopAsync(RunState run, List<ModelMessage> messages, CancellationToken ct)
     {
-        var tools = OfferedTools(run.Request.Role, run.Request.ToolAllowlist);
+        var tools = OfferedTools(run.Request.Role, OfferedAllowlist(run.Request));
         while (true)
         {
             // Interrupts are checked at step boundaries (doc 06, "Concurrency and recovery").
@@ -431,6 +455,13 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 }
             }
 
+            // The history the model just saw is the one the agent may edit with context.replace; an accepted edit is applied after this step's results.
+            if (run.SelfContext is { } selfContext)
+            {
+                await selfContext.RecordAsync(messages, ct).ConfigureAwait(false);
+                run.RecordedCount = messages.Count;
+            }
+
             messages.Add(new ModelMessage(ModelRole.Assistant, response.Text, ToolCalls: response.ToolCalls));
             if (TokenCeilingFor(run.Request) is { } ceiling && run.Tokens >= ceiling)
                 return TurnEndReason.TokenCeiling;
@@ -469,6 +500,15 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
                 }
 
                 i = end;
+            }
+
+            // An accepted context.replace takes the place of the history the model saw; this step's assistant message and results stay after it.
+            if (run.SelfContext?.TakeReplacement() is { } replacement)
+            {
+                var tail = messages.Skip(run.RecordedCount).ToList();
+                messages.Clear();
+                messages.AddRange(replacement);
+                messages.AddRange(tail);
             }
         }
     }
@@ -1024,6 +1064,27 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             throw new InvalidOperationException($"Step {n} of turn '{turnId}' is no longer pending.");
     }
 
+    /// <summary>The allowlist a turn is offered: the freehand profile drops the file tools the shell replaces (doc 17 "Freehand profile", item 2).</summary>
+    private static IReadOnlyList<string> OfferedAllowlist(TurnRunRequest request) =>
+        request.Profile == HarnessProfile.Freehand ? FreehandToolOffer.Filter(request.ToolAllowlist) : request.ToolAllowlist;
+
+    /// <summary>
+    /// The messages the loop starts with. A freehand turn gets the fixed runtime description (doc 06 "Harness profiles", item 3) appended to
+    /// the System message, so the section stays one protected prefix and the manifest still lines up. A guided turn is returned as assembled.
+    /// </summary>
+    private static List<ModelMessage> WithProfileText(TurnRunRequest request, IReadOnlyList<ModelMessage> assembled)
+    {
+        var messages = assembled.ToList();
+        if (request.Profile != HarnessProfile.Freehand || request.Role == TurnRole.Reader)
+            return messages;
+        var text = FreehandRuntimeText.For(FreehandToolOffer.OffersContextTools(OfferedAllowlist(request)));
+        if (messages.Count > 0 && messages[0].Role == ModelRole.System)
+            messages[0] = messages[0] with { Text = string.Concat(messages[0].Text, "\n\n", text) };
+        else
+            messages.Insert(0, new ModelMessage(ModelRole.System, text));
+        return messages;
+    }
+
     /// <summary>The catalogue entries the allowlist names. A reader turn is offered none (doc 06 "Tools").</summary>
     private IReadOnlyList<ModelToolDefinition> OfferedTools(TurnRole role, IReadOnlyList<string> allowlist) =>
         TurnToolOffer.Select(role, _options.ToolCatalogue, allowlist);
@@ -1169,6 +1230,12 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
 
         /// <summary>Completed model responses of an earlier run of this turn, in order. Each is used before the gateway is called.</summary>
         public Queue<ModelStepPayload> ReplayModel { get; } = new();
+
+        /// <summary>The turn's editable working context, or null when it has none.</summary>
+        public ISelfContextTurn? SelfContext { get; set; }
+
+        /// <summary>How many messages were recorded for <see cref="SelfContext"/> at the last model call.</summary>
+        public int RecordedCount { get; set; }
 
         /// <summary>Tool steps of this turn by request hash, latest step per hash.</summary>
         public Dictionary<string, TurnStepRecord> ReplayTools { get; } = new(StringComparer.Ordinal);
