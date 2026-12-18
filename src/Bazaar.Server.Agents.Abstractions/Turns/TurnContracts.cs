@@ -208,7 +208,29 @@ public sealed record TurnRunRequest(
     long? TriggerGcSeq = null,
     int? StepCapOverride = null,
     int ChainDepth = 0,
-    IReadOnlyList<InboxItemRef>? InboxRefs = null);
+    IReadOnlyList<InboxItemRef>? InboxRefs = null)
+{
+    /// <summary>The agent's harness profile for this run (doc 06 "Harness profiles", item 2). Default <see cref="HarnessProfile.Guided"/>.</summary>
+    public HarnessProfile Profile { get; init; }
+}
+
+/// <summary>
+/// How much the harness decides for an agent (doc 06 "Harness profiles"). The owner sets it per agent (setting <c>runtime.harness_profile</c>).
+/// </summary>
+public enum HarnessProfile
+{
+    /// <summary>The full harness of docs 06 and 17: every instruction and nudge, 10 minutes and 40 steps per turn. The default.</summary>
+    Guided,
+
+    /// <summary>Short prompt, the meter, 2 hours and a 200-step floor per turn, no per-turn token ceiling (the agent's quota is the budget).</summary>
+    Freehand,
+}
+
+/// <summary>Reads an agent's harness profile. A source that cannot read it answers <see cref="HarnessProfile.Guided"/>.</summary>
+public interface IHarnessProfileSource
+{
+    ValueTask<HarnessProfile> GetAsync(Guid agentId, CancellationToken ct);
+}
 
 /// <summary>Runs one turn loop for an agent: claim, assemble, call the model, dispatch, post, commit (doc 06 "Turn loop").</summary>
 public interface ITurnRunner

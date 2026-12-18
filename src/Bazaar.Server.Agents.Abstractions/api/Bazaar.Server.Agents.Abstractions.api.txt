@@ -1,4 +1,4 @@
-api-version: 1.10.0
+api-version: 1.11.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -58,6 +58,8 @@ F:Bazaar.Server.Agents.Turns.Context.ContextSection.Vault
 F:Bazaar.Server.Agents.Turns.Context.ContextSourceOrder.Charter
 F:Bazaar.Server.Agents.Turns.Context.ContextSourceOrder.GcBackread
 F:Bazaar.Server.Agents.Turns.Context.ContextSourceOrder.PermissionSnapshot
+F:Bazaar.Server.Agents.Turns.HarnessProfile.Freehand
+F:Bazaar.Server.Agents.Turns.HarnessProfile.Guided
 F:Bazaar.Server.Agents.Turns.ModelFailureCodes.ContextOverflow
 F:Bazaar.Server.Agents.Turns.Posting.GcAgentPostOptions.SectionName
 F:Bazaar.Server.Agents.Turns.Subagents.SubagentRejectionCodes.ConcurrencyLimit
@@ -327,6 +329,7 @@ M:Bazaar.Server.Agents.Turns.IAgentPostRefWriter.WriteAsync(System.Guid,System.I
 M:Bazaar.Server.Agents.Turns.IAgentPostSink.PostAsync(System.Guid,System.Guid,System.String,System.String,Bazaar.Server.Agents.Turns.AgentPostOrigin,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IAgentPostSink.PostAsync(System.Guid,System.Guid,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IAgentRefPostSink.PostWithRefsAsync(System.Guid,System.Guid,System.String,System.String,Bazaar.Server.Agents.Turns.AgentPostOrigin,System.Collections.Generic.IReadOnlyList`1[Bazaar.Server.Agents.Turns.AgentPostRef],System.Threading.CancellationToken)
+M:Bazaar.Server.Agents.Turns.IHarnessProfileSource.GetAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IPermissionSnapshotSource.ReadAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.IRunningTurnIndex.ForAgent(System.Guid)
 M:Bazaar.Server.Agents.Turns.IRunningTurnRegistrar.Register(Bazaar.Server.Agents.Turns.RunningTurnInfo)
@@ -810,6 +813,7 @@ P:Bazaar.Server.Agents.Turns.TurnRunRequest.Holder
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.InboxItemIds
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.InboxRefs
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.ParentTurnId
+P:Bazaar.Server.Agents.Turns.TurnRunRequest.Profile
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.Role
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.Route
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.SessionId
@@ -819,6 +823,8 @@ P:Bazaar.Server.Agents.Turns.TurnRunRequest.TriggerGcId
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.TriggerGcSeq
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.WakeReason
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.ConcurrencySafeTools
+P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.FreehandStepCap
+P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.FreehandWallClock
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.IdempotentTools
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.LeaseDuration
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.MaxPostBytes
@@ -895,9 +901,11 @@ T:Bazaar.Server.Agents.Turns.Context.ContextSourceItem
 T:Bazaar.Server.Agents.Turns.Context.ContextSourceOrder
 T:Bazaar.Server.Agents.Turns.Context.IContextSource
 T:Bazaar.Server.Agents.Turns.ContextPlan
+T:Bazaar.Server.Agents.Turns.HarnessProfile
 T:Bazaar.Server.Agents.Turns.IAgentPostRefWriter
 T:Bazaar.Server.Agents.Turns.IAgentPostSink
 T:Bazaar.Server.Agents.Turns.IAgentRefPostSink
+T:Bazaar.Server.Agents.Turns.IHarnessProfileSource
 T:Bazaar.Server.Agents.Turns.IPermissionSnapshotSource
 T:Bazaar.Server.Agents.Turns.IRunningTurnIndex
 T:Bazaar.Server.Agents.Turns.IRunningTurnRegistrar

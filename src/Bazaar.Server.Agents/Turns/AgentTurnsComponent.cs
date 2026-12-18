@@ -219,6 +219,10 @@ public sealed class AgentTurnsComponent : ICdaxModule
         services.TryAddSingleton<ISessionTaintReader>(sp => sp.GetRequiredService<ISessionTaintStore>());
         // The session taint store and the crash markers (turns_inflight/0001) come from the Postgres provider (AddBazaarAgentsPostgres).
         services.TryAddSingleton(new TurnStarterOptions());
+        // The owner sets each agent's harness profile as an agent-scoped setting (doc 06 "Harness profiles", item 2).
+        services.TryAddSingleton<IHarnessProfileSource>(sp => sp.GetService<ISettingStore>() is { } store
+            ? new SettingsHarnessProfileSource(store)
+            : new FixedHarnessProfileSource());
         services.TryAddSingleton<IWakeChainDepthSource, NoWakeChainDepthSource>();
         services.TryAddSingleton<IDueInboxReader>(sp => new InboxDueReader(sp.GetRequiredService<IInboxStore>()));
         services.TryAddSingleton(sp => new TurnStarter(
@@ -227,7 +231,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<ITurnRunner>(),
             sp.GetRequiredService<TurnStarterOptions>(),
             sp.GetServices<ITaskSessionHook>(),
-            sp.GetService<IActiveTaskSource>()));
+            sp.GetService<IActiveTaskSource>(),
+            sp.GetService<IHarnessProfileSource>()));
         // Ends task sessions for the Ryusei card transition (ITaskSessionHook). No hook is registered by default, so this is a no-op.
         services.TryAddSingleton(sp => new TaskSessionEnder(sp.GetServices<ITaskSessionHook>()));
         // The agent, lease, inbox, turn and turn step stores (IAgentStore, ILeaseStore, IInboxStore, ITurnStore, ITurnStepStore)
