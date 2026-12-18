@@ -42,6 +42,12 @@ public sealed record GuestAgentOptions
     /// <summary>How long a socket transport keeps retrying to reach the host before the agent gives up.</summary>
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>
+    /// Unix socket the in-VM <c>bazaar</c> command talks to (doc 17 "In-VM bazaar command"), or null for none. The agent creates it with mode
+    /// 0600 inside a directory it makes 0700, so only the agent's own user can connect. Set by <c>--tools-socket</c>.
+    /// </summary>
+    public string? ToolsSocketPath { get; init; }
+
     /// <summary>Agent build string sent in Hello.</summary>
     public string AgentVersion { get; init; } = typeof(GuestAgentOptions).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
@@ -66,7 +72,7 @@ public sealed record GuestAgentOptions
     /// nonce file must exist now; needs <c>--nonce-file</c>, see the remarks), <c>--root</c> (repeatable,
     /// absolute, at least one), <c>--shell</c>, <c>--max-execs</c>, <c>--heartbeat-seconds</c>, <c>--transport</c>
     /// (<c>stdio</c>, <c>hvsock</c> or <c>vsock</c>; default <c>stdio</c>), <c>--hvsock-service-id</c>, <c>--vsock-port</c>, <c>--vsock-cid</c>,
-    /// <c>--connect-timeout-seconds</c>.
+    /// <c>--connect-timeout-seconds</c>, <c>--tools-socket</c> (absolute path of the in-VM command socket; absent means no in-VM command).
     /// </summary>
     /// <remarks>
     /// VM id and nonce come from the command line, not from the image. The golden image is shared by every VM of a
@@ -127,6 +133,7 @@ public sealed record GuestAgentOptions
         var vsockPort = HvSocketAddress.DefaultPort;
         uint vsockCid = 2;
         var connectSeconds = 60;
+        string? toolsSocket = null;
 
         for (var i = 0; i < args.Count; i++)
         {
@@ -186,6 +193,9 @@ public sealed record GuestAgentOptions
                 case "--connect-timeout-seconds":
                     connectSeconds = ParsePositive(name, value, _maxTimerSeconds);
                     break;
+                case "--tools-socket":
+                    toolsSocket = Path.IsPathFullyQualified(value) ? value : throw new ArgumentException("--tools-socket must be an absolute path.");
+                    break;
                 default:
                     throw new ArgumentException($"Unknown option '{name}'.");
             }
@@ -232,6 +242,7 @@ public sealed record GuestAgentOptions
             VsockPort = vsockPort,
             VsockHostCid = vsockCid,
             ConnectTimeout = TimeSpan.FromSeconds(connectSeconds),
+            ToolsSocketPath = toolsSocket,
         };
     }
 

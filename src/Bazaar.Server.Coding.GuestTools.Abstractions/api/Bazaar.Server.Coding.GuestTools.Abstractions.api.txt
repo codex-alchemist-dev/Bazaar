@@ -1,0 +1,5 @@
+api-version: 1.0.0
+F:Bazaar.Server.Coding.GuestTools.GuestToolScope.AuditKind
+M:Bazaar.Server.Coding.GuestTools.GuestToolScope.IsReachable(System.String)
+P:Bazaar.Server.Coding.GuestTools.GuestToolScope.Prefixes
+T:Bazaar.Server.Coding.GuestTools.GuestToolScope

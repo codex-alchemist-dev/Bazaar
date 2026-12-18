@@ -32,6 +32,7 @@ refs = "\n".join(f'    <ProjectReference Include="..\\..\\src\\{n}\\{n}.csproj" 
 ''')
 # Per-project API version overrides. A surface change after a baseline is cut needs a minor bump (SemVer gate).
 VERSIONS = {
+    "Bazaar.Server.VmTransport.Abstractions": "1, 1, 0",
     "Bazaar.RyuseiFuda.Abstractions": "1, 4, 0",
     "Bazaar.Client.Chat.Abstractions": "1, 1, 0",
     "Bazaar.Server.Identity.Abstractions": "1, 1, 0",

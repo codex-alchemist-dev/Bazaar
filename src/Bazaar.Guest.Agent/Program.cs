@@ -1,5 +1,11 @@
 using Bazaar.Guest.Agent;
 
+// "command" is the in-VM bazaar command (the image's /usr/local/bin/bazaar wrapper calls it); it never opens a guest channel.
+if (args.Length > 0 && args[0] == "command")
+{
+    return await BazaarCommand.RunAsync(args[1..], Console.Out, Console.Error);
+}
+
 // With the stdio transport, stdin and stdout carry the guest protocol, so every diagnostic goes to stderr.
 GuestAgentOptions options;
 try

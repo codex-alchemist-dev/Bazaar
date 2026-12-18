@@ -52,6 +52,12 @@ public static partial class LinuxGuestImageFiles
     /// <summary>The file the host's nonce delivery writes (doc 16 "Guest nonce").</summary>
     public const string NoncePath = "/run/bazaar/nonce";
 
+    /// <summary>The socket the agent opens for the in-VM <c>bazaar</c> command (doc 17 "In-VM bazaar command"); <c>/run/bazaar</c> is root-only.</summary>
+    public const string ToolsSocketPath = "/run/bazaar/tools.sock";
+
+    /// <summary>Where the <c>bazaar</c> command wrapper is installed. It runs the agent binary's <c>command</c> mode against <see cref="ToolsSocketPath"/>.</summary>
+    public const string CommandInstallPath = "/usr/local/bin/bazaar";
+
     /// <summary>The file a delivery may write the VM id to; when it is absent the launcher reads the SMBIOS system serial.</summary>
     public const string VmIdPath = "/run/bazaar/vm-id";
 
@@ -150,7 +156,7 @@ public static partial class LinuxGuestImageFiles
         sb.Append("  exit 78\n");
         sb.Append("fi\n");
         sb.Append("id=$(printf '%s' \"$hex\" | sed -E 's/^(.{8})(.{4})(.{4})(.{4})(.{12})$/\\1-\\2-\\3-\\4-\\5/')\n");
-        sb.Append(CultureInfo.InvariantCulture, $"exec {AgentInstallPath} --transport vsock --vsock-cid 2 --vsock-port {spec.VsockPort} --vm-id \"$id\" --nonce-file {NoncePath} --nonce-wait-seconds {spec.NonceWaitSeconds}");
+        sb.Append(CultureInfo.InvariantCulture, $"exec {AgentInstallPath} --transport vsock --vsock-cid 2 --vsock-port {spec.VsockPort} --vm-id \"$id\" --nonce-file {NoncePath} --nonce-wait-seconds {spec.NonceWaitSeconds} --tools-socket {ToolsSocketPath}");
         foreach (var root in spec.Roots)
         {
             sb.Append(CultureInfo.InvariantCulture, $" --root {root}");
@@ -182,6 +188,10 @@ public static partial class LinuxGuestImageFiles
         sb.Append(CultureInfo.InvariantCulture, $"install -m 0644 \"$stage/{UnitName}\" \"$root/etc/systemd/system/{UnitName}\"\n");
         sb.Append("install -m 0644 \"$stage/bazaar.tmpfiles.conf\" \"$root/etc/tmpfiles.d/bazaar.conf\"\n");
         sb.Append(CultureInfo.InvariantCulture, $"ln -sf /etc/systemd/system/{UnitName} \"$root/etc/systemd/system/multi-user.target.wants/{UnitName}\"\n");
+        // The in-VM bazaar command: a wrapper over the agent binary, holding no secret (doc 17 "In-VM bazaar command").
+        sb.Append("install -d -m 0755 \"$root/usr/local/bin\"\n");
+        sb.Append(CultureInfo.InvariantCulture, $"printf '#!/bin/sh\\nexec {AgentInstallPath} command --socket {ToolsSocketPath} \"$@\"\\n' > \"$root{CommandInstallPath}\"\n");
+        sb.Append(CultureInfo.InvariantCulture, $"chmod 0755 \"$root{CommandInstallPath}\"\n");
         foreach (var path in spec.Roots.Where(r => !r.StartsWith("/run/", StringComparison.Ordinal)))
         {
             sb.Append(CultureInfo.InvariantCulture, $"install -d -m 0755 \"$root{path}\"\n");
