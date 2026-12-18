@@ -22,6 +22,12 @@ public readonly record struct TurnBudgetDecision(bool Allowed, string? Reason)
     /// <summary>The call may go ahead.</summary>
     public static TurnBudgetDecision Allow { get; } = new(true, null);
 
+    /// <summary>
+    /// Tokens left in the agent's tightest quota window, when the budget knows it; shown to the model on the per-step meter (doc 06 "Harness
+    /// profiles", item 1). Null when unknown. Informational only: it never allows or denies anything.
+    /// </summary>
+    public long? Remaining { get; init; }
+
     /// <summary>The call is denied for <paramref name="reason"/>.</summary>
     public static TurnBudgetDecision Deny(string reason) => new(false, reason);
 }

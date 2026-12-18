@@ -37,6 +37,22 @@ public sealed class TokenBudgetGatesTests
     }
 
     [Fact]
+    public async Task An_allowed_check_reports_the_tokens_left_for_the_meter()
+    {
+        // Doc 06 "Harness profiles" item 1: the per-step meter shows the quota left.
+        var (service, _) = Build(hour: 100);
+        var budget = new TurnTokenBudgetAdapter(service);
+        var agent = Guid.CreateVersion7();
+        await budget.RecordAsync(agent, 40, Ct);
+
+        var allowed = await budget.CheckAsync(agent, Ct);
+
+        Assert.True(allowed.Allowed);
+        // Peek asks for room for one more token, so the tightest window reports 59 or 60 depending on that probe.
+        Assert.InRange(allowed.Remaining.GetValueOrDefault(-1), 59, 60);
+    }
+
+    [Fact]
     public async Task A_booked_spend_may_overshoot_the_window_and_the_next_check_denies()
     {
         var (service, _) = Build(hour: 100);

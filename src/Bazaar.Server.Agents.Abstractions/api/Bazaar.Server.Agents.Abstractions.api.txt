@@ -1,4 +1,4 @@
-api-version: 1.9.0
+api-version: 1.10.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -464,6 +464,7 @@ M:Bazaar.Server.Agents.Turns.Tools.IContextualTool.ExecuteAsync(System.Text.Json
 M:Bazaar.Server.Agents.Turns.Tools.IInFlightCallStore.BeginAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.Tools.IInFlightCallStore.CompleteAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.Tools.IInFlightCallStore.HasUnfinishedAsync(System.String,System.Threading.CancellationToken)
+M:Bazaar.Server.Agents.Turns.Tools.ISelfTimedTool.CallTimeout(System.Text.Json.JsonElement)
 M:Bazaar.Server.Agents.Turns.Tools.ITool.ExecuteAsync(System.Text.Json.JsonElement,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.Tools.IToolRegistry.TryGet(System.String,Bazaar.Server.Agents.Turns.Tools.ITool&)
 M:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.#ctor(System.Guid,System.Guid,System.Guid,System.Int32,System.Nullable`1[System.Guid])
@@ -782,6 +783,7 @@ P:Bazaar.Server.Agents.Turns.TurnBoundary.TurnId
 P:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Allow
 P:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Allowed
 P:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Reason
+P:Bazaar.Server.Agents.Turns.TurnBudgetDecision.Remaining
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.AgentId
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.InboxItemIds
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.InboxRefs
@@ -820,6 +822,7 @@ P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.ConcurrencySafeTools
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.IdempotentTools
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.LeaseDuration
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.MaxPostBytes
+P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.Meter
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.StepCap
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.TokenCeiling
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.ToolCatalogue
@@ -940,6 +943,7 @@ T:Bazaar.Server.Agents.Turns.ToolDispatchResult
 T:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions
 T:Bazaar.Server.Agents.Turns.Tools.IContextualTool
 T:Bazaar.Server.Agents.Turns.Tools.IInFlightCallStore
+T:Bazaar.Server.Agents.Turns.Tools.ISelfTimedTool
 T:Bazaar.Server.Agents.Turns.Tools.ITool
 T:Bazaar.Server.Agents.Turns.Tools.IToolRegistry
 T:Bazaar.Server.Agents.Turns.Tools.ToolCallContext

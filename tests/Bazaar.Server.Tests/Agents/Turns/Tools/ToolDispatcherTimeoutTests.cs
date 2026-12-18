@@ -55,6 +55,50 @@ public sealed class ToolDispatcherTimeoutTests
         Assert.DoesNotContain(audit.Entries, e => e.Payload.Contains("tool_timeout", StringComparison.Ordinal));
     }
 
+    /// <summary>A tool that reports its own time limit from its arguments, like <c>shell</c> with <c>timeout_seconds</c>.</summary>
+    private sealed class SelfTimedTool(TimeSpan? own, Func<System.Text.Json.JsonElement, Task<string>> run) : ITool, ISelfTimedTool
+    {
+        public Task<string> ExecuteAsync(System.Text.Json.JsonElement args, CancellationToken cancellationToken) => run(args);
+
+        public TimeSpan? CallTimeout(System.Text.Json.JsonElement args) => own;
+    }
+
+    private static ToolDispatcher BuildSelfTimed(TimeSpan timeout, TimeSpan? own, Func<System.Text.Json.JsonElement, Task<string>> run) =>
+        new(
+            new FakeToolRegistry(("gc.post", new SelfTimedTool(own, run))),
+            new FakePolicyEngine(_allow),
+            new FakeSessionTaintStore(SessionTaint.Clean),
+            new FakeInFlightCallStore(),
+            new FakeAuditLog(),
+            TimeProvider.System,
+            new ToolDispatcherOptions { ToolCallTimeout = timeout });
+
+    [Fact]
+    public async Task A_call_that_set_its_own_longer_limit_runs_past_the_dispatcher_limit()
+    {
+        // Doc 17 "Freehand profile and model-set timeouts" item 1: the agent asked to wait, so the 150 ms backstop does not cut it off.
+        var d = BuildSelfTimed(TimeSpan.FromMilliseconds(150), TimeSpan.FromSeconds(5), async _ =>
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(600), TestContext.Current.CancellationToken);
+            return """{"ok":true}""";
+        });
+
+        var result = await d.InvokeAsync(Request(), TestContext.Current.CancellationToken);
+
+        Assert.Equal("""{"ok":true}""", result.ResultJson);
+    }
+
+    [Fact]
+    public async Task A_self_timed_tool_with_no_limit_for_its_arguments_keeps_the_dispatcher_limit()
+    {
+        var never = new TaskCompletionSource<string>();
+        var d = BuildSelfTimed(TimeSpan.FromMilliseconds(150), null, _ => never.Task);
+
+        var result = await d.InvokeAsync(Request(), TestContext.Current.CancellationToken);
+
+        Assert.Contains("tool failed", result.ResultJson, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task The_caller_cancelling_is_still_a_cancellation_not_a_timeout()
     {

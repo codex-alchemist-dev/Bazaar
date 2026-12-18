@@ -170,8 +170,10 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // may run in parallel are the registrations that declare ConcurrencySafe, so a tool is parallel only if its own component said so.
         var pipeline = ToolResultsFrom(configuration);
         var lease = LeaseFrom(configuration);
+        var meter = configuration.GetValue<bool?>("Bazaar:AgentTurns:Meter") ?? true;
         services.TryAddSingleton(sp => new TurnRunnerOptions
         {
+            Meter = meter,
             LeaseDuration = lease,
             ToolResults = pipeline,
             ConcurrencySafeTools = sp.GetServices<ToolRegistration>().Where(r => r.ConcurrencySafe).Select(r => r.Name).ToArray(),
