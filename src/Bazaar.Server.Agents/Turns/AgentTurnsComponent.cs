@@ -60,7 +60,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["audit", "gateway", "presence-sources", "security", "souls", "thinking-gc", "tool-hooks"],
+        SoftDependsOn: ["agent-self-context", "audit", "gateway", "presence-sources", "security", "souls", "thinking-gc", "tool-hooks"],
         Provides: ["feature:agent-turns"],
         Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
         SingleOwnerSeams: ["ITurnRunner", "TurnRunner"],

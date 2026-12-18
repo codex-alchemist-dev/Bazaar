@@ -13,7 +13,7 @@ namespace Bazaar.Server.Agents.SelfContext.Tests;
 /// <summary>The real turn runner with the real context tools: the agent reads its history, drops old memory, and the next model call no longer carries it.</summary>
 public sealed class RunnerTests
 {
-    private const string Manifest = """{"sections":[{"section":"System","items":[{}]},{"section":"Memory","items":[{}]},{"section":"Inbox","items":[{}]}]}""";
+    private const string _manifest = """{"sections":[{"section":"System","items":[{}]},{"section":"Memory","items":[{}]},{"section":"Inbox","items":[{}]}]}""";
 
     [Fact]
     public async Task An_edited_history_is_what_the_next_model_call_sees()
@@ -38,7 +38,8 @@ public sealed class RunnerTests
 
         var outcome = await runner.RunAsync(
             new TurnRunRequest(agent, Guid.CreateVersion7(), TurnRole.Actor, "mention", [item.InboxItemId], "h", "route",
-                [SelfContextToolNames.Read, SelfContextToolNames.Replace], TriggerGcId: "gc"),
+                [SelfContextToolNames.Read, SelfContextToolNames.Replace], TriggerGcId: "gc")
+            { Profile = HarnessProfile.Freehand },
             TestContext.Current.CancellationToken);
 
         Assert.Equal(TurnEndReason.FinalMessage, outcome.Reason);
@@ -57,7 +58,7 @@ public sealed class RunnerTests
         public Task<ContextPlan> BuildAsync(TurnContextRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(new ContextPlan(
                 [new ModelMessage(ModelRole.System, "soul"), new ModelMessage(ModelRole.User, "old memory " + new string('m', 800)), new ModelMessage(ModelRole.User, "inbox: hi")],
-                Manifest));
+                _manifest));
     }
 
     private sealed class NullPosts : IAgentPostSink

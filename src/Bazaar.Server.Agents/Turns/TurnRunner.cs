@@ -215,7 +215,7 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             {
                 // The agent's editable working context (doc 06 "Harness profiles" item 4), when the turn is offered its tools.
                 run.SelfContext = _selfContext?.Begin(new SelfContextStart(
-                    request.AgentId, request.SessionId, run.TurnId, request.ToolAllowlist, ProtectedContext.From(plan)));
+                    request.AgentId, request.SessionId, run.TurnId, request.Profile == HarnessProfile.Freehand, request.ToolAllowlist, ProtectedContext.From(plan)));
                 try
                 {
                     run.Reason = await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);

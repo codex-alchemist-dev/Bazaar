@@ -17,12 +17,14 @@ public interface ISelfContextHost
 /// <param name="AgentId">The agent the turn runs for.</param>
 /// <param name="SessionId">The agent's session; its taint is read from here and never lowered.</param>
 /// <param name="TurnId">The turn.</param>
+/// <param name="Freehand">Whether the agent runs the <c>freehand</c> profile (doc 06 "Harness profiles" item 4: the working context is freehand only).</param>
 /// <param name="ToolAllowlist">The tools the turn may call. The context is kept only when it names the context tools.</param>
 /// <param name="Protected">Messages the agent must not change or drop: the System section, Inbox and permission snapshot of the first context. Compared by role and text.</param>
 public sealed record SelfContextStart(
     Guid AgentId,
     Guid SessionId,
     Guid TurnId,
+    bool Freehand,
     IReadOnlyList<string> ToolAllowlist,
     IReadOnlyList<ModelMessage> Protected);
 

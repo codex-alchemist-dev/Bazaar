@@ -11,14 +11,14 @@ public sealed class TurnTests
     private static readonly ModelMessage _memory = new(ModelRole.User, "memory " + new string('m', 300));
     private static readonly ModelMessage _inbox = new(ModelRole.User, "inbox");
 
-    private static (SelfContextRegistry Registry, ISelfContextTurn? Turn, ToolCallContext Context) Start(string[] allowlist, bool enabled = true)
+    private static (SelfContextRegistry Registry, ISelfContextTurn? Turn, ToolCallContext Context) Start(string[] allowlist, bool enabled = true, bool freehand = true)
     {
         var registry = new SelfContextRegistry();
         var options = new SelfContextOptions { Enabled = enabled, MirrorEverySteps = 1000 };
         var host = new SelfContextHost(registry, options, () => new WorkingNoteMirror(() => null, null, options, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
         var agent = Guid.CreateVersion7();
         var turnId = Guid.CreateVersion7();
-        var turn = host.Begin(new SelfContextStart(agent, Guid.CreateVersion7(), turnId, allowlist, [_system, _inbox]));
+        var turn = host.Begin(new SelfContextStart(agent, Guid.CreateVersion7(), turnId, freehand, allowlist, [_system, _inbox]));
         return (registry, turn, new ToolCallContext(agent, Guid.CreateVersion7(), turnId));
     }
 
@@ -29,6 +29,7 @@ public sealed class TurnTests
     {
         Assert.Null(Start(["search"]).Turn);
         Assert.Null(Start([SelfContextToolNames.Read], enabled: false).Turn);
+        Assert.Null(Start([SelfContextToolNames.Read], freehand: false).Turn);
     }
 
     [Fact]

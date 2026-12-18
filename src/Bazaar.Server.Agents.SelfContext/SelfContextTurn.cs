@@ -119,7 +119,7 @@ internal sealed class SelfContextHost(SelfContextRegistry registry, SelfContextO
     public ISelfContextTurn? Begin(SelfContextStart start)
     {
         ArgumentNullException.ThrowIfNull(start);
-        if (!options.Enabled || !start.ToolAllowlist.Any(t => t is SelfContextToolNames.Read or SelfContextToolNames.Replace))
+        if (!options.Enabled || !start.Freehand || !start.ToolAllowlist.Any(t => t is SelfContextToolNames.Read or SelfContextToolNames.Replace))
             return null;
         var turn = new SelfContextTurn(start, registry, mirror(), options);
         registry.Add(turn);
