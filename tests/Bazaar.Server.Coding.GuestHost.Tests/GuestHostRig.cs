@@ -10,10 +10,10 @@ using Bazaar.Server.VmTransport;
 namespace Bazaar.Server.Coding.GuestHost.Tests;
 
 /// <summary>The agent's VM as the VM store lists it.</summary>
-internal sealed class ListedVms(Guid vmId, string name) : IAgentVmLookup
+internal sealed class ListedVms(Guid vmId, string name, GuestOs os = GuestOs.Linux) : IAgentVmLookup
 {
     public ValueTask<IReadOnlyList<AgentVmInfo>> ListAsync(Guid agentId, CancellationToken ct) =>
-        ValueTask.FromResult<IReadOnlyList<AgentVmInfo>>([new AgentVmInfo(vmId, GuestOs.Linux, name, false)]);
+        ValueTask.FromResult<IReadOnlyList<AgentVmInfo>>([new AgentVmInfo(vmId, os, name, false)]);
 }
 
 /// <summary>The scoped mounts the VM store holds. Only the per-agent listing is used.</summary>
@@ -34,9 +34,11 @@ internal sealed class ListedMounts(params ScopedMountRow[] rows) : IScopedMountS
 }
 
 /// <summary>A fixed guest layout whose workspace path is a local folder, so a real guest agent on this machine sees the same files the host's share holds.</summary>
-internal sealed class LocalGuestLayout(string workspacePath) : IGuestMountLayoutProvider
+internal sealed class LocalGuestLayout(string workspacePath, string? windowsWorkspacePath = null) : IGuestMountLayoutProvider
 {
-    public GuestMountLayout GetLayout(GuestOs os) => new("/unused/soul", workspacePath, "/unused/profile");
+    public GuestMountLayout GetLayout(GuestOs os) => os == GuestOs.Windows && windowsWorkspacePath is not null
+        ? new(@"C:\unused\soul", windowsWorkspacePath, @"C:\unused\profile")
+        : new("/unused/soul", workspacePath, "/unused/profile");
 }
 
 /// <summary>

@@ -1,4 +1,5 @@
 using Bazaar.Degradation;
+using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingReview;
@@ -75,7 +76,8 @@ public static class CodingToolHandlerRegistration
             // handlers. Resolving it on the first spawn, not while the handlers are built, breaks that cycle (found by a live host composition).
             : new SubagentSpawnToolHandler(
                 new LazySubagentSpawner(() => sp.GetRequiredService<ISubagentSpawner>()),
-                sp.GetRequiredService<ICodingToolHostContext>()));
+                sp.GetRequiredService<ICodingToolHostContext>(),
+                sp.GetService<IHarnessProfileSource>()));
         return services;
     }
 

@@ -1,5 +1,6 @@
 using Bazaar.Server.Coding.Checks;
 using Bazaar.Server.Coding.Workspace;
+using Bazaar.Server.VmMounts.Abstractions;
 using GuestFileWire = Bazaar.Server.VmTransport.IGuestChannel;
 
 namespace Bazaar.Server.CodingRunner;
@@ -18,6 +19,14 @@ public interface IGuestWorktreeSource
 {
     /// <summary>Returns the target for the agent's worktree, or null when the key names none for this agent.</summary>
     ValueTask<GuestWorktreeTarget?> ResolveAsync(string agentId, string worktreeKey, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns the target in the agent's VM of the given OS (doc 17 "Freehand profile and model-set timeouts", item 4: <c>shell</c> with <c>vm</c>).
+    /// The default serves Linux through <see cref="ResolveAsync(string, string, CancellationToken)"/> and refuses any other OS, so a source that knows no
+    /// Windows guest fails closed.
+    /// </summary>
+    ValueTask<GuestWorktreeTarget?> ResolveAsync(string agentId, string worktreeKey, GuestOs os, CancellationToken cancellationToken) =>
+        os == GuestOs.Linux ? ResolveAsync(agentId, worktreeKey, cancellationToken) : ValueTask.FromResult<GuestWorktreeTarget?>(null);
 }
 
 /// <summary>What a check command measures. A failing <see cref="Build"/> stops the run; <see cref="Test"/> output is read for counts.</summary>

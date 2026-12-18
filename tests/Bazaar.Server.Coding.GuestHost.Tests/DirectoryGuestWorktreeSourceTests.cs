@@ -1,4 +1,6 @@
+using Bazaar.Server.CodingGit.Fakes;
 using Bazaar.Server.VmMounts.Abstractions;
+using Bazaar.Server.VmTransport;
 
 namespace Bazaar.Server.Coding.GuestHost.Tests;
 
@@ -40,6 +42,32 @@ public sealed class DirectoryGuestWorktreeSourceTests
         Assert.Null(await good.ResolveAsync(Guid.NewGuid().ToString("D"), rig.Key, ct));
         Assert.Null(await good.ResolveAsync(agent, " ", ct));
         Assert.Null(await good.ResolveAsync("not-a-guid", rig.Key, ct));
+    }
+
+    [Fact]
+    public async Task The_windows_vm_resolves_to_the_windows_workspace_path_with_backslashes_and_no_file_wire()
+    {
+        await using var rig = await GuestHostRig.StartAsync();
+        var ct = TestContext.Current.CancellationToken;
+        var agent = rig.AgentId.ToString("D");
+        var registry = new GuestChannelRegistry();
+        registry.Register(rig.VmId, agent, "vm-win", GuestOs.Windows, rig.Channel);
+        var directory = new GuestChannelDirectory(registry, new ListedVms(rig.VmId, "vm-win", GuestOs.Windows));
+        const string windowsWorkspace = @"C:\Bazaar\Workspace";
+        ScopedMountRow Mount(string guestPath = windowsWorkspace) => rig.WorkspaceMount() with { GuestPath = guestPath, VmId = rig.VmId };
+        DirectoryGuestWorktreeSource Source(params ScopedMountRow[] mounts) => new(
+            directory, rig.Worktrees, new FixedWorkShareLayout(rig.Share, rig.Passport), new LocalGuestLayout(rig.Share, windowsWorkspace), new ListedMounts(mounts));
+
+        var target = await Source(Mount()).ResolveAsync(agent, rig.Key, GuestOs.Windows, ct);
+
+        Assert.NotNull(target);
+        Assert.Equal(windowsWorkspace + @"\" + GuestHostRig.RepoId + @"\" + GuestHostRig.Slug, target.GuestRoot);
+        Assert.Null(target.Files);
+        // The mount's guest path is compared without case on Windows, and a mount at another path serves nothing.
+        Assert.NotNull(await Source(Mount(@"c:\bazaar\workspace\")).ResolveAsync(agent, rig.Key, GuestOs.Windows, ct));
+        Assert.Null(await Source(Mount(@"C:\Other")).ResolveAsync(agent, rig.Key, GuestOs.Windows, ct));
+        // The Linux question finds no Linux VM in this directory, and no source of Linux-only ports serves Windows by default.
+        Assert.Null(await Source(Mount()).ResolveAsync(agent, rig.Key, ct));
     }
 
     [Fact]
