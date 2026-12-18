@@ -223,3 +223,31 @@ public static class ExecRefusalCodes
     /// <summary>The program could not be started, for example because it does not exist.</summary>
     public const string ProgramNotStarted = "program-not-started";
 }
+
+/// <summary>
+/// Guest asks the host to run one coordination tool for the agent's running turn (protocol version 5, doc 17 "In-VM bazaar command").
+/// The frame names no agent, turn or credential: the host takes the caller from the channel the frame arrived on.
+/// </summary>
+/// <param name="Id">Call id, unique per channel; the answer carries it back.</param>
+/// <param name="Tool">The tool name. Empty asks for the list of tools the running turn may call from the VM.</param>
+/// <param name="ArgumentsJson">The tool arguments as a JSON object, as text.</param>
+public sealed record ToolCall(string Id, string Tool, string ArgumentsJson) : GuestMessage;
+
+/// <summary>The host's answer to a <see cref="ToolCall"/> (protocol version 5).</summary>
+/// <param name="Id">The call id.</param>
+/// <param name="Status">One of <see cref="ToolCallStatus"/>.</param>
+/// <param name="ResultJson">The tool result (status <c>ran</c>), or a JSON object with the refusal reason.</param>
+public sealed record ToolResult(string Id, string Status, string ResultJson) : GuestMessage;
+
+/// <summary>Values of <see cref="ToolResult.Status"/>.</summary>
+public static class ToolCallStatus
+{
+    /// <summary>The tool ran; the result is its JSON result.</summary>
+    public const string Ran = "ran";
+
+    /// <summary>The call was refused or denied (no running turn, not allowed, policy, approval pending). Nothing ran.</summary>
+    public const string Refused = "refused";
+
+    /// <summary>The host failed while handling the call.</summary>
+    public const string Fault = "fault";
+}

@@ -108,6 +108,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.BrowserPool.Abstractions\Bazaar.Server.BrowserPool.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Calendar.Abstractions\Bazaar.Server.Calendar.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Coding.Abstractions\Bazaar.Server.Coding.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Coding.GuestTools.Abstractions\Bazaar.Server.Coding.GuestTools.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingBench.Abstractions\Bazaar.Server.CodingBench.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingEdit.Abstractions\Bazaar.Server.CodingEdit.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingGit.Abstractions\Bazaar.Server.CodingGit.Abstractions.csproj" />

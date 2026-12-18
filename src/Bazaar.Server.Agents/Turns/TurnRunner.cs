@@ -474,6 +474,9 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
     }
 
     /// <summary>Whether the kill switch denies this agent now. With no gate composed the turn runs, as in unit tests; the host composes one, and fails closed when no kill switch is registered.</summary>
+    /// <summary>The coding tool during which the in-VM bazaar command can record steps of the turn.</summary>
+    private const string _shellTool = "shell";
+
     private bool IsStopped(Guid agentId) => _killSwitch?.Check(agentId) is { Allowed: false };
 
     /// <summary>
@@ -760,6 +763,12 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             run.TurnId, n, JsonSerializer.Serialize(new ToolStepPayload(call.Id, result.Outcome, result.ResultJson, result.Reason), TurnRunnerJson.Default.ToolStepPayload), ct)
             .ConfigureAwait(false);
         run.InFlight = null;
+        if (call.Name == _shellTool)
+        {
+            // The in-VM bazaar command (doc 17 item 5) records its calls as tool steps of this turn while shell runs; count them toward the cap.
+            run.StepCount = Math.Max(run.StepCount, (await _steps.ListAsync(run.TurnId, ct).ConfigureAwait(false)).Count);
+        }
+
         await AtBoundaryAsync(run, TurnStepKind.Tool, TurnBoundaryPoint.AfterComplete, idempotent, call.Name, ct).ConfigureAwait(false);
         await RecordThinkingAsync(run, ThinkingEntryKind.Tool, $"Tool {call.Name}: {result.Outcome}", ct).ConfigureAwait(false);
         return (null, ToolContent(result.Outcome, result.ResultJson, result.Reason, result.Denial));

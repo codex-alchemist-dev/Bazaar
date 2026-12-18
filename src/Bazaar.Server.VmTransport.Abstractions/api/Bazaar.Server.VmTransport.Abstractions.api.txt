@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.VmTransport.GuestTransportKind.HvSocket
 F:Bazaar.Server.VmTransport.GuestTransportKind.Loopback
 F:Bazaar.Server.VmTransport.GuestTransportKind.Vsock
@@ -44,6 +44,12 @@ M:Bazaar.Server.VmTransport.GuestOpenTarget.Equals(Bazaar.Server.VmTransport.Gue
 M:Bazaar.Server.VmTransport.GuestOpenTarget.Equals(System.Object)
 M:Bazaar.Server.VmTransport.GuestOpenTarget.GetHashCode()
 M:Bazaar.Server.VmTransport.GuestOpenTarget.ToString()
+M:Bazaar.Server.VmTransport.GuestToolCallReply.#ctor(System.String,System.String)
+M:Bazaar.Server.VmTransport.GuestToolCallReply.Deconstruct(System.String&,System.String&)
+M:Bazaar.Server.VmTransport.GuestToolCallReply.Equals(Bazaar.Server.VmTransport.GuestToolCallReply)
+M:Bazaar.Server.VmTransport.GuestToolCallReply.Equals(System.Object)
+M:Bazaar.Server.VmTransport.GuestToolCallReply.GetHashCode()
+M:Bazaar.Server.VmTransport.GuestToolCallReply.ToString()
 M:Bazaar.Server.VmTransport.GuestTreeFile.#ctor(System.String,System.Int64,System.String)
 M:Bazaar.Server.VmTransport.GuestTreeFile.Deconstruct(System.String&,System.Int64&,System.String&)
 M:Bazaar.Server.VmTransport.GuestTreeFile.Equals(Bazaar.Server.VmTransport.GuestTreeFile)
@@ -70,6 +76,7 @@ M:Bazaar.Server.VmTransport.IGuestChannel.ResolveRealPathAsync(System.String,Sys
 M:Bazaar.Server.VmTransport.IGuestChannelDirectory.ListAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.VmTransport.IGuestChannelDirectory.TryGetAsync(System.String,Bazaar.Server.VmMounts.Abstractions.GuestOs,System.Threading.CancellationToken)
 M:Bazaar.Server.VmTransport.IGuestChannelDirectory.TryGetByVmAsync(System.Guid,System.Threading.CancellationToken)
+M:Bazaar.Server.VmTransport.IGuestChannelDirectory.TryGetGuestByVmAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.VmTransport.IGuestConnectionListener.AcceptAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.VmTransport.IGuestNonceVerifier.VerifyAndConsumeAsync(System.Guid,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.VmTransport.IGuestOpenTargets.GetAsync(System.Guid,System.Threading.CancellationToken)
@@ -78,6 +85,7 @@ M:Bazaar.Server.VmTransport.IGuestPeerIdResolver.ResolveAsync(Bazaar.Server.VmTr
 M:Bazaar.Server.VmTransport.IGuestPty.CloseAsync()
 M:Bazaar.Server.VmTransport.IGuestPty.ResizeAsync(System.Int32,System.Int32,System.Threading.CancellationToken)
 M:Bazaar.Server.VmTransport.IGuestPty.WriteAsync(System.ReadOnlyMemory`1[System.Byte],System.Threading.CancellationToken)
+M:Bazaar.Server.VmTransport.IGuestToolCallHandler.HandleAsync(System.Guid,Bazaar.Server.VmTransport.IGuestChannel,System.String,System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.VmTransport.NoAgentVmLookup.#ctor()
 M:Bazaar.Server.VmTransport.NoAgentVmLookup.ListAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.Server.VmTransport.OutputChunk.#ctor(System.Int64,System.String,System.String)
@@ -120,6 +128,8 @@ P:Bazaar.Server.VmTransport.GuestOpenTarget.Openable
 P:Bazaar.Server.VmTransport.GuestOpenTarget.Os
 P:Bazaar.Server.VmTransport.GuestOpenTarget.Verifier
 P:Bazaar.Server.VmTransport.GuestOpenTarget.VmId
+P:Bazaar.Server.VmTransport.GuestToolCallReply.ResultJson
+P:Bazaar.Server.VmTransport.GuestToolCallReply.Status
 P:Bazaar.Server.VmTransport.GuestTreeFile.Path
 P:Bazaar.Server.VmTransport.GuestTreeFile.Sha256
 P:Bazaar.Server.VmTransport.GuestTreeFile.Size
@@ -145,6 +155,7 @@ T:Bazaar.Server.VmTransport.GuestDirectoryEntry
 T:Bazaar.Server.VmTransport.GuestExecRefusedException
 T:Bazaar.Server.VmTransport.GuestFileException
 T:Bazaar.Server.VmTransport.GuestOpenTarget
+T:Bazaar.Server.VmTransport.GuestToolCallReply
 T:Bazaar.Server.VmTransport.GuestTransportKind
 T:Bazaar.Server.VmTransport.GuestTreeFile
 T:Bazaar.Server.VmTransport.GuestTreePage
@@ -158,5 +169,6 @@ T:Bazaar.Server.VmTransport.IGuestNonceVerifier
 T:Bazaar.Server.VmTransport.IGuestOpenTargets
 T:Bazaar.Server.VmTransport.IGuestPeerIdResolver
 T:Bazaar.Server.VmTransport.IGuestPty
+T:Bazaar.Server.VmTransport.IGuestToolCallHandler
 T:Bazaar.Server.VmTransport.NoAgentVmLookup
 T:Bazaar.Server.VmTransport.OutputChunk

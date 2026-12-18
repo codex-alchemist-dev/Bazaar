@@ -14,10 +14,10 @@ public static class GuestFrameCodec
 {
     /// <summary>
     /// Highest protocol version this build speaks; each frame carries the lowest version that defines its type. Version 2 added PutFileResult, GetFileError, PtyExit and ExecError; version 3
-    /// added the DeleteFile, ListFiles and ResolveRealPath requests and their results; version 4 added ListTree and DeleteTree and their results. The other messages have the same
+    /// added the DeleteFile, ListFiles and ResolveRealPath requests and their results; version 4 added ListTree and DeleteTree and their results; version 5 added ToolCall and ToolResult (the in-VM bazaar command). The other messages have the same
     /// layout in every version.
     /// </summary>
-    public const byte Version = 4;
+    public const byte Version = 5;
 
     /// <summary>Oldest protocol version this build still reads, so frames from older peers still parse.</summary>
     private const byte _oldestReadableVersion = 1;
@@ -120,6 +120,7 @@ public static class GuestFrameCodec
         "putFileResult" or "getFileError" or "ptyExit" or "execError" => 2,
         "deleteFile" or "deleteFileResult" or "listFiles" or "listFilesResult" or "resolveRealPath" or "resolveRealPathResult" => 3,
         "listTree" or "listTreeResult" or "deleteTree" or "deleteTreeResult" => 4,
+        "toolCall" or "toolResult" => 5,
         _ => 1,
     };
 
@@ -151,6 +152,8 @@ public static class GuestFrameCodec
         ListTreeResult m => ("listTreeResult", JsonSerializer.SerializeToUtf8Bytes(m, GuestJsonContext.Default.ListTreeResult)),
         DeleteTree m => ("deleteTree", JsonSerializer.SerializeToUtf8Bytes(m, GuestJsonContext.Default.DeleteTree)),
         DeleteTreeResult m => ("deleteTreeResult", JsonSerializer.SerializeToUtf8Bytes(m, GuestJsonContext.Default.DeleteTreeResult)),
+        ToolCall m => ("toolCall", JsonSerializer.SerializeToUtf8Bytes(m, GuestJsonContext.Default.ToolCall)),
+        ToolResult m => ("toolResult", JsonSerializer.SerializeToUtf8Bytes(m, GuestJsonContext.Default.ToolResult)),
         _ => throw new GuestFrameException($"No guest tag for message type {message.GetType().Name}."),
     };
 
@@ -182,6 +185,8 @@ public static class GuestFrameCodec
         "listTreeResult" => Parse(body, GuestJsonContext.Default.ListTreeResult, tag),
         "deleteTree" => Parse(body, GuestJsonContext.Default.DeleteTree, tag),
         "deleteTreeResult" => Parse(body, GuestJsonContext.Default.DeleteTreeResult, tag),
+        "toolCall" => Parse(body, GuestJsonContext.Default.ToolCall, tag),
+        "toolResult" => Parse(body, GuestJsonContext.Default.ToolResult, tag),
         _ => throw new GuestFrameException($"Unknown guest message type '{tag}'. The channel must close."),
     };
 
