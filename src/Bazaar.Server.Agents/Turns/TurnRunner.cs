@@ -202,7 +202,10 @@ public sealed class TurnRunner : ITurnRunner, ITurnResumer
             await LoadHistoryAsync(run, ct).ConfigureAwait(false);
             var plan = await _assembler.BuildAsync(
                 new TurnContextRequest(
-                    request.AgentId, run.TurnId, request.Role, request.WakeReason, request.InboxItemIds, request.TriggerGcId, request.TriggerGcSeq, request.InboxRefs),
+                    request.AgentId, run.TurnId, request.Role, request.WakeReason, request.InboxItemIds, request.TriggerGcId, request.TriggerGcSeq, request.InboxRefs)
+                {
+                    Profile = request.Profile,
+                },
                 ct).ConfigureAwait(false);
             if (resumeTurnId is null)
                 await _turns.SetContextManifestAsync(run.TurnId, plan.ManifestJson, ct).ConfigureAwait(false);

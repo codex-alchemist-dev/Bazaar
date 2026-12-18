@@ -100,6 +100,20 @@ public sealed class IntakeToolTests
     }
 
     [Fact]
+    public async Task A_freehand_proposer_lists_the_objectives_without_saying_what_to_do_with_them()
+    {
+        var source = new ObjectiveProposerContextSource(new FakeObjectives(Objective("roadmap/objectives/a.md", RoadmapStatus.Active)), On());
+
+        var items = await source.ReadAsync(
+            new TurnContextRequest(Guid.CreateVersion7(), Guid.CreateVersion7(), default, "mention", []) { Profile = HarnessProfile.Freehand },
+            TestContext.Current.CancellationToken);
+
+        var text = Assert.Single(items).Text;
+        Assert.Contains("roadmap/objectives/a.md", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("kanban.create_task", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_proposer_lists_only_active_unstarted_objectives_whose_dependencies_are_done()
     {
         var source = new ObjectiveProposerContextSource(new FakeObjectives(

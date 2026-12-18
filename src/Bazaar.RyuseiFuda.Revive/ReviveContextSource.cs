@@ -41,7 +41,9 @@ public sealed class ReviveContextSource(TaskService tasks, TimeProvider time) : 
                 version,
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"Revive {n}: you own this card and it has not changed for {(int)idle.TotalMinutes} minutes, and nothing else is waiting for you. Continue the work, report in the card's GC, and move it with kanban.transition when it is ready for review. If you are blocked, say so in the card's GC. {line}"),
+                    request.Profile == HarnessProfile.Freehand
+                        ? $"Revive {n}: you own this card and it has not changed for {(int)idle.TotalMinutes} minutes, and nothing else is waiting for you. {line}"
+                        : $"Revive {n}: you own this card and it has not changed for {(int)idle.TotalMinutes} minutes, and nothing else is waiting for you. Continue the work, report in the card's GC, and move it with kanban.transition when it is ready for review. If you are blocked, say so in the card's GC. {line}"),
                 ContextSection.Inbox));
         }
 

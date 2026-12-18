@@ -29,15 +29,18 @@ public sealed class FreehandPromptAndOfferTests
 
     private static ScriptStep[] Text(string text) => [new ScriptStep.Emit(new ModelEvent.TextDelta(text)), Finish(StopReason.EndTurn)];
 
+    private static FakeContextAssembler? _lastAssembler;
+
     private static async Task<FakeProvider> RunAsync(HarnessProfile profile, string[] allowlist, int repeats = 0)
     {
         var provider = new FakeProvider();
+        var assembler = _lastAssembler = new FakeContextAssembler();
         for (var i = 0; i < repeats; i++)
             provider.EnqueueCall(Call("c" + i));
         provider.EnqueueCall(Text("Done."));
         var runner = new TurnRunner(
             new ToolResultPipelineTests.MemLeases(), new ToolResultPipelineTests.MemInbox(), new ToolResultPipelineTests.MemTurns(), new ToolResultPipelineTests.MemSteps(),
-            new RunnerGateway(provider), new FakeContextAssembler(), new FakeToolDispatcher(), new FakePostSink(), new FakeTimeProvider(DateTimeOffset.Parse("2026-12-18T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture)),
+            new RunnerGateway(provider), assembler, new FakeToolDispatcher(), new FakePostSink(), new FakeTimeProvider(DateTimeOffset.Parse("2026-12-18T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture)),
             new TurnRunnerOptions { ToolCatalogue = _catalogue, Meter = false });
         var request = new TurnRunRequest(Guid.CreateVersion7(), Guid.CreateVersion7(), TurnRole.Actor, "mention", [], "turn-a", "route", allowlist, TriggerGcId: "gc-1") { Profile = profile };
         await runner.RunAsync(request, Ct);
@@ -51,6 +54,14 @@ public sealed class FreehandPromptAndOfferTests
 
         var offered = provider.Calls[0].Tools.Select(t => t.Name).ToArray();
         Assert.Equal(["context.read", "context.replace", "git_push_draft_pr", "run_checks", "shell"], offered.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_context_request_carries_the_profile_so_sources_can_leave_advice_out()
+    {
+        await RunAsync(HarnessProfile.Freehand, ["shell"]);
+
+        Assert.Equal(HarnessProfile.Freehand, Assert.Single(_lastAssembler!.Requests).Profile);
     }
 
     [Fact]

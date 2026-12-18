@@ -167,6 +167,20 @@ public sealed class DigestTests
     }
 
     [Fact]
+    public async Task A_freehand_digest_gives_the_counts_without_advice()
+    {
+        var request = new TurnContextRequest(Guid.NewGuid(), Guid.NewGuid(), TurnRole.Actor, "inbox", [], InboxRefs: [new InboxItemRef(InboxKind.GcDigest, null, _gc, 5)])
+        {
+            Profile = HarnessProfile.Freehand,
+        };
+
+        var item = Assert.Single(await new DigestContextSource().ReadAsync(request, TestContext.Current.CancellationToken));
+
+        Assert.Contains($"GC {_gc:D}: 1 message(s), seq 5-5", item.Text);
+        Assert.DoesNotContain("you need not reply", item.Text);
+    }
+
+    [Fact]
     public async Task A_restart_catches_up_messages_written_while_the_server_was_down()
     {
         var cursors = new MemoryCursors();

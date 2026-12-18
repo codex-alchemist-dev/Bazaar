@@ -40,7 +40,9 @@ public sealed class CallInContextSource(IAlertStore alerts) : IContextSource
                 : $"Red alert {alertId:D} ({alert.Kind} from {alert.Producer}, subject {alert.SubjectRef}, state {alert.State}), raised again and still unanswered.";
             items.Add(new ContextSourceItem(
                 alertId.ToString("D"), "alert_callin",
-                $"{what} You are called in outside your shift for this alert only. Look into it, say in the group chat what you found or did, and acknowledge the alert if it is yours to answer. After this turn you rest again.",
+                request.Profile == HarnessProfile.Freehand
+                    ? $"{what} You are called in outside your shift for this alert only."
+                    : $"{what} You are called in outside your shift for this alert only. Look into it, say in the group chat what you found or did, and acknowledge the alert if it is yours to answer. After this turn you rest again.",
                 ContextSection.Inbox));
         }
 

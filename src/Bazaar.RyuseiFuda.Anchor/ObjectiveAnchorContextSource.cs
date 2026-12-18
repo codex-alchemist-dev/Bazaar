@@ -1,5 +1,5 @@
-using Bazaar.Contracts.Gc;
 using System.Globalization;
+using Bazaar.Contracts.Gc;
 using Bazaar.RyuseiFuda.Intake;
 using Bazaar.RyuseiFuda.Roadmap;
 using Bazaar.Server.Agents.Turns;
@@ -60,11 +60,13 @@ public sealed class ObjectiveAnchorContextSource(
             }
 
             var drifted = options.DriftNudge && await HasDriftedAsync(request.AgentId, gcId, pinned, cancellationToken).ConfigureAwait(false);
-            var text = "Project objective (this GC is a project GC; stay on it):\n"
+            var freehand = request.Profile == HarnessProfile.Freehand;
+            var text = (freehand ? "Project objective (this is a project GC):\n" : "Project objective (this GC is a project GC; stay on it):\n")
                 + string.Join('\n', pinned.Select(o => $"- {o.Path}: {o.Title}"))
                 + "\nAny card that sits under one of these is on topic."
                 + (drifted
-                    ? "\nThe recent messages here do not touch these objectives. Bring the conversation back to them, or say once that it has moved off, before adding more."
+                    ? "\nThe recent messages here do not touch these objectives."
+                        + (freehand ? string.Empty : " Bring the conversation back to them, or say once that it has moved off, before adding more.")
                     : string.Empty);
             var version = string.Join('|', pinned.Select(o => o.Path)) + (drifted ? "|drift" : string.Empty);
             return [new ContextSourceItem(ItemId, version, text, ContextSection.TaskState)];
