@@ -6,15 +6,20 @@ using Bazaar.Server.VmTransport;
 
 namespace Bazaar.Server.Coding.GuestTools.Tests;
 
-/// <summary>The in-VM <c>bazaar</c> command end to end (doc 17 "In-VM bazaar command"): command, guest socket, guest channel, handler, dispatcher.</summary>
+/// <summary>
+/// The in-VM <c>bazaar</c> command end to end (doc 17 "In-VM bazaar command"): command, guest socket or named pipe, guest channel, handler,
+/// dispatcher. Each transport-facing test runs over the Linux socket and over the named pipe a Windows guest uses.
+/// </summary>
 public sealed class VmCommandTests
 {
     private static readonly string[] _allowlist = ["shell", "gc.ping", "run_checks", "memory_store"];
 
-    [Fact]
-    public async Task A_ping_from_the_vm_is_a_normal_gc_message_by_the_agent_and_a_step_of_its_turn()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_ping_from_the_vm_is_a_normal_gc_message_by_the_agent_and_a_step_of_its_turn(bool pipe)
     {
-        await using var rig = await VmCommandRig.StartAsync();
+        await using var rig = await VmCommandRig.StartAsync(pipe);
         var turnId = await rig.StartTurnAsync(_allowlist);
 
         var (exit, stdout, stderr) = await rig.RunCommandAsync(
@@ -32,10 +37,12 @@ public sealed class VmCommandTests
         Assert.Contains(rig.Audit.Entries, e => e.Kind == GuestToolScope.AuditKind && e.Payload.Contains("gc.ping", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task Tools_lists_only_the_allowed_tools_the_vm_may_reach()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Tools_lists_only_the_allowed_tools_the_vm_may_reach(bool pipe)
     {
-        await using var rig = await VmCommandRig.StartAsync();
+        await using var rig = await VmCommandRig.StartAsync(pipe);
         await rig.StartTurnAsync(_allowlist);
 
         var (exit, stdout, _) = await rig.RunCommandAsync("tools");
@@ -45,10 +52,12 @@ public sealed class VmCommandTests
         Assert.Equal(["gc.ping", "memory_store"], tools);
     }
 
-    [Fact]
-    public async Task Shell_is_not_reachable_from_the_vm_and_nothing_runs()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Shell_is_not_reachable_from_the_vm_and_nothing_runs(bool pipe)
     {
-        await using var rig = await VmCommandRig.StartAsync();
+        await using var rig = await VmCommandRig.StartAsync(pipe);
         var turnId = await rig.StartTurnAsync(_allowlist);
 
         var (exit, stdout, _) = await rig.RunCommandAsync("shell", "--json", """{"argv":["id"]}""");
@@ -59,10 +68,12 @@ public sealed class VmCommandTests
         Assert.Empty(await rig.Stores.ListAsync(turnId));
     }
 
-    [Fact]
-    public async Task With_no_running_turn_the_call_is_refused_and_nothing_is_posted()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task With_no_running_turn_the_call_is_refused_and_nothing_is_posted(bool pipe)
     {
-        await using var rig = await VmCommandRig.StartAsync();
+        await using var rig = await VmCommandRig.StartAsync(pipe);
 
         var (exit, stdout, _) = await rig.RunCommandAsync("gc.ping", "--json", """{"message":"hi"}""");
 
@@ -71,10 +82,12 @@ public sealed class VmCommandTests
         Assert.Empty(rig.Log.Requests);
     }
 
-    [Fact]
-    public async Task A_tool_outside_the_turn_allowlist_is_refused()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_tool_outside_the_turn_allowlist_is_refused(bool pipe)
     {
-        await using var rig = await VmCommandRig.StartAsync();
+        await using var rig = await VmCommandRig.StartAsync(pipe);
         await rig.StartTurnAsync(["shell"]);
 
         var (exit, stdout, _) = await rig.RunCommandAsync("gc.ping", "--json", """{"message":"hi"}""");
@@ -84,10 +97,12 @@ public sealed class VmCommandTests
         Assert.Empty(rig.Log.Requests);
     }
 
-    [Fact]
-    public async Task A_turn_at_its_step_cap_takes_no_more_calls()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_turn_at_its_step_cap_takes_no_more_calls(bool pipe)
     {
-        await using var rig = await VmCommandRig.StartAsync();
+        await using var rig = await VmCommandRig.StartAsync(pipe);
         await rig.StartTurnAsync(_allowlist, stepCap: 1);
 
         Assert.Equal(0, (await rig.RunCommandAsync("memory_store")).Exit);
@@ -110,16 +125,22 @@ public sealed class VmCommandTests
         Assert.Empty(rig.Log.Requests);
     }
 
-    [Fact]
-    public async Task No_secret_reaches_the_guest_and_its_socket_is_private()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task No_secret_reaches_the_guest_and_its_socket_is_private(bool pipe)
     {
-        await using var rig = await VmCommandRig.StartAsync();
+        await using var rig = await VmCommandRig.StartAsync(pipe);
         var turnId = await rig.StartTurnAsync(_allowlist);
 
         Assert.Equal(0, (await rig.RunCommandAsync("gc.ping", "--json", """{"message":"status update"}""")).Exit);
 
-        // The guest stores nothing for the command: only its socket, private to the agent's user.
-        if (!OperatingSystem.IsWindows())
+        // The guest stores nothing for the command: only its socket, private to the agent's user (a pipe leaves no file in the guest's roots).
+        if (pipe)
+        {
+            Assert.Empty(Directory.GetFiles(rig.Root, "*", SearchOption.AllDirectories));
+        }
+        else if (!OperatingSystem.IsWindows())
         {
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(Path.GetDirectoryName(rig.SocketPath)!));
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(rig.SocketPath));

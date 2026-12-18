@@ -1,3 +1,4 @@
+using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -14,14 +15,26 @@ internal static class BazaarCommand
     /// <summary>Socket the golden image's guest agent listens on (its directory is root-only, 0700).</summary>
     public const string DefaultSocketPath = "/run/bazaar/tools.sock";
 
-    /// <summary>Runs the command. <paramref name="args"/> may start with <c>--socket &lt;path&gt;</c>.</summary>
+    /// <summary>Named pipe the Windows golden image's guest agent listens on (<c>--tools-pipe</c>); the default on a Windows guest.</summary>
+    public const string DefaultPipeName = "bazaar-tools";
+
+    /// <summary>How long the command waits for a free pipe instance.</summary>
+    private static readonly TimeSpan _pipeConnectTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>Runs the command. <paramref name="args"/> may start with <c>--socket &lt;path&gt;</c> or <c>--pipe &lt;name&gt;</c>.</summary>
     public static async Task<int> RunAsync(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr)
     {
-        var socket = DefaultSocketPath;
+        string? socket = OperatingSystem.IsWindows() ? null : DefaultSocketPath;
+        string? pipe = OperatingSystem.IsWindows() ? DefaultPipeName : null;
         var rest = args.ToList();
         if (rest.Count >= 2 && rest[0] == "--socket")
         {
-            socket = rest[1];
+            (socket, pipe) = (rest[1], null);
+            rest.RemoveRange(0, 2);
+        }
+        else if (rest.Count >= 2 && rest[0] == "--pipe")
+        {
+            (socket, pipe) = (null, rest[1]);
             rest.RemoveRange(0, 2);
         }
 
@@ -59,15 +72,9 @@ internal static class BazaarCommand
         string? line;
         try
         {
-            using var client = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-            await client.ConnectAsync(new UnixDomainSocketEndPoint(socket));
-            await using var stream = new NetworkStream(client, ownsSocket: false);
-            await stream.WriteAsync(Encoding.UTF8.GetBytes(request + "\n"));
-            client.Shutdown(SocketShutdown.Send);
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            line = await reader.ReadLineAsync();
+            line = pipe is not null ? await ExchangeOverPipeAsync(pipe, request) : await ExchangeOverSocketAsync(socket!, request);
         }
-        catch (Exception ex) when (ex is SocketException or IOException)
+        catch (Exception ex) when (ex is SocketException or IOException or TimeoutException or UnauthorizedAccessException)
         {
             await stderr.WriteLineAsync($"bazaar: the guest agent is not reachable ({ex.Message}).");
             return 1;
@@ -96,6 +103,31 @@ internal static class BazaarCommand
             await stderr.WriteLineAsync("bazaar: the guest agent sent an answer that is not valid.");
             return 1;
         }
+    }
+
+    private static async Task<string?> ExchangeOverSocketAsync(string path, string request)
+    {
+        using var client = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        await client.ConnectAsync(new UnixDomainSocketEndPoint(path));
+        await using var stream = new NetworkStream(client, ownsSocket: false);
+        await stream.WriteAsync(Encoding.UTF8.GetBytes(request + "\n"));
+        client.Shutdown(SocketShutdown.Send);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return await reader.ReadLineAsync();
+    }
+
+    /// <summary>
+    /// The pipe exchange. <see cref="PipeOptions.CurrentUserOnly"/> makes the runtime refuse a pipe whose owner is not this user, so a process
+    /// that took the name while the agent was down never sees the request.
+    /// </summary>
+    private static async Task<string?> ExchangeOverPipeAsync(string name, string request)
+    {
+        await using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        await client.ConnectAsync((int)_pipeConnectTimeout.TotalMilliseconds);
+        await client.WriteAsync(Encoding.UTF8.GetBytes(request + "\n"));
+        await client.FlushAsync();
+        using var reader = new StreamReader(client, Encoding.UTF8, leaveOpen: true);
+        return await reader.ReadLineAsync();
     }
 
     /// <summary>The request line. Throws <see cref="JsonException"/> when <paramref name="json"/> is not a JSON object.</summary>
