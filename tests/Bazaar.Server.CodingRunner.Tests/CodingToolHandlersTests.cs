@@ -58,6 +58,11 @@ public sealed class CodingToolHandlersTests
         }
     }
 
+    private sealed class FixedProfile(Bazaar.Server.Agents.Turns.HarnessProfile profile) : Bazaar.Server.Agents.Turns.IHarnessProfileSource
+    {
+        public ValueTask<Bazaar.Server.Agents.Turns.HarnessProfile> GetAsync(Guid agentId, CancellationToken ct) => ValueTask.FromResult(profile);
+    }
+
     private sealed class FakeSpawner(Func<SubagentSpec, Task<SubagentHandle>> run) : ISubagentSpawner
     {
         public SubagentSpec? Last { get; private set; }
@@ -119,6 +124,8 @@ public sealed class CodingToolHandlersTests
 
     private sealed class Harness : IDisposable
     {
+        public Bazaar.Server.Agents.Turns.HarnessProfile ParentProfile { get; init; }
+
         public Harness(Func<SearchRequest, Task<SearchResult>>? search = null, Func<RepoMapRequest, Task<RepoMapResult>>? map = null, Func<SubagentSpec, Task<SubagentHandle>>? spawn = null, bool reviewApproves = true, bool reviewerPool = true)
         {
             Base = Path.Combine(Path.GetTempPath(), "bazaar-handlers-" + Guid.NewGuid().ToString("N"));
@@ -203,7 +210,7 @@ public sealed class CodingToolHandlersTests
             [GitCommitToolHandler.ToolName] = new GitCommitToolHandler(Git, Host),
             [GitPushDraftPrToolHandler.ToolName] = new GitPushDraftPrToolHandler(Git, Host),
             [ReviewToolHandler.ToolName] = new ReviewToolHandler(Review, Host),
-            [SubagentSpawnToolHandler.ToolName] = new SubagentSpawnToolHandler(Spawner, Host),
+            [SubagentSpawnToolHandler.ToolName] = new SubagentSpawnToolHandler(Spawner, Host, new FixedProfile(ParentProfile)),
             [ShellToolHandler.ToolName] = new ShellToolHandler(new NoGuests()),
             [RunChecksToolHandler.ToolName] = new RunChecksToolHandler(new NoSubjects(), new NoGuests(), new NoStore(), new Bazaar.Server.Verification.Rules.ChangeRules()),
         };
@@ -867,6 +874,19 @@ public sealed class CodingToolHandlersTests
         Assert.True(guided.IsOk);
         Assert.False(raised.IsOk);
         Assert.Equal("profile_cannot_be_raised", ErrorCode(raised));
+    }
+
+    [Fact]
+    public async Task Subagent_spawn_under_a_freehand_parent_may_keep_freehand()
+    {
+        using var h = new Harness { ParentProfile = Bazaar.Server.Agents.Turns.HarnessProfile.Freehand };
+        var runner = h.Runner();
+        var call = new CodingToolCall(Guid.NewGuid().ToString("D"), "session-1", SubagentSpawnToolHandler.ToolName,
+            JsonElement.Parse("""{"task":"t","tool_allowlist":["search"],"model_id":"claude-child","profile":"freehand"}"""), Role: ToolSessionRole.Actor, Taint: SessionTaint.None);
+
+        var result = await runner.RunAsync(call, CancellationToken.None);
+
+        Assert.True(result.IsOk);
     }
 
     [Fact]

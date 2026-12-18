@@ -1,3 +1,4 @@
+using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.Subagents;
 
@@ -10,7 +11,7 @@ namespace Bazaar.Server.CodingRunner.Handlers;
 /// default <c>none</c>), <c>declared_paths</c>, <c>references</c> and <c>profile</c> (<c>inherit</c>, the default, or <c>guided</c>; a child never gets a higher profile than its parent, doc 17 "Freehand profile" item 3). The parent limits come from the host for this call's session,
 /// never from the arguments. The child's summary is model output and is returned as data, flagged untrusted.
 /// </summary>
-public sealed class SubagentSpawnToolHandler(ISubagentSpawner spawner, ICodingToolHostContext host) : ICodingToolHandler
+public sealed class SubagentSpawnToolHandler(ISubagentSpawner spawner, ICodingToolHostContext host, IHarnessProfileSource? profiles = null) : ICodingToolHandler
 {
     /// <summary>The tool name.</summary>
     public const string ToolName = "subagent_spawn";
@@ -41,9 +42,17 @@ public sealed class SubagentSpawnToolHandler(ISubagentSpawner spawner, ICodingTo
         try
         {
             var args = new CodingToolArgs(toolCall.Args, "task", "tool_allowlist", "model_id", "worktree", "declared_paths", "references", "profile");
-            // shortcut: every parent runs the guided profile until the harness-profile module (Freehand wave 2) exists, so the child can only be guided too; read the parent's profile there.
             var profile = args.OptionalString("profile", 16);
-            if (profile is not (null or "inherit" or "guided"))
+            if (profile is not (null or "inherit" or "guided" or "freehand"))
+            {
+                throw new CodingToolArgumentException("profile", "must be inherit, guided or freehand");
+            }
+
+            // The parent's profile is the ceiling (doc 17 "Freehand profile" item 3): freehand is allowed only under a freehand parent. A failed read is guided.
+            var parentProfile = profiles is not null && Guid.TryParse(toolCall.AgentId, out var agent)
+                ? await profiles.GetAsync(agent, cancellationToken).ConfigureAwait(false)
+                : HarnessProfile.Guided;
+            if (profile == "freehand" && parentProfile != HarnessProfile.Freehand)
             {
                 return CodingToolResults.Failure("profile_cannot_be_raised", "A child runs its parent's profile or a lower one (guided), never a higher one.", CodingToolResults.MalformedExitCode);
             }

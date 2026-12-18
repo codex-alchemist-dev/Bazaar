@@ -221,7 +221,7 @@ public static class CodingToolDispatchExtensions
                 "worktree": { "type": "string", "enum": ["none", "read_only", "own"], "description": "How the subagent touches files (default 'none')." },
                 "declared_paths": { "type": "array", "items": { "type": "string" }, "description": "Paths a writing subagent will change." },
                 "references": { "type": "array", "items": { "type": "string" }, "description": "Paths the subagent should read first." },
-                "profile": { "type": "string", "enum": ["inherit", "guided"], "description": "The child's harness profile: your own (default) or guided." }
+                "profile": { "type": "string", "enum": ["inherit", "guided", "freehand"], "description": "The child's harness profile: your own (default), or guided. Never higher than yours." }
               },
               "required": ["task", "tool_allowlist", "model_id"],
               "additionalProperties": false

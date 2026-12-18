@@ -1,6 +1,6 @@
 using Bazaar.Server.CodingGit.Fakes;
-using Bazaar.Server.VmTransport;
 using Bazaar.Server.VmMounts.Abstractions;
+using Bazaar.Server.VmTransport;
 
 namespace Bazaar.Server.Coding.GuestHost.Tests;
 
