@@ -238,7 +238,7 @@ public static class CodingToolDispatchExtensions
         new(
             ShellToolHandler.ToolName,
             new ToolCapability(ShellToolHandler.ToolName, ToolTier.AutonomousWithNotice, CapabilityClass.Exec, SessionRoles.Actor, new RateRule(600, TimeSpan.FromHours(1))),
-            "Runs one command line in your worktree in your VM's own terminal: bash on Linux (the default), cmd.exe on Windows (vm \"windows\"). " +
+            "Runs one command line in your worktree in your VM's own terminal: bash on Linux (the default), PowerShell 7 on Windows (vm \"windows\"; cmd.exe if the VM has no pwsh). " +
             "Pipes, redirects and && work. Returns the exit code and output.",
             """
             {

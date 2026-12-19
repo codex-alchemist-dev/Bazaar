@@ -110,6 +110,10 @@ public sealed class ShellAndChecksTests
 
     private static string[] WinSh(string command) => ["cmd.exe", "/d", "/s", "/c", command];
 
+    private static string[] Pwsh(string command) => ["pwsh.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command];
+
+    private static readonly string[] _wherePwsh = ["cmd.exe", "/d", "/s", "/c", "where pwsh.exe"];
+
     private static ShellToolHandler Shell(IGuestChannel channel, ShellToolOptions? options = null) => new(new Guests(channel), options);
 
     [Fact]
@@ -136,17 +140,36 @@ public sealed class ShellAndChecksTests
     public async Task Shell_vm_windows_runs_in_the_windows_target_with_a_backslash_cwd()
     {
         var channel = new InMemoryGuestChannel();
-        channel.ScriptExit(WinSh("dir"), 0, ("stdout", "ok\n"));
+        channel.ScriptExit(_wherePwsh, 0);
+        channel.ScriptExit(Pwsh("dir"), 0, ("stdout", "ok\n"));
         var guests = new Guests(channel);
 
         var output = await new ShellToolHandler(guests).ExecuteAsync(Call("shell", """{"command":"dir","cwd":"src/app","vm":"windows"}"""), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, output.Outcome.ExitCode);
         Assert.Equal([GuestOs.Windows], guests.Asked);
-        var request = Assert.Single(channel.Requests);
+        var request = channel.Requests[^1];
         Assert.Equal(@"C:\Bazaar\Workspace\wt\src\app", request.Cwd);
-        Assert.Equal(WinSh("dir"), request.Argv);
+        Assert.Equal(Pwsh("dir"), request.Argv);
         Assert.Equal(["PATH"], request.Env.Keys);
+    }
+
+    [Fact]
+    public async Task Shell_vm_windows_falls_back_to_cmd_when_pwsh_is_missing_and_probes_once()
+    {
+        var channel = new InMemoryGuestChannel();
+        channel.ScriptExit(_wherePwsh, 1);
+        channel.ScriptExit(WinSh("dir"), 0, ("stdout", "ok\n"));
+        var shell = new ShellToolHandler(new Guests(channel));
+        var call = Call("shell", """{"command":"dir","vm":"windows"}""");
+
+        var first = await shell.ExecuteAsync(call, TestContext.Current.CancellationToken);
+        var second = await shell.ExecuteAsync(call, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, first.Outcome.ExitCode);
+        Assert.Equal(0, second.Outcome.ExitCode);
+        Assert.Equal(1, channel.Requests.Count(r => r.Argv.SequenceEqual(_wherePwsh)));
+        Assert.Equal(WinSh("dir"), channel.Requests[^1].Argv);
     }
 
     [Fact]

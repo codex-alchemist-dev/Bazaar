@@ -694,3 +694,11 @@ Source: the owner's typed words on 2026-12-18 (messages `cmsg_01MC1BkUhiVHzqr38u
 |---|---|---|
 | How `shell` runs a command | **DECIDED (owner, typed, 2026-12-18): "agents ALWAYS directly use the terminal in ALL of their VMs".** `shell` takes a full command line and runs it in the VM's own terminal: bash on Linux, the Windows terminal on Windows. The same path jail, timeouts, empty environment and redactor apply. Supersedes the argv-only rule (doc 17 "Shell and run_checks handlers", PROPOSED). | Doc 17 "Shell and run_checks handlers" item 1. |
 | VM display | **DECIDED (owner, typed, 2026-12-18): "the VMs (at least for now) are HEADLESS".** The terminal must not depend on a desktop session or console window. | Doc 17 item 1; doc 16 headless default stands. |
+
+## Round 53 (2026-12-19): default shell in Windows VMs
+
+Source: the owner's answer on the default-terminal decision card, relayed by the coordinator on 2026-12-19 (NO VERBATIM QUOTE on file; confirm by card if a quote is needed).
+
+| Item | Decision | Effect |
+|---|---|---|
+| Default shell in Windows VMs | **DECIDED (owner card, 2026-12-19): PowerShell 7 is the default.** `shell` on a Windows VM runs `pwsh.exe`; `cmd.exe` stays as a fallback when pwsh is missing. The Windows golden image must carry PowerShell 7. Supersedes the `cmd.exe` choice of round 52. | Doc 17 "Shell and run_checks handlers" item 1; doc 16 "Tools in the image". |
