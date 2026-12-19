@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Bazaar.Server.Coding.Workspace;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.VmMounts.Abstractions;
@@ -20,7 +21,7 @@ public sealed record ShellToolOptions
     /// The only environment a Windows command gets: a non-secret PATH so the terminal finds its tools. Linux gets none (bash supplies its own default PATH).
     /// The golden image decides where dotnet and git live, so the operator sets this to match it.
     /// </summary>
-    public string WindowsPath { get; init; } = @"C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0";
+    public string WindowsPath { get; init; } = @"C:\Program Files\PowerShell\7;C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0";
 
     /// <summary>Throws when a value is out of range, so a bad setting stops the host instead of loosening a limit.</summary>
     public void Validate()
@@ -40,7 +41,7 @@ public sealed record ShellToolOptions
 /// <summary>
 /// The <c>shell</c> tool (doc 17: a full command line, cwd jailed, timeout; capability class Exec). It runs in the agent's guest VM (<c>vm</c>: <c>linux</c>, the default, or <c>windows</c>)
 /// through <see cref="Bazaar.Server.Coding.Workspace.IGuestChannel"/>, never on the server host. The command goes to the VM's own terminal, headless: <c>bash -c</c> on Linux,
-/// <c>cmd.exe /d /s /c</c> on Windows. The environment is empty on Linux and only a PATH on Windows. Command policy is the permission gate's; this handler adds none.
+/// <c>pwsh.exe</c> (PowerShell 7) on Windows, <c>cmd.exe /d /s /c</c> when the guest has no pwsh. The environment is empty on Linux and only a PATH on Windows. Command policy is the permission gate's; this handler adds none.
 /// </summary>
 public sealed class ShellToolHandler : ICodingToolHandler
 {
@@ -76,7 +77,7 @@ public sealed class ShellToolHandler : ICodingToolHandler
     {
         ArgumentNullException.ThrowIfNull(toolCall);
 
-        IReadOnlyList<string> argv;
+        string command;
         string cwd;
         TimeSpan timeout;
         GuestOs os;
@@ -89,7 +90,7 @@ public sealed class ShellToolHandler : ICodingToolHandler
                 "windows" => GuestOs.Windows,
                 _ => throw new CodingToolArgumentException("vm", "must be linux or windows"),
             };
-            argv = TerminalArgv(os, ReadCommand(args));
+            command = ReadCommand(args);
             cwd = args.OptionalString("cwd", 1_024) ?? ".";
             var seconds = args.OptionalInt("timeout_seconds", 1, (int)_options.MaxTimeout.TotalSeconds, (int)_options.DefaultTimeout.TotalSeconds);
             timeout = TimeSpan.FromSeconds(seconds);
@@ -126,6 +127,7 @@ public sealed class ShellToolHandler : ICodingToolHandler
         GuestCommandResult result;
         try
         {
+            var argv = TerminalArgv(os, command, os == GuestOs.Windows && await HasPwshAsync(target, cancellationToken).ConfigureAwait(false));
             result = await GuestCommand.RunAsync(target, argv, cwd, timeout, _options.OutputCap, null, cancellationToken,
                 os == GuestOs.Windows ? new Dictionary<string, string> { ["PATH"] = _options.WindowsPath } : null).ConfigureAwait(false);
         }
@@ -173,7 +175,33 @@ public sealed class ShellToolHandler : ICodingToolHandler
         return command;
     }
 
+    // One probe per guest channel (a new channel after a VM restart probes again). shortcut: a pwsh installed later is seen only after that restart.
+    private readonly ConditionalWeakTable<object, StrongBox<bool>> _pwsh = [];
+
+    private async Task<bool> HasPwshAsync(GuestWorktreeTarget target, CancellationToken cancellationToken)
+    {
+        if (_pwsh.TryGetValue(target.Channel, out var known))
+        {
+            return known.Value;
+        }
+
+        var probe = await GuestCommand.RunAsync(target, ["cmd.exe", "/d", "/s", "/c", "where pwsh.exe"], ".", TimeSpan.FromSeconds(20), 1_024, null, cancellationToken,
+            new Dictionary<string, string> { ["PATH"] = _options.WindowsPath }).ConfigureAwait(false);
+        // A faulted or timed-out probe falls back to cmd.exe for this call and is not remembered.
+        if (probe.Faulted || probe.TimedOut)
+        {
+            return false;
+        }
+
+        _pwsh.AddOrUpdate(target.Channel, new StrongBox<bool>(probe.ExitCode == 0));
+        return probe.ExitCode == 0;
+    }
+
     /// <summary>The VM's terminal and its flags. The command is one argument, so the host never parses or splits it.</summary>
-    private static List<string> TerminalArgv(GuestOs os, string command) =>
-        os == GuestOs.Windows ? ["cmd.exe", "/d", "/s", "/c", command] : ["/bin/bash", "-c", command];
+    private static List<string> TerminalArgv(GuestOs os, string command, bool pwsh) => os switch
+    {
+        GuestOs.Windows when pwsh => ["pwsh.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
+        GuestOs.Windows => ["cmd.exe", "/d", "/s", "/c", command],
+        _ => ["/bin/bash", "-c", command],
+    };
 }
