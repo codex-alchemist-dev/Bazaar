@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Athanor.Pane;
 
@@ -12,7 +13,8 @@ public sealed record EditorPromptResult(string Text, string? LanguageId);
 
 /// <summary>
 /// A small themed overlay that asks for a line of text and optionally a language (doc 57 §8). Enter confirms, Escape or the
-/// Cancel button cancels. Colours come from dynamic theme resources, so the app theme drives it. <see cref="Result"/>
+/// Cancel button cancels. Colours, radius and spacing come from theme tokens (an overlay surface with a hairline, doc 101 section 2), so
+/// the app theme drives it. <see cref="Result"/>
 /// completes once with the answer, or null when cancelled.
 /// </summary>
 public sealed class EditorPromptView : Border
@@ -30,11 +32,11 @@ public sealed class EditorPromptView : Border
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(watermark);
 
-        this.Bind(BackgroundProperty, this.GetResourceObservable("SystemControlBackgroundChromeMediumLowBrush"));
-        this.Bind(BorderBrushProperty, this.GetResourceObservable("SystemControlForegroundBaseMediumLowBrush"));
+        ThemeBinding.BindBrush(this, BackgroundProperty, "color.surface.overlay");
+        ThemeBinding.BindBrush(this, BorderBrushProperty, "color.border.default");
         BorderThickness = new Thickness(1);
-        CornerRadius = new CornerRadius(6);
-        Padding = new Thickness(12);
+        ThemeBinding.BindRadius(this, "radius.md");
+        ThemeBinding.BindLength(this, "space.md", pad => Padding = new Thickness(pad));
         MinWidth = 360;
         MaxWidth = 560;
         HorizontalAlignment = HorizontalAlignment.Center;
@@ -47,12 +49,13 @@ public sealed class EditorPromptView : Border
         AutomationProperties.SetName(_input, title);
         _input.KeyDown += OnInputKeyDown;
 
-        var ok = new Button { Content = "OK", IsDefault = true };
+        var ok = new Button { Content = "OK", IsDefault = true, Classes = { "primary" } };
         ok.Click += (_, _) => Submit();
         var cancel = new Button { Content = "Cancel", IsCancel = true };
         cancel.Click += (_, _) => Cancel();
 
-        var panel = new StackPanel { Spacing = 8 };
+        var panel = new StackPanel();
+        ThemeBinding.BindLength(panel, "space.sm", space => panel.Spacing = space);
         panel.Children.Add(heading);
         panel.Children.Add(_input);
         if (languages is { Count: > 0 })
@@ -76,13 +79,9 @@ public sealed class EditorPromptView : Border
             };
         }
 
-        panel.Children.Add(new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Children = { ok, cancel },
-        });
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok, cancel } };
+        ThemeBinding.BindLength(buttons, "space.sm", space => buttons.Spacing = space);
+        panel.Children.Add(buttons);
         Child = panel;
         KeyDown += OnKeyDown;
     }

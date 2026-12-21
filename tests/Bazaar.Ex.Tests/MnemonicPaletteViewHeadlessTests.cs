@@ -83,4 +83,18 @@ public class MnemonicPaletteViewHeadlessTests
         Assert.Empty(view.Shown);
         Assert.Empty(chosen);
     }
+
+    [AvaloniaFact]
+    public void The_palette_takes_the_windows_overlay_material_and_falls_back_to_the_overlay_surface()
+    {
+        var (window, view) = Build();
+        var fallback = view.Background;
+
+        var material = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromArgb(217, 11, 13, 18));
+        window.Resources[MnemonicPaletteView.OverlayBrushKey] = material;
+        Assert.Same(material, view.Background);
+
+        window.Resources.Remove(MnemonicPaletteView.OverlayBrushKey);
+        Assert.Equal(fallback, view.Background);
+    }
 }

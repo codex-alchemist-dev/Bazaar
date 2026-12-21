@@ -61,7 +61,7 @@ public sealed class KodoLiveSource(
     internal static KodoStatusView KeepFresh(KodoStatusView view, KodoStreamSession session)
     {
         void OnChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(view.Refresh);
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; // not motion: the refresh that turns a silent stream unobserved
         timer.Tick += (_, _) => view.Refresh();
         view.AttachedToVisualTree += (_, _) =>
         {

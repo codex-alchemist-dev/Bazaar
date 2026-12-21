@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.SignIn\Bazaar.Client.SignIn.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Motion.Avalonia\Bazaar.Client.Motion.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Icons.Avalonia\Bazaar.Client.Icons.Avalonia.csproj" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Themes.Fluent;
+using Bazaar.Client.Fonts;
 
 [assembly: AvaloniaTestApplication(typeof(Bazaar.Client.GitGui.Tests.TestAppBuilder))]
 
@@ -12,6 +13,7 @@ public static class TestAppBuilder
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<TestApp>()
             .UseSkia()
+            .WithBazaarFonts()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }
 

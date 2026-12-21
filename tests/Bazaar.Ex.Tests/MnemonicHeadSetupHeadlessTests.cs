@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -41,7 +42,7 @@ public class MnemonicHeadSetupHeadlessTests
         Assert.True(shell.IsActive);
         Assert.Equal(["demo.open"], commands);
         var grid = Assert.IsType<Grid>(window.Content);
-        Assert.Contains(content, grid.Children);
+        Assert.Same(content, Assert.IsType<VisualLayerManager>(grid.Children[0]).Child);
         Assert.Empty(logged);
     }
 

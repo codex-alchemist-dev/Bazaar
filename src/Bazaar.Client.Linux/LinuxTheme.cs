@@ -1,68 +1,57 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
 using Bazaar.Client.Commands;
+using Bazaar.Client.Settings;
+using Bazaar.Client.Shell;
 using Bazaar.Client.Theme;
+using Bazaar.Client.Theme.Avalonia;
 
 namespace Bazaar.Client.Linux;
 
 /// <summary>
-/// Applies a bundled theme (Void, Graphite, Paper) to the running Avalonia application (doc 93 Themes, doc 29). The tokens land in
-/// one <see cref="ResourceDictionary"/> in <c>Application.Resources.MergedDictionaries</c> under the same keys
-/// <see cref="AvaloniaThemeGenerator"/> emits (<c>Bazaar.&lt;token&gt;</c>, and <c>Bazaar.brush.&lt;token&gt;</c> for colours), so a runtime
-/// switch swaps that one dictionary and <c>DynamicResource</c> consumers update live. Built directly from the validated tokens, with
-/// no runtime XAML loader. Unknown names fall back to Void and are logged.
+/// Applies a bundled theme (Void, Graphite, Paper) to the running Avalonia application (doc 93 Themes, doc 29, doc 100 section 4).
+/// The work is <see cref="ThemeApplier"/>'s: one dictionary in <c>Application.Resources.MergedDictionaries</c> with the keys
+/// <see cref="AvaloniaThemeGenerator"/> describes (<c>Bazaar.&lt;token&gt;</c>, and <c>Bazaar.brush.&lt;token&gt;</c> for colours) plus
+/// the Fluent keys mapped onto them, and the Bazaar control styles; a runtime switch swaps both and <c>DynamicResource</c> consumers
+/// and stock controls update live. The name choice (flag, environment, preference) and the Void fallback are
+/// <see cref="HeadTheme"/>'s, shared with the Windows and Android heads; this class keeps the Linux entry points.
 /// </summary>
 public static class LinuxTheme
 {
     /// <summary>Environment variable that overrides the flag and the preference.</summary>
-    public const string EnvironmentVariable = "BAZAAR_THEME";
+    public const string EnvironmentVariable = HeadTheme.EnvironmentVariable;
 
     /// <summary>The command-line flag, as <c>--theme name</c> or <c>--theme=name</c>.</summary>
-    public const string Flag = "--theme";
-
-    private const string _keyPrefix = "Bazaar.";
-    private const string _brushPrefix = "Bazaar.brush.";
-
-    private static ResourceDictionary? _applied;
+    public const string Flag = HeadTheme.Flag;
 
     /// <summary>The name of the theme applied last (a bundled setting value), or null before any apply.</summary>
-    public static string? Current { get; private set; }
+    public static string? Current => HeadTheme.Current;
 
     /// <summary>
     /// Picks the requested theme name: the environment override first, then the flag, then the stored preference, else the default.
     /// The result may still be unknown; <see cref="Apply"/> falls back.
     /// </summary>
-    public static string ResolveName(IReadOnlyList<string> args, Func<string, string?> getEnvironmentVariable, string? preference = null)
-    {
-        ArgumentNullException.ThrowIfNull(args);
-        ArgumentNullException.ThrowIfNull(getEnvironmentVariable);
-        if (getEnvironmentVariable(EnvironmentVariable) is { } fromEnvironment && !string.IsNullOrWhiteSpace(fromEnvironment))
-        {
-            return fromEnvironment.Trim();
-        }
-
-        for (var i = 0; i < args.Count; i++)
-        {
-            var arg = args[i];
-            if (arg.StartsWith(Flag + "=", StringComparison.Ordinal))
-            {
-                return arg[(Flag.Length + 1)..].Trim();
-            }
-
-            if (arg == Flag && i + 1 < args.Count)
-            {
-                return args[i + 1].Trim();
-            }
-        }
-
-        return string.IsNullOrWhiteSpace(preference) ? BundledThemes.Default : preference.Trim();
-    }
+    public static string ResolveName(IReadOnlyList<string> args, Func<string, string?> getEnvironmentVariable, string? preference = null) =>
+        HeadTheme.ResolveName(args, getEnvironmentVariable, preference);
 
     /// <summary>Resolves the name from flag and environment and applies it to <see cref="Application.Current"/>. Call once at start.</summary>
     public static string ApplyAtStart(IReadOnlyList<string> args, Func<string, string?> getEnvironmentVariable, Action<string> log, string? preference = null) =>
         Apply(Application.Current, ResolveName(args, getEnvironmentVariable, preference), log);
+
+    /// <summary>
+    /// The start-up theme step (doc 93 Themes, doc 30): the person's saved <c>client.theme</c> from <paramref name="settingsFile"/> (the
+    /// value Settings and Space t write), unless <c>BAZAAR_THEME</c> or <c>--theme</c> asks for another, applied to
+    /// <see cref="Application.Current"/>. A missing or unreadable file gives Void. Returns the name actually applied.
+    /// </summary>
+    public static string ApplySavedAtStart(IReadOnlyList<string> args, Func<string, string?> getEnvironmentVariable, string settingsFile, Action<string> log) =>
+        ApplyAtStart(args, getEnvironmentVariable, log, SavedName(settingsFile, log));
+
+    /// <summary>The <c>client.theme</c> kept in <paramref name="settingsFile"/>, or the shipped default when the file has none.</summary>
+    public static string? SavedName(string settingsFile, Action<string> log)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(settingsFile);
+        return new ClientSettingsStore(VisualSettings.Definitions, settingsFile, log).GetValue(ClientThemeSettings.Key);
+    }
 
     /// <summary>
     /// Applies the bundled theme called <paramref name="name"/> (case-insensitive) to <paramref name="app"/>. An unknown name logs
@@ -71,84 +60,14 @@ public static class LinuxTheme
     public static string Apply(Application? app, string name, Action<string> log)
     {
         ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(log);
-        var normalised = name.Trim().ToLowerInvariant();
-        if (!BundledThemes.Names.Contains(normalised, StringComparer.Ordinal))
-        {
-            log($"Unknown theme '{name}'. Using '{BundledThemes.Default}'. Known themes: {string.Join(", ", BundledThemes.Names)}.");
-            normalised = BundledThemes.Default;
-        }
-
-        if (app is null)
-        {
-            return normalised;
-        }
-
-        var theme = BundledThemes.Load(normalised);
-        var dictionary = Build(theme);
-        // Controls take their default text colour from the Fluent variant, not from the Bazaar tokens, so the variant follows the
-        // theme's base background. Without this a dark theme on a light system variant draws black text on a dark surface.
-        app.RequestedThemeVariant = VariantFor(theme);
-        var merged = app.Resources.MergedDictionaries;
-        if (_applied is not null)
-        {
-            merged.Remove(_applied);
-        }
-
-        merged.Add(dictionary);
-        _applied = dictionary;
-        Current = normalised;
-        return normalised;
+        return HeadTheme.Apply(app, name, log);
     }
 
     /// <summary>Dark when the theme's base background is darker than mid grey, else light, so default control text contrasts with it.</summary>
-    public static Avalonia.Styling.ThemeVariant VariantFor(ThemeDefinition theme)
-    {
-        ArgumentNullException.ThrowIfNull(theme);
-        var colour = Color.Parse(ToAvaloniaColour(theme.Tokens["color.background.base"]));
-        var luminance = ((0.2126 * colour.R) + (0.7152 * colour.G) + (0.0722 * colour.B)) / 255.0;
-        return luminance < 0.5 ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
-    }
+    public static Avalonia.Styling.ThemeVariant VariantFor(ThemeDefinition theme) => ThemeApplier.VariantFor(theme);
 
-    /// <summary>Builds the resource dictionary for a validated theme, with the keys <see cref="AvaloniaThemeGenerator"/> emits.</summary>
-    public static ResourceDictionary Build(ThemeDefinition theme)
-    {
-        ArgumentNullException.ThrowIfNull(theme);
-        var dictionary = new ResourceDictionary();
-        foreach (var spec in ThemeTokens.Required)
-        {
-            var value = theme.Tokens[spec.Name];
-            var key = _keyPrefix + spec.Name;
-            switch (spec.Kind)
-            {
-                case TokenKind.Colour:
-                    var colour = Color.Parse(ToAvaloniaColour(value));
-                    dictionary[key] = colour;
-                    dictionary[_brushPrefix + spec.Name] = new SolidColorBrush(colour);
-                    break;
-                case TokenKind.FontFamily:
-                    dictionary[key] = new FontFamily(value);
-                    break;
-                case TokenKind.Length:
-                case TokenKind.Number:
-                case TokenKind.Duration:
-                    dictionary[key] = double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
-                    break;
-                case TokenKind.Choice:
-                    dictionary[key] = value;
-                    break;
-                case TokenKind.Flag:
-                    dictionary[key] = value == "true";
-                    break;
-            }
-        }
-
-        return dictionary;
-    }
-
-    // Theme colours are #RRGGBB or #RRGGBBAA; Avalonia reads #AARRGGBB, so the alpha pair moves to the front.
-    private static string ToAvaloniaColour(string value) =>
-        value.Length == 9 ? string.Concat("#", value.AsSpan(7, 2), value.AsSpan(1, 6)) : value;
+    /// <summary>Builds the token resource dictionary for a validated theme, with the keys <see cref="AvaloniaThemeGenerator"/> emits.</summary>
+    public static ResourceDictionary Build(ThemeDefinition theme) => ThemeApplier.BuildTokenResources(theme);
 }
 
 /// <summary>The palette commands that switch the bundled theme at runtime (doc 93). Local commands.</summary>

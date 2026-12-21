@@ -112,7 +112,7 @@ public sealed class GitDiffPaneViewModel : IPaneViewModel
         Detail = new PrDetailViewModel(
             services.Client, provider, repo, GitGuiModel.ReadNumber(descriptor), services.Providers.Find(provider), services.Settings.DiffContextLines, services.MergeApprover);
         Path = descriptor.Model.TryGetProperty("path", out var path) && path.ValueKind == System.Text.Json.JsonValueKind.String ? path.GetString() : null;
-        Title = $"Diff · {Detail.Title}";
+        Title = $"Diff of {Detail.PrNoun} #{Detail.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         Surfaces = services.Surfaces;
     }
 

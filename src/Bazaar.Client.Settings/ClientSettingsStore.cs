@@ -106,6 +106,21 @@ public sealed class ClientSettingsStore : IClientSettings
         }
     }
 
+    // The file's current entries, or none when it is missing or unreadable (a corrupt file is replaced by the next save).
+    private Dictionary<string, string> ReadFile()
+    {
+        try
+        {
+            return File.Exists(_path)
+                ? JsonSerializer.Deserialize(File.ReadAllText(_path!), ClientSettingsJsonContext.Default.DictionaryStringString) ?? []
+                : [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
     // Called with the gate held. A failed save keeps the value for this run and says so.
     private void Save()
     {
@@ -122,8 +137,23 @@ public sealed class ClientSettingsStore : IClientSettings
                 Directory.CreateDirectory(directory);
             }
 
+            // Several stores can share one file (the visual settings and the key settings), so keys this store does not define are kept.
+            var merged = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach ((string key, string value) in ReadFile())
+            {
+                if (!_definitions.ContainsKey(key))
+                {
+                    merged[key] = value;
+                }
+            }
+
+            foreach ((string key, string value) in _values)
+            {
+                merged[key] = value;
+            }
+
             string temp = _path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(_values, ClientSettingsJsonContext.Default.DictionaryStringString));
+            File.WriteAllText(temp, JsonSerializer.Serialize(merged, ClientSettingsJsonContext.Default.DictionaryStringString));
             File.Move(temp, _path, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -22,6 +22,7 @@ using Bazaar.Client.Core;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.DefaultApp;
 using Bazaar.Client.DefaultApp.Linux;
+using Bazaar.Client.Focus;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
@@ -55,6 +56,7 @@ using Bazaar.Client.Theme;
 using Bazaar.Client.Views;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
+using Bazaar.Ex;
 using Bazaar.Ex.Head;
 using Bazaar.Localisation;
 using Bazaar.SupportBundle;
@@ -94,6 +96,8 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly ContentControl _slot = new() { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
     private Control? _layoutView;
     private ShellVisuals? _visuals;
+    public StatusBarModel StatusBar { get; } = new();
+    public RegionMap Regions { get; } = new();
     private readonly CommandRunner _commands = new();
     private readonly LatePaneSurface _surface = new();
     private readonly TerminalSessionManager _terminals;
@@ -107,6 +111,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
     private readonly SharedWireClient _sharedWire;
+    private readonly ConnectionChipFeed _connectionFeed;
     private readonly Bazaar.Client.Services.ClientServiceComposition _clientServices;
     private readonly PresenceReceiver _presence;
     private PaneModelFeeds _feeds = new();
@@ -143,7 +148,21 @@ internal sealed class LinuxHead : IAsyncDisposable
         _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);
         // Agent presence rides the panes' socket (docs/design/23): the Presence pane and the head's other presence views read it.
         _presence = PresenceWiring.Attach(_sharedWire.Client);
-        _sharedWire.Start();
+        // Doc 101 section 6: the first-run screen is kept aside, not put in the window, so the window builds its shell as usual; the gate
+        // shows the screen over the hidden shell until first run completes, and a pane opened meanwhile lands behind it. The panes' socket
+        // waits for it: a hello sent before sign-in is refused for good, and the shell would stay offline.
+        FirstRun = FirstRunScreens.TryBuild(options.Args);
+        if (FirstRun is null)
+        {
+            _sharedWire.Start();
+        }
+        else
+        {
+            FirstRun.Then(_sharedWire.Start);
+        }
+        // The connection chip (doc 100 section 2, doc 27) follows the panes' socket with the rules the Windows head uses: update required,
+        // live, a short grace read as connecting, then offline with the age of what it last received.
+        _connectionFeed = FollowConnection(_sharedWire.Client, StatusBar);
         // Client modules with no pane (offline sync) start in the background once this device is signed in (docs/design/56 section 9, PROPOSED).
         _clientServices = Bazaar.Client.Services.ClientServiceComposition.Create(
             Bazaar.Distribution.DistributionManifest.ReadEmbedded(typeof(LinuxModules).Assembly, LinuxModules.ManifestResource),
@@ -182,7 +201,9 @@ internal sealed class LinuxHead : IAsyncDisposable
             _gcChats.Start(settings);
         }
 
-        _gcList = new GcListViewModel(_gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc), _gcChats.Current?.Model);
+        // The chat the head opens at start is selected in the rail (doc 100 section 4), and the rail answers j, k and Enter in its region.
+        _gcList = new GcListViewModel(_gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc), _gcChats.Current?.Model, options.Settings?.GcId);
+        Regions.Register(FocusRegion.Rail, _gcList.Selection);
 
         var context = new PaneModuleContext(Report: message => log($"Bazaar: {message}"))
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
@@ -205,20 +226,27 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithSkills(ClientServer.Current)
             .WithMemoryInbox(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
+        // Chat views open an edited message's versions and group by the person's client.gc.group_window_min (docs/design/27, items 1 and 2),
+        // read once at start; the visual store below also declares the key, so its saves keep it in the shared file.
+        var chatSettings = new ClientSettingsStore([new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], options.Paths.SettingsFile, log);
+        var chatViews = ConfiguredChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current, () => ChatGroupWindow.Parse(chatSettings.GetValue(ChatGroupWindow.Key)));
         // Chat views draw attachments and can attach a card of the chosen project or a file (docs/design/27, items 6 and 7).
         var chats = Bazaar.Client.Chat.Attachments.Avalonia.AttachmentsChatViewFactory.ForEndpoint(
-            ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current), ClientServer.Current, _sharedWire.Requester, options.ProjectId);
+            ProfileCardChatViewFactory.ForEndpoint(chatViews, ClientServer.Current), ClientServer.Current, _sharedWire.Requester, options.ProjectId);
         context = context.With<IChatViewFactory>(chats).With(_gcList);
+        // Dashboard rows drill into their pane or chat by running the key they show through the key layer (doc 100 section 4); until the
+        // key layer is attached a row falls back to its pane.
+        var dashboardDrill = new Bazaar.Client.Dashboard.DashboardDrill();
+        dashboardDrill.Bind(keys => Keys?.Shell.RunMnemonic(keys) ?? false, notice => StatusBar.Notice = notice);
+        context = context.With(dashboardDrill);
         if (_gcChats.Current is { } running)
         {
             context = context.With<IChatViewModel>(running.Model);
         }
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
-        Loaded = ClientModuleHost.Load(
-            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()).Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule()),
-            ClientHostFacts.Current(),
-            log);
+        _clientModules = [.. modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()).Append(new Bazaar.Client.Chat.Attachments.Avalonia.ChatAttachmentsModule())];
+        Loaded = ClientModuleHost.Load(_clientModules, ClientHostFacts.Current(), log);
         if (showAthanor)
         {
             // The hosts are Avalonia controls, so this runs here on the UI thread; the commands the loaded modules contributed build the claimed-key table.
@@ -237,7 +265,15 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         RegisterCommands();
         _surface.Bind(Registry.Contains, ShowAsync);
-        LoadGcList(options.ClientBuild);
+        // During first run the rail waits for the session (AfterFirstRun loads it), so a load started now cannot land after that one.
+        if (FirstRun is null)
+        {
+            LoadGcList(options.ClientBuild);
+        }
+        else
+        {
+            _gcList.ShowSignedOut();
+        }
 
         // The update notice strip sits above the pane slot, inside the shell chrome (doc 30 section 7).
         var restart = options.Updates.CreateRestart(options.Args, () => _ = QuitAfterDisposeAsync());
@@ -248,6 +284,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         _banner.Show(options.Updates.Coordinator.Notice);
         options.Updates.Coordinator.NoticeChanged += _banner.Show;
         // No flag asked for a pane: the layout document places them (doc 41 section 4.12). With no layout the pager opens the initial pane, as before.
+        Control? railView = null;
         Control? chatView = null;
         // The Terminal tab opens on a shell: a tab has no other moment to start one (the pager does it in Show).
         if (!HasPaneFlag(options) && Registry.Contains(PaneKinds.Terminal) && _terminals.SupportsLocal && _terminals.Sessions.Count == 0)
@@ -260,7 +297,8 @@ internal sealed class LinuxHead : IAsyncDisposable
             _slot.Content = layoutView;
             _layoutView = layoutView;
             ShownKind = layout.FirstKind;
-            chatView = BuildChat();
+            chatView = BuildChat(chats);
+            railView = chatView is null ? null : GcPaneView.Rail(_gcList);
         }
         else
         {
@@ -268,29 +306,30 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
 
         RegisterAthanorCommands();
-        if (FirstRunScreens.TryBuild(options.Args) is { } firstRun)
-        {
-            Window.Content = firstRun;
-            chatView = null;
-        }
 
         // Tinted chrome where the session composites, and a flat desktop posture; the content stays opaque (doc 93).
         // The person's settings, the desktop's animation switch and the frame-budget monitor feed the same state.
-        var visualSettings = new ClientSettingsStore(VisualSettings.Definitions, options.Paths.SettingsFile, log);
+        var visualSettings = new ClientSettingsStore([.. VisualSettings.Definitions, .. ShellLayoutSettings.Definitions, new(ChatGroupWindow.Key, ChatGroupWindow.DefaultText)], options.Paths.SettingsFile, log);
+        _visualSettings = visualSettings;
         var motion = new MotionSettings(MotionPlatform.Desktop);
         var materials = new LinuxMaterialEnvironmentSource();
         // The window material follows the theme actually applied (flag, environment or setting), so Paper and Graphite have no Void edge.
         VisualSettings.AppliedThemeName = () => LinuxTheme.Current;
         var windowTheme = LinuxTheme.Current is { } applied ? BundledThemes.Load(applied) : VisualSettings.LoadTheme(visualSettings);
-        // The chat (GC list and conversation) takes the left region and the pane tabs the right (doc 41 section 4.9, doc 93 postures);
-        // a head showing one flagged pane (terminal, editor) keeps it full width.
-        var visuals = chatView is null
-            ? ShellVisuals.Install(Window, Window.Content as Control, null, materials, new FlatPostureSource(), windowTheme, motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None)
-            : ShellVisuals.Install(Window, chatView, Window.Content as Control, materials, new FlatPostureSource(), windowTheme, motion);
-        // The chat region holds the rail and the conversation, so it takes half the window rather than the 40 percent default.
-        visuals.Posture.Panel.SplitRatio = 0.5;
+        // Doc 100 section 2: the GC rail, the chat and the pane tabs side by side when wide, one at a time when compact, over the status
+        // bar. A flagged pane (terminal, editor) fills the pane column alone. A first-run screen fills the window with the shell hidden
+        // behind it until first run completes; then the shell shows, the rail reloads and the dashboard opens.
+        // The pane area (update banner over the pane slot) leaves the window first: a control has one parent.
+        var paneArea = Window.Content as Control;
+        Window.Content = null;
+        var columns = new ShellColumns(railView, chatView, paneArea, StatusBar, Regions);
+        columns.Follow(visualSettings, action => Dispatcher.UIThread.Post(action));
+        var visuals = ShellVisuals.InstallColumns(Window, columns, materials, new FlatPostureSource(), windowTheme, motion, firstRun: FirstRun, shown: AfterFirstRun);
         _visuals = visuals;
         var reducedMotion = new LinuxReducedMotion();
+        // The control styles drop their brush transitions while the desktop asks for reduced motion (doc 101 section 3).
+        ApplyReducedMotion(reducedMotion.Current);
+        reducedMotion.Changed += (_, _) => Dispatcher.UIThread.Post(() => ApplyReducedMotion(reducedMotion.Current));
         var binder = VisualSettingsBinder.Start(visualSettings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
         _ = reducedMotion.RefreshAsync();
         Window.Activated += (_, _) => _ = reducedMotion.RefreshAsync();
@@ -302,16 +341,43 @@ internal sealed class LinuxHead : IAsyncDisposable
         Window.Closed += async (_, _) => await DisposeAsync();
     }
 
-    /// <summary>The chat region: the GC pane (list, then the chosen conversation) in a card, under its own name.</summary>
-    private Border? BuildChat()
+    /// <summary>The first-run screens this start asked for (<c>--sign-in</c>, <c>--create-company</c>, <c>--first-run</c>), or null.</summary>
+    internal FirstRunScreen? FirstRun { get; }
+
+    // The shell has just shown after first run: the rail loads with the new session, the layout's live panes read their models again
+    // with it (they were read signed out), and the start screen is the dashboard (doc 28 section 1), unless the dev chat or a pane
+    // flag own the window.
+    private void AfterFirstRun()
+    {
+        LoadGcList(_options.ClientBuild);
+        foreach (var kind in Registry.Kinds)
+        {
+            _ = _paneRefresh.RefreshAsync(kind);
+        }
+
+        if (_options.Settings is null && !HasPaneFlag(_options) && Registry.Contains(PaneKinds.Dashboard))
+        {
+            Show(PaneKinds.Dashboard);
+        }
+    }
+
+    // Reads the panes' socket for the shared chip feed; Stopped is set once the client gave up for good.
+    private static ConnectionChipFeed FollowConnection(WireClient wire, StatusBarModel bar)
+    {
+        var feed = new ConnectionChipFeed(bar, () => new ConnectionReading(wire.IsConnected, wire.Stopped == WireClientStopReason.UpgradeRequired, wire.Stopped is not null));
+        feed.Start();
+        return feed;
+    }
+
+    /// <summary>The chat column: the conversation the GC rail has open (doc 100 section 2), or null when no module provides the GC pane.</summary>
+    private ContentControl? BuildChat(IChatViewFactory chats)
     {
         if (!Registry.Contains(LinuxLayout.ChatKind))
         {
             return null;
         }
 
-        var descriptor = new PaneDescriptor(LinuxLayout.ChatKind, PaneTitles.For(LinuxLayout.ChatKind), string.Empty, PaneEmptyModels.For(LinuxLayout.ChatKind));
-        return LayoutRenderer.Card(Registry.CreateView(Registry.Create(descriptor)));
+        return GcPaneView.Conversation(_gcList, chats);
     }
 
     /// <summary>Fills the GC list from the server, off the UI thread. Without a signed-in session the list says so.</summary>
@@ -333,7 +399,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private async Task OpenFirstChatAfterLoadAsync(Uri server, string token, string clientBuild)
     {
         await _gcList.LoadAsync(
-            ct => GcStartChoice.FetchAsync(server, token, "linux", clientBuild, TimeProvider.System, ct),
+            ct => GcStartChoice.FetchRailAsync(server, token, "linux", clientBuild, TimeProvider.System, ct),
             action => Dispatcher.UIThread.Post(action)).ConfigureAwait(false);
         Dispatcher.UIThread.Post(() => _gcList.OpenInitial());
     }
@@ -407,6 +473,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
         _presence.Dispose();
+        _connectionFeed.Dispose();
         await _clientServices.DisposeAsync().ConfigureAwait(false);
         await _sharedWire.DisposeAsync().ConfigureAwait(false);
         await _gcChats.DisposeAsync().ConfigureAwait(false);
@@ -499,6 +566,16 @@ internal sealed class LinuxHead : IAsyncDisposable
         foreach (var paneCommand in LinuxHeadModule.PaneCommands)
         {
             _commands.Register(paneCommand.Command.Id, ct => ShowAsync(paneCommand.PaneKind, ct));
+        }
+
+        // The Constellation's back, forward and zoom commands (doc 100 section 3.3.1): bring the pane into view, then act on it.
+        foreach (var command in ConstellationPaneCommands.Commands)
+        {
+            _commands.Register(command.Id, async ct =>
+            {
+                if (ConstellationPaneCommands.Current() is null) await ShowAsync(PaneKinds.Constellation, ct).ConfigureAwait(true);
+                ConstellationPaneCommands.TryRun(command.Id);
+            });
         }
 
         // The result of a check shows in the notice strip, so the palette command only starts the check.
@@ -602,10 +679,95 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
     }
 
-    // Keyboard mnemonics and the palette (doc 41). The loaded modules' commands are what the palette lists.
+    private static void ApplyReducedMotion(bool reduced)
+    {
+        if (Application.Current is { } app)
+        {
+            Bazaar.Client.Theme.Avalonia.ThemeApplier.SetReducedMotion(app, reduced);
+        }
+    }
+
+    // Every client module this head ships, loaded or not, and the visual settings the theme commands write (doc 41 principle 2, doc 100 section 3.2).
+    private readonly IReadOnlyList<IClientModule> _clientModules;
+    private readonly ClientSettingsStore _visualSettings;
+
+    /// <summary>The key layer, once the window has opened: the palette, which-key and the routing of every key.</summary>
+    internal MnemonicHeadHost? Keys { get; private set; }
+
+    // Keyboard mnemonics, the in-window palette and which-key (doc 41, doc 100 section 3). The loaded modules' commands are what the
+    // palette lists; the keys move the shell's regions and tabs and write the status bar. The key settings (client.keys.palette,
+    // client.hints.delay_ms, client.keys.leader) come from the client settings file, validated, with the defaults when absent.
     private async Task AttachPaletteAsync()
     {
-        var head = await MnemonicHeadHost.AttachAsync(Window, _options.Paths.MnemonicOverridesFile, Loaded.Commands);
-        head.Shell.CommandInvoked += (_, id) => _ = RunCommandAsync(id);
+        var settings = new ClientSettingsStore(MnemonicKeySettings.Definitions(MnemonicKeySettings.ClientLeaderKey), _options.Paths.SettingsFile, _options.Log);
+        var targets = new MnemonicKeyTargets(Regions, StatusBar)
+        {
+            TabRoot = () => _layoutView,
+            ChatRail = new GcListChatRail(_gcList),
+            Keys = MnemonicKeySettings.Read(settings.GetValue, MnemonicKeySettings.ClientLeaderKey),
+            Catalog = MnemonicCatalog.FromModules(_clientModules, Loaded.Loaded.Select(m => m.Id), CanRunKeyCommand),
+            VisualSettings = _visualSettings,
+        };
+        Keys = await MnemonicHeadHost.AttachAsync(Window, _options.Paths.MnemonicOverridesFile, targets, Loaded.Commands, log: _options.Log);
+        Keys.Shell.CommandRequested += (_, command) => _ = RunKeyCommandAsync(command);
+        // While first run lasts the key layer stands aside, focus or not, so no key reaches the shell hidden behind the gate.
+        if (FirstRun is { IsCompleted: false } firstRun)
+        {
+            var keys = Keys;
+            keys.Shell.Suspended = true;
+            firstRun.Then(() => keys.Shell.Suspended = false);
+        }
+
+        // Space t (doc 100 section 3.3) writes client.theme; the live switch recolours the window, and the choice wins over the start flag.
+        _visualSettings.Changed += (_, e) =>
+        {
+            if (e.Key == ClientThemeSettings.Key)
+            {
+                Dispatcher.UIThread.Post(() => SwitchTheme(e.Value ?? "void"));
+            }
+        };
+    }
+
+    // The palette marks a command it cannot run as unavailable (doc 41 principle 2): no handler, a disabled one, or a pane this head did not compose.
+    private bool CanRunKeyCommand(string commandId)
+    {
+        var paneKind = LinuxHeadModule.ModuleNavigation.GetValueOrDefault(commandId)
+            ?? LinuxHeadModule.PaneCommands.FirstOrDefault(p => p.Command.Id == commandId)?.PaneKind;
+        return _commands.CanRun(commandId) && (paneKind is null || Registry.Contains(paneKind));
+    }
+
+    // A command from the keys or the palette. One no module runs here shows a notice in the status bar (doc 100 section 3.5).
+    private async Task RunKeyCommandAsync(MnemonicCommand command)
+    {
+        // A rail command (ngc1, topgc, unread) the key layer already carried out opened the chat in the centre column and moved there
+        // (doc 100 section 3.5). Running it again would open the GC list as a second rail in the pane area, as the Windows head avoids too.
+        // Window regions and themes the key layer ran need nothing more either.
+        if (command.Navigated)
+        {
+            return;
+        }
+
+        try
+        {
+            await _commands.RunAsync(command.CommandId).ConfigureAwait(true);
+        }
+        catch (NavigationException ex)
+        {
+            // A command a module contributed but cannot run now (disabled, its pane missing) says why; one nobody contributed says so.
+            if (Loaded.Commands.Any(c => string.Equals(c.Id, command.CommandId, StringComparison.Ordinal)))
+            {
+                StatusBar.Notice = ex.Message;
+            }
+            else
+            {
+                StatusBar.Notice = MnemonicStatusFeed.NoHandler(WhichKey.KeyLabel(command.Typed));
+            }
+
+            _options.Log($"Bazaar: command '{command.CommandId}' failed: {ex.Message}");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or NotSupportedException)
+        {
+            _options.Log($"Bazaar: command '{command.CommandId}' failed: {ex.Message}");
+        }
     }
 }

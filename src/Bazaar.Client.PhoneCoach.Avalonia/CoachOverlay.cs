@@ -42,13 +42,25 @@ public sealed class CoachOverlay : Grid
         _frames = frames;
         _options = options ?? PhoneCoachOptions.Default;
 
-        var text = ThemeTokens.Brush(PhoneCoachOptions.CoachTextToken, Brushes.White);
-        _glyph = new TextBlock { FontSize = _options.CoachTitleSize * 2, HorizontalAlignment = HorizontalAlignment.Center, Foreground = text };
-        _title = new TextBlock { FontSize = _options.CoachTitleSize, FontWeight = FontWeight.SemiBold, Foreground = text, TextWrapping = TextWrapping.Wrap };
-        _body = new TextBlock { FontSize = _options.CoachBodySize, Foreground = text, TextWrapping = TextWrapping.Wrap };
-        _progress = new TextBlock { FontSize = _options.CoachBodySize, Foreground = text, Opacity = _options.MutedOpacity, VerticalAlignment = VerticalAlignment.Center };
-        _skip = new Button { Content = "Skip" };
-        _next = new Button { Content = "Next" };
+        // Phone type only (doc 101 section 6.1): the gesture glyph at twice the heading, the prompt title as a phone heading, the body
+        // at 15 on a 22 line, the step count in the small size.
+        _glyph = new TextBlock { FontSize = ThemeVisuals.PhoneHeadingSize * 2, HorizontalAlignment = HorizontalAlignment.Center };
+        ThemeBinding.BindLength(_glyph, "font.size.phone.heading", size => _glyph.FontSize = size * 2);
+        _title = ThemeVisuals.PhoneHeading("");
+        _body = ThemeVisuals.PhoneBody("");
+        _body.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _progress = ThemeVisuals.PhoneSmall("");
+        _progress.VerticalAlignment = VerticalAlignment.Center;
+        // The step counter takes the coach text colour like the rest of the card, dimmed so it stays quieter than the prompt.
+        _progress.Opacity = _options.MutedOpacity;
+        foreach (var block in new[] { _glyph, _title, _body, _progress })
+        {
+            ThemeTokens.Bind(block, TextBlock.ForegroundProperty, PhoneCoachOptions.CoachTextToken);
+        }
+
+        // Both buttons are phone targets (48 dp, pressed fill, no hover); Next is the card's one primary action.
+        _skip = ThemeVisuals.PhoneSecondary(new Button { Content = "Skip" });
+        _next = ThemeVisuals.PhonePrimary(new Button { Content = "Next" });
         AutomationProperties.SetName(_skip, "Skip the tour");
         _skip.Click += (_, _) => _controller.Dismiss();
         _next.Click += (_, _) => _controller.Next();
@@ -65,14 +77,21 @@ public sealed class CoachOverlay : Grid
             Padding = new Thickness(_options.CoachPaddingDp),
             Margin = new Thickness(_options.CoachPaddingDp),
             CornerRadius = new CornerRadius(_options.CoachCornerDp),
-            Background = ThemeTokens.Brush(PhoneCoachOptions.CoachSurfaceToken, Brushes.DimGray),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             RenderTransformOrigin = RelativePoint.Center,
             Child = new StackPanel { Spacing = _options.CoachPaddingDp / 2, Children = { _glyph, _title, _body, buttons } },
         };
-        // The scrim also stops swipes and holds reaching the pager while the coach is up.
-        Background = ThemeTokens.Brush(PhoneCoachOptions.CoachScrimToken, Brushes.Black);
+        ThemeTokens.Bind(_card, Border.BackgroundProperty, PhoneCoachOptions.CoachSurfaceToken);
+
+        // The scrim is the base colour at the theme's scrim opacity, on its own layer so the card stays opaque. It also stops swipes and
+        // holds reaching the pager while the coach is up.
+        // Starts at the shipped scrim opacity, so a theme without the opacity token still dims the screen instead of hiding it.
+        var scrim = new Border { Opacity = PhoneCoachOptions.ScrimOpacityFallback };
+        ThemeTokens.Bind(scrim, Border.BackgroundProperty, PhoneCoachOptions.CoachScrimToken);
+        scrim.GetResourceObservable(PhoneCoachOptions.ScrimOpacityToken).Subscribe(new ScrimOpacity(scrim));
+        Background = Brushes.Transparent;
+        Children.Add(scrim);
         Children.Add(_card);
         Focusable = true;
         AutomationProperties.SetName(this, "Gesture tips");
@@ -182,6 +201,22 @@ public sealed class CoachOverlay : Grid
             _card.Opacity = eased;
             double scale = plan.StartScale + (1 - plan.StartScale) * eased;
             _card.RenderTransform = t >= 1 || plan.StartScale >= 1 ? null : new ScaleTransform(scale, scale);
+        }
+    }
+
+    private sealed class ScrimOpacity(Border scrim) : IObserver<object?>
+    {
+        public void OnCompleted()
+        {
+        }
+
+        public void OnError(Exception error)
+        {
+        }
+
+        public void OnNext(object? value)
+        {
+            if (value is double opacity) scrim.Opacity = opacity;
         }
     }
 }

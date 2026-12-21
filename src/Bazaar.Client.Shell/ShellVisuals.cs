@@ -65,6 +65,38 @@ public sealed class ShellVisuals : IDisposable
     }
 
     /// <summary>
+    /// The desktop shell layout (doc 100 section 2): sets the window's content to <paramref name="columns"/> (the rail, the chat, the
+    /// pane area and the status bar) and applies the chrome material to the window. The columns sit in the posture layout's first slot
+    /// with no pane variant, so they always fill the window; the posture still tracks a fold for a head that has one. The rail follows
+    /// the chrome decision (<see cref="ShellColumns.RailShowsBackdrop"/>): the window's material shows through it where the policy
+    /// allows translucency (doc 93: "Mica or acrylic on window and rail"), and it is opaque otherwise; the chat and panes stay opaque.
+    /// With a <paramref name="firstRun"/> screen the slot holds <see cref="FirstRunGate"/>: the screen over the hidden columns until
+    /// first run completes, then the columns, and <paramref name="shown"/> runs (doc 101 section 6).
+    /// </summary>
+    public static ShellVisuals InstallColumns(
+        Window window,
+        ShellColumns columns,
+        IMaterialEnvironmentSource environment,
+        IPostureSource posture,
+        ThemeDefinition theme,
+        MotionSettings motion,
+        IFrameDriver? frames = null,
+        FirstRunScreen? firstRun = null,
+        Action? shown = null)
+    {
+        ArgumentNullException.ThrowIfNull(columns);
+
+        Control body = firstRun is null ? columns : FirstRunGate.Compose(firstRun, columns, shown);
+        ShellVisuals visuals = Install(window, body, null, environment, posture, theme, motion, frames, () => Bazaar.Client.Posture.LayoutVariants.None);
+        visuals.Columns = columns;
+        visuals.Materials.Follow(MaterialSurface.Chrome, decision => columns.RailShowsBackdrop = !decision.IsOpaque);
+        return visuals;
+    }
+
+    /// <summary>The three-column layout once <see cref="InstallColumns"/> has run; otherwise null.</summary>
+    public ShellColumns? Columns { get; private set; }
+
+    /// <summary>
     /// Desktop heads only: puts the sidebar, top strip and sheet host around the posture layout (doc 93, Desktop and phone split). The
     /// window's content becomes the chrome and the posture panel moves into its content slot, so chat and pane stay unwrapped. The
     /// chrome surfaces are drawn through <see cref="Materials"/>, so they follow the OS and the person's setting like the window does.
@@ -122,7 +154,11 @@ public sealed class ShellVisuals : IDisposable
         _chrome?.Theme.Use(theme);
     }
 
-    public void Dispose() => Posture.Dispose();
+    public void Dispose()
+    {
+        Posture.Dispose();
+        Columns?.Dispose();
+    }
 
     private sealed class SheetAnnouncer(IShellAnnouncer inner) : ISheetAnnouncer
     {

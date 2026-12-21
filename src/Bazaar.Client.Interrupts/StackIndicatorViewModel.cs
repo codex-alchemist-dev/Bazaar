@@ -23,10 +23,13 @@ public sealed record StackIndicatorViewModel
 
     public bool IsVisible => Depth > 0;
 
-    /// <summary>The visible text, for example <c>Interrupt 2/2 · owner</c>; empty at depth 0.</summary>
+    /// <summary>The visible text, for example <c>Interrupt 2 of 2, from the owner</c>; empty at depth 0.</summary>
     public string Text => !IsVisible
         ? string.Empty
-        : $"Interrupt {Depth}/{AgentInterruptStack.MaxDepth} · {SourceLabel(TopSource)}" + (IsOverLimit ? " · stack over limit" : string.Empty);
+        : $"{DepthText(Depth)}, from {SourceLabel(TopSource) switch { "owner" => "the owner", var other => other }}" + (IsOverLimit ? ", stack over limit" : string.Empty);
+
+    /// <summary>The depth as words: <c>Interrupt 2 of 2</c>.</summary>
+    public static string DepthText(int depth) => $"Interrupt {depth} of {AgentInterruptStack.MaxDepth}";
 
     /// <summary>The screen reader name, for example <c>Interrupt stack depth 2, top frame owner</c>.</summary>
     public string AccessibleName => !IsVisible

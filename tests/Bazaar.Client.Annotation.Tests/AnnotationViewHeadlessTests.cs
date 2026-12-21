@@ -160,4 +160,24 @@ public class AnnotationViewHeadlessTests
         Assert.False(screen.View.SendButton.IsEnabled);
         screen.Window.Close();
     }
+
+    [AvaloniaFact]
+    public void Send_is_the_primary_action_and_the_status_takes_the_secondary_text_token()
+    {
+        const string key = "Bazaar.brush.color.text.secondary";
+        var first = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#102030"));
+        global::Avalonia.Application.Current!.Resources[key] = first;
+        try
+        {
+            var screen = Open();
+
+            Assert.Contains("primary", screen.View.SendButton.Classes);
+            Assert.DoesNotContain("primary", screen.View.DiscardButton.Classes);
+            Assert.Same(first, screen.View.Status.Foreground);
+        }
+        finally
+        {
+            global::Avalonia.Application.Current!.Resources.Remove(key);
+        }
+    }
 }

@@ -107,4 +107,27 @@ public sealed class DiffViewerTests
 
         Assert.Equal("Stale: ours changed", Find<TextBlock>(window, "DiffMarker").Text);
     }
+
+    [AvaloniaFact]
+    public void Rows_are_raised_cards_that_follow_a_theme_change()
+    {
+        const string key = "Bazaar.brush.color.surface.raised";
+        var first = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#102030"));
+        global::Avalonia.Application.Current!.Resources[key] = first;
+        try
+        {
+            var window = Show(DiffViewerView.Create([DiffRow.ThreeWay("c", "title", "A", "B", "C")]));
+            var row = Find<Border>(window, "DiffRow_c");
+            Assert.Same(first, row.Background);
+
+            var next = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#304050"));
+            global::Avalonia.Application.Current.Resources[key] = next;
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Same(next, row.Background);
+        }
+        finally
+        {
+            global::Avalonia.Application.Current!.Resources.Remove(key);
+        }
+    }
 }

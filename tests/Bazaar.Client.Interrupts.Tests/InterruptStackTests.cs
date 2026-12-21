@@ -48,7 +48,7 @@ public class InterruptStackTests
             [new InterruptFrameSummary("1", InterruptSource.Owner, "r", InterruptFrameState.Active, DateTimeOffset.UnixEpoch)]));
 
         Assert.Equal("Interrupt stack depth 1, top frame owner", indicator.AccessibleName);
-        Assert.Contains("owner", indicator.Text);
+        Assert.Equal("Interrupt 1 of 2, from the owner", indicator.Text);
         Assert.False(StackIndicatorViewModel.Empty.IsVisible);
         Assert.Equal(string.Empty, StackIndicatorViewModel.Empty.Text);
     }
@@ -100,11 +100,16 @@ public class InterruptStackTests
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.Contains("Charles", texts);
         Assert.Contains("look at the board", texts);
-        Assert.Contains("Top · owner · 2026-11-18 10:00 UTC", texts);
+        // The frame's state, source and time each have their own place instead of one joined meta string.
+        Assert.Contains("Top", texts);
+        Assert.Contains("owner", texts);
+        Assert.Contains("2026-11-18 10:00 UTC", texts);
+        Assert.DoesNotContain(texts, t => t is not null && t.Contains(" · ", StringComparison.Ordinal));
 
         var indicator = Assert.Single(view.GetLogicalDescendants().OfType<StackIndicator>());
         Assert.True(indicator.IsVisible);
         Assert.Equal("Interrupt stack depth 2, top frame owner", AutomationProperties.GetName(indicator));
+        Assert.Equal(["Interrupt 2 of 2", "owner"], indicator.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text));
     }
 
     [AvaloniaFact]

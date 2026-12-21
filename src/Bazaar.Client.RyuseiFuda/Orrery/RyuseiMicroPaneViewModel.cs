@@ -38,9 +38,10 @@ public sealed record RyuseiMicroRow(
 public sealed class RyuseiMicroPaneViewModel
 {
     /// <summary>Heading shown on the pane.</summary>
-    public const string Title = "RyuseiFuda · Schedule";
+    public const string Title = "Schedule";
 
-    private const string _noTargets = "No targets";
+    /// <summary>What <see cref="RyuseiMicroRow.TargetsText"/> reads when a trigger has no targets.</summary>
+    internal const string NoTargets = "No targets";
     private const string _noNextFire = "No next fire";
 
     public RyuseiMicroPaneViewModel(IEnumerable<RyuseiTriggerSummary> triggers)
@@ -119,6 +120,6 @@ public sealed class RyuseiMicroPaneViewModel
     private static string TargetsText(IReadOnlyList<string> names)
     {
         var kept = names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToArray();
-        return kept.Length == 0 ? _noTargets : string.Join(", ", kept);
+        return kept.Length == 0 ? NoTargets : string.Join(", ", kept);
     }
 }

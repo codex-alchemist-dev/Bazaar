@@ -237,7 +237,7 @@ public sealed class IssueFilerPaneTests
         Assert.Equal("bazaar.issue-filer-pane", module.Id);
         Assert.Equal("issue-filer-pane", IssueFilerPaneModule.ComponentId);
         Assert.Equal([PaneKinds.IssueFilerHolds], registry.Kinds);
-        Assert.Equal(["iholds"], IssueFilerPaneModule.Commands.Select(c => c.Mnemonic));
+        Assert.Equal(["holds"], IssueFilerPaneModule.Commands.Select(c => c.Mnemonic));
         var pane = Assert.IsType<IssueFilerPaneViewModel>(registry.Create(new PaneDescriptor(PaneKinds.IssueFilerHolds, string.Empty, string.Empty, JsonElement.Parse("{}"))));
         Assert.True(registry.TryBuildView(pane, out var view));
         Assert.IsAssignableFrom<Control>(view);

@@ -161,7 +161,7 @@ internal sealed class RemoteSettingDefinition : SettingDefinition
 
         if (!actor.Has(WhoMayChange))
         {
-            return new SettingEvaluation(SettingWriteOutcome.Rejected, ApprovalTier.None, $"'{Name}' may be changed only by {WhoMayChange}.", raw);
+            return new SettingEvaluation(SettingWriteOutcome.Rejected, ApprovalTier.None, $"'{Name}' may be changed only by {SettingRowViewModel.RoleWords(WhoMayChange, "or")}.", raw);
         }
 
         return ApprovalTier == ApprovalTier.None

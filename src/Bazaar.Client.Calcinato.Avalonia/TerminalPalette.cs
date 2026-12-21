@@ -113,6 +113,10 @@ public sealed class TerminalPalette
         }
     }
 
+    /// <summary>The SGR dim (faint) rendition of <paramref name="color"/>: the same colour at half opacity.</summary>
+    /// <param name="color">The resolved foreground.</param>
+    public static Color Dimmed(Color color) => Color.FromArgb(128, color.R, color.G, color.B);
+
     /// <summary>
     /// The colour of a 256-colour palette index from 16 up: the 6x6x6 colour cube (16 to 231) or the grey ramp (232 to 255).
     /// Indices below 16 are the theme's base colours and are not computed here.

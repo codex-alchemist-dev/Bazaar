@@ -17,7 +17,7 @@ public sealed class GitSolarPaneModule : IPaneModule, IClientModule
     /// <summary>The commands this module contributes, with their default mnemonics.</summary>
     public static IReadOnlyList<ClientCommandContribution> Commands { get; } =
     [
-        new(OpenCommandId, "Git Solar System", "gitsolar"),
+        new(OpenCommandId, "Git Solar System", "solarsys") { Keywords = ["gitsolar"] },
     ];
 
     /// <summary>The manifest the host checks at load (doc 41 section 8). The feed is the module's own HTTP route, so it asks for the pane only.</summary>

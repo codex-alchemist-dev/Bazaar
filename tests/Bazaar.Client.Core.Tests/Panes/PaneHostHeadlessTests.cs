@@ -26,7 +26,8 @@ public class PaneHostHeadlessTests
         window.Show();
 
         var texts = window.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-        Assert.Contains("Awaiting you", texts);
+        // The dashboard folds the server's "Awaiting you" section into its decision queue under its own heading (doc 100 section 4).
+        Assert.Contains(Bazaar.Client.Dashboard.DashboardView.QueueHeading, texts);
         Assert.Contains("  name: Main", texts);
         Assert.IsType<ScrollViewer>(window.Content);
 

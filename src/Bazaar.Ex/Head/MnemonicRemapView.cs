@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Bazaar.Client.Input;
 
 namespace Bazaar.Ex.Head;
@@ -67,8 +69,26 @@ public sealed class MnemonicRemapView : StackPanel
         set => _input.Text = value;
     }
 
-    /// <summary>Moves keyboard focus to the input, as the head does when the prompt opens.</summary>
-    public void FocusInput() => _input.Focus();
+    /// <summary>
+    /// Moves keyboard focus to the input, as the head does when the prompt opens. A prompt that is not in the window yet (the remap screen
+    /// builds it as a command is selected) takes the focus as soon as it is.
+    /// </summary>
+    public void FocusInput()
+    {
+        if (_input.IsAttachedToVisualTree())
+        {
+            _input.Focus();
+            return;
+        }
+
+        void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
+        {
+            _input.AttachedToVisualTree -= OnAttached;
+            _input.Focus();
+        }
+
+        _input.AttachedToVisualTree += OnAttached;
+    }
 
     /// <summary>Tries the typed mnemonic; the Enter key calls this.</summary>
     public bool Submit()

@@ -13,7 +13,7 @@ namespace Bazaar.Client.Linux;
 public sealed class LinuxReducedMotion : IOsReducedMotionSource
 {
     /// <summary>How long the head waits for <c>gsettings</c> before giving up.</summary>
-    public static readonly TimeSpan ReadTimeout = TimeSpan.FromMilliseconds(500);
+    public static readonly TimeSpan ReadTimeout = TimeSpan.FromMilliseconds(500); // not motion: the budget for reading the desktop setting
 
     private readonly Func<string?> _readGsettings;
     private readonly PolledOsReducedMotionSource _inner;

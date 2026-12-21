@@ -26,7 +26,7 @@ public sealed class GeneticMemoryReviewPaneViewModel : IPaneViewModel
 
     public string Kind => PaneKind;
 
-    public string Title => "Genetic memory · Review";
+    public string Title => "Genetic memory";
 
     /// <summary>The review queue, or null when no client is connected.</summary>
     public ReviewQueueViewModel? Queue { get; }
@@ -50,7 +50,7 @@ public sealed class GeneticMemoryReviewPaneModule : IPaneModule, IClientModule
     /// <summary>The commands this module contributes, with their default mnemonics.</summary>
     public static IReadOnlyList<ClientCommandContribution> Commands { get; } =
     [
-        new(ReviewCommandId, "Genetic memory review", "gmt"),
+        new(ReviewCommandId, "Genetic memory review", "memtransfer") { Keywords = ["gmt"] },
     ];
 
     /// <summary>The manifest the host checks at load (doc 41 section 8).</summary>

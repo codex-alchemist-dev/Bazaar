@@ -1,5 +1,5 @@
-using Bazaar.Client.DeviceApproval;
 using Bazaar.Client.Abstractions.Server;
+using Bazaar.Client.DeviceApproval;
 using Bazaar.Client.GitGui;
 using Bazaar.Client.GitGui.Diff;
 using Bazaar.Client.GitGui.Merge;
