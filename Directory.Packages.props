@@ -4,7 +4,7 @@
     <CentralPackageVersionOverrideEnabled>true</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Avalonia" Version="12.2.1" />
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
     <!-- Core only (no WinForms or WPF controls); hosts the Athanor editor island (doc 57 §3a). Same pin as spike S12. -->
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
