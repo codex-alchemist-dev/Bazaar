@@ -3979,6 +3979,7 @@ P:Bazaar.Contracts.Memory.MemoryUpdateResult.Updated
 P:Bazaar.Contracts.Memory.MemoryUpdateResult.Version
 P:Bazaar.Contracts.Modules.ClientCommandContribution.Aliases
 P:Bazaar.Contracts.Modules.ClientCommandContribution.Id
+P:Bazaar.Contracts.Modules.ClientCommandContribution.Keywords
 P:Bazaar.Contracts.Modules.ClientCommandContribution.Mnemonic
 P:Bazaar.Contracts.Modules.ClientCommandContribution.Title
 P:Bazaar.Contracts.Modules.ClientModuleBuilder.Contributions

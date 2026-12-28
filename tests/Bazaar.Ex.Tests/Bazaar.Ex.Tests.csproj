@@ -10,6 +10,8 @@
     <PackageReference Include="xunit.v3.mtp-v2" VersionOverride="3.2.2" />
     <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
@@ -17,5 +19,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Input\Bazaar.Client.Input.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Ex\Bazaar.Ex.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Theme.Avalonia\Bazaar.Client.Theme.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Fonts.Avalonia\Bazaar.Client.Fonts.Avalonia.csproj" />
   </ItemGroup>
 </Project>

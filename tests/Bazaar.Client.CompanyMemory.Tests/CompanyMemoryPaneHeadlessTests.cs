@@ -50,9 +50,16 @@ public class CompanyMemoryPaneHeadlessTests
         var view = Views(pane);
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
 
-        Assert.Contains("Use polling [superseded] · replaced by a newer decision", texts);
-        Assert.Contains("decisions/0001-use-polling.md · decided in gc-msg-1", texts);
-        Assert.Contains("decisions/0002-use-notify.md · no decision message recorded", texts);
+        // The title, its sentence-case status pill, the record path and the decided-in note each have their own place (doc 101 section 1.1).
+        Assert.Contains("Use polling", texts);
+        Assert.Contains("Superseded", texts);
+        Assert.Contains("Replaced by a newer decision.", texts);
+        Assert.Contains("decisions/0001-use-polling.md", texts);
+        Assert.Contains("decided in gc-msg-1", texts);
+        Assert.Contains("decisions/0002-use-notify.md", texts);
+        Assert.Contains("no decision message recorded", texts);
+        // The pane title comes from the view model (Bazaar.Client.CompanyMemory), outside this view; the body has no joined meta strings.
+        Assert.DoesNotContain(texts, t => t is not null && t != pane.Title && t.Contains(" · ", StringComparison.Ordinal));
         Assert.Contains("decisions/0002-use-notify.md supersedes decisions/0001-use-polling.md", texts);
         Assert.Contains("decisions/0009-gone.md supersedes decisions/0001-use-polling.md", texts);
         Assert.Contains("missing source: decisions/0009-gone.md", texts);

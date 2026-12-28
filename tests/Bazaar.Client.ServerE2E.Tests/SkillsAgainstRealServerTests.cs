@@ -99,11 +99,11 @@ public sealed class SkillsAgainstRealServerTests(SkillsCompanyFixture server) : 
             await WaitForAsync(() => Find<TextBox>(head.Window, "File-SKILL.md") is not null, () => Failure("The skill text never showed.", head.Window, log));
             Assert.Equal(_retryText, Find<TextBox>(head.Window, "File-SKILL.md")!.Text);
             Assert.NotNull(Find<TextBox>(head.Window, "File-examples/backoff.txt"));
-            Assert.Equal("quarantined", TextOf(head.Window, "SelectedState"));
+            Assert.Equal("Quarantined", TextOf(head.Window, "SelectedState"));
             Screenshots.Save(head.Window, "31-skills-quarantined-text");
 
             Click(head.Window, "ReviewButton");
-            await WaitForAsync(() => TextOf(head.Window, "SelectedState") == "reviewed", () => Failure("Review never finished.", head.Window, log));
+            await WaitForAsync(() => TextOf(head.Window, "SelectedState") == "Reviewed", () => Failure("Review never finished.", head.Window, log));
             Assert.Equal("reviewed", (string?)await ScalarAsync("SELECT state FROM skill_version WHERE name = 'retry-policy'"));
 
             // The Linux head has no signing gate (doc 30): no Approve button, a plain notice, and nothing is approved.
@@ -140,23 +140,23 @@ public sealed class SkillsAgainstRealServerTests(SkillsCompanyFixture server) : 
             await WaitForAsync(() => Find<Button>(window, "ApproveButton") is { IsEnabled: true }, () => Failure("Approve never turned on.", window, log));
             Screenshots.Save(window, "34-skills-ready-to-approve");
             Click(window, "ApproveButton");
-            await WaitForAsync(() => TextOf(window, "SelectedState") == "approved", () => Failure("Approve never finished.", window, log));
+            await WaitForAsync(() => TextOf(window, "SelectedState") == "Approved", () => Failure("Approve never finished.", window, log));
             Assert.Equal("approved", (string?)await ScalarAsync("SELECT state FROM skill_version WHERE name = 'retry-policy' AND digest = $1", digest));
             Assert.Equal(owner.ToString("D"), (string?)await ScalarAsync("SELECT approved_by FROM skill_version WHERE name = 'retry-policy'"));
             Assert.Equal(1L, await ScalarAsync("SELECT count(*) FROM skill_audit WHERE name = 'retry-policy' AND action = 'approve' AND digest = $1", digest));
 
             // Grant to the hired agent: a grant row, and nothing posted in any chat.
             var messagesBefore = await ScalarAsync("SELECT count(*) FROM gc_message");
-            await WaitForAsync(() => Find<CheckBox>(window, "Grant-" + agentId.ToString("D")) is not null, () => Failure("The agent never showed in the grant list.", window, log));
-            Find<CheckBox>(window, "Grant-" + agentId.ToString("D"))!.IsChecked = true;
+            await WaitForAsync(() => Find<Button>(window, "Grant-" + agentId.ToString("D")) is { Content: "Grant" }, () => Failure("The agent never showed in the grant list.", window, log));
+            Click(window, "Grant-" + agentId.ToString("D"));
             await WaitForAsync(() => TextOf(window, "ActionNotice").Contains("Ada can now load retry-policy", StringComparison.Ordinal), () => Failure("The grant never finished.", window, log));
             Assert.Equal(1L, await ScalarAsync("SELECT count(*) FROM skill_grant WHERE agent_id = $1 AND name = 'retry-policy'", agentId));
             Assert.Equal(messagesBefore, await ScalarAsync("SELECT count(*) FROM gc_message"));
-            Assert.True(Find<CheckBox>(window, "Grant-" + agentId.ToString("D"))!.IsChecked);
+            Assert.Equal("Remove", Find<Button>(window, "Grant-" + agentId.ToString("D"))!.Content);
             Screenshots.Save(window, "35-skills-approved-and-granted");
 
             Click(window, "RevokeButton");
-            await WaitForAsync(() => TextOf(window, "SelectedState") == "revoked", () => Failure("Revoke never finished.", window, log));
+            await WaitForAsync(() => TextOf(window, "SelectedState") == "Revoked", () => Failure("Revoke never finished.", window, log));
             Assert.Equal("revoked", (string?)await ScalarAsync("SELECT state FROM skill_version WHERE name = 'retry-policy' AND digest = $1", digest));
             Screenshots.Save(window, "36-skills-revoked");
             window.Close();

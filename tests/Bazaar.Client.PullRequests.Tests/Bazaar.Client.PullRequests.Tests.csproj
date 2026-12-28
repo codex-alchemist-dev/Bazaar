@@ -22,5 +22,6 @@
     <!-- Only the cross-check that the phone's merge args hash equals the server's OwnerMergeArgs.Hash. -->
     <ProjectReference Include="..\..\src\Bazaar.Server.Git\Bazaar.Server.Git.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Approvals\Bazaar.Approvals.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Theme.Avalonia\Bazaar.Client.Theme.Avalonia.csproj" />
   </ItemGroup>
 </Project>

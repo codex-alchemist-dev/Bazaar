@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.DiffViewer;
 
@@ -17,7 +18,7 @@ public static class DiffViewerView
     public static StackPanel Create(IReadOnlyList<DiffRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        var list = new StackPanel { Spacing = 6, Name = "DiffViewer" };
+        var list = Spaced(new StackPanel { Name = "DiffViewer" }, "space.sm");
         foreach (var row in rows)
         {
             list.Children.Add(Row(row));
@@ -28,12 +29,12 @@ public static class DiffViewerView
 
     private static Border Row(DiffRow row)
     {
-        var body = new StackPanel { Spacing = 4 };
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        var body = Spaced(new StackPanel(), "space.sm");
+        var head = Spaced(new StackPanel { Orientation = Orientation.Horizontal }, "space.md");
         head.Children.Add(new TextBlock { Text = row.Field, FontWeight = FontWeight.SemiBold, Name = "DiffField" });
         if (row.Marker is { } marker)
         {
-            head.Children.Add(new TextBlock { Text = marker, Foreground = Brush("Bazaar.brush.color.text.danger", "Bazaar.brush.color.text.secondary"), Name = "DiffMarker" });
+            head.Children.Add(Colour(new TextBlock { Text = marker, Name = "DiffMarker" }, "color.text.danger"));
         }
 
         body.Children.Add(head);
@@ -43,8 +44,11 @@ public static class DiffViewerView
         {
             cells.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
             var cell = row.Cells[i];
-            var column = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 12, 0), Name = $"Column_{row.Id}_{cell.Label}" };
-            column.Children.Add(new TextBlock { Text = cell.Label, Foreground = Brush("Bazaar.brush.color.text.secondary"), Name = "ColumnLabel" });
+            var column = Spaced(new StackPanel { Name = $"Column_{row.Id}_{cell.Label}" }, "space.xs");
+            ThemeBinding.BindLength(column, "space.md", space => column.Margin = new Thickness(0, 0, space, 0));
+            var label = Colour(new TextBlock { Text = cell.Label, Name = "ColumnLabel" }, "color.text.secondary");
+            ThemeBinding.BindLength(label, "font.size.label", size => label.FontSize = size);
+            column.Children.Add(label);
             var value = new TextBlock { Text = cell.Display, TextWrapping = TextWrapping.Wrap, Name = $"Cell_{row.Id}_{cell.Label}" };
             AutomationProperties.SetName(value, $"{row.Field}, {cell.Label.ToLowerInvariant()}: {cell.Display}");
             column.Children.Add(value);
@@ -59,7 +63,7 @@ public static class DiffViewerView
             var buttons = new WrapPanel { Orientation = Orientation.Horizontal };
             foreach (var action in row.Actions)
             {
-                var button = new Button { Content = action.Label, Name = $"{action.Id}_{row.Id}", Margin = new Thickness(0, 0, 8, 0) };
+                var button = Trailing(new Button { Content = action.Label, Name = $"{action.Id}_{row.Id}" });
                 AutomationProperties.SetName(button, $"{action.Label}: {row.Field}");
                 var run = action.Run;
                 button.Click += async (_, _) => await run();
@@ -68,9 +72,9 @@ public static class DiffViewerView
 
             if (row.Manual is { } manual)
             {
-                var entry = new TextBox { Name = $"Manual_{row.Id}", MinWidth = 200, PlaceholderText = manual.Label };
+                var entry = Trailing(new TextBox { Name = $"Manual_{row.Id}", MinWidth = 200, PlaceholderText = manual.Label });
                 AutomationProperties.SetName(entry, $"{manual.Label}: {row.Field}");
-                var apply = new Button { Content = "Use this value", Name = $"UseManual_{row.Id}", Margin = new Thickness(0, 0, 8, 0) };
+                var apply = Trailing(new Button { Content = "Use this value", Name = $"UseManual_{row.Id}" });
                 AutomationProperties.SetName(apply, $"Use the typed value: {row.Field}");
                 apply.Click += async (_, _) => await manual.Apply(entry.Text ?? string.Empty);
                 buttons.Children.Add(entry);
@@ -80,35 +84,32 @@ public static class DiffViewerView
             body.Children.Add(buttons);
         }
 
-        var border = new Border
-        {
-            Name = $"DiffRow_{row.Id}",
-            Padding = new Thickness(10),
-            BorderThickness = new Thickness(1),
-            BorderBrush = Brush("Bazaar.brush.color.border.default"),
-            CornerRadius = new CornerRadius(6),
-            Child = body,
-        };
+        // A raised card: the raised surface, a hairline, the card radius and the medium padding.
+        var border = new Border { Name = $"DiffRow_{row.Id}", BorderThickness = new Thickness(1), Child = body };
+        ThemeBinding.BindBrush(border, Border.BackgroundProperty, "color.surface.raised");
+        ThemeBinding.BindBrush(border, Border.BorderBrushProperty, "color.border.default");
+        ThemeBinding.BindRadius(border, "radius.md");
+        ThemeBinding.BindPadding(border, "space.md", "space.md");
         AutomationProperties.SetName(border, row.AccessibleName);
         return border;
     }
 
-    private static IBrush Brush(params string[] keys)
+    private static TextBlock Colour(TextBlock block, string token)
     {
-        var app = Application.Current;
-        if (app is null)
-        {
-            return Brushes.Transparent;
-        }
+        ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, token);
+        return block;
+    }
 
-        foreach (var key in keys)
-        {
-            if (app.TryGetResource(key, app.ActualThemeVariant, out var value) && value is IBrush brush)
-            {
-                return brush;
-            }
-        }
+    private static StackPanel Spaced(StackPanel panel, string token)
+    {
+        ThemeBinding.BindLength(panel, token, space => panel.Spacing = space);
+        return panel;
+    }
 
-        return Brushes.Transparent;
+    private static T Trailing<T>(T control)
+        where T : Control
+    {
+        ThemeBinding.BindLength(control, "space.sm", space => control.Margin = new Thickness(0, 0, space, 0));
+        return control;
     }
 }

@@ -25,7 +25,7 @@ public class RyuseiSchedulePaneTests
     {
         var pane = new RyuseiSchedulePaneViewModel(PaneRegistryTests.Descriptor(PaneKinds.RyuseiSchedule, _model));
 
-        Assert.Equal("RyuseiFuda · Schedule", pane.Title);
+        Assert.Equal("Schedule", pane.Title);
         Assert.Equal(2, pane.Schedule.Rows.Count);
         Assert.Equal("Repeating interval", pane.Schedule.Rows[0].KindLabel);
         Assert.Equal("Charles", pane.Schedule.Rows[0].TargetsText);
@@ -51,7 +51,7 @@ public class RyuseiSchedulePaneTests
         var view = TestPanes.CreateRegistry().CreateView(pane);
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
 
-        Assert.Contains("Repeating interval · Active", texts);
-        Assert.Contains("One-time timer · Paused", texts);
+        Assert.Contains("Repeating interval, active", texts);
+        Assert.Contains("One-time timer, paused", texts);
     }
 }

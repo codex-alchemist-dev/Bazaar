@@ -14,10 +14,15 @@ namespace Bazaar.Client.GitSolarSystem.Panes;
 /// <summary>One row of the accessible list mirror: a commit, newest first.</summary>
 public sealed record GitSolarListItem(string Sha, string ShortSha, string Subject, string Branch, bool IsComet)
 {
-    /// <summary>The text the view and screen readers show for the row.</summary>
+    /// <summary>The subject as the row shows it, or a plain note when the commit has none.</summary>
+    public string DisplaySubject => string.IsNullOrWhiteSpace(Subject) ? "No subject" : Subject;
+
+    /// <summary>
+    /// The row as one sentence, for screen readers and the list mirror: "Fix the build on main, commit a1b2c3d". A comet adds
+    /// "merged from its branch". Plain copy (doc 101 section 1.1), never joined with middle dots.
+    /// </summary>
     public string Text =>
-        $"{ShortSha} {(string.IsNullOrWhiteSpace(Subject) ? "(no subject)" : Subject)} · {Branch}" +
-        (IsComet ? " · comet (merged branch)" : string.Empty);
+        $"{DisplaySubject} on {Branch}, commit {ShortSha}" + (IsComet ? ", merged from its branch" : string.Empty);
 }
 
 /// <summary>
@@ -58,7 +63,7 @@ public sealed class GitSolarPaneViewModel : IPaneViewModel, INotifyPropertyChang
         ArgumentNullException.ThrowIfNull(model);
 
         Kind = descriptor.Kind;
-        Title = "Git · Solar System";
+        Title = "Solar system";
         Repository = ReadRepository(descriptor.Model);
         _model = model;
         _connected = source is not null;

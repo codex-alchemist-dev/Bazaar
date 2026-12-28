@@ -5,6 +5,7 @@
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Bazaar.Client.Settings.Tests" />
     <PackageReference Include="Avalonia" />
   </ItemGroup>
   <ItemGroup>
@@ -13,5 +14,8 @@
     <ProjectReference Include="..\Bazaar.Client.Settings\Bazaar.Client.Settings.csproj" />
     <ProjectReference Include="..\Bazaar.Client.ServerAddress.Avalonia\Bazaar.Client.ServerAddress.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Motion.Avalonia\Bazaar.Client.Motion.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Icons.Avalonia\Bazaar.Client.Icons.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Focus\Bazaar.Client.Focus.csproj" />
   </ItemGroup>
 </Project>

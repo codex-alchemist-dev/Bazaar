@@ -22,6 +22,15 @@ public sealed record ChatLine(long N, Guid AuthorId, string Author, string Time,
     /// </summary>
     public IReadOnlyList<ChatTextSegment> Segments { get; init; } = new ChatTextRuns([]);
 
+    /// <summary>The group chat the message belongs to; <see cref="Guid.Empty"/> when the line was built without one.</summary>
+    public Guid GcId { get; init; }
+
+    /// <summary>
+    /// The message's id (doc 01: a message's identity is in <c>gc_message</c>; every edit adds a version of it), which names it when the view
+    /// opens its versions; <see cref="Guid.Empty"/> when the line was built without one.
+    /// </summary>
+    public Guid MessageId { get; init; }
+
     /// <summary>The message's attachments (docs/design/27, GC message pipeline item 6), in the server's <c>(kind, id)</c> order. Empty when none.</summary>
     public IReadOnlyList<ChatAttachment> Attachments { get; init; } = ChatAttachmentList.Empty;
 
@@ -76,27 +85,14 @@ public sealed record ChatLine(long N, Guid AuthorId, string Author, string Time,
 
     public bool HasPresence => !string.IsNullOrWhiteSpace(Presence);
 
+    /// <summary>
+    /// When the message was written, in the viewer's time zone (its offset is the zone's), so a view can group messages by author and
+    /// time and draw date separators (docs/design/100 section 4, Messages). Null while unknown; a view then groups by author alone.
+    /// </summary>
+    public DateTimeOffset? At { get; init; }
+
     /// <summary>The time for the row header, <c>HH:mm</c>.</summary>
     public string TimeLabel => Time;
-
-    /// <summary>Up to two capital letters for the avatar, from the author's name without the agent marker.</summary>
-    public string Initials
-    {
-        get
-        {
-            string name = Author.EndsWith(" [agent]", StringComparison.Ordinal) ? Author[..^8] : Author;
-            string[] words = name.Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length == 0) return "?";
-            string letters = words.Length == 1 ? words[0][..Math.Min(2, words[0].Length)] : $"{words[0][0]}{words[1][0]}";
-            return letters.ToUpperInvariant();
-        }
-    }
-
-    /// <summary>Number of hue tokens the avatar draws from, <c>color.hue.0</c> to <c>color.hue.11</c>.</summary>
-    public const int HueCount = 12;
-
-    /// <summary>The avatar hue index, 0 to 11, stable for an author id across runs.</summary>
-    public int AvatarHue => (AuthorId.GetHashCode() & 0x7fffffff) % HueCount;
 
     /// <summary>The header above the text, such as <c>[09:14] Dom-tron (edited)</c>.</summary>
     public string Header => Edited ? $"[{Time}] {Author} (edited)" : $"[{Time}] {Author}";

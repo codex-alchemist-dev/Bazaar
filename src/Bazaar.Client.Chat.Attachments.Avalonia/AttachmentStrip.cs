@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Icons;
 using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Chat.Attachments.Avalonia;
@@ -25,10 +26,8 @@ public sealed class AttachmentStrip : StackPanel
         _services = services;
         _open = open;
         Orientation = Orientation.Vertical;
-        Spacing = 4;
         ThemeBinding.BindLength(this, "space.xs", gap => Spacing = gap);
-        Margin = new Thickness(0, 2, 0, 2);
-        var chips = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 8 };
+        var chips = new WrapPanel { Orientation = Orientation.Horizontal };
         ThemeBinding.BindLength(chips, "space.sm", gap => { chips.ItemSpacing = gap; chips.LineSpacing = gap; });
         AutomationPropertiesName(this, "Attachments");
         Chips = [.. attachments.Select(ChatAttachmentDisplay.Describe)];
@@ -46,29 +45,15 @@ public sealed class AttachmentStrip : StackPanel
 
     private Control Chip(AttachmentChip chip)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Spacing = 8 };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         ThemeBinding.BindLength(row, "space.sm", gap => row.Spacing = gap);
-        if (chip.StateHue >= 0)
-        {
-            var stripe = new Border { Width = 3, VerticalAlignment = VerticalAlignment.Stretch, CornerRadius = new CornerRadius(2) };
-            ThemeBinding.BindBrush(stripe, Border.BackgroundProperty, $"color.hue.{chip.StateHue}");
-            row.Children.Add(stripe);
-        }
-
-        var glyph = new TextBlock { Text = chip.Glyph, VerticalAlignment = VerticalAlignment.Center };
-        ThemeBinding.BindBrush(glyph, TextBlock.ForegroundProperty, "color.text.accent");
-        row.Children.Add(glyph);
+        row.Children.Add(AttachmentVisuals.Icon(AttachmentVisuals.KindIcon(chip.Attachment)));
         row.Children.Add(ThemeVisuals.Label(chip.Caption));
-        var title = new TextBlock { Text = chip.Title, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 360 };
-        row.Children.Add(title);
-        if (chip.StateLabel is { } state) row.Children.Add(ThemeVisuals.Pill(state, "color.badge.system"));
+        row.Children.Add(AttachmentVisuals.Title(chip.Title, ThemeVisuals.ReadingMeasure(ThemeVisuals.BodySize) * 0.7));
+        if (chip.StateLabel is { } state) row.Children.Add(AttachmentVisuals.StateWord(state));
         if (chip.Detail is { } detail) row.Children.Add(ThemeVisuals.Muted(detail, small: true));
 
-        var border = new Border { Child = row, BorderThickness = new Thickness(1), Padding = new Thickness(8, 4), CornerRadius = new CornerRadius(6) };
-        ThemeBinding.BindBrush(border, Border.BackgroundProperty, "color.background.surface");
-        ThemeBinding.BindBrush(border, Border.BorderBrushProperty, "color.border.default");
-        ThemeBinding.BindRadius(border, "radius.sm");
-        ThemeBinding.BindPadding(border, "space.sm", "space.xs");
+        var border = AttachmentVisuals.Chip(row);
         AutomationPropertiesName(border, $"{chip.Caption}: {chip.Title}");
 
         if (chip.Link is { } link)
@@ -88,9 +73,10 @@ public sealed class AttachmentStrip : StackPanel
         {
             var preview = ThemeVisuals.Muted(string.Empty, small: true);
             preview.TextWrapping = TextWrapping.Wrap;
-            preview.MaxWidth = 520;
+            preview.MaxWidth = ThemeVisuals.ReadingMeasure(ThemeVisuals.BodySize);
             preview.IsVisible = false;
-            var box = new StackPanel { Orientation = Orientation.Vertical, Spacing = 4 };
+            var box = new StackPanel { Orientation = Orientation.Vertical };
+            ThemeBinding.BindLength(box, "space.xs", gap => box.Spacing = gap);
             border.Child = null;
             box.Children.Add(row);
             box.Children.Add(preview);
@@ -134,11 +120,12 @@ public sealed class AttachmentStrip : StackPanel
         var button = new Button
         {
             Content = chip,
-            Padding = new Thickness(0),
-            BorderThickness = new Thickness(0),
-            Background = Brushes.Transparent,
+            Padding = default,
+            BorderThickness = default,
             Cursor = new Cursor(StandardCursorType.Hand),
         };
+        // The chip carries the look; the button only adds the keyboard and the pointer.
+        button.Classes.Add("subtle");
         AutomationPropertiesName(button, name);
         return button;
     }
@@ -146,13 +133,17 @@ public sealed class AttachmentStrip : StackPanel
     private Border Thumbnail(AttachmentChip chip)
     {
         var image = new Image { MaxHeight = 180, MaxWidth = 320, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left };
-        var caption = ThemeVisuals.Muted(chip.Detail is null ? chip.Title : $"{chip.Title} · {chip.Detail}", small: true);
-        var stack = new StackPanel { Orientation = Orientation.Vertical, Spacing = 4 };
+        // The name and the detail each get their own place, never one string joined by a dot (doc 101 section 1.1).
+        var caption = ThemeVisuals.Muted(chip.Title, small: true);
+        var meta = new StackPanel { Orientation = Orientation.Horizontal, Children = { AttachmentVisuals.Icon(IconKind.Attach, ThemeVisuals.LabelSize), caption } };
+        ThemeBinding.BindLength(meta, "space.xs", gap => meta.Spacing = gap);
+        if (chip.Detail is { } detail) meta.Children.Add(ThemeVisuals.Caption(detail));
+        var stack = new StackPanel { Orientation = Orientation.Vertical };
+        ThemeBinding.BindLength(stack, "space.xs", gap => stack.Spacing = gap);
         stack.Children.Add(image);
-        stack.Children.Add(caption);
-        var border = new Border { Child = stack, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left };
-        ThemeBinding.BindBrush(border, Border.BorderBrushProperty, "color.border.default");
-        ThemeBinding.BindRadius(border, "radius.md");
+        stack.Children.Add(meta);
+        var border = AttachmentVisuals.Chip(stack);
+        border.HorizontalAlignment = HorizontalAlignment.Left;
         ThemeBinding.BindPadding(border, "space.sm", "space.sm");
         AutomationPropertiesName(border, $"Image: {chip.Title}");
         _ = LoadAsync();

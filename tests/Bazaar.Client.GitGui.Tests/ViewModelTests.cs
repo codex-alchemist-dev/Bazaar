@@ -76,6 +76,15 @@ public sealed class PrListViewModelTests
     }
 
     [Fact]
+    public void Titles_are_sentence_case_with_the_provider_noun_and_no_middle_dots()
+    {
+        var list = new PrListViewModel(Fixtures.ClientWith(0), "gitlab", "acme/widgets", 10, new FakeProviderUi("gitlab", "merge request"));
+
+        Assert.Equal("Merge requests in acme/widgets", list.Title);
+        Assert.Equal("Pull requests in acme/widgets", new PrListViewModel(Fixtures.ClientWith(0), "github", "acme/widgets", 10).Title);
+    }
+
+    [Fact]
     public async Task A_failed_load_keeps_the_page_and_reports_the_error()
     {
         var client = Fixtures.ClientWith(2);
@@ -275,7 +284,8 @@ public sealed class MergeCardTests
     {
         var card = MergeCard.Evaluate(Fixtures.Summary(1), [Fixtures.Check("success"), Fixtures.Check("failure", "lint")]);
         Assert.False(card.CanRequestMerge);
-        Assert.Contains("lint", card.BlockedReason, StringComparison.Ordinal);
+        Assert.Equal("Check 'lint' failed.", card.BlockedReason);
+        Assert.Equal("Check 'ci' is still running.", MergeCard.Evaluate(Fixtures.Summary(1), [Fixtures.Check("pending")]).BlockedReason);
     }
 
     [Fact]

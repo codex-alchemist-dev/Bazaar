@@ -90,10 +90,14 @@ public class HealthPaneTests
 
         var view = registry.CreateView(pane);
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        var cards = view.GetLogicalDescendants().OfType<Control>().Select(Avalonia.Automation.AutomationProperties.GetName).ToList();
 
-        Assert.Contains("ryusei · No data as of 2026-11-17", texts);
-        Assert.Contains("codex · Alert as of 2026-11-17", texts);
+        // Each project card speaks its whole status line; the visible card shows the id, a status pill and the date apart.
+        Assert.Contains("ryusei: No data as of 2026-11-17", cards);
+        Assert.Contains("codex: Alert as of 2026-11-17", cards);
+        Assert.Contains("No data", texts);
+        Assert.Contains("as of 2026-11-17", texts);
         Assert.Contains("build-failure-streak: 3 red builds in a row", texts);
-        Assert.DoesNotContain(texts, t => t is not null && t.StartsWith("ryusei · Healthy", StringComparison.Ordinal));
+        Assert.DoesNotContain(cards, t => t is not null && t.StartsWith("ryusei: Healthy", StringComparison.Ordinal));
     }
 }

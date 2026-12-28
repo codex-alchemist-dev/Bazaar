@@ -24,6 +24,12 @@ public sealed class GitSolarCanvas : Control
     private const double _animationSeconds = 0.25;
     private const float _fitPaddingPixels = 24f;
 
+    /// <summary>
+    /// The render cadence of the solar system (about 60 frames a second), shared by the input layer and the Vulkan view. It is a
+    /// frame clock, not a motion duration, so it is not a theme token.
+    /// </summary>
+    internal static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(16);
+
     private readonly FrameInterpolator _interpolator = new(_animationSeconds);
     private readonly Camera2D _camera = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -42,7 +48,7 @@ public sealed class GitSolarCanvas : Control
     {
         ClipToBounds = true;
         Focusable = false;
-        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, OnTimerTick);
+        _timer = new DispatcherTimer(FrameInterval, DispatcherPriority.Render, OnTimerTick);
     }
 
     /// <summary>The number of commits drawn: the node count of the frame in use, or 0 when no frame applies.</summary>

@@ -137,4 +137,18 @@ public class MnemonicRemapperTests
         Assert.True(reset.Accepted);
         Assert.Empty(reset.Document.Overrides);
     }
+
+    [Fact]
+    public void ResetPrimary_drops_the_primary_remap_and_keeps_the_alias()
+    {
+        var document = MnemonicOverrideDocument.Empty with
+        {
+            Overrides = [new MnemonicOverride("a", "dashboard", true), new MnemonicOverride("a", "bx"), new MnemonicOverride("b", "by")],
+        };
+
+        var result = MnemonicRemapper.ResetPrimary(document, "a");
+
+        Assert.True(result.Accepted);
+        Assert.Equal([new MnemonicOverride("a", "dashboard", true), new MnemonicOverride("b", "by")], result.Document.Overrides);
+    }
 }

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Watchdog;
 
@@ -17,7 +18,8 @@ public static class WatchdogPaneView
     {
         ArgumentNullException.ThrowIfNull(pane);
 
-        var content = new StackPanel { Spacing = 8, Margin = new Thickness(16) };
+        var content = Spaced(new StackPanel(), "space.sm");
+        ThemeBinding.BindLength(content, "space.lg", inset => content.Margin = new Thickness(inset));
         var root = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
 
         void Rebuild()
@@ -33,29 +35,21 @@ public static class WatchdogPaneView
                 content.Children.Add(Text(pane.ReadingAge, "WatchdogAge", secondary: true));
             }
 
-            var list = new StackPanel { Spacing = 6, Name = "WatchdogList" };
+            var list = Spaced(new StackPanel { Name = "WatchdogList" }, "space.sm");
             foreach (var row in pane.Rows)
             {
                 var line = WatchdogPaneViewModel.Describe(row);
-                var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+                var head = Spaced(new StackPanel { Orientation = Orientation.Horizontal }, "space.sm");
                 head.Children.Add(new TextBlock { Text = WatchdogWords.Word(row.Liveness), FontWeight = FontWeight.SemiBold, Name = "LivenessWord" });
                 if (row.Critical)
                 {
-                    head.Children.Add(new TextBlock { Text = "Critical", Name = "CriticalTag" });
+                    head.Children.Add(Colour(new TextBlock { Text = "Critical", FontWeight = FontWeight.SemiBold, Name = "CriticalTag" }, "color.text.danger"));
                 }
 
-                var body = new StackPanel { Spacing = 2 };
+                var body = Spaced(new StackPanel(), "space.xs");
                 body.Children.Add(head);
                 body.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, Name = "WatchdogLine" });
-                var border = new Border
-                {
-                    Name = $"Row_{row.ServiceId}_{row.InstanceId}",
-                    Padding = new Thickness(10),
-                    BorderThickness = new Thickness(1),
-                    BorderBrush = Brush("Bazaar.brush.color.border.default"),
-                    CornerRadius = new CornerRadius(6),
-                    Child = body,
-                };
+                var border = Card(body, $"Row_{row.ServiceId}_{row.InstanceId}");
                 AutomationProperties.SetName(border, line);
                 list.Children.Add(border);
             }
@@ -97,33 +91,38 @@ public static class WatchdogPaneView
         var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Name = name };
         if (danger)
         {
-            block.Foreground = Brush("Bazaar.brush.color.text.danger", "Bazaar.brush.color.text.secondary");
+            Colour(block, "color.text.danger");
         }
         else if (secondary)
         {
-            block.Foreground = Brush("Bazaar.brush.color.text.secondary");
+            Colour(block, "color.text.secondary");
         }
 
         AutomationProperties.SetName(block, text);
         return block;
     }
 
-    private static IBrush Brush(params string[] keys)
+    // A raised card: the raised surface, a hairline, the card radius and the medium padding.
+    private static Border Card(Control child, string name)
     {
-        var app = Application.Current;
-        if (app is null)
-        {
-            return Brushes.Transparent;
-        }
+        var card = new Border { Name = name, BorderThickness = new Thickness(1), Child = child };
+        ThemeBinding.BindBrush(card, Border.BackgroundProperty, "color.surface.raised");
+        ThemeBinding.BindBrush(card, Border.BorderBrushProperty, "color.border.default");
+        ThemeBinding.BindRadius(card, "radius.md");
+        ThemeBinding.BindPadding(card, "space.md", "space.md");
+        return card;
+    }
 
-        foreach (var key in keys)
-        {
-            if (app.TryGetResource(key, app.ActualThemeVariant, out var value) && value is IBrush brush)
-            {
-                return brush;
-            }
-        }
+    private static T Spaced<T>(T panel, string token)
+        where T : StackPanel
+    {
+        ThemeBinding.BindLength(panel, token, space => panel.Spacing = space);
+        return panel;
+    }
 
-        return Brushes.Transparent;
+    private static TextBlock Colour(TextBlock block, string token)
+    {
+        ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, token);
+        return block;
     }
 }

@@ -95,7 +95,7 @@ public sealed class ReplayScrubberViewModel : IPaneViewModel
 
     public string Kind => PaneKind;
 
-    public string Title => "Time Machine · Replay";
+    public string Title => "Time Machine";
 
     public Guid GcId { get; }
 

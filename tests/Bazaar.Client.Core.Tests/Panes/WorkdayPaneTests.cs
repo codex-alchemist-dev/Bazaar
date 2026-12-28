@@ -28,10 +28,10 @@ public class WorkdayPaneTests
     {
         var pane = new WorkdayPaneViewModel(PaneRegistryTests.Descriptor(PaneKinds.Workday, _model));
 
-        Assert.Equal("RyuseiFuda · Workday", pane.Title);
+        Assert.Equal("Workday", pane.Title);
         Assert.Equal(["Charles", "Unassigned"], pane.Owners.Select(o => o.Name));
-        Assert.Equal("Schema [in progress] · due 2026-11-14", pane.Owners[0].Tasks[0].Line);
-        Assert.Equal("Board UI [backlog] · blocked by Schema", pane.Owners[0].Tasks[1].Line);
+        Assert.Equal("Schema, in progress, due 2026-11-14", pane.Owners[0].Tasks[0].Line);
+        Assert.Equal("Board UI, backlog, blocked by Schema", pane.Owners[0].Tasks[1].Line);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class WorkdayPaneTests
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
 
         Assert.Contains("Charles (2)", texts);
-        Assert.Contains("Board UI [backlog] · blocked by Schema", texts);
+        Assert.Contains("Board UI, backlog, blocked by Schema", texts);
         Assert.Contains("Unassigned (0)", texts);
     }
 }

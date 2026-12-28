@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Observatory;
 
@@ -13,14 +14,13 @@ namespace Bazaar.Client.Observatory;
 /// </summary>
 public static class ObservatoryPaneView
 {
-    private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
-
     /// <summary>Builds the view. It reads the card when it first appears, and redraws whenever the model changes.</summary>
     public static Control Create(ObservatoryPaneViewModel pane)
     {
         ArgumentNullException.ThrowIfNull(pane);
 
-        var content = new StackPanel { Spacing = 10, Margin = new Thickness(16) };
+        var content = Spaced(new StackPanel(), "space.md");
+        ThemeBinding.BindLength(content, "space.lg", inset => content.Margin = new Thickness(inset));
         var root = new ScrollViewer { Content = content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
 
         void Rebuild()
@@ -42,13 +42,12 @@ public static class ObservatoryPaneView
 
             if (pane.State == ObservatoryPaneState.Available)
             {
-                content.Children.Add(new TextBlock
+                content.Children.Add(Secondary(new TextBlock
                 {
                     Text = ObservatoryPaneViewModel.CostNote,
                     TextWrapping = TextWrapping.Wrap,
-                    Foreground = Secondary(),
                     Name = "ObservatoryCostNote",
-                });
+                }));
             }
         }
 
@@ -79,18 +78,19 @@ public static class ObservatoryPaneView
 
     private static Border Section(ObservatorySectionView section)
     {
-        var body = new StackPanel { Spacing = 4, Name = "Section_" + Slug(section.Title) };
+        var body = Spaced(new StackPanel { Name = "Section_" + Slug(section.Title) }, "space.xs");
         body.Children.Add(new TextBlock { Text = section.Title, FontWeight = FontWeight.SemiBold, Name = "SectionTitle" });
         if (section.Rows.Count == 0)
         {
-            body.Children.Add(new TextBlock { Text = "Nothing to show.", Foreground = Secondary() });
+            body.Children.Add(Secondary(new TextBlock { Text = "Nothing to show." }));
         }
 
         foreach (var row in section.Rows)
         {
             var line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Name = "Row" };
             var label = new TextBlock { Text = row.Label, TextWrapping = TextWrapping.Wrap };
-            var value = new TextBlock { Text = row.Value, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(12, 0, 0, 0) };
+            var value = new TextBlock { Text = row.Value, HorizontalAlignment = HorizontalAlignment.Right };
+            ThemeBinding.BindLength(value, "space.md", space => value.Margin = new Thickness(space, 0, 0, 0));
             Grid.SetColumn(value, 1);
             line.Children.Add(label);
             line.Children.Add(value);
@@ -98,14 +98,27 @@ public static class ObservatoryPaneView
             body.Children.Add(line);
         }
 
-        return new Border { Padding = new Thickness(12), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), BorderBrush = Secondary(), Child = body };
+        // A raised card with a hairline, not a text-coloured outline: the border is structure, so it stays quiet.
+        var card = new Border { BorderThickness = new Thickness(1), Child = body };
+        ThemeBinding.BindBrush(card, Border.BackgroundProperty, "color.surface.raised");
+        ThemeBinding.BindBrush(card, Border.BorderBrushProperty, "color.border.default");
+        ThemeBinding.BindRadius(card, "radius.md");
+        ThemeBinding.BindPadding(card, "space.md", "space.md");
+        return card;
     }
 
     private static string Slug(string title) => new string(title.Where(char.IsLetterOrDigit).ToArray());
 
-    private static IBrush Secondary()
+    private static TextBlock Secondary(TextBlock block)
     {
-        var app = Application.Current;
-        return app is not null && app.TryGetResource(_secondaryTextToken, app.ActualThemeVariant, out var value) && value is IBrush brush ? brush : Brushes.Gray;
+        ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, "color.text.secondary");
+        return block;
+    }
+
+    private static T Spaced<T>(T panel, string token)
+        where T : StackPanel
+    {
+        ThemeBinding.BindLength(panel, token, space => panel.Spacing = space);
+        return panel;
     }
 }

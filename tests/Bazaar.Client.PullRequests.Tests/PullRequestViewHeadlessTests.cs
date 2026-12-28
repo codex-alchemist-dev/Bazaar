@@ -35,7 +35,10 @@ public class PullRequestViewHeadlessTests
         var window = Show(vm, new PullRequestSummaryView());
 
         Assert.False(Find<Button>(window, "MergeButton").IsEnabled);
-        Assert.Equal("Reviewer approved: True (data only, not merge authority)", Find<TextBlock>(window, "ReviewerText").Text);
+        // Reviewer approval reads as a sentence, never "Reviewer approved: True" (doc 101 section 1.1).
+        Assert.Equal("A reviewer approved this. Approval is shown as data only, not merge authority.", Find<TextBlock>(window, "ReviewerText").Text);
+        Assert.Equal(PrChecksWords.Sentence(vm.Checks), Find<TextBlock>(window, "ChecksText").Text);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is { } text && (text.Contains("True", StringComparison.Ordinal) || text.Contains(": Passing", StringComparison.Ordinal)));
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Content is "Approve");
         Assert.False(Find<Button>(window, "DiffButton").IsEnabled);
     }

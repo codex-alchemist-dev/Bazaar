@@ -163,7 +163,7 @@ public sealed class MemoryInboxAgainstRealServerTests(MemoryInboxCompanyFixture 
 
             var messages = await MessagesInHomeGcAsync();
             Click(w, "PromoteT2Button");
-            await WaitForAsync(() => TextOf(w, "SelectedStatus") == "promoted", () => Failure("Promote never finished.", w, log));
+            await WaitForAsync(() => TextOf(w, "SelectedStatus") == "Promoted", () => Failure("Promote never finished.", w, log));
             Assert.Equal("promoted", (string?)await ScalarAsync("SELECT status FROM constellation_memory_inbox_item WHERE id = $1", promote.Id));
             Assert.Contains("Post the standup note in the project GC before 9.", File.ReadAllText(Path.Combine(server.VaultRoot, habitPath)), StringComparison.Ordinal);
             await WaitForMessagesAsync(messages + 1, w, log);
@@ -174,7 +174,7 @@ public sealed class MemoryInboxAgainstRealServerTests(MemoryInboxCompanyFixture 
             await WaitForAsync(() => Find<Button>(w, "RejectButton") is { IsEnabled: true }, () => Failure("Reject never turned on.", w, log));
             Find<TextBox>(w, "RejectReason")!.Text = "Already covered by the standup note.";
             Click(w, "RejectButton");
-            await WaitForAsync(() => TextOf(w, "SelectedStatus") == "rejected", () => Failure("Reject never finished.", w, log));
+            await WaitForAsync(() => TextOf(w, "SelectedStatus") == "Rejected", () => Failure("Reject never finished.", w, log));
             Assert.Equal("rejected", (string?)await ScalarAsync("SELECT status FROM constellation_memory_inbox_item WHERE id = $1", reject.Id));
             Assert.False(File.Exists(Path.Combine(server.VaultRoot, $"agents/{agent}/memory/failures/missed-standup.md")));
             await WaitForMessagesAsync(messages + 2, w, log);
@@ -184,7 +184,7 @@ public sealed class MemoryInboxAgainstRealServerTests(MemoryInboxCompanyFixture 
             await WaitForAsync(() => Find<Button>(w, "PromoteT3Button") is { IsEnabled: true }, () => Failure("Promote T3 never turned on.", w, log));
             Click(w, "PromoteT3Button");
             await WaitForAsync(() => TextOf(w, "ActionNotice").Contains("nothing was written", StringComparison.Ordinal), () => Failure("The stale notice never showed.", w, log));
-            Assert.Equal("stale", TextOf(w, "SelectedStatus"));
+            Assert.Equal("Stale", TextOf(w, "SelectedStatus"));
             Assert.Equal("stale", (string?)await ScalarAsync("SELECT status FROM constellation_memory_inbox_item WHERE id = $1", stale.Id));
             Assert.Contains("Retry three times.", File.ReadAllText(Path.Combine(server.VaultRoot, retryPath)), StringComparison.Ordinal);
             await WaitForMessagesAsync(messages + 3, w, log);

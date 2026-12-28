@@ -34,6 +34,8 @@ internal static class KodoPaneViews
         var message = text ?? KodoPaneText.NotConnected;
         var block = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap };
         KodoViewParts.Name(block, message);
-        return new StackPanel { Margin = new Thickness(16), Children = { block } };
+        var panel = KodoViewParts.Inset(new StackPanel());
+        panel.Children.Add(block);
+        return panel;
     }
 }

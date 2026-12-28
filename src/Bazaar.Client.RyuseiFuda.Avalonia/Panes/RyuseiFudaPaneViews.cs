@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Bazaar.Client.Motion.Avalonia;
@@ -14,115 +13,9 @@ internal static class RyuseiFudaPaneViews
 {
     // Theme tokens (one theme file drives every head). Views bind to these, never to a fixed colour.
     private const string _borderToken = "Bazaar.brush.color.border.default";
-    private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
 
-    // The minimum lane width: a card title of a few words fits on two lines, and five lanes fit a 1280 px window beside the chat.
-    private const double _minLaneWidth = 200;
-
-    // One hue per lane (doc 93 "Colour": the hue family colours Kanban columns), picked so neighbours differ: Backlog blue, Ready cyan,
-    // In progress amber, Review violet, Done green. A board with more lanes wraps around the list.
-    private static readonly int[] _laneHues = [7, 4, 3, 2, 1];
-
-    internal static ScrollViewer KanbanBoard(KanbanPaneViewModel kanban)
-    {
-        // Every lane shares the pane's width equally and none is narrower than _minLaneWidth, so Backlog, Ready, In progress, Review and
-        // Done are all on screen when the pane is wide enough, and scroll sideways (with a scroll bar that takes its own row) when it is not.
-        var board = new UniformGrid { Rows = 1, MinWidth = _minLaneWidth * Math.Max(1, kanban.Columns.Count), Margin = new Thickness(0, 0, 0, 12) };
-        for (var index = 0; index < kanban.Columns.Count; index++)
-        {
-            board.Children.Add(Lane(kanban, kanban.Columns[index], _laneHues[index % _laneHues.Length]));
-        }
-
-        var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = board };
-        scroll.AllowAutoHide = false;
-        return scroll;
-    }
-
-    // A lane: a hue stripe on top, the column name and its count, then the cards, on the base colour so cards on the surface colour
-    // stand out from it. An empty lane says so in words.
-    private static Border Lane(KanbanPaneViewModel kanban, KanbanColumn column, int hue)
-    {
-        var name = new TextBlock { Text = column.Name, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        var count = ThemeVisuals.Muted(column.Cards.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        count.VerticalAlignment = VerticalAlignment.Center;
-        count.TextWrapping = TextWrapping.NoWrap;
-        var header = new StackPanel { Orientation = Orientation.Horizontal, Children = { name, count } };
-        ThemeBinding.BindLength(header, "space.sm", gap => header.Spacing = gap);
-        AutomationProperties.SetName(header, $"{column.Name}, {column.Cards.Count} cards");
-
-        var cards = new StackPanel();
-        ThemeBinding.BindLength(cards, "space.sm", gap => cards.Spacing = gap);
-        cards.Children.Add(header);
-        if (column.Cards.Count == 0)
-        {
-            cards.Children.Add(ThemeVisuals.Muted("No cards", small: true));
-        }
-
-        foreach (var card in column.Cards)
-        {
-            cards.Children.Add(Card(kanban, card));
-        }
-
-        var stripe = new Border { Height = 3, VerticalAlignment = VerticalAlignment.Top };
-        ThemeBinding.BindBrush(stripe, Border.BackgroundProperty, "color.hue." + hue.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        ThemeBinding.BindLength(stripe, "radius.sm", r => stripe.CornerRadius = new CornerRadius(r, r, 0, 0));
-        var body = new Border { Child = cards };
-        ThemeBinding.BindLength(body, "space.md", pad => body.Padding = new Thickness(pad));
-        var lane = new Border { Child = new StackPanel { Children = { stripe, body } }, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top };
-        ThemeBinding.BindBrush(lane, Border.BackgroundProperty, "color.background.base");
-        ThemeBinding.BindBrush(lane, Border.BorderBrushProperty, "color.border.default");
-        ThemeBinding.BindRadius(lane, "radius.md");
-        ThemeBinding.BindLength(lane, "space.sm", gap => lane.Margin = new Thickness(0, 0, gap, 0));
-        lane.ClipToBounds = true;
-        return lane;
-    }
-
-    // A card: its title, a Blocked pill when an unfinished blocker holds it (the word carries the meaning, the colour repeats it), then
-    // its trigger chips. The automation name says the same as the pill, for a screen reader.
-    private static Border Card(KanbanPaneViewModel kanban, KanbanCard card)
-    {
-        var content = new StackPanel();
-        ThemeBinding.BindLength(content, "space.xs", gap => content.Spacing = gap);
-        content.Children.Add(new TextBlock { Text = card.Title, TextWrapping = TextWrapping.Wrap });
-        if (card.IsBlocked)
-        {
-            content.Children.Add(ThemeVisuals.Pill("Blocked", "color.health.failing"));
-        }
-
-        foreach (var chip in kanban.ChipsFor(card.Id))
-        {
-            content.Children.Add(TriggerChip(chip));
-        }
-
-        var cardBorder = new Border { BorderThickness = new Thickness(1), Child = content };
-        ThemeBinding.BindBrush(cardBorder, Border.BackgroundProperty, "color.background.surface");
-        ThemeBinding.BindBrush(cardBorder, Border.BorderBrushProperty, "color.border.default");
-        ThemeBinding.BindRadius(cardBorder, "radius.sm");
-        ThemeBinding.BindPadding(cardBorder, "space.md", "space.sm");
-        AutomationProperties.SetName(cardBorder, card.IsBlocked ? $"{card.Title}, blocked" : card.Title);
-        return cardBorder;
-    }
-
-    /// <summary>
-    /// A read-only trigger chip on a card (doc 38, layer 1): kind, state and next fire on one line, the purpose below.
-    /// Colours come from the theme tokens, so the chip follows the active theme.
-    /// </summary>
-    private static Border TriggerChip(RyuseiTaskChip chip)
-    {
-        var status = new TextBlock { Text = RyuseiChipRules.Status(chip), FontSize = 11 };
-        var purpose = new TextBlock { Text = RyuseiChipRules.Purpose(chip), FontSize = 11, TextWrapping = TextWrapping.Wrap };
-        SetThemeBrush(purpose, TextBlock.ForegroundProperty, _secondaryTextToken);
-
-        var chipBorder = new Border
-        {
-            Padding = new Thickness(6, 4),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(3),
-            Child = new StackPanel { Spacing = 2, Children = { status, purpose } },
-        };
-        SetThemeBrush(chipBorder, Border.BorderBrushProperty, _borderToken);
-        return chipBorder;
-    }
+    /// <summary>The board pane body: the lanes and cards of <see cref="KanbanBoardView"/>.</summary>
+    internal static Control KanbanBoard(KanbanPaneViewModel kanban) => new KanbanBoardView(kanban);
 
     /// <summary>
     /// Sets a brush property from a theme token. The brush is read from the application resources when the view is
@@ -182,9 +75,9 @@ internal static class RyuseiFudaPaneViews
         {
             Children =
             {
-                new TextBlock { Text = $"{row.KindLabel} · {row.StateLabel}", FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = RyuseiScheduleViewData.Summary(row), FontWeight = FontWeight.SemiBold },
                 new TextBlock { Text = row.Purpose, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = $"{row.NextFireText} · {row.TargetsText}", Opacity = 0.7, TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = RyuseiScheduleViewData.Detail(row), Opacity = 0.7, TextWrapping = TextWrapping.Wrap },
             },
         };
 
@@ -325,7 +218,7 @@ internal static class RyuseiFudaPaneViews
                 var section = new StackPanel { Spacing = 4 };
                 var header = new TextBlock
                 {
-                    Text = $"{card.Title} · {card.Summary}",
+                    Text = $"{card.Title}: {card.Summary}",
                     FontWeight = FontWeight.SemiBold,
                     TextWrapping = TextWrapping.Wrap,
                 };
@@ -412,12 +305,9 @@ internal static class RyuseiFudaPaneViews
         var body = new StackPanel { Spacing = 10 };
         if (roadmap.DependencyCycle is { Count: > 0 } cycle)
         {
-            body.Children.Add(new TextBlock
-            {
-                Text = "Dependency cycle: " + string.Join(" → ", cycle),
-                Foreground = Brushes.OrangeRed,
-                TextWrapping = TextWrapping.Wrap,
-            });
+            var warning = new TextBlock { Text = "Dependency cycle: " + string.Join(" → ", cycle), TextWrapping = TextWrapping.Wrap };
+            ThemeBinding.BindBrush(warning, TextBlock.ForegroundProperty, "color.text.danger");
+            body.Children.Add(warning);
         }
 
         if (roadmap.Phases.Count == 0 && roadmap.UnphasedObjectives.Count == 0)
@@ -427,7 +317,7 @@ internal static class RyuseiFudaPaneViews
 
         foreach (var phase in roadmap.Phases)
         {
-            body.Children.Add(new TextBlock { Text = $"{phase.Title} · {phase.Gate}", FontWeight = FontWeight.SemiBold });
+            body.Children.Add(new TextBlock { Text = $"{phase.Title}, {phase.Gate}", FontWeight = FontWeight.SemiBold });
             foreach (var objective in phase.Objectives)
             {
                 body.Children.Add(new TextBlock { Text = objective.Line, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 0, 0, 0) });

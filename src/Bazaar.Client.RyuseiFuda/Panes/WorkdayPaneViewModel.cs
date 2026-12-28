@@ -21,7 +21,7 @@ public sealed class WorkdayPaneViewModel : IPaneViewModel
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         Kind = descriptor.Kind;
-        Title = "RyuseiFuda · Workday";
+        Title = "Workday";
 
         var owners = new List<WorkdayOwnerRow>();
         foreach (var owner in PaneValues.Array(descriptor.Model, "owners").EnumerateArray())
@@ -103,15 +103,16 @@ public sealed record WorkdayTaskRow(string Title, string State, string? Due, IRe
     {
         get
         {
-            var text = $"{Title} [{State.Replace('_', ' ')}]";
+            // A sentence, not a bracketed state joined with middle dots (doc 101 section 1.1): "Schema, in progress, due 2026-11-14".
+            var text = $"{Title}, {State.Replace('_', ' ')}";
             if (Due is not null)
             {
-                text += $" · due {Due}";
+                text += $", due {Due}";
             }
 
             if (BlockedBy.Count > 0)
             {
-                text += " · blocked by " + string.Join(", ", BlockedBy);
+                text += ", blocked by " + string.Join(", ", BlockedBy);
             }
 
             return text;

@@ -29,7 +29,7 @@ public sealed class WindowsAthanorThemeTests
         using var syncGuard = sync;
 
         await WaitForAsync(() => host.Colors is not null);
-        Assert.Equal(Color.Parse("#181825"), host.Colors!.Background);
+        Assert.Equal(Color.Parse("#000000"), host.Colors!.Background);
 
         theme.Set(WithEditorBackground(theme.Current, "#FFFFFF"));
         await WaitForAsync(() => host.Colors!.Background == Color.Parse("#FFFFFF"));
@@ -46,7 +46,7 @@ public sealed class WindowsAthanorThemeTests
         using var reader = new StreamReader(stream);
         var json = reader.ReadToEnd()
             .Replace("\"Bazaar Dark\"", "\"Custom\"", StringComparison.Ordinal)
-            .Replace("\"color.background.editor\": \"#181825\"", "\"color.background.editor\": \"#101010\"", StringComparison.Ordinal);
+            .Replace("\"color.background.editor\": \"#000000\"", "\"color.background.editor\": \"#101010\"", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(dir, "theme.json"), json);
         var options = new AthanorHeadOptions { DataDirectory = dir, Host = EditorHostKind.AvaloniaEdit };
         await using var services = AthanorHeadComposition.Create(options, null, AthanorClientModule.Commands, _ => { });

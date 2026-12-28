@@ -25,8 +25,8 @@ public class HivePaneModelTests
     {
         var pane = new HivePaneViewModel(HiveTestData.Descriptor(HiveTestData.Model));
 
-        Assert.Equal("hive/procedure/retry.md · origin alpha · procedural · trust T2 · active", pane.Copies[0].Line);
-        Assert.Equal("hive/failure/timeout.md · origin alpha · failure · trust T2 · in review until 2026-12-18", pane.Copies[1].Line);
+        Assert.Equal("hive/procedure/retry.md, from alpha (procedural), trust T2, active", pane.Copies[0].Line);
+        Assert.Equal("hive/failure/timeout.md, from alpha (failure), trust T2, in review until 2026-12-18", pane.Copies[1].Line);
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class HivePaneModelTests
 
         var deprecated = pane.Copies[2];
         Assert.True(deprecated.IsDeprecated);
-        Assert.StartsWith("[deprecated] ", deprecated.Line, StringComparison.Ordinal);
+        Assert.StartsWith("Deprecated: ", deprecated.Line, StringComparison.Ordinal);
         Assert.Contains(pane.Copies, copy => copy.Path == "hive/procedure/old.md");
     }
 

@@ -1,9 +1,17 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Bazaar.Ex;
 
-/// <summary>One person's remap of a command's mnemonic on one device.</summary>
-public sealed record MnemonicOverride(string CommandId, string Mnemonic);
+/// <summary>
+/// One person's remap of a command's mnemonic on one device. <paramref name="Alias"/> marks a remap that keeps one of the command's
+/// aliases rather than its primary mnemonic: the person chose that command to keep a contested alias (doc 41 principle 6). It is
+/// written only when true, so files without it read as before.
+/// </summary>
+public sealed record MnemonicOverride(
+    string CommandId,
+    string Mnemonic,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Alias = false);
 
 /// <summary>The saved remaps. Version guards the file layout; an unknown version is ignored, never guessed at.</summary>
 public sealed record MnemonicOverrideDocument(int Version, IReadOnlyList<MnemonicOverride> Overrides)
@@ -11,6 +19,13 @@ public sealed record MnemonicOverrideDocument(int Version, IReadOnlyList<Mnemoni
     public const int CurrentVersion = 1;
 
     public static MnemonicOverrideDocument Empty { get; } = new(CurrentVersion, []);
+
+    /// <summary>
+    /// The mnemonic conflicts (<see cref="MnemonicConflict.Key"/>) the status bar has already told this person about, so a new conflict is
+    /// announced once and not at every start (doc 41 principle 6). An additive field of version 1: a file without it has seen none.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? NoticedConflicts { get; init; }
 }
 
 /// <summary>Result of a load. A bad file yields an empty document and a warning, never an exception.</summary>
@@ -98,7 +113,7 @@ public sealed class FileMnemonicOverrideStore : IMnemonicOverrideStore
 
         return document.Overrides
             .Where(o => titlesByCommandId.ContainsKey(o.CommandId))
-            .Select(o => new MnemonicAssignment(o.CommandId, titlesByCommandId[o.CommandId], o.Mnemonic, MnemonicTier.Person, "you"))
+            .Select(o => new MnemonicAssignment(o.CommandId, titlesByCommandId[o.CommandId], o.Mnemonic, MnemonicTier.Person, "you", o.Alias))
             .ToList();
     }
 }

@@ -12,7 +12,7 @@ public sealed record GestureOptions
     private readonly double _edgeInsetDp = 24;
 
     /// <summary>How long a press must stay put to open the radial menu (doc 93: 400 ms).</summary>
-    public TimeSpan HoldTime { get; init; } = TimeSpan.FromMilliseconds(400);
+    public TimeSpan HoldTime { get; init; } = TimeSpan.FromMilliseconds(400); // not motion: a gesture threshold
 
     /// <summary>
     /// Touches that start closer than this to a vertical screen edge are not ours. Values below

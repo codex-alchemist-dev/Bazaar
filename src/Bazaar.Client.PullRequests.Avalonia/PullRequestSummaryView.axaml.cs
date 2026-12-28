@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.PullRequests;
 
@@ -14,6 +16,8 @@ public sealed partial class PullRequestSummaryView : UserControl
     public PullRequestSummaryView()
     {
         InitializeComponent();
+        ThemeBinding.BindLength(Body, "space.lg", inset => Body.Margin = new Thickness(inset));
+        ThemeBinding.BindPadding(DiffHost, "space.sm", "space.sm");
         DiffHost.Child = _diff;
         DataContextChanged += (_, _) => Attach(DataContext as PullRequestSummaryViewModel);
     }

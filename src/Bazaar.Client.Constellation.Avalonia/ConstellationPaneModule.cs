@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bazaar.Client.Abstractions.Panes;
+using Bazaar.Client.Commands;
 using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
@@ -17,10 +18,11 @@ public sealed class ConstellationPaneModule : IPaneModule, IClientModule
     /// <summary>Command id that opens the Constellation.</summary>
     public const string OpenCommandId = "nav.constellation";
 
-    /// <summary>The commands this module contributes, with their default mnemonics.</summary>
+    /// <summary>The commands this module contributes, with their default mnemonics: open, then the pane's own (doc 100 section 3.3.1).</summary>
     public static IReadOnlyList<ClientCommandContribution> Commands { get; } =
     [
         new(OpenCommandId, "Constellation", "constellation"),
+        .. ConstellationPaneCommands.Commands,
     ];
 
     /// <summary>The manifest the host checks at load (doc 41 section 8).</summary>
@@ -46,6 +48,24 @@ public sealed class ConstellationPaneModule : IPaneModule, IClientModule
     public void Register(PaneRegistry registry, PaneModuleContext context)
     {
         PaneCommandBindings.Open(context, OpenCommandId, PaneKinds.Constellation);
+        // Back, forward and zoom bring the pane into view and act on it (doc 100 section 3.3.1). A head without a router runs them
+        // itself through ConstellationPaneCommands.TryRun.
+        if (context.Get<ICommandRouter>() is { } router)
+        {
+            foreach (var command in ConstellationPaneCommands.Commands)
+            {
+                router.Register(command.Id, () =>
+                {
+                    if (ConstellationPaneCommands.Current() is null)
+                    {
+                        context.Get<IPaneNavigator>()?.Show(PaneKinds.Constellation);
+                    }
+
+                    ConstellationPaneCommands.TryRun(command.Id);
+                });
+            }
+        }
+
         var tiles = context.Get<IConstellationTileSource>();
         registry.Register(PaneKinds.Constellation, descriptor =>
             new ConstellationPaneViewModel(descriptor, tiles, ConstellationPaneViewModel.DefaultNodeCap));

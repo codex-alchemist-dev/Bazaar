@@ -10,12 +10,26 @@ namespace Bazaar.Client.Shell;
 /// Content surfaces (message list, editor, terminal, diffs, long text) are refused here: they are never wrapped, so nothing translucent
 /// can end up behind text. Every surface it has touched is re-applied by <see cref="Refresh"/>, which a head calls when the OS or the
 /// person's setting changes; theme tokens come from <see cref="ThemeDefinition"/> through <see cref="MaterialBrushes"/>.
+/// <para>
+/// In-window overlays that live in other modules (the command palette, the notice sheet) do not take a wrapper: once a window is
+/// attached, the brushes for <see cref="MaterialSurface.Overlay"/> and <see cref="MaterialSurface.Sheet"/> are published in the window's
+/// resources under <see cref="OverlayBrushKey"/> and <see cref="SheetBrushKey"/>, translucent where the policy allows it and the opaque
+/// fallback otherwise, and re-published on every <see cref="Refresh"/>. A view binds the key and falls back to its own token where the
+/// key is absent (a window with no shell).
+/// </para>
 /// </summary>
 public sealed class ShellMaterials
 {
+    /// <summary>The window resource holding the brush of the palette and other overlays (<see cref="MaterialSurface.Overlay"/>).</summary>
+    public const string OverlayBrushKey = "Bazaar.brush.material.overlay";
+
+    /// <summary>The window resource holding the brush of in-window sheets such as the notice sheet (<see cref="MaterialSurface.Sheet"/>).</summary>
+    public const string SheetBrushKey = "Bazaar.brush.material.sheet";
+
     private readonly IMaterialPolicy _policy;
     private readonly IMaterialFeedback? _feedback;
     private readonly List<(Border Host, MaterialSurface Surface)> _surfaces = [];
+    private readonly List<(MaterialSurface Surface, Action<MaterialDecision> Apply)> _followers = [];
     private ThemeDefinition _theme;
     private Window? _window;
 
@@ -50,6 +64,7 @@ public sealed class ShellMaterials
         ArgumentNullException.ThrowIfNull(window);
         _window = window;
         MaterialApplier.ApplyToWindow(window, _policy, _theme);
+        Publish(window);
         window.Activated += (_, _) => Refresh();
         window.Opened += (_, _) => VerifyBackdrop();
     }
@@ -71,22 +86,51 @@ public sealed class ShellMaterials
         return host;
     }
 
-    /// <summary>Re-reads the policy and redraws the window and every wrapped surface.</summary>
+    /// <summary>
+    /// Calls <paramref name="apply"/> with the decision for <paramref name="surface"/> now and on every <see cref="Refresh"/>, for a
+    /// surface drawn by someone else that only needs to know whether it may let the window's material show through (the shell's rail).
+    /// </summary>
+    public void Follow(MaterialSurface surface, Action<MaterialDecision> apply)
+    {
+        ArgumentNullException.ThrowIfNull(apply);
+        if (MaterialPolicy.IsContentSurface(surface))
+        {
+            throw new ArgumentException($"{surface} is a content surface and is never drawn with a material.", nameof(surface));
+        }
+
+        _followers.Add((surface, apply));
+        apply(_policy.Resolve(surface));
+    }
+
+    /// <summary>Re-reads the policy and redraws the window, every wrapped surface and every follower.</summary>
     public void Refresh()
     {
         if (_window is not null)
         {
             MaterialApplier.ApplyToWindow(_window, _policy, _theme);
+            Publish(_window);
         }
 
         foreach ((Border host, MaterialSurface surface) in _surfaces)
         {
             Apply(host, surface);
         }
+
+        foreach ((MaterialSurface surface, Action<MaterialDecision> apply) in _followers)
+        {
+            apply(_policy.Resolve(surface));
+        }
     }
 
     private void Apply(Border host, MaterialSurface surface) =>
         host.Background = MaterialBrushes.For(_theme, surface, _policy.Resolve(surface));
+
+    // The overlay and sheet brushes for views outside this module, in the window's own resources so they win over the application's.
+    private void Publish(Window window)
+    {
+        window.Resources[OverlayBrushKey] = MaterialBrushes.For(_theme, MaterialSurface.Overlay, _policy.Resolve(MaterialSurface.Overlay));
+        window.Resources[SheetBrushKey] = MaterialBrushes.For(_theme, MaterialSurface.Sheet, _policy.Resolve(MaterialSurface.Sheet));
+    }
 
     // The hint is a request: the window system picks the first level it supports. If translucency was asked for and the window
     // ended up with none, the backdrop failed and the policy must stop claiming it.

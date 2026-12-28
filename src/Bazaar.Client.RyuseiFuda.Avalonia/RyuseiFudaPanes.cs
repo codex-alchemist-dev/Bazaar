@@ -11,7 +11,7 @@ namespace Bazaar.Client.RyuseiFuda;
 /// <summary>The RyuseiFuda client module: the pane modules a head composes to ship RyuseiFuda (doc 40, step 7).</summary>
 public static class RyuseiFudaPanes
 {
-    private const string _boardTitle = "RyuseiFuda · Board";
+    private const string _boardTitle = "Board";
 
     /// <summary>An empty board: five columns, no cards. Shown when no board snapshot is available.</summary>
     private static readonly JsonElement _emptyBoardModel = JsonElement.Parse("""{"cards":[]}""");

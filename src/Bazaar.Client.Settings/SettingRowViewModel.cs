@@ -57,7 +57,26 @@ public sealed class SettingRowViewModel
 
     public string ScopeText => char.ToUpperInvariant(Definition.Scope.Name[0]) + Definition.Scope.Name[1..];
 
-    public string WhoMayChangeText => Definition.WhoMayChange.ToString();
+    /// <summary>
+    /// Who may change the key, as a plain sentence: "The owner may change this", "An operator may change this", "The owner or an
+    /// operator may change this" (doc 03 "who may change" role; doc 101 section 1.1 plain copy, never an enum name list).
+    /// </summary>
+    public string WhoMayChangeText => Capitalise(RoleWords(Definition.WhoMayChange, "or")) + " may change this";
+
+    /// <summary>
+    /// The roles in <paramref name="roles"/> in words, the owner first, joined by <paramref name="conjunction"/>: "the owner",
+    /// "an operator", "the owner or an operator". No role reads "no one".
+    /// </summary>
+    public static string RoleWords(SettingRole roles, string conjunction)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(conjunction);
+        var words = new List<string>();
+        if (roles.HasFlag(SettingRole.Owner)) words.Add("the owner");
+        if (roles.HasFlag(SettingRole.Operator)) words.Add("an operator");
+        return words.Count == 0 ? "no one" : string.Join(" " + conjunction + " ", words);
+    }
+
+    private static string Capitalise(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     /// <summary>Why the signed-in role cannot change this key; null when it can.</summary>
     public string? ReadOnlyReason { get; }
@@ -183,7 +202,7 @@ public sealed class SettingRowViewModel
 
         return _actor.Has(Definition.WhoMayChange)
             ? null
-            : $"Read-only: only {Definition.WhoMayChange} may change this; you are signed in as {(_actor.Roles == SettingRole.None ? "no role" : _actor.Roles.ToString())}.";
+            : $"Read-only: only {RoleWords(Definition.WhoMayChange, "or")} may change this; you are signed in {(_actor.Roles == SettingRole.None ? "with no role" : "as " + RoleWords(_actor.Roles, "and"))}.";
     }
 
     private bool TryToJson(out JsonElement json, out string? error)

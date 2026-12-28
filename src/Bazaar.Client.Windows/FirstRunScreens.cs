@@ -5,6 +5,7 @@ using Bazaar.Client.CompanySetup;
 using Bazaar.Client.CompanySetup.Avalonia;
 using Bazaar.Client.FirstTask;
 using Bazaar.Client.FirstTask.Avalonia;
+using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
 using Bazaar.Client.SignIn.Avalonia;
 using Bazaar.Client.Souls;
@@ -17,7 +18,9 @@ namespace Bazaar.Client.Windows;
 /// <summary>
 /// Builds the sign-in and create-company screens (doc 45 section 2.6) for the <c>--sign-in</c>, <c>--create-company</c> and
 /// <c>--first-run</c> switches. Both talk to the server this build was made for (<see cref="ClientServer.Current"/>); the session
-/// is kept sealed with DPAPI under the person's local application data, so a restart stays signed in.
+/// is kept sealed with DPAPI under the person's local application data, so a restart stays signed in. The screens report when first
+/// run is finished (the owner signed in and, on <c>--first-run</c>, the walkthrough closed), so the head can show its shell then
+/// (doc 101 section 6, <see cref="FirstRunGate"/>).
 /// </summary>
 internal static class FirstRunScreens
 {
@@ -26,7 +29,7 @@ internal static class FirstRunScreens
     public const string FirstRunSwitch = "--first-run";
 
     /// <summary>The screens the arguments ask for, or null when none is asked for.</summary>
-    public static Control? TryBuild(IReadOnlyList<string> args)
+    public static FirstRunScreen? TryBuild(IReadOnlyList<string> args)
     {
         var both = args.Contains(FirstRunSwitch, StringComparer.Ordinal);
         var signIn = both || args.Contains(SignInSwitch, StringComparer.Ordinal);
@@ -36,10 +39,13 @@ internal static class FirstRunScreens
         var http = ClientServer.Current.CreateHttpClient();
         var store = ClientSessions.Store;
         var panel = new StackPanel { Spacing = 24, Margin = new Avalonia.Thickness(16) };
+        var screen = new FirstRunScreen(new ScrollViewer { Content = panel });
+        var progress = new FirstRunProgress(screen, waitForWalkthrough: both, waitForCompany: company && !both);
 
         if (signIn)
         {
             var model = new SignInViewModel(new HttpSignInService(http, store, "windows", ProductVersion.Informational), new ShellUrlLauncher());
+            model.SignedIn += (_, _) => progress.SignedIn();
             panel.Children.Add(SignInView.Create(model));
             Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = model.StartAsync());
         }
@@ -89,7 +95,24 @@ internal static class FirstRunScreens
             };
             panel.Children.Insert(1, profileHost);
             panel.Children.Insert(1, composerHost);
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = walkthrough.StartAsync());
+            // The walkthrough is closed once it leaves the screen (finished or skipped), or when it stays hidden because an earlier run closed it.
+            walkthrough.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(WalkthroughViewModel.Visible) && !walkthrough.Visible) progress.WalkthroughClosed();
+            };
+            async Task StartWalkthroughAsync()
+            {
+                try
+                {
+                    await walkthrough.StartAsync();
+                }
+                finally
+                {
+                    if (!walkthrough.Visible) progress.WalkthroughClosed();
+                }
+            }
+
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = StartWalkthroughAsync());
         }
 
         if (company)
@@ -98,7 +121,11 @@ internal static class FirstRunScreens
                 new HttpCompanySetupService(http),
                 new WindowsKeyCustodyDefaults(),
                 async () => (await store.LoadAsync())?.AccessToken);
-            model.Completed += (_, _) => facts.Set(new WalkthroughFacts(true, string.IsNullOrWhiteSpace(model.AgentName) ? null : model.AgentName, false));
+            model.Completed += (_, _) =>
+            {
+                facts.Set(new WalkthroughFacts(true, string.IsNullOrWhiteSpace(model.AgentName) ? null : model.AgentName, false));
+                progress.CompanyCreated();
+            };
             panel.Children.Add(CompanySetupView.Create(model));
 
             // With the company made, "Continue to sign in" shows the sign-in screen under it (doc 45 section 2.6 "After Done"); a run that already has one keeps it.
@@ -107,13 +134,14 @@ internal static class FirstRunScreens
                 model.SignInRequested += (_, _) =>
                 {
                     var next = new SignInViewModel(new HttpSignInService(http, store, "windows", ProductVersion.Informational), new ShellUrlLauncher());
+                    next.SignedIn += (_, _) => progress.SignedIn();
                     panel.Children.Add(SignInView.Create(next));
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = next.StartAsync());
                 };
             }
         }
 
-        return new ScrollViewer { Content = panel };
+        return screen;
     }
 
     private static string WalkthroughPath() =>

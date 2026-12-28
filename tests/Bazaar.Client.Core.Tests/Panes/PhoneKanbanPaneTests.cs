@@ -34,7 +34,7 @@ public class PhoneKanbanPaneTests
         window.Show();
 
         var texts = ShownText(window);
-        Assert.Contains("RyuseiFuda · Board", texts);
+        Assert.Contains("Board", texts);
         // Each lane names its column; an empty lane says so in words.
         Assert.Contains("Backlog", texts);
         Assert.Contains("Done", texts);

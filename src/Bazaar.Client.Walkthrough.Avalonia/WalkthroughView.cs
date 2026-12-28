@@ -1,14 +1,19 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
+using Bazaar.Client.FirstRun.Avalonia;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Walkthrough.Avalonia;
 
 /// <summary>
-/// The walkthrough card. Controls carry stable automation ids (see <see cref="Ids"/>) for tests and the smoke harness. Nothing is
-/// focused when it opens (doc 27); there is no animation, so reduced motion needs no substitute. Colours come from the theme's
-/// resources (doc 93), so a Rubedo override restyles the card without a code change.
+/// The walkthrough card (doc 45 section 2.9; doc 100 section 4; doc 101 section 1.1): one raised card in the first-run column with a
+/// "Step 1 of 5" indicator, the step's title and explanation, a Done pill when the server reports the step's real action as done,
+/// and one primary action: the step's own screen when it has one, Next otherwise, and Close walkthrough on the last step. Back, Check
+/// progress and Skip walkthrough stay quiet. Controls carry stable automation ids (see <see cref="Ids"/>) for tests and the smoke
+/// harness. Nothing is focused when it opens (doc 27) and nothing moves, so reduced motion needs no substitute; colours come from
+/// theme tokens (doc 93).
 /// </summary>
 public static class WalkthroughView
 {
@@ -31,67 +36,67 @@ public static class WalkthroughView
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        var progress = new TextBlock { Opacity = 0.7 };
-        Id(progress, Ids.Progress);
-        var title = new TextBlock { FontWeight = FontWeight.SemiBold, FontSize = 20, TextWrapping = TextWrapping.Wrap };
-        Id(title, Ids.Title);
-        var body = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        Id(body, Ids.Body);
-        var done = new TextBlock { Text = "Done" };
-        Id(done, Ids.Done);
-        var status = new TextBlock { Opacity = 0.7, TextWrapping = TextWrapping.Wrap };
-        Id(status, Ids.Status);
+        var steps = new StepIndicator(WalkthroughText.StepCount, Ids.Progress);
+        var title = ThemeVisuals.Title("");
+        AutomationProperties.SetAutomationId(title, Ids.Title);
+        var body = ThemeVisuals.Body("");
+        AutomationProperties.SetAutomationId(body, Ids.Body);
+        var done = ThemeVisuals.StatePill("Done", PillState.Healthy);
+        AutomationProperties.SetAutomationId(done, Ids.Done);
+        var status = FirstRunBlocks.Hint("");
+        AutomationProperties.SetAutomationId(status, Ids.Status);
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
 
-        var action = Button("", Ids.Action, model.ActionCommand);
-        var back = Button("Back", Ids.Back, model.BackCommand);
-        var next = Button("Next", Ids.Next, model.NextCommand);
-        var skip = Button("Skip walkthrough", Ids.Skip, model.SkipCommand);
-        var refresh = Button("Check progress", Ids.Refresh, model.RefreshCommand);
+        var action = FirstRunBlocks.Button("", Ids.Action, model.ActionCommand);
+        var back = FirstRunBlocks.Subtle(FirstRunBlocks.Button("Back", Ids.Back, model.BackCommand));
+        var next = FirstRunBlocks.Button("Next", Ids.Next, model.NextCommand);
+        var skip = FirstRunBlocks.Button("Skip walkthrough", Ids.Skip, model.SkipCommand);
+        var refresh = FirstRunBlocks.Subtle(FirstRunBlocks.Button("Check progress", Ids.Refresh, model.RefreshCommand));
 
-        var card = new Border
-        {
-            Padding = new global::Avalonia.Thickness(16),
-            CornerRadius = new global::Avalonia.CornerRadius(8),
-            BorderThickness = new global::Avalonia.Thickness(1),
-            Child = new StackPanel
-            {
-                Spacing = 8,
-                Children =
-                {
-                    progress, title, body, done, action, status,
-                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { back, next, refresh, skip } },
-                },
-            },
-        };
-        card.Bind(Border.BorderBrushProperty, card.GetResourceObservable("Bazaar.brush.border"));
-        Id(card, Ids.Card);
+        // The step's moves on the left, in reading order; the quiet ways out on the right.
+        var moves = FirstRunBlocks.Actions(action, next, back);
+        var exits = FirstRunBlocks.Actions(refresh, skip);
+        exits.HorizontalAlignment = HorizontalAlignment.Right;
+        var bar = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { moves, exits } };
+        Grid.SetColumn(exits, 1);
+        ThemeBinding.BindLength(bar, "space.sm", gap => bar.ColumnSpacing = gap);
+
+        var heading = new StackPanel { Children = { title, body, done } };
+        ThemeBinding.BindLength(heading, "space.sm", gap => heading.Spacing = gap);
+        var content = new StackPanel { Children = { steps, heading, status, bar } };
+        ThemeBinding.BindLength(content, "space.lg", gap => content.Spacing = gap);
+        var card = ThemeVisuals.RaisedCard(content);
+        card.MaxWidth = FirstRunBlocks.ColumnWidth;
+        // It opens the first-run page, so it keeps the column's space above it; the screen under it brings its own.
+        ThemeBinding.BindLength(card, "space.xxl", gap => card.Margin = new Thickness(0, gap, 0, 0));
+        AutomationProperties.SetAutomationId(card, Ids.Card);
         AutomationProperties.SetName(card, "First-run walkthrough");
 
         void Refresh()
         {
+            var last = model.Step == WalkthroughStep.Done;
+            var hasAction = model.ActionLabel is not null;
             card.IsVisible = model.Visible;
-            progress.Text = model.ProgressText;
+            steps.Current = (int)model.Step;
             title.Text = model.Title;
             body.Text = model.Body;
             done.IsVisible = model.IsStepDone;
-            action.IsVisible = model.ActionLabel is not null;
+            action.IsVisible = hasAction;
             action.Content = model.ActionLabel;
+            back.IsVisible = model.Step != WalkthroughStep.Welcome;
+            next.IsVisible = !last;
+            skip.Content = last ? "Close walkthrough" : "Skip walkthrough";
+            // One primary per step: the step's own screen, else Next, else (on the last step) closing the walkthrough.
+            FirstRunBlocks.SetEmphasis(action, primary: true);
+            FirstRunBlocks.SetEmphasis(next, primary: !hasAction);
+            FirstRunBlocks.SetEmphasis(skip, primary: last);
             status.Text = model.Status;
             status.IsVisible = model.Status.Length > 0;
         }
 
-        model.PropertyChanged += (_, _) => Refresh();
+        // The model reports from background continuations (it awaits with ConfigureAwait(false)); controls change on the UI thread.
+        model.PropertyChanged += (_, _) => FirstRunBlocks.OnUiThread(Refresh);
         Refresh();
         return card;
     }
-
-    private static Button Button(string text, string id, System.Windows.Input.ICommand command)
-    {
-        var button = new Button { Content = text, Command = command, HorizontalAlignment = HorizontalAlignment.Left };
-        Id(button, id);
-        return button;
-    }
-
-    private static void Id(Control control, string id) => AutomationProperties.SetAutomationId(control, id);
 }

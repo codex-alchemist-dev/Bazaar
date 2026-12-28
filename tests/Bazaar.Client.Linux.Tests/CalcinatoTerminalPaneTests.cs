@@ -51,8 +51,9 @@ public class CalcinatoTerminalPaneTests
         Assert.NotNull(sessions.Active);
         var scroll = Assert.IsType<ScrollViewer>(window.Content);
         var stack = Assert.IsType<StackPanel>(scroll.Content);
-        var pane = Assert.IsType<StackPanel>(Assert.Single(stack.Children));
-        Assert.IsType<TerminalControl>(pane.Children[1]);
+        // Each pane is its title above its body (AvaloniaPaneViews.WithTitle): a two-row grid, so a pane that draws fills the height it is given.
+        var pane = Assert.IsType<Grid>(Assert.Single(stack.Children));
+        Assert.IsType<TerminalControl>(Assert.Single(pane.Children, child => Grid.GetRow(child) == 1));
     }
 
     /// <summary>A host with no local backend and no remote streams. Opening anything fails, which the test never does.</summary>

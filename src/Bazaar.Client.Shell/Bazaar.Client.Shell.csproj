@@ -16,5 +16,7 @@
     <ProjectReference Include="..\Bazaar.Client.Posture.Avalonia\Bazaar.Client.Posture.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Motion.Avalonia\Bazaar.Client.Motion.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Focus\Bazaar.Client.Focus.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Focus.Avalonia\Bazaar.Client.Focus.Avalonia.csproj" />
   </ItemGroup>
 </Project>

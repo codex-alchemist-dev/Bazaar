@@ -10,6 +10,7 @@
     <PackageReference Include="xunit.v3.mtp-v2" VersionOverride="3.2.2" />
     <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
@@ -19,5 +20,8 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Vault.Avalonia\Bazaar.Client.Vault.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Core\Bazaar.Client.Core.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
+    <!-- The real bundled themes, the applier and the fonts, for the pane frames (doc 101 section 7). -->
+    <ProjectReference Include="..\..\src\Bazaar.Client.Theme.Avalonia\Bazaar.Client.Theme.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Focus.Avalonia\Bazaar.Client.Focus.Avalonia.csproj" />
   </ItemGroup>
 </Project>

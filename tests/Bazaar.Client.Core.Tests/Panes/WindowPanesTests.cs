@@ -25,7 +25,7 @@ public class WindowPanesTests
     {
         var kanban = _windowPanes.Single(pane => pane.Kind == PaneKinds.Kanban);
 
-        Assert.Equal("RyuseiFuda · Board", kanban.Title);
+        Assert.Equal("Board", kanban.Title);
     }
 
     [Fact]

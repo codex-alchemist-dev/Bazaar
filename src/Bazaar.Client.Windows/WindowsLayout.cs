@@ -22,16 +22,21 @@ internal static class WindowsLayout
     private static readonly HashSet<string> _needsSelection = new(StringComparer.Ordinal) { PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff", "bazaar.mail.approval" };
 
     /// <summary>
-    /// The default tab order: Dashboard first, then Constellation, the GC pane and Vault search (pager order), then every other pane the
-    /// head composed, so none is unreachable (doc 41 section 4.9). The tab strip scrolls.
+    /// The default pane tabs (doc 41 section 4.9: GC rail, chat, pane tabs; doc 100 section 2). The GC pane is not a tab: the shell shows
+    /// its list as the rail and its chat as the centre column (<see cref="ChatKind"/>). The tabs follow the panes' default order of doc 100
+    /// section 2, the Dashboard, the board, the Constellation and the Vault, then every other pane the head composed in the manifest's pager
+    /// order, so none is unreachable. The tab strip scrolls. The Linux head uses the same order.
     /// </summary>
     public static string[] DefaultKinds(PaneRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
 
-        string[] first = [PaneKinds.Dashboard, PaneKinds.Constellation, GcPaneViewModel.PaneKind, PaneKinds.VaultSearch];
-        return [.. first.Concat(registry.Kinds.Where(k => !first.Contains(k) && !_needsSelection.Contains(k)))];
+        string[] first = [PaneKinds.Dashboard, PaneKinds.Kanban, PaneKinds.Constellation, PaneKinds.VaultSearch];
+        return [.. first.Where(registry.Contains).Concat(registry.Kinds.Where(k => k != ChatKind && !first.Contains(k) && !_needsSelection.Contains(k)))];
     }
+
+    /// <summary>The pane kind the shell shows as the rail and the chat column, never as a tab.</summary>
+    public static string ChatKind => GcPaneViewModel.PaneKind;
 
     public static HeadLayoutResult Build(PaneRegistry registry, string dataDirectory, PaneModelFeeds feeds, Action<string> report, PaneRefresh? refresh = null)
     {

@@ -22,7 +22,7 @@ public sealed class RoadmapPaneViewModel : IPaneViewModel
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         Kind = descriptor.Kind;
-        Title = "RyuseiFuda · Roadmap";
+        Title = "Roadmap";
 
         var model = descriptor.Model;
         Phases = PaneValues.Array(model, "phases").EnumerateArray().Select(ReadPhase).ToArray();
@@ -80,7 +80,7 @@ public sealed class RoadmapPaneViewModel : IPaneViewModel
         var done = PaneValues.RequiredInt(objective, "doneTasks");
         var progress = linked == 0
             ? "no linked tasks"
-            : $"{done}/{linked} done" + (objective.TryGetProperty("doneShare", out var share) && share.ValueKind == JsonValueKind.Number
+            : $"{done} of {linked} tasks done" + (objective.TryGetProperty("doneShare", out var share) && share.ValueKind == JsonValueKind.Number
                 ? $" ({Math.Round(share.GetDecimal() * 100m, 0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)}%)"
                 : string.Empty);
 
@@ -119,6 +119,7 @@ public sealed record RoadmapPhaseRow(string Title, string Gate, IReadOnlyList<Ro
 /// <summary>One objective row. <see cref="Line"/> is the text the view shows.</summary>
 public sealed record RoadmapObjectiveRow(string Title, string Status, string Progress, IReadOnlyList<string> DependsOn)
 {
+    /// <summary>The row as a sentence: "Ship the board: active, 1 of 4 tasks done (25%), after b" (doc 101 section 1.1).</summary>
     public string Line =>
-        $"{Title} [{Status}] · {Progress}" + (DependsOn.Count > 0 ? $" · after {string.Join(", ", DependsOn)}" : string.Empty);
+        $"{Title}: {Status.Replace('_', ' ')}, {Progress}" + (DependsOn.Count > 0 ? $", after {string.Join(", ", DependsOn)}" : string.Empty);
 }

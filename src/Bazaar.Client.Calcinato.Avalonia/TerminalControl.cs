@@ -63,7 +63,7 @@ public sealed class TerminalControl : Control
     /// How long a size change waits before the session is resized. Zero resizes at once. The default keeps a window drag
     /// from sending a resize for every pixel.
     /// </summary>
-    public TimeSpan ResizeDebounce { get; set; } = TimeSpan.FromMilliseconds(100);
+    public TimeSpan ResizeDebounce { get; set; } = TimeSpan.FromMilliseconds(100); // not motion: debounces a window drag
 
     /// <summary>The last error from sending input or resizing, or null. The session's status line shows terminal output errors.</summary>
     public string? LastError { get; private set; }
@@ -248,7 +248,7 @@ public sealed class TerminalControl : Control
 
         if (style.Attributes.HasFlag(CellAttributes.Dim))
         {
-            fg = Color.FromArgb(128, fg.R, fg.G, fg.B);
+            fg = TerminalPalette.Dimmed(fg);
         }
 
         if (style.Attributes.HasFlag(CellAttributes.Hidden))
@@ -570,10 +570,10 @@ public sealed class TerminalControl : Control
         }
     }
 
-    /// <summary>The status line text: mode, status, and the replay and read-only markers.</summary>
+    /// <summary>The status line text: mode (in sentence case, doc 101 section 1.1), status, and the replay and read-only markers.</summary>
     internal static string StatusText(TerminalPaneSnapshot snap)
     {
-        var text = new StringBuilder($" {snap.ModeName} | {snap.StatusLine}");
+        var text = new StringBuilder($" {ModeLabel(snap.ModeName)} | {snap.StatusLine}");
         if (snap.IsReplaying)
         {
             text.Append(" [replay]");
@@ -586,6 +586,10 @@ public sealed class TerminalControl : Control
 
         return text.ToString();
     }
+
+    /// <summary>The mode name as a label: "NORMAL" reads "Normal", "V-LINE" reads "V-line".</summary>
+    internal static string ModeLabel(string modeName) =>
+        modeName.Length == 0 ? modeName : string.Concat(modeName[..1].ToUpperInvariant(), modeName[1..].ToLowerInvariant());
 
     private static bool IsSelected(TerminalPaneSnapshot snap, int row, int col)
     {
@@ -618,7 +622,8 @@ public sealed class TerminalControl : Control
     {
         double size = ThemeSize();
         var typeface = new Typeface(family);
-        var sample = new FormattedText("M", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, size, Brushes.Black);
+        // Only the size is measured, so the sample needs no brush.
+        var sample = new FormattedText("M", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, size, null);
         return new CellSize(family, size, sample.WidthIncludingTrailingWhitespace, sample.Height);
     }
 

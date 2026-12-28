@@ -482,4 +482,17 @@ public sealed class SupportPaneTests
         Assert.All(tour.Steps, s => Assert.Contains(s.Anchor!, mnemonics));
         Assert.All(tour.Steps, s => Assert.StartsWith("support.tour.", s.TitleKey, StringComparison.Ordinal));
     }
+
+    [AvaloniaFact]
+    public async Task Send_is_the_primary_action_of_the_report_form()
+    {
+        var pane = Pane(new Port(), SupportSection.Report, new Incidents([]), new Links(new TicketLinkRef("PullRequest", "o/r#1")));
+        await pane.RefreshAsync(_ct);
+        await pane.PrepareReportAsync(_ct);
+
+        var window = Show(SupportPaneView.Create(pane));
+
+        Assert.Contains("primary", Find<Button>(window, "SubmitButton").Classes);
+        Assert.DoesNotContain("primary", Find<Button>(window, "RefreshButton").Classes);
+    }
 }

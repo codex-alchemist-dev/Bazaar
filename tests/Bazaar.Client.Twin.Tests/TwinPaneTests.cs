@@ -42,7 +42,7 @@ public class TwinPaneTests
 
         var first = project.Facts[0];
         Assert.Equal("dependency: Npgsql = 8.0.0", first.Line);
-        Assert.Equal("confidence 0.9 · trust high · origin repoFile", first.Meta);
+        Assert.Equal("Confidence 0.9, trust high, origin repoFile", first.Meta);
         Assert.False(first.IsStale);
         Assert.Equal("lockfile Directory.Packages.props @ a1b2c3d", Assert.Single(first.SourceRefs).Text);
     }

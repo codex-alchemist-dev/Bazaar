@@ -24,7 +24,19 @@ public static class GcStartChoice
     /// </summary>
     /// <exception cref="WireRequestException">The server refused the request.</exception>
     /// <exception cref="OperationCanceledException">The budget ran out.</exception>
-    public static async Task<GcListReply> FetchAsync(Uri server, string token, string deviceClass, string clientBuild, TimeProvider time, CancellationToken cancellationToken = default)
+    public static async Task<GcListReply> FetchAsync(Uri server, string token, string deviceClass, string clientBuild, TimeProvider time, CancellationToken cancellationToken = default) =>
+        (await FetchCoreAsync(server, token, deviceClass, clientBuild, time, peers: false, cancellationToken).ConfigureAwait(false)).Reply;
+
+    /// <summary>
+    /// Like <see cref="FetchAsync"/>, and on the same connection also reads the members of each direct message (<c>gc.members</c>), so the
+    /// rail can show the peer's avatar in their hue (<see cref="GcRailPeers"/>).
+    /// </summary>
+    /// <exception cref="WireRequestException">The server refused the list request.</exception>
+    /// <exception cref="OperationCanceledException">The budget ran out.</exception>
+    public static Task<GcRailFeed> FetchRailAsync(Uri server, string token, string deviceClass, string clientBuild, TimeProvider time, CancellationToken cancellationToken = default) =>
+        FetchCoreAsync(server, token, deviceClass, clientBuild, time, peers: true, cancellationToken);
+
+    private static async Task<GcRailFeed> FetchCoreAsync(Uri server, string token, string deviceClass, string clientBuild, TimeProvider time, bool peers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(server);
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
@@ -49,7 +61,14 @@ public static class GcStartChoice
         var run = client.RunAsync(stop.Token);
         try
         {
-            return await new GcListSource(client).ListAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            var reply = await new GcListSource(client).ListAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!peers) return new GcRailFeed(reply, new Dictionary<Guid, GcRailMember>());
+            var found = await GcRailPeers.FindAsync(
+                reply,
+                client.PrincipalId,
+                (gc, ct) => client.RequestAsync<GcMembersRequest, GcMembersReply>(WireTypes.GcMembers, new GcMembersRequest(gc), ct),
+                cancellationToken).ConfigureAwait(false);
+            return new GcRailFeed(reply, found);
         }
         finally
         {

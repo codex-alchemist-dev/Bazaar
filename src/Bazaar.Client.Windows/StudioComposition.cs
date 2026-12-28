@@ -89,7 +89,7 @@ public static class StudioComposition
             await cts.CancelAsync().ConfigureAwait(false);
             try
             {
-                await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false); // not motion: the shutdown budget for the bridge tasks
             }
             catch (Exception)
             {

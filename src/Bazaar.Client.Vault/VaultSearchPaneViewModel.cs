@@ -14,6 +14,7 @@ public sealed class VaultSearchPaneViewModel : IPaneViewModel
     private readonly VaultApi _api;
     private readonly Guid _vaultId;
     private int _searchGeneration;
+    private int _openGeneration;
 
     public VaultSearchPaneViewModel(PaneDescriptor descriptor, VaultApi api)
     {
@@ -32,6 +33,9 @@ public sealed class VaultSearchPaneViewModel : IPaneViewModel
     /// <summary>The text in the search box.</summary>
     public string Query { get; set; } = string.Empty;
 
+    /// <summary>The query the shown <see cref="Results"/> answer (trimmed); empty before the first search.</summary>
+    public string SearchedText { get; private set; } = string.Empty;
+
     /// <summary>Cards from the last search, best first.</summary>
     public IReadOnlyList<VaultCardDto> Results { get; private set; } = [];
 
@@ -47,6 +51,9 @@ public sealed class VaultSearchPaneViewModel : IPaneViewModel
     /// <summary>The opened document's body. Null until a card is opened.</summary>
     public string? OpenedBody { get; private set; }
 
+    /// <summary>True when the last open failed; <see cref="OpenedBody"/> then says why instead of holding the document.</summary>
+    public bool OpenFailed { get; private set; }
+
     /// <summary>Raised after any change a view should redraw from.</summary>
     public event EventHandler? Changed;
 
@@ -57,10 +64,13 @@ public sealed class VaultSearchPaneViewModel : IPaneViewModel
         var generation = Interlocked.Increment(ref _searchGeneration);
         if (text.Length == 0)
         {
+            SearchedText = string.Empty;
             Results = [];
             LexicalOnly = false;
+            Interlocked.Increment(ref _openGeneration);
             OpenedCard = null;
             OpenedBody = null;
+            OpenFailed = false;
             StatusMessage = "Type a question to search the Vault.";
             Changed?.Invoke(this, EventArgs.Empty);
             return;
@@ -71,6 +81,7 @@ public sealed class VaultSearchPaneViewModel : IPaneViewModel
             var response = await _api.SearchAsync(_vaultId, text, null, null, 10, cancellationToken);
             if (generation != _searchGeneration) return;
 
+            SearchedText = text;
             Results = response.Cards;
             LexicalOnly = response.LexicalOnly;
             StatusMessage = response.Cards.Length == 0
@@ -81,6 +92,7 @@ public sealed class VaultSearchPaneViewModel : IPaneViewModel
         catch (VaultApiException ex)
         {
             if (generation != _searchGeneration) return;
+            SearchedText = text;
             Results = [];
             StatusMessage = ex.Status switch
             {
@@ -92,6 +104,7 @@ public sealed class VaultSearchPaneViewModel : IPaneViewModel
         catch (Exception ex) when (IsTransportFailure(ex, cancellationToken))
         {
             if (generation != _searchGeneration) return;
+            SearchedText = text;
             Results = [];
             StatusMessage = "Could not reach the server.";
         }
@@ -99,31 +112,35 @@ public sealed class VaultSearchPaneViewModel : IPaneViewModel
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Loads one card's body into <see cref="OpenedBody"/>.</summary>
+    /// <summary>Loads one card's body into <see cref="OpenedBody"/>. A newer open supersedes an older one still in flight.</summary>
     public async Task OpenAsync(VaultCardDto card, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(card);
+        var generation = Interlocked.Increment(ref _openGeneration);
+        string body;
+        var failed = true;
         try
         {
-            OpenedBody = await _api.FetchBodyAsync(_vaultId, card.DocId, card.Ordinal, cancellationToken);
-            OpenedCard = card;
+            body = await _api.FetchBodyAsync(_vaultId, card.DocId, card.Ordinal, cancellationToken);
+            failed = false;
         }
         catch (VaultApiException ex) when (ex.Status == System.Net.HttpStatusCode.NotFound)
         {
-            OpenedCard = card;
-            OpenedBody = "This document is not available to you.";
+            body = "This document is not available to you.";
         }
         catch (VaultApiException ex)
         {
-            OpenedCard = card;
-            OpenedBody = $"Could not open the document (HTTP {(int)ex.Status}).";
+            body = $"Could not open the document (HTTP {(int)ex.Status}).";
         }
         catch (Exception ex) when (IsTransportFailure(ex, cancellationToken))
         {
-            OpenedCard = card;
-            OpenedBody = "Could not reach the server.";
+            body = "Could not reach the server.";
         }
 
+        if (generation != _openGeneration) return;
+        OpenedCard = card;
+        OpenedBody = body;
+        OpenFailed = failed;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 

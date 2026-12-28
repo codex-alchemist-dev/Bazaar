@@ -342,4 +342,29 @@ public sealed class StatusIncidentsPaneTests
         var mnemonics = StatusIncidentsPaneModule.Commands.Select(c => c.Mnemonic).ToHashSet();
         Assert.All(tour.Steps, s => Assert.Contains(s.Anchor!, mnemonics));
     }
+
+    [AvaloniaFact]
+    public async Task Secondary_lines_take_the_secondary_text_token_and_follow_a_theme_change()
+    {
+        const string key = "Bazaar.brush.color.text.secondary";
+        var first = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#102030"));
+        global::Avalonia.Application.Current!.Resources[key] = first;
+        try
+        {
+            var pane = Pane(new Port { Overview = Default(origin: DraftOrigin.KodoSuggestion) });
+            await pane.RefreshAsync(_ct);
+            var window = Show(StatusIncidentsPaneView.Create(pane));
+            var origin = window.GetVisualDescendants().OfType<TextBlock>().First(t => t.Name == "DraftOrigin");
+            Assert.Same(first, origin.Foreground);
+
+            var next = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#304050"));
+            global::Avalonia.Application.Current.Resources[key] = next;
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Same(next, origin.Foreground);
+        }
+        finally
+        {
+            global::Avalonia.Application.Current!.Resources.Remove(key);
+        }
+    }
 }

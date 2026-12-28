@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Bazaar.Client.Constellation;
+using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Constellation.Rendering;
 using Cdax.Constellation.Renderer.Core;
 
@@ -34,13 +35,13 @@ public sealed class GitSolarGpu : Grid
         _options = options;
         _error = new TextBlock
         {
-            Margin = new Thickness(12),
             TextWrapping = TextWrapping.Wrap,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Top,
             IsVisible = false,
-            Foreground = new SolidColorBrush(Color.FromRgb(255, 170, 150)),
         };
+        ThemeBinding.BindBrush(_error, TextBlock.ForegroundProperty, "color.text.danger");
+        ThemeBinding.BindLength(_error, "space.md", space => _error.Margin = new Thickness(space));
         AutomationProperties.SetName(_error, "Git Solar System error");
         Children.Add(input);
         Children.Add(_error);
@@ -173,7 +174,7 @@ public sealed class GitSolarGpu : Grid
         }
 
         _loop = loop;
-        _timer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => _loop?.Tick());
+        _timer ??= new DispatcherTimer(GitSolarCanvas.FrameInterval, DispatcherPriority.Render, (_, _) => _loop?.Tick());
         _timer.Start();
         ActiveBackend = ConstellationBackend.Vulkan;
         BackendReason = choice.Reason;

@@ -81,7 +81,7 @@ public sealed class SettingsPaneViewModel : IPaneViewModel
             var snapshot = await _client.ListAsync(cancellationToken).ConfigureAwait(false);
             _rows = [.. snapshot.Entries.Select(e => new SettingRowViewModel(e, snapshot.Actor, _client))];
             IsConnected = true;
-            RolesText = snapshot.Actor.Roles == SettingRole.None ? "no role" : snapshot.Actor.Roles.ToString();
+            RolesText = snapshot.Actor.Roles == SettingRole.None ? "no role" : SettingRowViewModel.RoleWords(snapshot.Actor.Roles, "and");
             Refresh();
         }
         catch (SettingsNotConnectedException)
@@ -122,7 +122,7 @@ public sealed class SettingsPaneViewModel : IPaneViewModel
             ? "The server has no settings to show."
             : shown == 0
                 ? "No settings match the search."
-                : $"{shown} of {_rows.Count} settings. Signed in as {RolesText}.";
+                : $"{shown} of {_rows.Count} settings. Signed in {(RolesText == "no role" ? "with" : "as")} {RolesText}.";
         Changed?.Invoke();
     }
 }

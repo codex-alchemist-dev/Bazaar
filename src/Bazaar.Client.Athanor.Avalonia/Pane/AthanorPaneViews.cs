@@ -4,27 +4,32 @@ using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Athanor.Pane;
 
-/// <summary>The pane body of the Athanor editor. The pane module registers it with the pane registry.</summary>
+/// <summary>
+/// The pane body of the Athanor editor. The pane module registers it with the pane registry. The chrome (tabs, banners, buttons) takes
+/// its colours and spacing from theme tokens; the editor surface colours itself through Athanor's own theme sync.
+/// </summary>
 internal static class AthanorPaneViews
 {
     internal static Control Editor(AthanorPaneViewModel pane)
     {
         if (pane.IsEmpty)
         {
-            return new TextBlock { Text = AthanorPaneViewModel.EmptyMessage, TextWrapping = TextWrapping.Wrap, Opacity = 0.7 };
+            return ThemeVisuals.Muted(AthanorPaneViewModel.EmptyMessage);
         }
 
         var tabs = new ItemsControl
         {
-            ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 }),
+            ItemsPanel = new FuncTemplate<Panel?>(() => Stack(Orientation.Horizontal)),
             ItemTemplate = new FuncDataTemplate<AthanorTabItem>((tab, _) => TabButton(pane, tab)),
         };
         AutomationProperties.SetName(tabs, "Open documents");
 
-        var banner = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed };
+        var banner = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        ThemeBinding.BindBrush(banner, TextBlock.ForegroundProperty, "color.text.danger");
         var keepMine = new Button { Content = "Keep mine", HorizontalAlignment = HorizontalAlignment.Left };
         keepMine.Click += (_, _) => _ = pane.KeepMineAsync();
         var draftText = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -34,8 +39,9 @@ internal static class AthanorPaneViews
         var discard = new Button { Content = "Discard", HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetName(discard, "Discard draft");
         discard.Click += (_, _) => _ = pane.DiscardDraftAsync();
-        var draftBanner = new StackPanel { Spacing = 4, Children = { draftText, restore, discard } };
-        var save = new Button { Content = "Save", HorizontalAlignment = HorizontalAlignment.Left };
+        var draftBanner = Stack(Orientation.Vertical);
+        draftBanner.Children.AddRange([draftText, restore, discard]);
+        var save = new Button { Content = "Save", HorizontalAlignment = HorizontalAlignment.Left, Classes = { "primary" } };
         AutomationProperties.SetName(save, "Save document");
         save.Click += (_, _) => _ = pane.SaveActiveAsync();
 
@@ -96,7 +102,8 @@ internal static class AthanorPaneViews
         }
 
         var root = new DockPanel { LastChildFill = true };
-        var header = new StackPanel { Spacing = 4, Children = { tabs, draftBanner, save, banner, keepMine } };
+        var header = Stack(Orientation.Vertical);
+        header.Children.AddRange([tabs, draftBanner, save, banner, keepMine]);
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
         root.Children.Add(surface ?? editor);
@@ -109,6 +116,14 @@ internal static class AthanorPaneViews
         root.DetachedFromVisualTree += (_, _) => pane.Changed -= OnChanged;
         Render();
         return root;
+    }
+
+    // The chrome's rows and columns sit the extra-small space apart.
+    private static StackPanel Stack(Orientation orientation)
+    {
+        var stack = new StackPanel { Orientation = orientation };
+        ThemeBinding.BindLength(stack, "space.xs", space => stack.Spacing = space);
+        return stack;
     }
 
     private static Button TabButton(AthanorPaneViewModel pane, AthanorTabItem? tab)

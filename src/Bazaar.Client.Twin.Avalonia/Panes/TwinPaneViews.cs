@@ -2,22 +2,26 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Twin.Panes;
 
-/// <summary>The pane body of the Digital Twin card. The pane module registers it with the pane registry.</summary>
+/// <summary>
+/// The pane body of the Digital Twin card. The pane module registers it with the pane registry. Colours, sizes, spacing and radii
+/// come from theme tokens (one theme file drives every head) and follow a live theme switch.
+/// </summary>
 internal static class TwinPaneViews
 {
-    // Theme tokens (one theme file drives every head). Views bind to these, never to a fixed colour.
-    private const string _borderToken = "Bazaar.brush.color.border.default";
-    private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
+    private const string _secondaryTextToken = "color.text.secondary";
+    private const string _mutedTextToken = "color.text.muted";
+    private const string _dangerTextToken = "color.text.danger";
 
     internal static StackPanel Card(TwinPaneViewModel twin)
     {
-        var body = new StackPanel { Spacing = 10 };
+        var body = Spaced(new StackPanel(), "space.md");
         if (twin.Projects.Count == 0)
         {
-            body.Children.Add(new TextBlock { Text = "No twin projects yet.", Opacity = 0.7 });
+            body.Children.Add(Colour(new TextBlock { Text = "No twin projects yet." }, _mutedTextToken));
             return body;
         }
 
@@ -53,10 +57,10 @@ internal static class TwinPaneViews
     /// <summary>One fact: a stale label when the server marked it stale, the headline, the meta line and its source refs.</summary>
     private static Border FactRow(TwinFactRow fact)
     {
-        var content = new StackPanel { Spacing = 2 };
+        var content = Spaced(new StackPanel(), "space.xs");
         if (fact.IsStale)
         {
-            content.Children.Add(new TextBlock { Text = "STALE", FontWeight = FontWeight.SemiBold, Foreground = Brushes.OrangeRed });
+            content.Children.Add(Colour(new TextBlock { Text = "Stale", FontWeight = FontWeight.SemiBold }, _dangerTextToken));
         }
 
         content.Children.Add(new TextBlock { Text = fact.Line, TextWrapping = TextWrapping.Wrap });
@@ -77,54 +81,63 @@ internal static class TwinPaneViews
     /// <summary>One prose page: each sentence on its own line, with its source or an explicit missing-source row.</summary>
     private static StackPanel PageBlock(TwinPageRow page)
     {
-        var block = new StackPanel { Spacing = 4 };
+        var block = Spaced(new StackPanel(), "space.xs");
         block.Children.Add(new TextBlock { Text = page.Page, FontWeight = FontWeight.SemiBold });
         foreach (var sentence in page.Sentences)
         {
-            block.Children.Add(new TextBlock { Text = sentence.Text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 0, 0, 0) });
-            block.Children.Add(sentence.HasSource
-                ? Muted($"source {sentence.SourceRef}", new Thickness(16, 0, 0, 0))
-                : MissingSource(new Thickness(16, 0, 0, 0)));
+            block.Children.Add(Indented(new TextBlock { Text = sentence.Text, TextWrapping = TextWrapping.Wrap }));
+            block.Children.Add(Indented(sentence.HasSource ? Muted($"Source {sentence.SourceRef}") : MissingSource()));
         }
 
         return block;
     }
 
-    private static TextBlock MissingSource(Thickness? margin = null) =>
-        new() { Text = "missing source", Foreground = Brushes.OrangeRed, FontSize = 12, Margin = margin ?? default };
+    private static TextBlock MissingSource() => Small(Colour(new TextBlock { Text = "Missing source" }, _dangerTextToken));
 
-    private static TextBlock Section(string text) => new() { Text = text, FontWeight = FontWeight.SemiBold, Opacity = 0.85 };
-
-    private static TextBlock Muted(string text, Thickness? margin = null)
+    // A label naming a group of rows: the label size, semibold, secondary text.
+    private static TextBlock Section(string text)
     {
-        var block = new TextBlock { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = margin ?? default };
-        SetThemeBrush(block, TextBlock.ForegroundProperty, _secondaryTextToken);
+        var label = new TextBlock { Text = text, FontWeight = FontWeight.SemiBold };
+        ThemeBinding.BindLength(label, "font.size.label", size => label.FontSize = size);
+        return Colour(label, _secondaryTextToken);
+    }
+
+    private static TextBlock Muted(string text) =>
+        Small(Colour(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, _secondaryTextToken));
+
+    private static TextBlock Small(TextBlock block)
+    {
+        ThemeBinding.BindLength(block, "font.size.small", size => block.FontSize = size);
         return block;
     }
 
+    // A sentence and its source sit one indent step in from the page title.
+    private static TextBlock Indented(TextBlock block)
+    {
+        ThemeBinding.BindLength(block, "space.lg", indent => block.Margin = new Thickness(indent, 0, 0, 0));
+        return block;
+    }
+
+    // A raised card: the raised surface, a hairline, the card radius and the small padding.
     private static Border Framed(Control child)
     {
-        var border = new Border
-        {
-            Padding = new Thickness(8),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
-            Child = child,
-        };
-        SetThemeBrush(border, Border.BorderBrushProperty, _borderToken);
+        var border = new Border { BorderThickness = new Thickness(1), Child = child };
+        ThemeBinding.BindBrush(border, Border.BackgroundProperty, "color.surface.raised");
+        ThemeBinding.BindBrush(border, Border.BorderBrushProperty, "color.border.default");
+        ThemeBinding.BindRadius(border, "radius.md");
+        ThemeBinding.BindPadding(border, "space.md", "space.sm");
         return border;
     }
 
-    /// <summary>
-    /// Sets a brush property from a theme token. A token the active theme does not define falls back to transparent,
-    /// so the view still renders.
-    /// </summary>
-    private static void SetThemeBrush(AvaloniaObject target, AvaloniaProperty property, string token)
+    private static TextBlock Colour(TextBlock block, string token)
     {
-        var app = Application.Current;
-        var brush = app is not null && app.TryGetResource(token, app.ActualThemeVariant, out var value) && value is IBrush found
-            ? found
-            : Brushes.Transparent;
-        target.SetValue(property, brush);
+        ThemeBinding.BindBrush(block, TextBlock.ForegroundProperty, token);
+        return block;
+    }
+
+    private static StackPanel Spaced(StackPanel panel, string token)
+    {
+        ThemeBinding.BindLength(panel, token, space => panel.Spacing = space);
+        return panel;
     }
 }

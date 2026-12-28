@@ -8,6 +8,7 @@ using Bazaar.Client.Chat;
 using Bazaar.Client.Commands;
 using Bazaar.Client.Components.Launcher;
 using Bazaar.Client.Core;
+using Bazaar.Client.Fonts;
 using Bazaar.Client.Launcher;
 using Bazaar.Client.Linux.Display;
 using Bazaar.Client.Linux.Updates;
@@ -22,9 +23,6 @@ namespace Bazaar.Client.Linux;
 
 internal static class Program
 {
-    // The router modules register command handlers into. This head loads no pane modules yet.
-    private static readonly CommandRouter _router = new();
-
     private const string _clientBuild = "bazaar-linux";
 
     [STAThread]
@@ -88,10 +86,10 @@ internal static class Program
             CurrentEndpoint();
             LinuxClientSessions.StartCredential(Console.Error.WriteLine);
             var projectId = new ProjectSelection(OrgDirectoryProjectSource.Create(Bazaar.Client.Abstractions.Server.ClientServer.Current), new FileProjectSelectionStore(paths.ProjectSelectionFile))
-                .ResolveWithinAsync(TimeSpan.FromSeconds(3), Console.Error.WriteLine)
+                .ResolveWithinAsync(TimeSpan.FromSeconds(3), Console.Error.WriteLine) // not motion: the theme resolve budget at start
                 .GetAwaiter()
                 .GetResult();
-            exitCode = BuildAvaloniaApp(() => { LinuxTheme.ApplyAtStart(args, Environment.GetEnvironmentVariable, Console.Error.WriteLine); return LauncherHost.HideWhenPreloading(CreateMainWindow(settings, paths, args, updates, projectId), preloadStart); }, backend).StartWithClassicDesktopLifetime(args);
+            exitCode = BuildAvaloniaApp(() => { LinuxTheme.ApplySavedAtStart(args, Environment.GetEnvironmentVariable, paths.SettingsFile, Console.Error.WriteLine); return LauncherHost.HideWhenPreloading(CreateMainWindow(settings, paths, args, updates, projectId), preloadStart); }, backend).StartWithClassicDesktopLifetime(args);
         }
 
         // "Restart to apply" (doc 30 section 7): the launcher pipe is released above, so the new process starts as the primary instance.
@@ -120,7 +118,7 @@ internal static class Program
         try
         {
             // A short budget: with no running instance the connect fails at once, so a cold start pays almost nothing.
-            return LaunchPipe.TryForwardAsync(pipeName, request, TimeSpan.FromMilliseconds(300), CancellationToken.None)
+            return LaunchPipe.TryForwardAsync(pipeName, request, TimeSpan.FromMilliseconds(300), CancellationToken.None) // not motion: the single-instance hand-off budget
                 .GetAwaiter()
                 .GetResult();
         }
@@ -141,7 +139,7 @@ internal static class Program
     private static AppBuilder BuildAvaloniaApp(Func<MainWindow> createMainWindow, DisplayBackend backend)
     {
         // Skia renders and HarfBuzz shapes text (the test app builder uses Skia too); without either, Avalonia refuses to start.
-        var builder = AppBuilder.Configure(() => new App(createMainWindow)).UseSkia().UseHarfBuzz();
+        var builder = AppBuilder.Configure(() => new App(createMainWindow)).UseSkia().UseHarfBuzz().WithBazaarFonts();
         switch (backend)
         {
             case DisplayBackend.X11:
@@ -168,48 +166,4 @@ internal static class Program
         var dataDir = ClientDataPaths.DataDir(Environment.GetEnvironmentVariable);
         return LinuxHead.Create(new LinuxHeadOptions(settings, paths, args, updates, dataDir, _clientBuild, Console.Error.WriteLine, projectId)).Window;
     }
-
-    // --sign-in, --create-company and --first-run replace the window content with the first-run screens (doc 45 section 2.6).
-    private static void ShowFirstRun(MainWindow window, IReadOnlyList<string> args)
-    {
-        if (FirstRunScreens.TryBuild(args) is { } firstRun)
-        {
-            window.Content = firstRun;
-        }
-    }
-
-    // Keyboard mnemonics and the palette (doc 41). The person's remaps live beside the other state files.
-    private static void AttachMnemonics(MainWindow window, LinuxPaths paths)
-    {
-        Directory.CreateDirectory(paths.StateDirectory);
-        window.Opened += async (_, _) =>
-        {
-            var host = await MnemonicHeadHost.AttachAsync(window, Path.Combine(paths.StateDirectory, "mnemonic-overrides.json"));
-            // What a chosen command does belongs to the pane module that registered a handler for it; this head loads none yet.
-            host.Shell.CommandInvoked += (_, id) =>
-            {
-                if (!_router.TryInvoke(id))
-                {
-                    Console.Error.WriteLine($"Bazaar: no pane handles mnemonic command {id}");
-                }
-            };
-        };
-    }
-
-    // `--terminal` shows the local terminal pane in place of the start content (doc 55, section 5.4).
-    private static void ShowTerminalWhenAsked(MainWindow window, IReadOnlyList<string> args)
-    {
-        if (!args.Contains("--terminal", StringComparer.Ordinal))
-        {
-            return;
-        }
-
-        var sessions = CalcinatoTerminalPanes.CreateSessions();
-        CalcinatoTerminalPanes.ShowTerminal(window, sessions);
-        window.Closed += async (_, _) => await sessions.DisposeAsync();
-    }
-
-    // Direction from the locale and the screen-reader live region wrap whatever the window shows (doc 41c).
-    private static void InstallShell(MainWindow window) =>
-        ShellHost.Install(window, new SystemLocaleSource(), new AnnouncementGate(TimeProvider.System));
 }

@@ -35,7 +35,7 @@ public static class RyuseiRoadmapViewData
 
         foreach (RoadmapPhaseRow phase in pane.Phases)
         {
-            Add($"{phase.Title} · {phase.Gate}", heading: true);
+            Add($"{phase.Title}, {phase.Gate}", heading: true);
             foreach (RoadmapObjectiveRow objective in phase.Objectives)
             {
                 Add(objective.Line, heading: false);

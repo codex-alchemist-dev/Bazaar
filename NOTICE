@@ -25,6 +25,25 @@ Third-party software
 Each third-party dependency keeps its own licence. Third-party notices will
 be added to this file as dependencies are added to the project.
 
+Bundled fonts (src/Bazaar.Client.Fonts.Avalonia/Assets/Fonts/)
+
+The client heads embed three font families. Each is licensed under the SIL
+Open Font License, Version 1.1 (OFL-1.1); the full licence text is in the
+OFL.txt file beside each family's font files. The fonts are not sold on their
+own, and they are not modified.
+
+- Inter (Regular 400, Medium 500, SemiBold 600, Bold 700)
+  Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+  Taken from the static TTF builds in the Avalonia.Fonts.Inter 12.2.1 package.
+
+- Space Grotesk (Medium 500, Bold 700)
+  Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+  Taken from the fonts-space-grotesk-ttf 2.0.0 package.
+
+- JetBrains Mono (Regular 400, Medium 500, Bold 700)
+  Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+  Taken from the fonts-jetbrains-mono 2.304 package.
+
 Status
 
 The AGPL-3.0 arrangement above was decided by the owner on 2026-11-13. It is

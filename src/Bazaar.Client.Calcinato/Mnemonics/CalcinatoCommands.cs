@@ -27,11 +27,11 @@ public static class CalcinatoCommands
     };
 
     /// <summary>
-    /// The assignments the client-wide table can hold. Bazaar.Ex reserves the letter i (Insert), so <c>intr</c> is left out.
-    /// The modal engine sends it as a built-in, and only inside a leader sequence.
+    /// The assignments the client-wide table can hold. No mnemonic there may start with a motion or reserved key (doc 100
+    /// section 3.3: g, i, ? and :), so <c>intr</c> is left out. The modal engine sends it as a built-in, and only inside a leader sequence.
     /// </summary>
     public static IReadOnlyList<MnemonicAssignment> BridgeAssignments { get; } = Assignments
-        .Where(assignment => assignment.Mnemonic[0] != MnemonicTable.ReservedInsertKey)
+        .Where(assignment => !MnemonicTable.IsReservedFirstKey(assignment.Mnemonic[0]))
         .ToList();
 
     /// <summary>Command ids in declaration order, as the manifest lists them.</summary>

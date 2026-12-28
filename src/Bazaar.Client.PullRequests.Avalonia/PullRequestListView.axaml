@@ -5,17 +5,17 @@
              x:Class="Bazaar.Client.PullRequests.PullRequestListView"
              x:DataType="pr:PullRequestListViewModel">
   <ScrollViewer>
-    <StackPanel Margin="16" Spacing="8">
-      <TextBlock Text="Pull requests" FontSize="18" FontWeight="Bold" />
-      <TextBlock Text="{Binding Notice}" Name="NoticeText" TextWrapping="Wrap" />
+    <StackPanel Name="Body" Spacing="{DynamicResource Bazaar.space.sm}">
+      <TextBlock Text="Pull requests" FontFamily="{DynamicResource Bazaar.font.family.heading}" FontSize="{DynamicResource Bazaar.font.size.heading}" FontWeight="Medium" />
+      <TextBlock Text="{Binding Notice}" Name="NoticeText" TextWrapping="Wrap" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" />
       <ItemsControl ItemsSource="{Binding Rows}" Name="RowsList">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="gh:PrListRow">
-            <Border BorderThickness="0,0,0,1" BorderBrush="Gray" Padding="0,8">
-              <StackPanel>
+            <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Bazaar.brush.color.border.subtle}" Padding="0,8">
+              <StackPanel Spacing="{DynamicResource Bazaar.space.xs}">
                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Repo, StringFormat='{}{0}'}" />
-                <TextBlock Text="{Binding Checks, StringFormat='Checks: {0}'}" />
+                <TextBlock Text="{Binding Repo, StringFormat='{}{0}'}" FontFamily="{DynamicResource Bazaar.font.family.mono}" FontSize="{DynamicResource Bazaar.font.size.mono}" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" />
+                <TextBlock Text="{Binding Checks, Converter={x:Static pr:PrChecksConverter.Instance}}" Foreground="{DynamicResource Bazaar.brush.color.text.secondary}" />
               </StackPanel>
             </Border>
           </DataTemplate>

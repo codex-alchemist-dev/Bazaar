@@ -3,6 +3,7 @@ using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
 using Bazaar.Client.Diagnostics;
+using Bazaar.Client.Fonts;
 
 namespace Bazaar.Client.Android;
 
@@ -28,5 +29,5 @@ public class BazaarAndroidApplication : AvaloniaAndroidApplication<App>
         AndroidEnvironment.UnhandledExceptionRaiser += (_, args) => capture.Hooks.Report(args.Exception);
     }
 
-    protected override AppBuilder CustomizeAppBuilder(AppBuilder builder) => base.CustomizeAppBuilder(builder);
+    protected override AppBuilder CustomizeAppBuilder(AppBuilder builder) => base.CustomizeAppBuilder(builder).WithBazaarFonts();
 }

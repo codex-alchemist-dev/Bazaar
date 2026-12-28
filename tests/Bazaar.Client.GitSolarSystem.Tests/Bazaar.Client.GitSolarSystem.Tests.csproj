@@ -12,6 +12,7 @@
     <PackageReference Include="xunit.v3.mtp-v2" VersionOverride="3.2.2" />
     <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
@@ -19,5 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.GitSolarSystem\Bazaar.Client.GitSolarSystem.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.GitSolarSystem.Avalonia\Bazaar.Client.GitSolarSystem.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Focus.Avalonia\Bazaar.Client.Focus.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Theme.Avalonia\Bazaar.Client.Theme.Avalonia.csproj" />
   </ItemGroup>
 </Project>

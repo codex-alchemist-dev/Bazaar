@@ -27,7 +27,7 @@ internal static class ColdArchivePaneView
         actions.Children.Add(Button("Restore report", () => _ = pane.RestoreAsync()));
 
         var units = new ListBox { ItemsSource = pane.Units, MaxHeight = 200 };
-        units.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<ArchiveUnitInfo>((u, _) => new TextBlock { Text = u is null ? string.Empty : $"{u.Kind} · {u.Id}" });
+        units.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<ArchiveUnitInfo>((u, _) => new TextBlock { Text = u is null ? string.Empty : $"{u.Kind} {u.Id}" });
         units.SelectionChanged += (_, _) =>
         {
             if (units.SelectedItem is ArchiveUnitInfo u)
@@ -46,7 +46,7 @@ internal static class ColdArchivePaneView
 
         var hits = new ListBox { ItemsSource = pane.Hits, MaxHeight = 240 };
         hits.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<ArchiveHit>((h, _) =>
-            new TextBlock { Text = h is null ? string.Empty : $"{h.Kind} {h.Unit} · {h.RecordId} · {h.Snippet}", TextWrapping = TextWrapping.Wrap });
+            new TextBlock { Text = h is null ? string.Empty : $"{h.Kind} {h.Unit}, record {h.RecordId}: {h.Snippet}", TextWrapping = TextWrapping.Wrap });
 
         var status = new TextBlock { Text = pane.Status, TextWrapping = TextWrapping.Wrap };
         status.Bind(TextBlock.TextProperty, new Avalonia.Data.Binding(nameof(ColdArchivePaneViewModel.Status)) { Source = pane });

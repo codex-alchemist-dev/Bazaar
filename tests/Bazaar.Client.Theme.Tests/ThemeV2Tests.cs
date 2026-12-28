@@ -7,13 +7,13 @@ namespace Bazaar.Client.Theme.Tests;
 public class ThemeV2Tests
 {
     [Fact]
-    public void V1_file_migrates_to_v2_with_defaults_and_keeps_its_own_values()
+    public void V1_file_migrates_to_the_current_version_with_defaults_and_keeps_its_own_values()
     {
         ThemeLoadResult result = ThemeValidator.Validate(ThemeFixtures.Read("dark.theme.json"));
 
         Assert.True(result.IsValid, Describe(result));
         ThemeDefinition theme = result.Definition!;
-        Assert.Equal(2, theme.SchemaVersion);
+        Assert.Equal(ThemeTokens.SchemaVersion, theme.SchemaVersion);
         Assert.Equal("#1E1E2E", theme.Tokens["color.background.base"]); // v1 token untouched
         Assert.Equal("opaque", theme.Tokens["material.mode"]); // migration never makes a theme translucent
         Assert.Equal("1", theme.Tokens["material.opacity"]);

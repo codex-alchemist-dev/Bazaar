@@ -22,12 +22,12 @@ public class MnemonicResolverTests
     public void Person_remap_moves_a_command_and_the_default_is_dropped_silently()
     {
         var assignments = NavigationDefaults.Assignments.Concat(
-            [Assign(NavigationDefaults.GcFirstCommandId, "gf", MnemonicTier.Person)]);
+            [Assign(NavigationDefaults.GcFirstCommandId, "xf", MnemonicTier.Person)]);
 
         var resolution = MnemonicResolver.Resolve(assignments);
 
         Assert.True(resolution.IsValid);
-        Assert.Contains(resolution.Effective, a => a.Mnemonic == "gf" && a.CommandId == NavigationDefaults.GcFirstCommandId);
+        Assert.Contains(resolution.Effective, a => a.Mnemonic == "xf" && a.CommandId == NavigationDefaults.GcFirstCommandId);
         Assert.DoesNotContain(resolution.Effective, a => a.Mnemonic == "ngc1");
         Assert.Empty(resolution.Notices);
     }
@@ -121,15 +121,21 @@ public class MnemonicResolverTests
     }
 
     [Fact]
-    public void Two_module_defaults_on_one_mnemonic_are_an_error()
+    public void Two_module_defaults_on_one_mnemonic_are_a_conflict_the_first_keeps_until_the_person_chooses()
     {
+        // Doc 41 principle 6: the user chooses which one keeps the mnemonic, so a tie between defaults no longer fails the load.
         var assignments = new[]
         {
             Assign("mod.a", "nx", MnemonicTier.Module, "module:a"),
             Assign("mod.b", "nx", MnemonicTier.Module, "module:b"),
         };
 
-        Assert.False(MnemonicResolver.Resolve(assignments).IsValid);
+        var resolution = MnemonicResolver.Resolve(assignments);
+
+        Assert.True(resolution.IsValid);
+        Assert.Equal("mod.a", Assert.Single(resolution.Effective).CommandId);
+        var conflict = Assert.Single(resolution.Conflicts);
+        Assert.Equal(("nx", "mod.a", "mod.b"), (conflict.Mnemonic, conflict.Holder.CommandId, conflict.Challenger.CommandId));
     }
 
     [Theory]

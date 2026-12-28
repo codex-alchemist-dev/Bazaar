@@ -4,22 +4,23 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Archive.Panes;
 
-/// <summary>The pane body of the Archive book. The pane module registers it with the pane registry.</summary>
+/// <summary>
+/// The pane body of the Archive book. The pane module registers it with the pane registry. Colours, sizes and spacing come from
+/// theme tokens (one theme file drives every head); a source reference is a machine value, so it is set in the mono face.
+/// </summary>
 internal static class ArchivePaneViews
 {
-    // Theme token (one theme file drives every head). Views bind to this, never to a fixed colour.
-    private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
-
     /// <summary>
     /// The book: chapter navigation on top, then the selected chapter's sentences. Each sentence carries its source as a
     /// link; a sentence without a usable source shows the explicit "missing source" link. Read-only.
     /// </summary>
     internal static StackPanel Book(ArchivePaneViewModel archive)
     {
-        var body = new StackPanel { Spacing = 10 };
+        var body = Stack("space.md");
 
         // Rebuilds the body from the view model. Called once now and again after each navigation.
         void Render()
@@ -27,12 +28,14 @@ internal static class ArchivePaneViews
             body.Children.Clear();
             if (archive.SelectedChapter is not { } chapter)
             {
-                body.Children.Add(new TextBlock { Text = "No chapters yet.", Opacity = 0.7 });
+                body.Children.Add(ThemeVisuals.Muted("No chapters yet."));
                 return;
             }
 
             body.Children.Add(Navigation(archive, Render));
-            body.Children.Add(new TextBlock { Text = chapter.Title, FontWeight = FontWeight.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+            var title = new TextBlock { Text = chapter.Title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+            ThemeBinding.BindLength(title, "font.size.heading", size => title.FontSize = size);
+            body.Children.Add(title);
             if (Predecessor(archive, chapter, Render) is { } predecessor)
             {
                 body.Children.Add(predecessor);
@@ -40,7 +43,7 @@ internal static class ArchivePaneViews
 
             if (chapter.Sentences.Count == 0)
             {
-                body.Children.Add(new TextBlock { Text = "This chapter has no sentences.", Opacity = 0.7 });
+                body.Children.Add(ThemeVisuals.Muted("This chapter has no sentences."));
             }
 
             foreach (var sentence in chapter.Sentences)
@@ -85,11 +88,13 @@ internal static class ArchivePaneViews
         var position = archive.Chapters.Count == 0
             ? string.Empty
             : $"Chapter {archive.SelectedIndex + 1} of {archive.Chapters.Count}";
-        var contents = new WrapPanel { Orientation = Orientation.Horizontal };
+        var contents = Stack("space.xs", Orientation.Horizontal);
         contents.Children.Add(previous);
         contents.Children.Add(next);
 
-        var stack = new StackPanel { Spacing = 6, Children = { contents, new TextBlock { Text = position, Opacity = 0.7 } } };
+        var stack = Stack("space.sm");
+        stack.Children.Add(contents);
+        stack.Children.Add(ThemeVisuals.Muted(position, small: true));
         foreach (var chapter in archive.Chapters)
         {
             var id = chapter.Id;
@@ -122,7 +127,7 @@ internal static class ArchivePaneViews
 
         if (archive.PredecessorChapter is null)
         {
-            return new TextBlock { Text = $"Regenerates chapter {predecessorId} (not in this book).", TextWrapping = TextWrapping.Wrap, Opacity = 0.7 };
+            return ThemeVisuals.Muted($"Regenerates chapter {predecessorId} (not in this book).");
         }
 
         var link = new HyperlinkButton { Content = $"Regenerates {archive.PredecessorChapter.Title}", Tag = predecessorId };
@@ -142,35 +147,28 @@ internal static class ArchivePaneViews
         {
             Content = sentence.SourceLabel,
             Tag = sentence.SourceRef,
-            FontSize = 11,
         };
+        ThemeBinding.BindLength(source, "font.size.caption", size => source.FontSize = size);
         AutomationProperties.SetName(source, sentence.IsMissingSource ? "Missing source" : $"Source {sentence.SourceRef}");
         if (sentence.IsMissingSource)
         {
-            SetThemeBrush(source, TemplatedControl.ForegroundProperty, _secondaryTextToken);
+            ThemeBinding.BindBrush(source, TemplatedControl.ForegroundProperty, "color.text.secondary");
+        }
+        else
+        {
+            source.Bind(TemplatedControl.FontFamilyProperty, source.GetResourceObservable("Bazaar.font.family.mono"));
         }
 
-        return new StackPanel
-        {
-            Spacing = 2,
-            Children =
-            {
-                new TextBlock { Text = sentence.Text, TextWrapping = TextWrapping.Wrap },
-                source,
-            },
-        };
+        var stack = Stack("space.xs");
+        stack.Children.Add(new TextBlock { Text = sentence.Text, TextWrapping = TextWrapping.Wrap });
+        stack.Children.Add(source);
+        return stack;
     }
 
-    /// <summary>
-    /// Sets a brush property from a theme token. A token the theme does not define falls back to transparent,
-    /// so the view still renders.
-    /// </summary>
-    private static void SetThemeBrush(AvaloniaObject target, AvaloniaProperty property, string token)
+    private static StackPanel Stack(string spacingToken, Orientation orientation = Orientation.Vertical)
     {
-        var app = Application.Current;
-        var brush = app is not null && app.TryGetResource(token, app.ActualThemeVariant, out var value) && value is IBrush found
-            ? found
-            : Brushes.Transparent;
-        target.SetValue(property, brush);
+        var stack = new StackPanel { Orientation = orientation };
+        ThemeBinding.BindLength(stack, spacingToken, space => stack.Spacing = space);
+        return stack;
     }
 }

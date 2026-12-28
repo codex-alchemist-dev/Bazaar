@@ -143,13 +143,14 @@ public class ChatViewMotionTests
     }
 
     [AvaloniaFact]
-    public void The_send_button_keeps_its_label_and_drops_the_theme_transitions()
+    public void The_send_button_keeps_its_icon_and_name_and_drops_the_theme_transitions()
     {
         var (vm, _) = Build(initial: 0);
         var (window, _) = Show(vm);
         var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SendButton");
 
-        Assert.Contains(button.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Send");
+        Assert.Contains(button.GetVisualDescendants().OfType<global::Bazaar.Client.Icons.Avalonia.BazaarIcon>(), i => i.Kind == global::Bazaar.Client.Icons.IconKind.Send);
+        Assert.Equal("Send message", global::Avalonia.Automation.AutomationProperties.GetName(button));
         Assert.Null(button.Transitions);
     }
 

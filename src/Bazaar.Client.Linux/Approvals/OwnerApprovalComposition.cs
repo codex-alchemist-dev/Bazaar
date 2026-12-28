@@ -15,7 +15,7 @@ namespace Bazaar.Client.Linux.Approvals;
 internal static class OwnerApprovalComposition
 {
     /// <summary>The longest the head waits on the server to learn who the saved session is, so a slow server never holds the window back.</summary>
-    private static readonly TimeSpan _budget = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan _budget = TimeSpan.FromSeconds(3); // not motion: the signing call budget
 
     public static PaneModuleContext WithOwnerApproval(
         this PaneModuleContext context,

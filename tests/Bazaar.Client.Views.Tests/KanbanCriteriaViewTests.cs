@@ -77,7 +77,7 @@ public class KanbanCriteriaViewTests
 
         Assert.Equal(1, client.Calls);
         Assert.Equal("2 of 3 criteria met on 2 cards", Named<TextBlock>(view, "Criteria summary").Text);
-        Assert.Equal("Add the verifier hook · 1 of 2 met", Named<TextBlock>(view, "Card Add the verifier hook").Text);
+        Assert.Equal("Add the verifier hook: 1 of 2 met", Named<TextBlock>(view, "Card Add the verifier hook").Text);
         Assert.Contains("Met", Named<TextBlock>(view, "Criterion The build passes on the pull request").Text);
         Assert.Contains("Not met", Named<TextBlock>(view, "Criterion A reviewer finds the wording clear").Text);
         var texts = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty).ToList();

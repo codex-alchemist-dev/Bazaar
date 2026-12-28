@@ -35,7 +35,7 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
         using var _ = http;
 
         // A board with two cards and a blocker, made over the wire by the owner's own client the way the board's commands make them (doc 12).
-        var board = await SeedBoardAsync(token);
+        var board = await SeedBoardAsync(server, token);
 
         var state = Path.Combine(Path.GetTempPath(), "bazaar-shell-e2e-" + Guid.NewGuid().ToString("N"));
         var previousUrl = Environment.GetEnvironmentVariable("BAZAAR_SERVER_URL");
@@ -146,7 +146,7 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
         }
     }
 
-    private async Task<Guid> SeedBoardAsync(string token)
+    internal static async Task<Guid> SeedBoardAsync(FreshCompanyFixture server, string token)
     {
         Guid gc;
         Guid owner;
@@ -200,7 +200,7 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
         }
     }
 
-    private static async Task<object?> Scalar(NpgsqlConnection connection, string sql)
+    internal static async Task<object?> Scalar(NpgsqlConnection connection, string sql)
     {
         await using var command = new NpgsqlCommand(sql, connection);
         return await command.ExecuteScalarAsync(_ct);
@@ -230,10 +230,10 @@ public sealed class ShellAgainstRealServerTests(FreshCompanyFixture server) : IC
         return text.ToString();
     }
 
-    private static IEnumerable<string> Texts(Control root) =>
+    internal static IEnumerable<string> Texts(Control root) =>
         root.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").Where(t => t.Length > 0);
 
-    private static async Task WaitForAsync(Func<bool> condition, Func<string> failure)
+    internal static async Task WaitForAsync(Func<bool> condition, Func<string> failure)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(60);
         while (DateTime.UtcNow < deadline)

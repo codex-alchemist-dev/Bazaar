@@ -20,6 +20,12 @@ public sealed record ClientCommandContribution(string Id, string Title, string M
     {
     }
 
+    /// <summary>
+    /// Words the palette search also matches (doc 27, command registry: keywords), such as an old mnemonic or a plain name. They are not
+    /// typed mnemonics and claim nothing in the key table. Empty for none.
+    /// </summary>
+    public IReadOnlyList<string> Keywords { get; init; } = [];
+
     /// <summary>True when <paramref name="mnemonic"/> is a well-formed default mnemonic.</summary>
     public static bool IsValidMnemonic(string? mnemonic) =>
         !string.IsNullOrEmpty(mnemonic)

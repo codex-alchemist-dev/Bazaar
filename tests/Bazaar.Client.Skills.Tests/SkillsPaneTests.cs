@@ -56,7 +56,7 @@ public sealed class SkillsPaneTests
         var box = Find<TextBox>(window, "File-SKILL.md")!;
         Assert.True(box.IsReadOnly);
         Assert.Equal("# Alpha\nDo it.", box.Text);
-        Assert.Equal("reviewed", Find<TextBlock>(window, "SelectedState")!.Text);
+        Assert.Equal("Reviewed", Find<TextBlock>(window, "SelectedState")!.Text);
         Assert.Null(Find<Button>(window, "ApproveButton"));
         Assert.Equal(SkillsViewModel.NoSigningDeviceText, Find<TextBlock>(window, "ApproveHint")!.Text);
         Assert.Contains("hard taint", Find<TextBlock>(window, "SelectedTaint")!.Text, StringComparison.Ordinal);

@@ -11,7 +11,8 @@ namespace Bazaar.Client.Chat;
 /// <summary>
 /// The reaction chips under one message. It shows the chips of <see cref="Reactions"/> and follows an observable list edit by edit:
 /// a chip that joins plays "Reaction chip added", a changed count bumps, a chip that leaves is removed. Chips present when the list is
-/// set are not animated. Colours and sizes come from theme tokens.
+/// set are not animated. Each chip is a pill: the reader's own reactions on the accent-subtle fill with an accent edge (the accent belongs
+/// to the reader), others on the raised step with a hairline. Colours and sizes come from theme tokens.
 /// </summary>
 public sealed class ReactionStrip : WrapPanel
 {
@@ -119,7 +120,8 @@ public sealed class ReactionStrip : WrapPanel
             row.Children.Add(emoji);
             row.Children.Add(_count);
             Root = new Border { Child = row, Tag = reaction.Emoji, BorderThickness = new Thickness(1) };
-            ThemeBinding.BindRadius(Root, "radius.md");
+            // A pill: fully rounded at whatever height the emoji and count give it.
+            Root.SizeChanged += (_, e) => Root.CornerRadius = new CornerRadius(e.NewSize.Height / 2);
             ThemeBinding.BindPadding(Root, "space.sm", "space.xs");
             ThemeBinding.BindBrush(_count, TextBlock.ForegroundProperty, "color.text.secondary");
             Apply(reaction);
@@ -137,7 +139,7 @@ public sealed class ReactionStrip : WrapPanel
         {
             _count.Text = reaction.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
             ThemeBinding.BindBrush(Root, Border.BorderBrushProperty, reaction.Mine ? "color.accent.default" : "color.border.default");
-            ThemeBinding.BindBrush(Root, Border.BackgroundProperty, reaction.Mine ? "color.badge.owner.background" : "color.background.surface");
+            ThemeBinding.BindBrush(Root, Border.BackgroundProperty, reaction.Mine ? "color.accent.subtle" : "color.surface.raised");
         }
     }
 }

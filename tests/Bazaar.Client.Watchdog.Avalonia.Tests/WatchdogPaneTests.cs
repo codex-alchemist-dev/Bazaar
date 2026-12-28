@@ -185,4 +185,29 @@ public sealed class WatchdogPaneTests
         Assert.True(registry.TryBuildView(pane, out var view));
         Assert.IsAssignableFrom<Control>(view);
     }
+
+    [AvaloniaFact]
+    public async Task Rows_are_raised_cards_that_follow_a_theme_change()
+    {
+        const string key = "Bazaar.brush.color.surface.raised";
+        var first = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#102030"));
+        global::Avalonia.Application.Current!.Resources[key] = first;
+        try
+        {
+            var pane = new WatchdogPaneViewModel(new Feed(), new FakeTimeProvider(_now));
+            await pane.RefreshAsync(_ct);
+            var window = Show(WatchdogPaneView.Create(pane));
+            var row = Find<Border>(window, "Row_turn-runner_i1");
+            Assert.Same(first, row.Background);
+
+            var next = new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse("#304050"));
+            global::Avalonia.Application.Current.Resources[key] = next;
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Same(next, row.Background);
+        }
+        finally
+        {
+            global::Avalonia.Application.Current!.Resources.Remove(key);
+        }
+    }
 }

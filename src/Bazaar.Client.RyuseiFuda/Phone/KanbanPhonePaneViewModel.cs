@@ -13,7 +13,7 @@ namespace Bazaar.Client.RyuseiFuda.Phone;
 public sealed class KanbanPhonePaneViewModel : IPaneViewModel
 {
     /// <summary>The pane heading. Matches the heading the phone pager already shows for the board.</summary>
-    public const string PaneTitle = "RyuseiFuda · Board";
+    public const string PaneTitle = "Board";
 
     private const string _loadFailedText = "Could not load the board.";
 

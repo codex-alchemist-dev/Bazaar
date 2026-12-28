@@ -174,7 +174,7 @@ public sealed record TwinFactRow(
     public string Line => $"{Kind}: {Subject} = {Value}";
 
     /// <summary>Confidence, trust and origin on one line.</summary>
-    public string Meta => $"confidence {Confidence} · trust {Trust} · origin {OriginKind}";
+    public string Meta => $"Confidence {Confidence}, trust {Trust}, origin {OriginKind}";
 }
 
 /// <summary>One source a fact cites. <see cref="Commit"/> is null when the source has no commit.</summary>

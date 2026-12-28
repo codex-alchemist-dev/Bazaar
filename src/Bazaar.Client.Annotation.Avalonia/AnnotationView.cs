@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Bazaar.Client.Motion.Avalonia;
 
 namespace Bazaar.Client.Annotation;
 
@@ -28,11 +29,13 @@ public sealed class AnnotationView : UserControl, IDisposable
         TextBox = new TextBox { PlaceholderText = "Text to place", MinWidth = 160, MaxLength = options.MaxTextLength };
         UndoButton = new Button { Content = "Undo" };
         SendButton = new Button { Content = "Send" };
+        SendButton.Classes.Add("primary");
         CancelSendButton = new Button { Content = "Cancel send" };
         DiscardButton = new Button { Content = "Discard" };
         Canvas = new AnnotationCanvas(session, options, () => TextBox.Text ?? string.Empty);
         Progress = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, IsVisible = false };
-        Status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        Status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        ThemeBinding.BindBrush(Status, TextBlock.ForegroundProperty, "color.text.secondary");
 
         TextModeToggle.IsCheckedChanged += (_, _) => Canvas.TextMode = TextModeToggle.IsChecked == true;
         UndoButton.Click += (_, _) => _session.Undo();
@@ -41,19 +44,22 @@ public sealed class AnnotationView : UserControl, IDisposable
         DiscardButton.Click += (_, _) => _session.Discard();
         _session.Changed += (_, _) => Refresh();
 
+        // Tool row, footer and inset take their spacing from the theme's spacing tokens.
         var toolbar = new WrapPanel { Orientation = Orientation.Horizontal };
-        toolbar.Children.Add(TextModeToggle);
-        toolbar.Children.Add(TextBox);
-        toolbar.Children.Add(UndoButton);
-        toolbar.Children.Add(SendButton);
-        toolbar.Children.Add(CancelSendButton);
-        toolbar.Children.Add(DiscardButton);
+        foreach (var tool in new Control[] { TextModeToggle, TextBox, UndoButton, SendButton, CancelSendButton, DiscardButton })
+        {
+            ThemeBinding.BindLength(tool, "space.sm", space => tool.Margin = new Thickness(0, 0, space, space));
+            toolbar.Children.Add(tool);
+        }
 
-        var footer = new StackPanel { Spacing = 4, Margin = new Thickness(0, 8, 0, 0) };
+        var footer = new StackPanel();
+        ThemeBinding.BindLength(footer, "space.xs", space => footer.Spacing = space);
+        ThemeBinding.BindLength(footer, "space.sm", space => footer.Margin = new Thickness(0, space, 0, 0));
         footer.Children.Add(Progress);
         footer.Children.Add(Status);
 
-        var layout = new DockPanel { Margin = new Thickness(16) };
+        var layout = new DockPanel();
+        ThemeBinding.BindLength(layout, "space.lg", inset => layout.Margin = new Thickness(inset));
         DockPanel.SetDock(toolbar, Dock.Top);
         DockPanel.SetDock(footer, Dock.Bottom);
         layout.Children.Add(toolbar);

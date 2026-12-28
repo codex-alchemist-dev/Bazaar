@@ -18,8 +18,8 @@ public class HivePaneViewTests
         var texts = view.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text ?? string.Empty).ToList();
 
         Assert.Contains(texts, text => text.StartsWith("Copies only.", StringComparison.Ordinal));
-        Assert.Contains("hive/procedure/retry.md · origin alpha · procedural · trust T2 · active", texts);
-        Assert.Contains(texts, text => text.StartsWith("[deprecated] hive/procedure/old.md", StringComparison.Ordinal));
+        Assert.Contains("hive/procedure/retry.md, from alpha (procedural), trust T2, active", texts);
+        Assert.Contains(texts, text => text.StartsWith("Deprecated: hive/procedure/old.md", StringComparison.Ordinal));
     }
 
     [AvaloniaFact]

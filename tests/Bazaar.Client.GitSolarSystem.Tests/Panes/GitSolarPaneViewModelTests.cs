@@ -33,7 +33,7 @@ public class GitSolarPaneViewModelTests
     {
         using var pane = Loaded(out _);
 
-        Assert.Equal("Git · Solar System", pane.Title);
+        Assert.Equal("Solar system", pane.Title);
         Assert.Equal(PaneKinds.GitSolarSystem, pane.Kind);
         Assert.Equal("owner/repo", pane.Repository);
         Assert.Equal("Live", pane.StatusText);
@@ -47,7 +47,9 @@ public class GitSolarPaneViewModelTests
         Assert.Equal("Merge the solar branch", merge.Subject);
         Assert.Equal("main", merge.Branch);
         Assert.True(merge.IsComet);
-        Assert.Contains("Merge the solar branch", merge.Text, StringComparison.Ordinal);
+        // One plain sentence for screen readers and the list mirror: no middle dots (doc 101 section 1.1).
+        Assert.Equal("Merge the solar branch on main, commit a1b2c3d, merged from its branch", merge.Text);
+        Assert.Equal("Initial commit on main, commit c1b2c3d", pane.Items[2].Text);
 
         Assert.Equal("agent/solar", pane.Items[1].Branch);
         Assert.False(pane.Items[2].IsComet);

@@ -31,14 +31,16 @@ public class EscHandlingTests
         var result = router.Handle(InputTestData.Enter, InputTestData.Normal);
 
         Assert.Equal(RouteOutcome.Passthrough, result.Outcome);
+        Assert.Equal(RouterActionKind.Activate, result.Action!.Kind);
     }
 
     [Fact]
-    public void Esc_with_nothing_pending_in_normal_passes_through_to_the_head()
+    public void Esc_with_nothing_pending_in_normal_clears_the_region()
     {
         var result = NewRouter().Handle(InputTestData.Escape, InputTestData.Normal);
 
         Assert.Equal(RouteOutcome.Passthrough, result.Outcome);
+        Assert.Equal(RouterActionKind.ClearRegion, result.Action!.Kind);
         Assert.Equal(InputMode.Normal, result.Mode);
     }
 
@@ -61,7 +63,6 @@ public class EscHandlingTests
         var router = NewRouter();
         router.Handle(InputTestData.Space, InputTestData.Normal);
         router.Handle(InputTestData.Space, InputTestData.Normal);
-        router.Handle(InputTestData.Enter, InputTestData.Normal);
 
         var result = router.Handle(InputTestData.Escape, InputTestData.Normal);
 

@@ -65,6 +65,34 @@ public class LinuxThemeHeadlessTests
         Assert.Equal(expected, actual);
     }
 
+    // Doc 93 Themes, doc 30: the theme chosen in Settings or with Space t (client.theme in client-settings.json) survives a restart; the
+    // environment and the flag still win over it.
+    [AvaloniaFact]
+    public void Start_applies_the_saved_client_theme_unless_the_flag_or_the_environment_asks_for_another()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "bazaar-linux-theme-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var file = Path.Combine(directory, "client-settings.json");
+            File.WriteAllText(file, """{ "client.theme": "paper" }""");
+            string? NoEnv(string key) => null;
+            string? Env(string key) => key == LinuxTheme.EnvironmentVariable ? "graphite" : null;
+
+            Assert.Equal("paper", LinuxTheme.ApplySavedAtStart([], NoEnv, file, _ => { }));
+            Assert.Equal("paper", LinuxTheme.Current);
+            Assert.NotEqual(Colors.Black, BackgroundOf(Application.Current!));
+            Assert.Equal("graphite", LinuxTheme.ApplySavedAtStart([LinuxTheme.Flag, "graphite"], NoEnv, file, _ => { }));
+            Assert.Equal("graphite", LinuxTheme.ApplySavedAtStart([], Env, file, _ => { }));
+            Assert.Equal("void", LinuxTheme.ApplySavedAtStart([], NoEnv, Path.Combine(directory, "missing.json"), _ => { }));
+        }
+        finally
+        {
+            LinuxTheme.Apply(Application.Current, "void", _ => { });
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [AvaloniaFact]
     public void Unknown_name_falls_back_to_void_and_logs()
     {

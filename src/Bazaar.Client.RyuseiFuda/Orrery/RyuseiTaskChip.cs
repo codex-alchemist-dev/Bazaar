@@ -55,19 +55,22 @@ public static class RyuseiChipRules
                     t.TriggerId.ToString("D"), t.Kind, t.State, t.NextFireAt, t.Purpose))));
     }
 
-    /// <summary>The first line of a chip: kind, state and the next fire time when there is one.</summary>
+    /// <summary>
+    /// The first line of a chip as a sentence: state and kind, then the next fire time when there is one ("Active timer, next run
+    /// 2026-11-13 09:00 +00:00"). Plain copy (doc 101 section 1.1), never joined with middle dots.
+    /// </summary>
     public static string Status(RyuseiTaskChip chip)
     {
         ArgumentNullException.ThrowIfNull(chip);
 
-        var parts = new List<string> { KindLabel(chip.Kind), StateLabel(chip.State) };
+        var text = StateLabel(chip.State) is { } state ? $"{state} {KindLabel(chip.Kind).ToLowerInvariant()}" : $"{KindLabel(chip.Kind)} in an unknown state";
         if (chip.NextFire is { } fire)
         {
             // The offset is the one the server sent, so the text matches the server's record.
-            parts.Add("Next " + fire.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture));
+            text += ", next run " + fire.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture);
         }
 
-        return string.Join(" · ", parts);
+        return text;
     }
 
     /// <summary>The purpose text, cut to <see cref="MaxPurposeLength"/> with an ellipsis.</summary>
@@ -96,10 +99,10 @@ public static class RyuseiChipRules
         _ => "Trigger",
     };
 
-    private static string StateLabel(string state) => state.ToLowerInvariant() switch
+    private static string? StateLabel(string state) => state.ToLowerInvariant() switch
     {
         "active" => "Active",
         "paused" => "Paused",
-        _ => "Unknown state",
+        _ => null,
     };
 }

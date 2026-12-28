@@ -85,7 +85,7 @@ public sealed class OrgPaneViewModel : IPaneViewModel
         var period = edge.EndsAt is { } until
             ? $"{Date(edge.StartsAt)} to {Date(until)}"
             : $"from {Date(edge.StartsAt)}, no end date";
-        var line = $"{NameOf(edge.FromAgentId)} lent to {NameOf(edge.ToAgentId)} · {period}" + (ended ? " · ended" : string.Empty);
+        var line = $"{NameOf(edge.FromAgentId)} lent to {NameOf(edge.ToAgentId)}, {period}" + (ended ? ", ended" : string.Empty);
         return new OrgLoanRow(edge.Id, line, ended);
     }
 

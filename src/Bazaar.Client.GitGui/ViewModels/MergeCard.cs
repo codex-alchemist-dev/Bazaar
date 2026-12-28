@@ -44,7 +44,13 @@ public sealed record MergeCard(string Provider, string Repo, long Number, string
             if (!string.Equals(check.State, "success", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(check.State, "skipped", StringComparison.OrdinalIgnoreCase))
             {
-                return $"Check '{check.Name}' is {check.State}.";
+                // Plain words for the wire state (doc 101 section 1.1), never the raw value.
+                return check.State.ToLowerInvariant() switch
+                {
+                    "failure" => $"Check '{check.Name}' failed.",
+                    "pending" => $"Check '{check.Name}' is still running.",
+                    _ => $"Check '{check.Name}' has not passed.",
+                };
             }
         }
 

@@ -25,6 +25,22 @@ public sealed class CommandRunner : ICommandRunner
         }
     }
 
+    /// <summary>True when a handler is registered for <paramref name="commandId"/> and its predicate (if any) allows it now.</summary>
+    public bool CanRun(string commandId)
+    {
+        ArgumentNullException.ThrowIfNull(commandId);
+        (Func<CancellationToken, Task> Run, Func<bool>? Enabled) entry;
+        lock (_gate)
+        {
+            if (!_handlers.TryGetValue(commandId, out entry))
+            {
+                return false;
+            }
+        }
+
+        return entry.Enabled?.Invoke() ?? true;
+    }
+
     public Task RunAsync(string commandId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(commandId);

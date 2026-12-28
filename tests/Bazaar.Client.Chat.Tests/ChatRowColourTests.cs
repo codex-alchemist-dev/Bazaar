@@ -27,22 +27,25 @@ public class ChatRowColourTests
 
         string[] labels = ["working", "reviewing", "thinking", "in meeting", "researching", "sleeping", "on vacation", "helping another project"];
         var hues = labels.Select(l => Line(null, l).PresenceHue).ToArray();
-        Assert.All(hues, h => Assert.InRange(h, 0, ChatLine.HueCount - 1));
+        Assert.All(hues, h => Assert.InRange(h, 0, 11));
         Assert.Equal(labels.Length, hues.Distinct().Count());
         Assert.Equal(-1, Line(null, "something else").PresenceHue);
         Assert.Equal(-1, Line(null, null).PresenceHue);
     }
 
     [AvaloniaFact]
-    public void Each_role_kind_and_presence_label_draws_its_own_theme_colour()
+    public void Badges_stay_neutral_and_each_presence_label_draws_its_own_theme_colour()
     {
         ApplyVoidTheme();
         var window = ShowRows(out _);
 
+        // Colour belongs to people (doc 101 section 1.1): every role badge is the same unfilled outline, whatever the role.
         var badges = window.GetVisualDescendants().OfType<ChatRoleBadge>().Where(b => b.IsEffectivelyVisible).ToDictionary(b => b.Text!);
-        Assert.Equal(Brush("color.badge.owner.background"), Fill(badges["owner"].Background));
-        Assert.Equal(Brush("color.badge.system.background"), Fill(badges["human"].Background));
-        Assert.Equal(Brush("color.badge.agent.background"), Fill(badges["engineer"].Background));
+        foreach (var role in new[] { "owner", "human", "engineer" })
+        {
+            Assert.Null(badges[role].Pill.Background);
+            Assert.Equal(Brush("color.border.default"), Fill(badges[role].Pill.BorderBrush));
+        }
 
         var dots = window.GetVisualDescendants().OfType<ChatPresenceDot>().Where(d => d.IsEffectivelyVisible).ToDictionary(d => d.Label!);
         Assert.Equal(Brush("color.hue.1"), Fill(dots["working"].Fill));

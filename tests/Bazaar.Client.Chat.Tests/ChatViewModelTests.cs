@@ -56,7 +56,7 @@ public class ChatViewModelTests
 
         Assert.Single(vm.Lines);
         Assert.Equal("hi", vm.Lines[0].Text);
-        Assert.Equal("connecting", vm.Status);
+        Assert.Equal("Connecting", vm.Status);
     }
 
     [Fact]

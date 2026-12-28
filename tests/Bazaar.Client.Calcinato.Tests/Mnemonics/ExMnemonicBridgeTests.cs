@@ -88,13 +88,18 @@ public sealed class ExMnemonicBridgeTests
     }
 
     [Fact]
-    public void TheClientWideTableIsRefusedWhenAModuleCollidesInItsOwnTier()
+    public void AModuleThatCollidesInItsOwnTierIsAConflictAndTheTerminalKeepsItsMnemonic()
     {
+        // Doc 41 principle 6: the first command keeps the mnemonic until the person chooses, so the client-wide table still builds.
         var clash = new MnemonicAssignment("test.clash", "Clash", "terminal", MnemonicTier.Module, "test");
+        var resolution = ClientWide(clash);
+        var ran = new List<string>();
 
-        var bridge = ExMnemonicBridge.TryCreate(ClientWide(clash), _paletteKeys, _ => null);
+        var bridge = Bridge(ran, resolution);
 
-        Assert.Null(bridge);
+        Assert.Equal("test.clash", Assert.Single(resolution.Conflicts).Challenger.CommandId);
+        Assert.True(bridge.TryHandle("terminal", out _));
+        Assert.Equal(new[] { CalcinatoCommands.TerminalCommandId }, ran);
     }
 
     [Fact]
@@ -103,9 +108,17 @@ public sealed class ExMnemonicBridgeTests
         Assert.Contains(CalcinatoCommands.Assignments, a => a.Mnemonic == "intr");
         Assert.DoesNotContain(CalcinatoCommands.BridgeAssignments, a => a.Mnemonic == "intr");
 
+        // Resolved as module defaults, intr is dropped with a notice and the other commands stay on (doc 100 section 3.3).
         var resolution = MnemonicResolver.Resolve(CalcinatoCommands.Assignments);
-        Assert.False(resolution.IsValid);
-        Assert.Contains(resolution.Errors, error => error.Contains("reserved Insert key", StringComparison.Ordinal));
+        Assert.True(resolution.IsValid);
+        Assert.DoesNotContain(resolution.Effective, a => a.Mnemonic == "intr");
+        Assert.Contains(resolution.Notices, notice => notice.Message.Contains("reserved Insert key", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void NoBridgeMnemonicStartsWithAMotionOrReservedKey()
+    {
+        Assert.All(CalcinatoCommands.BridgeAssignments, a => Assert.False(MnemonicTable.IsReservedFirstKey(a.Mnemonic[0]), a.Mnemonic));
     }
 
     [Fact]
@@ -134,7 +147,11 @@ public sealed class ExMnemonicBridgeTests
     [Fact]
     public void TryCreateRefusesAResolutionWithErrors()
     {
-        var resolution = MnemonicResolver.Resolve(CalcinatoCommands.Assignments);
+        // One command given two primary mnemonics in the same tier is an error the resolution keeps. (Two modules on one mnemonic is a
+        // conflict the person settles, doc 41 principle 6, not an error.)
+        var resolution = MnemonicResolver.Resolve(CalcinatoCommands.Assignments.Append(
+            new MnemonicAssignment(CalcinatoCommands.Assignments[0].CommandId, "Other", "otherterm", MnemonicTier.Module, "module:other")));
+        Assert.False(resolution.IsValid);
 
         Assert.Null(ExMnemonicBridge.TryCreate(resolution, _paletteKeys, _ => null));
     }

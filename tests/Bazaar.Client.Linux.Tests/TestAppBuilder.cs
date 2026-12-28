@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Headless;
 using Bazaar.Client.Core;
+using Bazaar.Client.Fonts;
 
 [assembly: AvaloniaTestApplication(typeof(Bazaar.Client.Linux.Tests.TestAppBuilder))]
 
@@ -12,5 +13,7 @@ public static class TestAppBuilder
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UseSkia()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            // The bundled fonts, as the head registers them, so rendered frames show Inter and JetBrains Mono rather than a fallback.
+            .WithBazaarFonts();
 }

@@ -26,9 +26,11 @@ public class FirstRunScreensTests
     [AvaloniaFact]
     public void TryBuild_builds_both_screens_for_first_run()
     {
-        var control = FirstRunScreens.TryBuild([FirstRunScreens.FirstRunSwitch]);
+        var screen = FirstRunScreens.TryBuild([FirstRunScreens.FirstRunSwitch]);
 
-        var panel = Assert.IsType<StackPanel>(Assert.IsType<ScrollViewer>(control).Content);
+        Assert.NotNull(screen);
+        Assert.False(screen.IsCompleted);
+        var panel = Assert.IsType<StackPanel>(Assert.IsType<ScrollViewer>(screen.View).Content);
         // The walkthrough card, the composer and profile hosts, the sign-in screen and the create-company screen.
         Assert.Equal(5, panel.Children.Count);
     }
@@ -36,9 +38,10 @@ public class FirstRunScreensTests
     [AvaloniaFact]
     public void TryBuild_builds_one_screen_for_one_switch()
     {
-        var control = FirstRunScreens.TryBuild([FirstRunScreens.SignInSwitch]);
+        var screen = FirstRunScreens.TryBuild([FirstRunScreens.SignInSwitch]);
 
-        var panel = Assert.IsType<StackPanel>(Assert.IsType<ScrollViewer>(control).Content);
+        Assert.NotNull(screen);
+        var panel = Assert.IsType<StackPanel>(Assert.IsType<ScrollViewer>(screen.View).Content);
         Assert.Single(panel.Children);
     }
 }

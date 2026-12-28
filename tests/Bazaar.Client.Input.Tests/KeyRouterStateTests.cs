@@ -11,20 +11,20 @@ public class KeyRouterStateTests
     {
         var router = NewRouter();
 
-        var typed = router.Handle(InputTestData.C('g'), InputTestData.Normal);
+        var typed = router.Handle(InputTestData.C('n'), InputTestData.Normal);
         Assert.Equal(RouteOutcome.Pending, typed.Outcome);
-        Assert.Equal("g", router.Chord.Typed);
+        Assert.Equal("n", router.Chord.Typed);
 
         var typedMore = router.Handle(InputTestData.C('c'), InputTestData.Normal);
         Assert.Equal(RouteOutcome.Pending, typedMore.Outcome);
-        Assert.Equal("gc", router.Chord.Typed);
+        Assert.Equal("nc", router.Chord.Typed);
     }
 
     [Fact]
     public void Enter_executes_the_exact_mnemonic()
     {
         var router = NewRouter();
-        router.Handle(InputTestData.C('g'), InputTestData.Normal);
+        router.Handle(InputTestData.C('n'), InputTestData.Normal);
         router.Handle(InputTestData.C('c'), InputTestData.Normal);
 
         var result = router.Handle(InputTestData.Enter, InputTestData.Normal);
@@ -36,18 +36,19 @@ public class KeyRouterStateTests
     }
 
     [Fact]
-    public void Enter_with_nothing_typed_passes_through()
+    public void Enter_with_nothing_typed_activates_the_selection()
     {
         var result = NewRouter().Handle(InputTestData.Enter, InputTestData.Normal);
 
         Assert.Equal(RouteOutcome.Passthrough, result.Outcome);
+        Assert.Equal(RouterActionKind.Activate, result.Action!.Kind);
     }
 
     [Fact]
     public void Enter_with_a_prefix_that_is_not_a_mnemonic_is_no_match_and_clears()
     {
         var router = NewRouter();
-        router.Handle(InputTestData.C('g'), InputTestData.Normal);
+        router.Handle(InputTestData.C('n'), InputTestData.Normal);
 
         var result = router.Handle(InputTestData.Enter, InputTestData.Normal);
 
@@ -159,7 +160,7 @@ public class KeyRouterStateTests
     {
         var router = NewRouter();
 
-        foreach (var letter in "gcwi")
+        foreach (var letter in "nciw")
         {
             var result = router.Handle(InputTestData.C(letter), InputTestData.Focused);
             Assert.Equal(RouteOutcome.Passthrough, result.Outcome);
@@ -185,20 +186,19 @@ public class KeyRouterStateTests
         var router = NewRouter();
         router.Handle(InputTestData.C('i'), InputTestData.FocusableOnly);
 
-        var result = router.Handle(InputTestData.C('g'), InputTestData.Normal);
+        var result = router.Handle(InputTestData.C('n'), InputTestData.Normal);
 
         Assert.Equal(InputMode.Normal, result.Mode);
-        Assert.Equal("g", router.Chord.Typed);
+        Assert.Equal("n", router.Chord.Typed);
     }
 
     [Fact]
-    public void Space_Space_then_enter_opens_the_palette()
+    public void Space_Space_opens_the_palette_without_enter()
     {
         var router = NewRouter();
         router.Handle(InputTestData.Space, InputTestData.Normal);
-        router.Handle(InputTestData.Space, InputTestData.Normal);
 
-        var result = router.Handle(InputTestData.Enter, InputTestData.Normal);
+        var result = router.Handle(InputTestData.Space, InputTestData.Normal);
 
         Assert.Equal(RouteOutcome.Executed, result.Outcome);
         Assert.Equal(InputMode.Palette, result.Mode);
@@ -212,7 +212,6 @@ public class KeyRouterStateTests
         var router = NewRouter();
         router.Handle(InputTestData.Space, InputTestData.Normal);
         router.Handle(InputTestData.Space, InputTestData.Normal);
-        router.Handle(InputTestData.Enter, InputTestData.Normal);
 
         var typed = router.Handle(InputTestData.C('c'), InputTestData.Normal);
         Assert.Equal(RouterActionKind.PaletteInput, typed.Action!.Kind);
@@ -234,7 +233,6 @@ public class KeyRouterStateTests
         var router = NewRouter();
         router.Handle(InputTestData.Space, InputTestData.Normal);
         router.Handle(InputTestData.Space, InputTestData.Normal);
-        router.Handle(InputTestData.Enter, InputTestData.Normal);
 
         var result = router.Handle(KeyStroke.OfChar('v', KeyModifiers.Control), InputTestData.Normal);
 
@@ -248,7 +246,6 @@ public class KeyRouterStateTests
         var router = NewRouter();
         router.Handle(InputTestData.Space, InputTestData.Normal);
         router.Handle(InputTestData.Space, InputTestData.Normal);
-        router.Handle(InputTestData.Enter, InputTestData.Normal);
 
         var result = router.Handle(InputTestData.C('x'), InputTestData.Focused);
 
@@ -279,7 +276,6 @@ public class KeyRouterStateTests
         var router = NewRouter();
         router.Handle(InputTestData.Space, InputTestData.Normal);
         router.Handle(InputTestData.Space, InputTestData.Normal);
-        router.Handle(InputTestData.Enter, InputTestData.Normal);
         var composing = new RouterContext(TextInputFocused: true, ImeComposing: true);
 
         var result = router.Handle(InputTestData.C('k'), composing);

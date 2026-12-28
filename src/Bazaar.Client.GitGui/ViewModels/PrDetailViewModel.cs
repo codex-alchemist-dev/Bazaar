@@ -55,11 +55,16 @@ public sealed class PrDetailViewModel : GitViewModelBase
 
     public IGitProviderUi? ProviderUi { get; }
 
-    public string PrNoun => ProviderUi?.PrNoun ?? "pull request";
+    /// <summary>What this provider calls a PR, or the neutral <c>pull request</c> when there is no provider UI or it names none.</summary>
+    public string PrNoun => ProviderUi?.PrNoun is { Length: > 0 } noun ? noun : "pull request";
 
-    public string Title => _detail is { } d ? $"{PrNoun} #{Number} · {d.Summary.Title}" : $"{PrNoun} #{Number}";
+    /// <summary>
+    /// The pane's name, in sentence case: "Pull request #42". The pull request's own title is the heading of the body, so it is not
+    /// joined on here (doc 101 section 1.1: no meta strings joined with middle dots).
+    /// </summary>
+    public string Title => $"{char.ToUpperInvariant(PrNoun[0])}{PrNoun[1..]} #{Number.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 
-    public GitPrDetailDto? Detail { get => _detail; private set { if (Set(ref _detail, value)) { Raise(nameof(Title)); } } }
+    public GitPrDetailDto? Detail { get => _detail; private set => Set(ref _detail, value); }
 
     public string Body => _detail?.Body ?? string.Empty;
 

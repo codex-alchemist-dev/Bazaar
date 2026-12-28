@@ -12,13 +12,23 @@ namespace Bazaar.Client.Panes.Avalonia;
 public static class AvaloniaPaneViews
 {
     /// <summary>Builds the fallback view for <paramref name="pane"/>: the generic tree for a generic pane, a kind label otherwise.</summary>
-    public static Control Create(IPaneViewModel pane) => pane switch
-    {
-        GenericPaneViewModel generic => WithTitle(generic.Title, Generic(generic)),
-        _ => WithTitle(pane.Title, new TextBlock { Text = pane.Kind }),
-    };
+    public static Control Create(IPaneViewModel pane) => WithTitle(pane.Title, CreateBody(pane));
 
-    /// <summary>Puts <paramref name="title"/> above <paramref name="body"/>.</summary>
+    /// <summary>
+    /// Builds the fallback body for <paramref name="pane"/> without the title: for a host that already names the pane, such as the
+    /// desktop tab strip (doc 100 section 2), so the name is not shown twice.
+    /// </summary>
+    public static Control CreateBody(IPaneViewModel pane)
+    {
+        ArgumentNullException.ThrowIfNull(pane);
+
+        return pane is GenericPaneViewModel generic ? Generic(generic) : new TextBlock { Text = pane.Kind };
+    }
+
+    /// <summary>
+    /// Puts <paramref name="title"/> above <paramref name="body"/>. Hosts use it where nothing else names the pane, such as a phone page
+    /// or a pane outside a tab group; a tab already names its pane, so a tab body leaves it out (<see cref="PaneRegistryViews.CreateBody"/>).
+    /// </summary>
     public static Grid WithTitle(string title, Control body)
     {
         // The body takes the rest of the height, so a pane that draws (the Constellation) fills the space it is given. Where the

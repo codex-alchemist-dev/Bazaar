@@ -18,7 +18,7 @@ public sealed class AlertDisplayTests
     {
         var line = AlertDisplayLine.Build("council.escalation", new Dictionary<string, string> { ["vote"] = "v-17", ["gc"] = "general" });
 
-        Assert.Equal("Council vote escalated to you · gc general · vote v-17", line);
+        Assert.Equal("Council vote escalated to you: gc general, vote v-17", line);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class AlertDisplayTests
 
         var line = AlertDisplayLine.Build("a.b", ids);
 
-        Assert.EndsWith("k4 v4 · +3", line);
+        Assert.EndsWith("k4 v4, and 3 more", line);
         Assert.DoesNotContain("k5", line);
     }
 
